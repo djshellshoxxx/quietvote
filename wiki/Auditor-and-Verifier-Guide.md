@@ -1,30 +1,82 @@
 # Auditor and Verifier Guide
 
-> **Experimental and unaudited; not for real elections.** The specification-focused `main` branch is not a released voting service. The unmerged [prototype in draft PR #30](https://github.com/djshellshoxxx/quietvote/pull/30) contains TypeScript and Python verification implementations plus a browser/offline workflow. Passing their tests does **not** certify ballot privacy, eligibility, tally correctness or the trustworthiness of the code you run.
+> **Experimental and unaudited; not for real elections.** This guide describes the verification tools in the development checkout. Passing their tests does **not** certify ballot privacy, eligibility, tally correctness or the trustworthiness of the code you run.
 
-Independent verification is a design goal, not a claim that the current prototype can safely verify a binding election. Start with [[User Guide]] for limitations or [[Developer Guide]] for developer commands and current CI evidence.
+Independent verification remains a design goal with external-review and release-qualification requirements. Start with [[User Guide]] for general limitations. The [current work ledger](../docs/audits/UNFINISHED_WORK.md) records implementation boundaries; the [consolidation report](../docs/audits/CONSOLIDATION_REPORT.md) distinguishes source preservation, test evidence and main promotion. Record the exact checkout revision with `git rev-parse HEAD` before relying on a report from that checkout.
 
-## Intended verification evidence
+## Prepare the input and trust information
 
-- **Manifest and rules:** check signed election context, keys, rules and declared voter-roll commitment. An independent auditor must separately establish whether the roll represents eligible people.
-- **Ballot records and signatures:** check the published entries, authorization context and ballot/proof conditions using an appropriately verified implementation.
-- **Bulletin-board integrity:** compare signed log/checkpoint evidence and independently obtained checkpoints to detect missing, reordered or equivocated records where that evidence is available. See [[Bulletin Board Summary]].
-- **Tally evidence:** independently verify tally and trustee proof obligations against the accepted election rules, rather than trusting a result display. See [spec 16 Appendix C](https://github.com/djshellshoxxx/quietvote/blob/main/docs/16-crypto-protocol.md) and [spec 18 §13](https://github.com/djshellshoxxx/quietvote/blob/main/docs/18-bulletin-board-transparency.md).
+Keep the original election export and separately obtained election identity, manifest hash, expected log keys, witness information and previously observed checkpoints. A checksum or key copied from the same export does not establish an independent trust anchor. The commands below read local files; they do not contact the election server to discover trusted keys or newer evidence.
 
-These are **proposed capabilities** with unresolved approval and external-review gates. In particular, B3-01 registration and D-92–D-94 full verifier-report semantics remain held for owner/protocol review. Do not equate matching top-level verdicts with identical verifier reports.
+Both command-line implementations accept election JSON and the existing uncompressed reference-server `.qvb` archive. A `.qvb` reader checks the tar framing and checksums, reconstructs election input from the board rows, and retains every available board body. It does not silently discard server-derived records to obtain a passing result. A convenience `election.json` alone may omit those records, so it is not the equivalent full-board comparison input.
 
-## Prototype tools (draft PR #30, not merged)
+The readers have different bounds and optional-member support. Both cap archive input at 64 MiB and read it without extracting files. Check the [TypeScript archive input contract](../packages/verifier/README.md#offline-archive-input) and [Python input contract](../verifier-py/README.md#running) for their exact member and entry limits. Compressed `.tar.zst` files are not supported by these commands.
 
-- `qv-verify` TypeScript command-line checker in [packages/verifier](https://github.com/djshellshoxxx/quietvote/tree/ab84f16136184cb1fa0fa67b41e113424e134ba8/packages/verifier).
-- A separate Python verifier in [verifier-py](https://github.com/djshellshoxxx/quietvote/tree/ab84f16136184cb1fa0fa67b41e113424e134ba8/verifier-py).
-- Browser/offline checking components in [packages/web](https://github.com/djshellshoxxx/quietvote/tree/ab84f16136184cb1fa0fa67b41e113424e134ba8/packages/web).
-- A draft-only read-only mismatch diagnostic CLI in [PR #32](https://github.com/djshellshoxxx/quietvote/pull/32). Its output **does not replace** the strict comparator or grant permission to relax expected reports.
+## Run the TypeScript verifier offline
 
-At the recorded [PR #38 hosted CI](https://github.com/djshellshoxxx/quietvote/actions/runs/42883444584), the strict TypeScript/Python comparison agreed on **27/27 top-level verdicts** but only **24/27 complete reports**. Its job **failed**, as required by the existing gate. Other passing tests are not authority to accept the three differences or deploy.
+Use Node.js 22.18 or later and complete the repository's [development setup](../CONTRIBUTING.md#development) before going offline. From the repository root, replace `INDEPENDENT_MANIFEST_HASH` with the expected manifest hash obtained separately:
+
+```sh
+node packages/verifier/src/bin.ts election.qvb \
+  --manifest-hash INDEPENDENT_MANIFEST_HASH --json
+```
+
+The installed command is `qv-verify`; the main CLI also provides `qv verify`. Replace `election.qvb` with a complete election JSON input when appropriate. The default command runs its canary self-test and includes the outcome in the report. Keep that self-test enabled.
+
+For supplemental board authors, the existing `--extra-author-key PUBLIC_KEY_HEX` option accepts an independently obtained public signing key; it may be repeated up to 32 times. It does not grant coordinator, trustee, voter or control authority, and does not replace witness evidence. The [verifier README](../packages/verifier/README.md) describes those trust controls.
+
+## Run the Python verifier offline
+
+Use Python 3.11 or later. The verifier needs only the standard library; its dependency declaration intentionally contains no packages. From the repository root:
+
+```sh
+python3 -I verifier-py/qv_verifier verify election.qvb
+```
+
+The Python command writes its JSON report to standard output. It also accepts a JSON election and a separate board export:
+
+```sh
+python3 -I verifier-py/qv_verifier verify election.json --board board.json
+```
+
+A `.qvb` contains its own board; Python rejects `--board` with archive input. Optional `--receipts`, `--observed`, `--witnesses` and repeated `--extra-author-key` arguments supply the existing evidence formats described in the [Python README](../verifier-py/README.md#running). Supplemental keys must be obtained independently. Witness-key input applies only when the manifest has no witness list.
+
+The Python election command currently has **no `--manifest-hash` option**. Running the two commands above therefore does not apply identical caller-supplied trust controls. Establish and compare the expected election identity and manifest through a separately reviewed procedure; do not treat the Python run as proof that the TypeScript command's independent manifest pin was checked again.
+
+For the options in the checked-out Python version:
+
+```sh
+python3 -I verifier-py/qv_verifier verify --help
+```
+
+## Read the report and process exit status
+
+Inspect the verdict, individual checks, findings and caveats. Default verification requires both the append-only board check and witness check to pass before returning `PASS`. Missing evidence remains incomplete; a fatal finding remains a failure. A tally display or an exit status alone does not explain which evidence was assessed.
+
+| Outcome | Standalone TypeScript `qv-verify` | Python `verify` |
+| --- | --- | --- |
+| `PASS` | Exit 0 | Exit 0 |
+| `FAIL` | Exit 1; also used when the canary self-test fails | Exit 1 |
+| `INCOMPLETE` | Exit 3 | Exit 3; also used for a named unsupported capability |
+| Usage error | Exit 2 | Exit 2 |
+| Unreadable input | Exit 4 | Exit 2 |
+
+Python also uses exit 2 for malformed input it cannot load. TypeScript reports parsed verification failures through its report. Consult the reported error as well as the exit status.
+
+`--content-only` is an explicit, narrower check. Its `PASS` does not establish witnessed log integrity. It cannot turn supplied malformed or partial board evidence into `PASS`, or waive required witnesses. Use the ordinary commands above when assessing the supplied election and board evidence together.
+
+### Archive and comparison limitations
+
+- Ordinary final reference-server exports still contain derived records whose encoding/author contract prevents strict full-snapshot verification. Reading a supported `.qvb` does not close that separate [export compatibility gap](../docs/audits/UNFINISHED_WORK.md#remaining-engineering-and-qualification-boundaries).
+- Redacted bodies remain absent evidence. Depending on other findings, the result can be `INCOMPLETE` or `FAIL`; content-only mode does not repair the missing board evidence.
+- Optional receipt, signature and anchor attachments in an archive do not automatically become verified evidence. Follow each reader's documented input contract.
+- Matching top-level verdicts do not establish identical reports or equivalent trust inputs. The content-only cross-verifier comparison excludes board, witness and sampled-receipt checks; those require their own evidence.
+
+The older [PR #38 CI run](https://github.com/djshellshoxxx/quietvote/actions/runs/42883444584) recorded 27/27 matching top-level verdicts but 24/27 matching complete reports and correctly failed its comparison job. That is historical evidence for its recorded source. Later [approved parity work](../docs/reports/approved-python-parity-fresh-review-20261116.md) and the current work ledger describe subsequent changes and remaining limits. Neither an old pass nor an old failure qualifies a different checkout.
 
 ## Limits and operator checks
 
 - The evidence can be incomplete or self-attested; supply and independently verify expected log keys, checkpoints, election context and the software build. An untrusted bundle alone does not establish authenticity.
 - A verifier cannot establish real-world voter eligibility, freedom from coercion, a clean voting device, correct served browser code or secrecy against a colluding trustee threshold. See [[Privacy and Guarantees]].
-- Do not infer release provenance from an unverified binary or a displayed build hash. Review [spec 19](https://github.com/djshellshoxxx/quietvote/blob/main/docs/19-client-supply-chain.md) and actual independently verifiable artifacts when they exist.
+- Do not infer release provenance from an unverified binary or a displayed build hash. Review [spec 19](../docs/19-client-supply-chain.md) and actual independently verifiable artifacts when they exist.
 - External cryptographic/protocol review, human accessibility and translation acceptance, and owner sign-off remain missing. The current prototype is suitable only for nonbinding experiments.

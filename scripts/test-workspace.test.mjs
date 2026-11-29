@@ -58,7 +58,7 @@ test('actual child-runner unhandled signal termination remains a signal through 
   assert.equal(wrapped.signal, direct.signal); assert.equal(wrapped.status, null);
 });
 
-test('real npm web precheck and lifecycle hooks run once; failed precheck keeps tests stopped and its failure status', (t) => {
+test('real npm web precheck honors explicit lifecycle policy and preserves failed hook status', (t) => {
   const testScript = JSON.parse(readFileSync(new URL('../packages/web/package.json', import.meta.url), 'utf8')).scripts.test;
   const root = fixture(t, {
     'package.json': JSON.stringify({ private: true, workspaces: ['packages/*'] }),
@@ -73,8 +73,10 @@ test('real npm web precheck and lifecycle hooks run once; failed precheck keeps 
   });
   for (const name of ['test-workspace.mjs', 'coverage-report.mjs']) copyFileSync(resolve(import.meta.dirname, name), join(root, 'scripts', name));
   const output = join(root, 'coverage.json');
-  const invoke = (extra) => spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['test', '-w', '@quietvote/web', '--', '--test-concurrency=1'], {
-    cwd: root, env: { ...env(), QV_COVERAGE_OUTPUT: output, ...extra }, shell: process.platform === 'win32', encoding: 'utf8', timeout: 20_000,
+  // npm test inherits the repository's ignore-scripts=true in CI. Select each
+  // policy explicitly for this synthetic package; never enable hooks in the repository.
+  const invoke = (extra, ignoreScripts = false) => spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', [`--ignore-scripts=${ignoreScripts}`, 'test', '-w', '@quietvote/web', '--', '--test-concurrency=1'], {
+    cwd: root, env: { ...env(), npm_config_ignore_scripts: 'true', QV_COVERAGE_OUTPUT: output, ...extra }, shell: process.platform === 'win32', encoding: 'utf8', timeout: 20_000,
   });
   const passing = invoke({}); assert.equal(passing.error, undefined); assert.equal(passing.status, 0, passing.stdout + passing.stderr);
   const trace = join(root, 'packages/web/trace'); assert.equal(readFileSync(trace, 'utf8'), 'pretest\nprecheck\ntest\nposttest\n');
@@ -82,6 +84,10 @@ test('real npm web precheck and lifecycle hooks run once; failed precheck keeps 
   const report = (outcome) => JSON.parse(runCli(['--report-only', '--root', root, '--input', output,
     '--workspace', 'web', '--measurement-outcome', outcome, '--json']).stdout);
   assert.equal(report('success').available, true);
+  rmSync(output); writeFileSync(trace, '');
+  const disabled = invoke({}, true); assert.equal(disabled.error, undefined); assert.equal(disabled.status, 0, disabled.stdout + disabled.stderr);
+  assert.equal(readFileSync(trace, 'utf8'), 'precheck\ntest\n');
+  assert.equal(JSON.parse(readFileSync(output, 'utf8')).testRun.success, true);
   rmSync(output); writeFileSync(trace, '');
   const failed = invoke({ FAIL_PRECHECK: '1' }); assert.equal(failed.error, undefined); assert.equal(failed.status, 6, failed.stdout + failed.stderr);
   assert.equal(readFileSync(trace, 'utf8'), 'pretest\nprecheck\n'); assert.equal(existsSync(output), false);

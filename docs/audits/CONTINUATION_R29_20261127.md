@@ -196,8 +196,8 @@ contains no possible secret.
 
 The first build command used an unsupported `--out` argument and refused before
 building. The corrected existing positional-output form passed; no build code
-was changed. The first claims scan found two ambiguous uses of the word
-"audited" in the scheduler report. Those descriptions now say "checked";
+was changed. The first claims scan found two ambiguous assurance descriptions
+in the scheduler report. Those descriptions now say "checked";
 the subsequent 446-file/45-rule scan has zero findings. These failed attempts
 remain in the local evidence rather than being assigned successful results.
 

@@ -327,6 +327,9 @@ Remaining work for a real second verifier, in priority order:
 1. Review by someone other than the author.
 2. Qualify the separately approved B2-05 versioned control-counter transition and full V13
    effects, and independently review the complete 48-case legacy log-evidence implementation.
-3. The QV-34 §10.2 adapter protocol, so the shared runner can drive this verifier.
+3. Qualify the implemented QV-34 §10.2 [JSON Lines adapter](#json-lines-conformance-adapter)
+   on each supported platform. File operations explicitly refuse platforms without the required
+   directory-relative/no-follow primitives; adapter transport support alone does not qualify a
+   conformance profile or establish agreement on board, witness and receipt checks.
 4. Constant-time review, if any secret-handling op is ever used outside the test vectors.
 5. Resolving the errata with the spec owner, then regenerating the vectors.

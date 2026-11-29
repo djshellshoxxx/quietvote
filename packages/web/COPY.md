@@ -36,7 +36,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 ## Banners and status
 
-- `qv.banner.experimental`: Experimental software. It has not been independently audited. Do not use it for votes that matter.
+- `qv.banner.experimental`: Experimental — not for binding elections. It has not been independently audited. Do not use it for votes that matter.
 - `qv.banner.demo`: DEMO — not for real votes
 
 ## Home and "How this works"
