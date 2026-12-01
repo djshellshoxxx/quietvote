@@ -2,6 +2,19 @@
 
 **A private, verifiable decision-making tool for voluntary groups.**
 
+## Interactive concept demo
+
+[**Try the QuietVote demo**](https://djshellshoxxx.github.io/quietvote/)
+
+Explore fictional group decisions, review a sample ballot, view illustrative
+results, and create a temporary decision in your browser. **Experimental · DEMO
+— not for real votes.** The walkthrough uses in-memory sample data and performs
+no election-service requests, ballot encryption, or cryptographic verification.
+It is separate from the experimental application under review in PR #71.
+See [demo setup and publishing](demo/README.md) for its scope and test commands.
+
+## Project overview
+
 QuietVote is a proposed platform for organizations that want members to make collective decisions without publishing each person's ballot. It is intended for groups such as cooperatives, member associations, unions, collectives, and online communities. The project explores how a group can verify that eligible members participated, prevent duplicate voting, and audit the result while keeping individual choices private.
 
 QuietVote is at the **documentation and specification framework stage**. This repository defines the questions, capabilities, and assurance work that must be settled before implementation. It does not yet claim to provide anonymous voting, cryptographic verifiability, or production-ready election software.
