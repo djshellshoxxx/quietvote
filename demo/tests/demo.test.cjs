@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+const repository = path.resolve(__dirname, '../..');
 const site = path.resolve(__dirname, '../site');
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -29,20 +30,26 @@ before(async () => {
       ? { executablePath: process.env.QV_DEMO_CHROMIUM }
       : {}),
   });
-  // Deliberately expose the artifact at the repository subpath used by Pages.
-  // Root-absolute asset links therefore fail instead of passing locally.
+  // Match main/root Pages publishing: the repository entry redirects to the
+  // nested demo. Do not silently serve the demo directly at the project root.
   server = http.createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      if (pathname === '/quietvote') {
-        response.writeHead(301, { Location: '/quietvote/' });
+      if (pathname === '/quietvote' || pathname === '/quietvote/demo/site') {
+        response.writeHead(301, { Location: `${pathname}/` });
         response.end();
         return;
       }
-      if (!pathname.startsWith('/quietvote/')) throw new Error('Outside site');
-      const relative = pathname.slice('/quietvote/'.length) || 'index.html';
-      const filename = path.resolve(site, relative);
-      if (!filename.startsWith(`${site}${path.sep}`)) throw new Error('Outside site');
+      let filename;
+      if (pathname === '/quietvote/' || pathname === '/quietvote/index.html') {
+        filename = path.join(repository, 'index.html');
+      } else if (pathname.startsWith('/quietvote/demo/site/')) {
+        const relative = pathname.slice('/quietvote/demo/site/'.length) || 'index.html';
+        filename = path.resolve(site, relative);
+        if (!filename.startsWith(`${site}${path.sep}`)) throw new Error('Outside site');
+      } else {
+        throw new Error('Outside site');
+      }
       const bytes = await fs.readFile(filename);
       response.writeHead(200, {
         'Content-Type': contentTypes[path.extname(filename)] || 'application/octet-stream',
@@ -123,7 +130,8 @@ async function openCreate() {
   await dialog().getByLabel('Option 2', { exact: true }).fill('Woodworking basics');
 }
 
-test('Pages subpath loads the three fictional decisions with clear demo boundaries', async () => {
+test('Pages root redirects to the nested demo with three fictional decisions and clear boundaries', async () => {
+  assert.equal(page.url(), `${origin}/quietvote/demo/site/`);
   assert.match(await page.title(), /QuietVote/);
   assert.equal(await page.locator('#decision-list .decision-card').count(), 3);
   assert.equal((await page.locator('#open-count').textContent()).trim(), '2');

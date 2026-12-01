@@ -13,23 +13,27 @@ does not deploy or merge the implementation candidate in pull request #71.
 
 ## Files
 
-- `site/` is the complete static website and the only directory uploaded to
-  GitHub Pages. HTML, CSS, and JavaScript are served directly; no application
-  build or backend is required.
+- `site/` is the complete static demo. HTML, CSS, and JavaScript are served
+  directly; no application build or backend is required.
+- `../index.html` sends the Pages homepage to `demo/site/` with a zero-second
+  redirect and a visible fallback link. The demo has one maintained copy.
 - `tests/demo.test.cjs` exercises the demo in Chromium.
 - `package.json` and `package-lock.json` pin the browser-testing dependencies.
-- `../.github/workflows/demo-pages.yml` tests and publishes this website.
+- `../.github/workflows/demo-pages.yml` runs browser checks; it does not publish.
 
 ## Preview locally
 
-From the repository root, serve the static files with Python 3:
+From the repository root, serve the publishing layout with Python 3:
 
 ```sh
-python3 -m http.server 8000 --directory demo/site
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8000/`. The site loads its assets locally; no remote
-fonts, analytics, or election servers are needed.
+Open `http://localhost:8000/` and follow the automatic redirect to
+`http://localhost:8000/demo/site/`. To preview only the demo files, use
+`python3 -m http.server 8000 --bind 127.0.0.1 --directory demo/site` instead.
+The site loads its assets locally; no remote fonts, analytics, or election
+servers are needed.
 
 ## Run the browser checks
 
@@ -47,24 +51,32 @@ system dependencies, use `install --with-deps chromium` instead of
 
 ## Publish to GitHub Pages
 
-The repository's **Settings → Pages → Build and deployment → Source** should be
-set to **GitHub Actions**. The workflow runs browser checks when the demo or its
-workflow changes in a pull request or on `main`. Only a successful `main` run
-uploads `demo/site` and deploys it. The workflow can also be run manually from
-the Actions tab on `main`.
+The existing repository configuration is **Deploy from a branch**, using
+`main` and **/(root)**. The [Pages build job](https://github.com/djshellshoxxx/quietvote/actions/runs/46628658940/job/142577053470)
+verified checkout of `main`, Jekyll source `.`, and inclusion of
+`demo/site/index.html` with its assets. Keep this publishing source; no settings
+change, personal token, or repository secret is needed for demo updates.
 
-The intended public URL is <https://djshellshoxxx.github.io/quietvote/>. Treat the
-site as published only after the deployment job succeeds and the live URL has
-been checked. Pull-request runs never receive Pages deployment permissions and
-never publish a preview.
+The homepage <https://djshellshoxxx.github.io/quietvote/> redirects to the demo
+at <https://djshellshoxxx.github.io/quietvote/demo/site/>. The repository-root
+redirect prevents GitHub's branch build from using the project README as the
+homepage. The browser checks exercise the homepage and the nested demo path.
 
-Actions are pinned to exact commits. The test job has read-only repository
-access; only the deployment job receives Pages write and OIDC permissions.
-No personal token or repository secret is needed. Existing `github-pages`
-environment protection rules continue to apply.
+For an update, open a pull request and merge it only after the **QuietVote demo
+checks / Test demo** job passes for the exact source to be merged. That workflow
+runs when the root redirect, demo, or workflow changes in a pull request or on
+`main`, and can also be run manually. Its actions are pinned to exact commits
+and its only repository permission is `contents: read`.
 
-To roll back a later demo update, revert its demo commit on `main` and let this
-workflow test and deploy the restored files. A revert of the initial demo
-addition removes the workflow itself and does not automatically unpublish an
-already deployed site; unpublishing that first release is a separate operation
-in the repository's Pages settings.
+After merging, GitHub's separate **pages build and deployment** workflow
+publishes the branch source. It runs independently of the browser checks and
+does not wait for a successful main-branch test job. This is why passing checks
+before merge is required. Do not add a second custom Pages deployment workflow:
+competing publishers can replace the homepage with different artifacts.
+
+Treat an update as published only after the Pages deployment succeeds and both
+the homepage redirect and the live demo have been checked. To roll back a later
+update, revert its commit through a tested pull request, merge it, and verify
+the resulting Pages deployment. Removing all demo files does not by itself
+unpublish an already deployed website; unpublishing is a separate operation in
+the repository's Pages settings.

@@ -4,13 +4,14 @@
 
 ## Interactive concept demo
 
-[**Try the QuietVote demo**](https://djshellshoxxx.github.io/quietvote/)
+[**Try the QuietVote demo**](https://djshellshoxxx.github.io/quietvote/demo/site/)
 
 Explore fictional group decisions, review a sample ballot, view illustrative
 results, and create a temporary decision in your browser. **Experimental · DEMO
 — not for real votes.** The walkthrough uses in-memory sample data and performs
 no election-service requests, ballot encryption, or cryptographic verification.
-It is separate from the experimental application under review in PR #71.
+It is separate from the experimental application under review in PR #71. The
+[project homepage](https://djshellshoxxx.github.io/quietvote/) redirects to it.
 See [demo setup and publishing](demo/README.md) for its scope and test commands.
 
 ## Project overview
