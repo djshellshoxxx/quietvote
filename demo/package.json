@@ -1,0 +1,15 @@
+{
+  "name": "quietvote-pages-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser checks for QuietVote's static concept demo",
+  "scripts": {
+    "test": "node --test tests/demo.test.cjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
