@@ -1,5 +1,31 @@
 # QuietVote branch inventory
 
+## December 1, 2026 reconciliation
+
+Fresh enumeration and local ancestry checks cover **84 remote branch tips**.
+**76 are ancestors** of the composed continuation candidate. The same seven
+historical exceptions below remain preserved without a blanket merge. The eighth
+non-ancestor is `demo/github-pages` at
+`b855f9da53ce3d0add8992c81e6989bdf5d115b3`: its full tree equals the separately
+squash-merged main commit `1eb4ae88838169f47ddb6db291db6e0742253dd8` from
+[PR #82](https://github.com/djshellshoxxx/quietvote/pull/82). Main was merged into
+this candidate without conflicts; demo content is preserved.
+
+The canonical experimental-application candidate remains
+[PR #71](https://github.com/djshellshoxxx/quietvote/pull/71), whose starting head was
+`032c152ed341da7631a93c6e9bbd3413bd107a7a`. Historical [PR #27](https://github.com/djshellshoxxx/quietvote/pull/27)
+retains its existing selective disposition and nine unique history commits.
+This continuation creates no additional remote continuation branch or PR and
+does not delete or rewrite source branches. See the [current receipt](CONTINUATION_20261201.md).
+
+Later in the same continuation, the separately managed `demo/github-pages` branch
+advanced to `d71ace64ece00cd3847e1030ea4f442514bc1937` for
+[PR #83](https://github.com/djshellshoxxx/quietvote/pull/83). That follow-up merged
+as main `5488f58139881e89705284aa1dc1279a8bccde5e`, with a full tree equal to the
+new demo tip, and was reconciled locally by `dfb98a8` without conflicts. The
+84-tip count and 76-ancestor count are unchanged. Both separately managed demo
+increments are preserved; the same seven historical exceptions remain.
+
 ## November 27, 2026 reconciliation
 
 Fresh enumeration found **76 remote branch tips**, excluding symbolic origin/HEAD.

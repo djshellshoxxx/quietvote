@@ -64,12 +64,14 @@ test('build splits the app: translated catalogs and the results chart are separa
   assert.equal(mani.client_assets.length, assets.length);
 });
 
-test('index.html declares only the entry script; the CSP has no inline allowance and chunks fall under script-src self', async () => {
+test('index.html gates the pinned module behind an independent bootstrap; the CSP has no inline allowance', async () => {
   const { dir } = await build();
   const html = text(dir, 'index.html');
   const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]!);
-  assert.equal(scripts.length, 1);
+  assert.equal(scripts.length, 2);
   assert.match(scripts[0]!, /^\/assets\/app\.[0-9a-f]{12}\.js$/);
+  assert.match(scripts[1]!, /^\/assets\/bootstrap\.[0-9a-f]{12}\.js$/);
+  assert.match(html, /<template id="qv-app-module"><script type="module"[^>]*integrity="sha384-[^"]+"[^>]*><\/script><\/template>/);
   assert.match(html, /script-src 'self';/);
   assert.ok(!/unsafe-inline|unsafe-eval/.test(html));
 });

@@ -1,0 +1,52 @@
+name: QuietVote demo checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'demo/**'
+      - '.github/workflows/demo-pages.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'demo/**'
+      - '.github/workflows/demo-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# These checks do not publish. GitHub's existing main/root Pages source
+# publishes separately; merge demo pull requests only after checks pass.
+concurrency:
+  group: quietvote-demo-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+      - name: Install locked test dependencies
+        run: npm ci --prefix demo --ignore-scripts
+      - name: Install Chromium
+        run: node demo/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Test the static demo
+        run: npm test --prefix demo

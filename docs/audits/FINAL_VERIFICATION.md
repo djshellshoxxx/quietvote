@@ -1,12 +1,12 @@
 # Final verification receipt
 
 Status: **local implementation evidence and review scopes recorded below**.
-The latest continuation receipt is [R29](CONTINUATION_R29_20261127.md), on
-[`codex/quietvote-board-verifier-20261127`](https://github.com/djshellshoxxx/quietvote/tree/codex/quietvote-board-verifier-20261127),
-stacked on [PR #79](https://github.com/djshellshoxxx/quietvote/pull/79).
-Exact local/remote tree binding and source-specific hosted results are recorded
-in each continuation's draft PR. [PR #71](https://github.com/djshellshoxxx/quietvote/pull/71)
-is the consolidated ancestor, not a receipt for later increments.
+The latest continuation receipt is [December 1, 2026](CONTINUATION_20261201.md).
+[PR #71](https://github.com/djshellshoxxx/quietvote/pull/71) is the current canonical
+integration candidate; the November continuation PRs have been consolidated.
+Its current publication receipt binds the local and remote trees and distinguishes
+the exact source's hosted result from earlier checks. The separately merged
+concept demo is preserved from main; the experimental application remains under review.
 Each table below is a source-bound receipt. A pending native/hosted gate at a
 historical checkpoint is not a claim about a later completed run, and an older
 pass is not assigned to later source. Formal promotion gates remain separate.

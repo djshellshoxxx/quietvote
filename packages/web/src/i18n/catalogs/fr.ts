@@ -4,6 +4,18 @@
 import type { MessageKey } from '../en.ts';
 
 export const FR = {
+  "qv.key.backupCheckTitle": "Confirmez la sauvegarde de votre clé",
+  "qv.key.backupCheckHint": "Ouvrez le fichier de clé enregistré. Saisissez sa phrase secrète pour vérifier qu’il restaure cette clé de vote.",
+  "qv.key.backupFile": "Fichier de clé enregistré",
+  "qv.key.backupPassphrase": "Phrase secrète de cette sauvegarde",
+  "qv.key.backupCheck": "Vérifier le fichier de clé enregistré",
+  "qv.key.backupVerified": "Ce fichier restaure votre clé de vote.",
+  "qv.key.backupFailed": "Ce fichier n’a pas pu restaurer cette clé de vote. Vérifiez le fichier et la phrase secrète.",
+  "qv.key.backupWaive": "Je comprends que je peux perdre l’accès sans sauvegarde utilisable.",
+  "qv.key.backupContinue": "Continuer sans vérifier de sauvegarde",
+  "qv.key.backupWaived": "Vous avez choisi de continuer sans vérifier de sauvegarde. Cette note reste sur cet appareil.",
+  "qv.key.backupNeeded": "Vérifiez un fichier de clé enregistré ou acceptez le risque avant de vous inscrire.",
+
   "qv.storage.sessionTitle": "Stockage limité à la session",
   "qv.storage.choose": "Utiliser uniquement cette page",
   "qv.storage.retry": "Réessayer le stockage du navigateur",

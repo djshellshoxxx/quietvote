@@ -5,13 +5,16 @@ import { JobError, type JobCtl, type JobOutcome, type JobRunner } from './jobs.t
 import type { ElectionPool } from './pool.ts';
 
 export const SELF_AUDIT_INTERVAL_MS = 6 * 60 * 60 * 1000;
+export const SQLITE_QUICK_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const GROUP = 'periodic-self-audit';
+const QUICK_GROUP = 'periodic-sqlite-quick-check';
 
 export class SelfAuditScheduler {
   private readonly env: Env;
   private readonly pool: ElectionPool;
   private readonly jobs: JobRunner;
   private timer: NodeJS.Timeout | undefined;
+  private quickTimer: NodeJS.Timeout | undefined;
   private stopped = false;
 
   constructor(env: Env, pool: ElectionPool, jobs: JobRunner) {
@@ -25,26 +28,33 @@ export class SelfAuditScheduler {
     if (this.timer || this.stopped) return;
     this.timer = setInterval(() => this.schedule(), SELF_AUDIT_INTERVAL_MS);
     this.timer.unref();
+    this.quickTimer = setInterval(() => this.schedule(true), SQLITE_QUICK_CHECK_INTERVAL_MS);
+    this.quickTimer.unref();
   }
 
   /** Stop admission first; JobRunner.stop owns cancellation/draining before storage and directory ownership close. */
   stop(): void {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
+    if (this.quickTimer) clearInterval(this.quickTimer);
     this.timer = undefined;
+    this.quickTimer = undefined;
   }
 
-  private schedule(): void {
-    if (this.stopped || this.jobs.active(GROUP) > 0) return;
+  private schedule(quick = false): void {
+    const group = quick ? QUICK_GROUP : GROUP;
+    if (this.stopped || this.jobs.active(group) > 0 || (quick && this.jobs.active(GROUP) > 0)) return;
     try {
-      this.jobs.submit(GROUP, 1, { kind: 'self_audit', election_id: null, params: { scope: 'all', trigger: 'periodic' }, created_by: 'system' },
-        (ctl) => this.sweep(ctl));
+      this.jobs.submit(group, 1, { kind: 'self_audit', election_id: null,
+        params: { scope: 'all', trigger: 'periodic', ...(quick ? { check: 'sqlite_quick' } : {}) }, created_by: 'system' },
+        (ctl) => this.sweep(ctl, quick));
     } catch {
-      this.env.logger.event('self_audit_schedule', { outcome: 'error', error_code: 'SELF_AUDIT_SCHEDULE_FAILED' });
+      this.env.logger.event(quick ? 'sqlite_quick_check_schedule' : 'self_audit_schedule',
+        { outcome: 'error', error_code: quick ? 'SQLITE_QUICK_CHECK_SCHEDULE_FAILED' : 'SELF_AUDIT_SCHEDULE_FAILED' });
     }
   }
 
-  private async sweep(ctl: JobCtl): Promise<JobOutcome> {
+  private async sweep(ctl: JobCtl, quick: boolean): Promise<JobOutcome> {
     let after: string | undefined;
     let checked = 0, mismatched = 0, unavailable = 0;
     const total = this.env.control.countAllElections();
@@ -57,14 +67,15 @@ export class SelfAuditScheduler {
           const rt = await this.pool.get(row.election_id);
           if (ctl.signal.aborted) throw new JobError('CANCELLED', 'the server stopped before the job finished');
           if (!rt) continue; // Deleted after listing; never recreate its runtime or file.
-          const outcome = await selfAuditWork(this.env, rt, ctl);
+          const outcome = await selfAuditWork(this.env, rt, ctl, quick);
           checked++;
           if (!(outcome.result as { ok: boolean }).ok) mismatched++;
         } catch {
           if (ctl.signal.aborted) throw new JobError('CANCELLED', 'the server stopped before the job finished');
           unavailable++;
           // An unreadable election must not prevent auditing the remaining ones. No raw storage errors leave the job.
-          this.env.control.audit('system', 'election.self_audit_unavailable', row.election_id, { code: 'SELF_AUDIT_UNAVAILABLE' });
+          this.env.control.audit('system', quick ? 'election.sqlite_quick_check_unavailable' : 'election.self_audit_unavailable',
+            row.election_id, { code: 'SELF_AUDIT_UNAVAILABLE' });
         }
         ctl.progress(((checked + unavailable) / Math.max(total, 1)) * 0.9);
       }
@@ -72,11 +83,12 @@ export class SelfAuditScheduler {
       if (page.length < 100) break;
     }
     const result = { ok: mismatched === 0 && unavailable === 0, checked, mismatched, unavailable };
-    this.env.control.audit('system', 'self_audit.sweep', null, result);
-    this.env.logger.event('self_audit_sweep', unavailable > 0
+    this.env.control.audit('system', quick ? 'sqlite_quick_check.sweep' : 'self_audit.sweep', null, result);
+    this.env.logger.event(quick ? 'sqlite_quick_check_sweep' : 'self_audit_sweep', unavailable > 0
       ? { outcome: 'error', error_code: 'SELF_AUDIT_INCOMPLETE' }
       : mismatched > 0 ? { outcome: 'rejected', error_code: 'SELF_AUDIT_MISMATCH' } : { outcome: 'ok' });
-    if (unavailable > 0) throw new JobError('SELF_AUDIT_INCOMPLETE', 'one or more election logs could not be fully audited', { checked, mismatched, unavailable });
+    if (unavailable > 0) throw new JobError('SELF_AUDIT_INCOMPLETE', quick
+      ? 'one or more election databases could not be checked' : 'one or more election logs could not be fully audited', { checked, mismatched, unavailable });
     return { result };
   }
 }

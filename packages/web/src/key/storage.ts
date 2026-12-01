@@ -35,9 +35,12 @@ export interface DeviceSettings {
   confirmed: Record<string, boolean>;
   /** Per-election "rules acknowledged" state (UX V2). */
   rulesSeen: Record<string, boolean>;
+  /** Client-only enrollment decisions, keyed by full board/election context and full public key. */
+  backupAcknowledgements?: Record<string, 'restored' | 'waived'>;
 }
 export const DEFAULT_SETTINGS: Readonly<DeviceSettings> = Object.freeze({ rememberReceipts: true, sharedDevice: false, confirmed: {}, rulesSeen: {} });
-const settingsCopy = (s?: DeviceSettings): DeviceSettings => ({ ...DEFAULT_SETTINGS, ...s, confirmed: { ...s?.confirmed }, rulesSeen: { ...s?.rulesSeen } });
+const settingsCopy = (s?: DeviceSettings): DeviceSettings => ({ ...DEFAULT_SETTINGS, ...s, confirmed: { ...s?.confirmed }, rulesSeen: { ...s?.rulesSeen },
+  ...(s?.backupAcknowledgements === undefined ? {} : { backupAcknowledgements: { ...s.backupAcknowledgements } }) });
 
 export interface DeviceStorage {
   getPendingCast(origin: string, electionId: string): Promise<PendingCast | undefined>;

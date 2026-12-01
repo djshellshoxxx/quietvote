@@ -17,7 +17,7 @@ import { archiveFiles, archiveFixture, encode, jsonBytes, jsonFile, resealEntrie
 let shared: ReturnType<typeof archiveFixture> | undefined;
 const fixture = () => shared ??= archiveFixture();
 const root = fileURLToPath(new URL('../../../', import.meta.url));
-const guard = fileURLToPath(new URL('./helpers/offline-guard.mjs', import.meta.url));
+const guard = new URL('./helpers/offline-guard.mjs', import.meta.url).href;
 const bins = [['packages/verifier/src/bin.ts'], ['packages/cli/bin/qv.ts', 'verify']];
 const cli = (args: string[]) => spawnSync(process.execPath, ['--import', guard, ...args], { cwd: root, encoding: 'utf8', timeout: 60_000, maxBuffer: 2 * 1024 * 1024 });
 

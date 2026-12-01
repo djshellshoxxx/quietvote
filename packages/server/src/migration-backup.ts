@@ -48,7 +48,7 @@ export function createMigrationBackup(options: MigrationBackupOptions): string {
       application_id: options.applicationId, from_version: options.fromVersion, to_version: options.toVersion,
       app_version: options.appVersion, created_at: createdAt, byte_length: result.byte_length, sha256: result.sha256 }, null, 2) + '\n',
     { flag: 'wx', mode: 0o600 });
-    const manifestFd = openSync(manifestPath, 'r');
+    const manifestFd = openSync(manifestPath, 'r+');
     try { fsyncSync(manifestFd); } finally { closeSync(manifestFd); }
     syncDirectory(directory);
     const finalDirectory = join(root, `v${options.fromVersion}-${createdAt}-${basename(directory).slice('.pending-'.length)}`);

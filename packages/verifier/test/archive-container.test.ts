@@ -135,7 +135,7 @@ test('archive container: a missing body without a recorded redaction remains a v
 test('archive container: real offline CLI commands report redacted evidence and cannot promote partial input', async () => {
   const f = await redacted(0), dir = mkdtempSync(join(tmpdir(), 'qv-redacted-cli-'));
   const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const guard = fileURLToPath(new URL('./helpers/offline-guard.mjs', import.meta.url));
+  const guard = new URL('./helpers/offline-guard.mjs', import.meta.url).href;
   try {
     const archive = join(dir, 'redacted.qvb'), json = join(dir, 'redacted.json');
     writeFileSync(archive, f.bytes); writeFileSync(json, JSON.stringify(f.full));

@@ -76,7 +76,7 @@ test('build flags, runtime metadata and strict CSP describe the same finite boar
   for (const args of [['--api-base'], ['--api-base', a, '--api-base', b], ['--unknown'], ['one', 'two'], ['--api-base', a + '/api']]) assert.throws(() => buildArguments(args));
   assert.throws(() => siteConfig({ apiBase: a, connectOrigins: Array.from({ length: MAX_BOARD_ORIGINS }, (_, i) => `https://b${i}.example`) }), /too many/);
   const asset = { path: 'assets/pinned.js', integrity: 'sha384-pin' } as Asset;
-  const html = htmlPage({ js: asset, css: asset, worker: asset, version: 'test', buildId: 'test', ...opts });
+  const html = htmlPage({ js: asset, bootstrap: asset, css: asset, worker: asset, version: 'test', buildId: 'test', ...opts });
   assert.ok(html.includes(`<meta name="qv-api-base" content="${a}">`));
   assert.ok(html.includes(`<meta name="qv-board-origins" content="${a} ${b}">`));
   assert.ok(html.includes(`connect-src 'self' ${a} ${b}`));

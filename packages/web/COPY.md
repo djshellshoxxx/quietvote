@@ -129,6 +129,17 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.fingerprint`: Key fingerprint: {words}
 - `qv.key.fingerprintHelp`: Compare these words with the voter list after it is published.
 - `qv.key.download`: Download key file
+- `qv.key.backupCheckTitle`: Confirm your key backup
+- `qv.key.backupCheckHint`: Open the key file you saved. Enter its passphrase to check that it restores this voting key.
+- `qv.key.backupFile`: Saved key file
+- `qv.key.backupPassphrase`: Passphrase for this backup
+- `qv.key.backupCheck`: Check saved key file
+- `qv.key.backupVerified`: This file restores your voting key.
+- `qv.key.backupFailed`: That file could not restore this voting key. Check the file and passphrase.
+- `qv.key.backupWaive`: I understand I may lose access without a working backup.
+- `qv.key.backupContinue`: Continue without checking a backup
+- `qv.key.backupWaived`: You chose to continue without checking a backup. This note stays on this device.
+- `qv.key.backupNeeded`: Check a saved key file or accept the risk before enrolling.
 - `qv.key.showRecovery`: Show recovery code
 - `qv.key.recoveryHead`: Recovery code
 - `qv.key.recoveryHelp`: Write this code on paper. It is shown once. Anyone who has it can vote as you.

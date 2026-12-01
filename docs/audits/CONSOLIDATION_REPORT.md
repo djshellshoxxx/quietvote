@@ -1,5 +1,20 @@
 # QuietVote comprehensive consolidation
 
+## Current continuation — December 1, 2026
+
+The [current receipt](CONTINUATION_20261201.md) records voter backup confirmation,
+browser capability admission, scheduled election-database integrity checks, native archive/migration portability
+repairs and the preserved, separately merged concept demo. Continue in existing
+[PR #71](https://github.com/djshellshoxxx/quietvote/pull/71). The latest inventory
+contains 84 remote tips: 76 ancestors of the composed candidate, seven retained
+historical exceptions and the separate demo branch. Both its first snapshot and
+the later publishing-source correction in PR #83 are preserved by tree-equivalent
+squash commits from main, reconciled into this candidate. Original branches
+remain intact. Main promotion of the experimental
+application still requires current-source qualification and formal review.
+
+The remaining sections are historical receipts with their original source scope.
+
 The [R20–R21 native diagnostic continuation](CONTINUATION_R20_R21_20261120.md)
 completes two further fresh worker sets after a new exact-source Windows failure.
 It records bounded pending-operation attribution, four passing mock wrappers

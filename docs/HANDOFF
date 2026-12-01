@@ -1,9 +1,16 @@
 # QuietVote review handoff
 
 Current continuation status, commands, source accounting and review gates are in
-[QUIETVOTE-TEAMS-CONTINUATION-20261116.md](handoffs/QUIETVOTE-TEAMS-CONTINUATION-20261116.md).
-The [feature ledger](reports/quietvote-teams-feature-ledger-20261116.md) distinguishes
-implemented slices, missing core contracts, held decisions and external checks.
+[CONTINUATION_20261201.md](audits/CONTINUATION_20261201.md). Continue the existing
+[PR #71](https://github.com/djshellshoxxx/quietvote/pull/71) after reading its live
+head and publication receipt. The [unfinished-work ledger](audits/UNFINISHED_WORK.md)
+distinguishes implemented slices, missing core contracts, held decisions and
+external checks. [ENGINEERING_RUN_STATE.json](audits/ENGINEERING_RUN_STATE.json)
+is a checkpoint, not an exclusive ownership lock.
+
+The earlier [November 16 handoff](handoffs/QUIETVOTE-TEAMS-CONTINUATION-20261116.md)
+and [feature ledger](reports/quietvote-teams-feature-ledger-20261116.md) retain their
+historical scope.
 Earlier consolidation is preserved in
 [QUIETVOTE-CONSOLIDATED-NEXT.md](handoffs/QUIETVOTE-CONSOLIDATED-NEXT.md)
 and [CONSOLIDATION.md](plan/CONSOLIDATION.md).

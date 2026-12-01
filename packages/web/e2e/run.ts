@@ -186,6 +186,7 @@ try {
     try {
       await importKey(p, `${base}/key#inv=AAAAAAAAAAAAAAAAAAAAAA`);
       await p.getByRole('alert').waitFor({ timeout: 30000 });
+      if (await p.getByRole('group', { name: 'Confirm your key backup', exact: true }).count()) throw new Error('an authenticated key-file import was not recognized as restoration');
       if (await p.getByText('Your key is registered.').count()) throw new Error('refused registration reported as success');
     } finally {
       await p.context().close();
@@ -195,6 +196,7 @@ try {
     await importKey(page, `${base}/key`);
     await currentStep(2);
     await page.getByText('You are on the voter list.').waitFor({ timeout: 30000 });
+    if (await page.getByRole('group', { name: 'Confirm your key backup', exact: true }).count()) throw new Error('returning voters without an invitation were forced through enrollment');
     if (await page.getByText('Your key is registered.').count()) throw new Error('import without registration reported as a new registration');
   });
   await step('vote: choose, review, seal; buttons enabled only after the code shows', async () => {

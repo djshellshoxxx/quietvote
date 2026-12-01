@@ -13,6 +13,7 @@ import { bindServerLog, checkRoll, deriveElectionContext, type ElectionContext }
 import { entryRecord } from '../flow/entries.ts';
 import { parseFragment } from '../flow/invite.ts';
 import { ORGANIZER_SLOT, KeySlotOccupiedError, createKey, importKeyFile, keySlot, recoveryCodeFor, registrationBody, restoreFromRecovery, unlockKey } from '../flow/onboarding.ts';
+import { MAX_BACKUP_FILE_BYTES, checkKeyBackup, readBackupAcknowledgement, recordBackupAcknowledgement, type BackupAcknowledgement } from '../flow/key-backup.ts';
 import { buildManifest, parseRoll, TEMPLATES, type Template } from '../flow/organizer.ts';
 import { enrollOrganization } from '../flow/publish-ui.ts';
 import { organizerKeyPanel } from './organizer-key.ts';
@@ -667,13 +668,13 @@ export function startApp(env: AppEnv): void {
     const act = h('div', { 'aria-busy': 'false' });
     let busy = false;
     let controls: (HTMLInputElement | HTMLButtonElement)[] = [];
-    let backupControls: HTMLButtonElement[] = [];
+    let backupControls: (HTMLInputElement | HTMLButtonElement)[] = [];
     const control = (element: HTMLElement): HTMLElement => {
       const c = element as HTMLInputElement | HTMLButtonElement;
       controls.push(c); c.disabled = busy; return element;
     };
     const backupControl = (element: HTMLElement): HTMLElement => {
-      const c = element as HTMLButtonElement;
+      const c = element as HTMLInputElement | HTMLButtonElement;
       backupControls.push(c); c.disabled = busy; return element;
     };
     const clearBackups = (): void => { clear(backups); backupControls = []; };
@@ -686,8 +687,10 @@ export function startApp(env: AppEnv): void {
     const pass = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: false, autocapitalize: 'off', autocorrect: 'off' }) as HTMLInputElement;
     const show = h('input', { type: 'checkbox', onchange: () => { if (!busy) pass.type = show.checked ? 'text' : 'password'; } }) as HTMLInputElement;
     const file = h('input', { type: 'file', accept: '.qvkey,application/json' }) as HTMLInputElement;
+    const backupFile = h('input', { type: 'file', accept: '.qvkey,application/json' }) as HTMLInputElement;
+    const backupPass = h('input', { type: 'password', autocomplete: 'current-password', spellcheck: false, autocapitalize: 'off', autocorrect: 'off' }) as HTMLInputElement;
     const mode = { v: 'create' };
-    keyLock = () => { work++; pass.value = ''; recovery.value = ''; file.value = ''; clearBackups(); clear(out); clear(status); status.append(h('p', {}, t('qv.key.locked'))); };
+    keyLock = () => { work++; pass.value = ''; recovery.value = ''; file.value = ''; backupFile.value = ''; backupPass.value = ''; clearBackups(); clear(out); clear(status); status.append(h('p', {}, t('qv.key.locked'))); };
     const showErr = (e: unknown): void => {
       if (!here()) return;
       if (e instanceof KeySlotOccupiedError) { clear(status); status.append(h('p', {}, t('qv.key.locked'))); void renderForm(); return; }
@@ -699,22 +702,35 @@ export function startApp(env: AppEnv): void {
     const run = async (action: (current: () => boolean) => Promise<void>): Promise<void> => {
       if (busy || !here()) return;
       setBusy(true);
+      backupPass.value = ''; backupFile.value = '';
       clearBackups(); clear(out);
       const ticket = ++work, keys = keyGeneration;
       const current = (): boolean => here() && ticket === work && keys === keyGeneration;
       try { await action(current); } catch (e) { if (current()) showErr(e); }
       finally { setBusy(false); }
     };
-    const finish = async (signer: Signer, current: () => boolean): Promise<void> => {
+    const finish = async (signer: Signer, current: () => boolean, restoredPublicKey?: Uint8Array): Promise<void> => {
       let container;
       try { container = await L.storage.getKey(slot); } catch (e) { signer.lock(); throw e; }
       if (!current() || !container) { signer.lock(); return; }
+      if (restoredPublicKey && bytesToHex(restoredPublicKey) !== bytesToHex(signer.publicKey)) { signer.lock(); throw new KeyError('E_KEY_MISMATCH', 'restored key changed'); }
       signers.get(L.keyContext)?.lock();
       signers.set(L.keyContext, signer); timer.touch(Date.now());
       const backupId = `${L.keyContext}:${bytesToHex(signer.publicKey)}`;
+      const binding = { context: L.keyContext, publicKey: signer.publicKey.slice() };
+      const keyCurrent = (): boolean => current() && !signer.locked;
+      let acknowledgement = token ? await readBackupAcknowledgement(L.storage, binding) : undefined;
+      if (!keyCurrent()) return;
+      if (token && restoredPublicKey) {
+        if (!await recordBackupAcknowledgement(L.storage, binding, 'restored', keyCurrent)) return;
+        acknowledgement = 'restored';
+      }
       let continuing = false;
       const continueWithKey = async (): Promise<void> => {
         if (!current() || signer.locked || continuing) return;
+        if (token && !acknowledgement) {
+          clear(out); out.append(h('p', {}, t('qv.key.backupNeeded'))); return;
+        }
         if (storage.isSession && !backedUp.has(backupId)) {
           clear(out); out.append(h('p', {}, t('qv.storage.backup'))); return;
         }
@@ -761,6 +777,46 @@ export function startApp(env: AppEnv): void {
         } catch (e) { if (current()) showErr(e); }
         finally { setBusy(false); }
       })), recoveryOut]);
+      if (token && !acknowledgement) {
+        const checked = h('p', {});
+        const confirmation = h('fieldset', {}, h('legend', {}, t('qv.key.backupCheckTitle')),
+          h('p', {}, t('qv.key.backupCheckHint')));
+        const notice = (message: string, urgent = false): void => {
+          checked.textContent = message;
+          say.say(message, urgent, () => keyCurrent() && checked.textContent === message);
+        };
+        const accept = async (method: BackupAcknowledgement): Promise<void> => {
+          if (!keyCurrent() || !await recordBackupAcknowledgement(L.storage, binding, method, keyCurrent)) return;
+          acknowledgement = method; confirmation.hidden = true;
+          notice(t(method === 'restored' ? 'qv.key.backupVerified' : 'qv.key.backupWaived'));
+          await continueWithKey();
+        };
+        const check = backupControl(btn(t('qv.key.backupCheck'), async () => {
+          if (busy || !keyCurrent()) return;
+          const selected = backupFile.files?.[0], password = backupPass.value;
+          backupPass.value = ''; backupFile.value = '';
+          setBusy(true); checked.textContent = '';
+          try {
+            if (!selected || selected.size > MAX_BACKUP_FILE_BYTES) throw new KeyError('E_KEY_FORMAT', 'backup file required');
+            const text = await selected.text();
+            if (!keyCurrent()) return;
+            await checkKeyBackup(text, password, binding.publicKey, keyDeps());
+            await accept('restored');
+          } catch {
+            if (keyCurrent()) notice(t('qv.key.backupFailed'), true);
+          } finally { backupPass.value = ''; backupFile.value = ''; setBusy(false); }
+        }));
+        const waive = h('input', { type: 'checkbox' }) as HTMLInputElement;
+        const proceed = backupControl(btn(t('qv.key.backupContinue'), async () => {
+          if (busy || !keyCurrent() || !waive.checked) return;
+          setBusy(true); checked.textContent = '';
+          try { await accept('waived'); } catch { if (keyCurrent()) notice(t('qv.device.unconfirmed'), true); }
+          finally { setBusy(false); }
+        }));
+        add(confirmation, [field(t('qv.key.backupFile'), backupControl(backupFile)), field(t('qv.key.backupPassphrase'), backupControl(backupPass)),
+          check, h('label', {}, backupControl(waive), ' ', t('qv.key.backupWaive')), proceed]);
+        add(backups, [confirmation, checked]);
+      }
       await continueWithKey();
       if (current()) void renderForm();
     };
@@ -788,19 +844,19 @@ export function startApp(env: AppEnv): void {
             const selectedMode = mode.v, password = pass.value;
             if (selectedMode === 'cli') return;
             if (selectedMode === 'recovery') {
-              await restoreFromRecovery({ storage: L.storage, slot, code: recovery.value, passphrase: password, onlyIfAbsent: true, canInstall: current });
+              const restored = await restoreFromRecovery({ storage: L.storage, slot, code: recovery.value, passphrase: password, onlyIfAbsent: true, canInstall: current });
               if (!current()) return;
               const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
               recovery.value = '';
-              return await finish(u.signer, current);
+              return await finish(u.signer, current, restored.publicKey);
             }
             if (selectedMode === 'import') {
               const f = file.files?.[0];
               if (!f) { status.textContent = t('qv.key.importMissing'); return; }
-              await importKeyFile({ storage: L.storage, slot, text: await f.text(), passphrase: password, deps: keyDeps(), onlyIfAbsent: true, canInstall: current });
+              const imported = await importKeyFile({ storage: L.storage, slot, text: await f.text(), passphrase: password, deps: keyDeps(), onlyIfAbsent: true, canInstall: current });
               if (!current()) return;
               const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
-              return await finish(u.signer, current);
+              return await finish(u.signer, current, imported.publicKey);
             }
             const chk = checkPassphrase(password);
             if (!chk.ok) { status.textContent = t(`qv.key.pp.${chk.problems[0] ?? 'tooShort'}` as MessageKey); return; }

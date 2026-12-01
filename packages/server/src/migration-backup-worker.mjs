@@ -25,7 +25,7 @@ try {
       db.prepare('PRAGMA application_id').get()?.application_id !== applicationId ||
       db.prepare('PRAGMA user_version').get()?.user_version !== version) throw new Error('migration backup verification failed');
   db.close(); db = undefined;
-  const fd = openSync(destination, 'r');
+  const fd = openSync(destination, 'r+');
   try { fsyncSync(fd); } finally { closeSync(fd); }
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(destination, { highWaterMark: 64 * 1024 })) hash.update(chunk);

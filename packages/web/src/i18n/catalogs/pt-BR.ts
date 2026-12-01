@@ -4,6 +4,18 @@
 import type { MessageKey } from '../en.ts';
 
 export const PT_BR = {
+  "qv.key.backupCheckTitle": "Confirme a cópia de segurança da sua chave",
+  "qv.key.backupCheckHint": "Abra o arquivo de chave salvo. Digite a frase secreta dele para verificar se restaura esta chave de votação.",
+  "qv.key.backupFile": "Arquivo de chave salvo",
+  "qv.key.backupPassphrase": "Frase secreta desta cópia de segurança",
+  "qv.key.backupCheck": "Verificar o arquivo de chave salvo",
+  "qv.key.backupVerified": "Este arquivo restaura sua chave de votação.",
+  "qv.key.backupFailed": "Esse arquivo não conseguiu restaurar esta chave de votação. Verifique o arquivo e a frase secreta.",
+  "qv.key.backupWaive": "Entendo que posso perder o acesso sem uma cópia de segurança válida.",
+  "qv.key.backupContinue": "Continuar sem verificar uma cópia de segurança",
+  "qv.key.backupWaived": "Você escolheu continuar sem verificar uma cópia de segurança. Esta anotação fica neste dispositivo.",
+  "qv.key.backupNeeded": "Verifique um arquivo de chave salvo ou aceite o risco antes de se cadastrar.",
+
   "qv.storage.sessionTitle": "Armazenamento apenas nesta sessão",
   "qv.storage.choose": "Usar apenas esta página",
   "qv.storage.retry": "Tentar o armazenamento do navegador novamente",

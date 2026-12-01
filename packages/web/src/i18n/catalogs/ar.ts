@@ -5,6 +5,18 @@
 import type { MessageKey } from '../en.ts';
 
 export const AR = {
+  "qv.key.backupCheckTitle": "تأكيد النسخة الاحتياطية لمفتاحك",
+  "qv.key.backupCheckHint": "افتح ملف المفتاح الذي حفظته. أدخل عبارة مروره للتحقق من أنه يستعيد مفتاح التصويت هذا.",
+  "qv.key.backupFile": "ملف المفتاح المحفوظ",
+  "qv.key.backupPassphrase": "عبارة مرور هذه النسخة الاحتياطية",
+  "qv.key.backupCheck": "التحقق من ملف المفتاح المحفوظ",
+  "qv.key.backupVerified": "يستعيد هذا الملف مفتاح التصويت الخاص بك.",
+  "qv.key.backupFailed": "تعذّر على هذا الملف استعادة مفتاح التصويت هذا. تحقّق من الملف وعبارة المرور.",
+  "qv.key.backupWaive": "أفهم أنني قد أفقد الوصول دون نسخة احتياطية صالحة.",
+  "qv.key.backupContinue": "المتابعة دون التحقق من نسخة احتياطية",
+  "qv.key.backupWaived": "اخترت المتابعة دون التحقق من نسخة احتياطية. تبقى هذه الملاحظة على هذا الجهاز.",
+  "qv.key.backupNeeded": "تحقّق من ملف مفتاح محفوظ أو اقبل المخاطرة قبل التسجيل.",
+
   "qv.storage.sessionTitle": "تخزين لهذه الجلسة فقط",
   "qv.storage.choose": "استخدام هذه الصفحة فقط",
   "qv.storage.retry": "إعادة محاولة تخزين المتصفح",

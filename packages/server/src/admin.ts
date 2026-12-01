@@ -146,6 +146,18 @@ export interface AuditFailure {
   detail: string;
 }
 
+/** QV-28 REQ-020. Check the existing connection without promoting terminal readers or exposing SQLite diagnostics. */
+function sqliteFailure(rt: ElectionRuntime, quick: boolean): AuditFailure | undefined {
+  try {
+    // Stop after the first diagnostic; raw messages can contain stored values and never leave this function.
+    const rows = rt.edb.db.prepare(quick ? 'PRAGMA quick_check(1)' : 'PRAGMA integrity_check(1)').all();
+    if (rows.length === 1 && rows[0]?.[quick ? 'quick_check' : 'integrity_check'] === 'ok') return undefined;
+    return { rule: 'SQLITE_INTEGRITY', detail: 'SQLite reported inconsistent database storage' };
+  } catch {
+    return { rule: 'SQLITE_CHECK_UNAVAILABLE', detail: 'SQLite could not complete the database integrity check' };
+  }
+}
+
 /** Full recomputation (QV-18 REQ-054): leaf hashes, body digests, the Merkle root, every stored checkpoint. Read-only. */
 export async function auditLog(rt: ElectionRuntime, ctl?: JobCtl): Promise<{ ok: boolean; tree_size: number; checkpoints_checked: number; failures: AuditFailure[] }> {
   const store = rt.edb.store;
@@ -223,13 +235,26 @@ export async function auditLog(rt: ElectionRuntime, ctl?: JobCtl): Promise<{ ok:
 }
 
 /** Self-audit job (REQ-054): quarantines a live log on mismatch. */
-export async function selfAuditWork(env: Env, rt: ElectionRuntime, ctl: JobCtl): Promise<JobOutcome> {
+export async function selfAuditWork(env: Env, rt: ElectionRuntime, ctl: JobCtl, quick = false): Promise<JobOutcome> {
+  if (ctl.signal.aborted) throw new JobError('CANCELLED', 'the server stopped before the job finished');
   rt.inUse++;
   try {
-    const r = await auditLog(rt, ctl);
+    const storageFailure = sqliteFailure(rt, quick);
+    const r = storageFailure || quick
+      ? { ok: storageFailure === undefined, check: quick ? 'sqlite_quick' : 'sqlite_full', failures: storageFailure ? [storageFailure] : [] }
+      : await auditLog(rt, ctl);
+    if (ctl.signal.aborted) throw new JobError('CANCELLED', 'the server stopped before the job finished');
     let incident: string | undefined;
-    if (!r.ok && !rt.imported) incident = rt.markQuarantine('SELF_AUDIT_MISMATCH', 0, 'quarantine');
-    env.control.audit('system', 'election.self_audit', rt.id, { ok: r.ok });
+    if (!r.ok && !rt.imported) {
+      const code = r.failures.find((failure) => failure.rule.startsWith('SQLITE_'))?.rule ?? 'SELF_AUDIT_MISMATCH';
+      try { incident = rt.markQuarantine(code, 0, 'quarantine'); }
+      catch {
+        // The damaged election may be unwritable. Retain its in-memory refusal in the independent control registry too.
+        if (rt.forcedQuarantine !== undefined) env.control.setQuarantineFlag(rt.id, rt.forcedQuarantine);
+        throw new JobError('SELF_AUDIT_UNAVAILABLE', 'the election could not persist its integrity incident');
+      }
+    }
+    env.control.audit('system', quick ? 'election.sqlite_quick_check' : 'election.self_audit', rt.id, { ok: r.ok });
     return { result: { ...r, ...(incident ? { quarantined: true, incident } : {}) } };
   } finally {
     rt.inUse--;
@@ -266,6 +291,8 @@ export async function clearQuarantine(env: Env, pool: ElectionPool, id: string, 
   }
   if (!rt) throw new ApiError(404, 'NOT_FOUND', 'no such election');
   if (rt.log.status.state === 'quarantine') throw new ApiError(409, 'STATE_CONFLICT', 'the stored log is still inconsistent after a fresh replay');
+  const storageFailure = sqliteFailure(rt, false);
+  if (storageFailure) throw new ApiError(409, 'STATE_CONFLICT', storageFailure.detail);
   const audit = await auditLog(rt);
   if (!audit.ok) throw new ApiError(409, 'STATE_CONFLICT', `a full self-audit still fails (${audit.failures[0]?.rule ?? 'unknown'}${audit.failures[0]?.seq !== undefined ? ` at seq ${audit.failures[0].seq}` : ''})`);
   // TOCTOU (security review 2026-10-21, SR-2): gossip may have recorded evidence or re-quarantined the log while this request was

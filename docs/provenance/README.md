@@ -45,3 +45,31 @@ git fetch docs/provenance/quietvote-w15-residual-20261117.bundle \
 
 The [residual receipt](../reports/consolidation-w15-residual-20261117.md) records
 the unchanged failing size gate and uncompleted browser qualification.
+
+## December 1 feature continuation
+
+`quietvote-continuation-20261201.bundle` preserves the original local integration
+through `b0f23f56eefed74bbee19a2a05d7cd73c36f709f`, plus the original browser,
+SQLite and voter-backup implementation lane tips. It retains the actual Codex
+author metadata and sign-offs and the imported main history without altering
+any contributor's attestation. The later bundle-metadata commit is outside this
+archive, avoiding a self-containing source artifact.
+
+SHA-256: `77373238dd7fd82631717cfc7101d050138eafd12ec834de4c4b286577d111fd`.
+The prerequisites are existing PR #71 source `032c152`, main `5488f58`, and its
+ancestor `1eb4ae8`. A clone with the preserved candidate and current main has
+these objects. `git bundle verify` passes in that clone.
+
+```sh
+git bundle verify docs/provenance/quietvote-continuation-20261201.bundle
+git bundle list-heads docs/provenance/quietvote-continuation-20261201.bundle
+git fetch docs/provenance/quietvote-continuation-20261201.bundle \
+  refs/heads/work/quietvote-continuation-20261201:refs/remotes/review-archive/continuation-20261201
+```
+
+The [continuation receipt](../audits/CONTINUATION_20261201.md) records the tested
+application and both preserved demo merges. Connected GitHub publication uses
+an exact-tree commit because native Git has no authenticated write path. Its
+publisher-selected author is distinct from the preserved source authorship;
+neither the archive nor the publication repairs historical DCO findings or
+supplies formal review approval.

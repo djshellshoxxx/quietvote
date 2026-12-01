@@ -1,6 +1,6 @@
 // @verifies QV-28-REQ-010
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -9,8 +9,14 @@ import { buildServer } from '../src/app.ts';
 import { openDb } from '../src/db.ts';
 import { MIGRATIONS as CONTROL_MIGRATIONS } from '../src/controldb.ts';
 import { MIGRATIONS as ELECTION_MIGRATIONS } from '../src/electiondb.ts';
-import { preflightOpenMigrations } from '../src/migration-policy.ts';
+import { preflightOpenMigrations as preflightCanonicalRoot } from '../src/migration-policy.ts';
 import { World } from './helpers/world.ts';
+
+// Direct calls must supply the native-resolved root obtained by buildServer.
+// Keep production containment unchanged.
+function preflightOpenMigrations(dir: string, force = false): void {
+  preflightCanonicalRoot(realpathSync.native(dir), force);
+}
 
 function fixture(controlVersion: number, targets: { state: string; version: number }[], fn: (dir: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), 'qv-migration-preflight-'));

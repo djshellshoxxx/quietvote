@@ -15,7 +15,7 @@ function deferred<T>() {
   const promise = new Promise<T>((done) => { resolve = done; });
   return { promise, resolve };
 }
-function observeJobs(t: TestContext, w: World) {
+function observeJobs(t: TestContext, w: World, quick = false) {
   const c = w.server.env.control;
   const created: string[] = [];
   const finished: string[] = [];
@@ -23,7 +23,7 @@ function observeJobs(t: TestContext, w: World) {
   const create = c.createJob.bind(c), finish = c.finishJob.bind(c);
   const createMock = t.mock.method(c, 'createJob', (spec: Parameters<typeof c.createJob>[0]) => {
     const row = create(spec);
-    if (spec.kind === 'self_audit') created.push(row.job_id);
+    if (spec.kind === 'self_audit' && (JSON.parse(spec.params).check === 'sqlite_quick') === quick) created.push(row.job_id);
     return row;
   });
   t.mock.method(c, 'finishJob', (...args: Parameters<typeof c.finishJob>) => {
@@ -223,7 +223,7 @@ test('self-audit: failed durable admission emits a fixed error and retries at th
     const submit = w.server.jobs.submit.bind(w.server.jobs);
     let fail = true;
     t.mock.method(w.server.jobs, 'submit', (...args: Parameters<typeof submit>) => {
-      if (fail) { fail = false; throw new Error('private synthetic database path marker'); }
+      if (fail && args[0] === 'periodic-self-audit') { fail = false; throw new Error('private synthetic database path marker'); }
       return submit(...args);
     });
     const jobs = observeJobs(t, w);
@@ -255,10 +255,14 @@ test('self-audit: a registry page boundary visits every remaining election and s
       return id === rows[50]!.election_id ? undefined : rt;
     });
     const jobs = observeJobs(t, w);
+    const quickJobs = observeJobs(t, w, true);
     t.mock.timers.tick(SIX_HOURS);
     const job = w.server.env.control.job(await jobs.completed())!;
     assert.equal(job.state, 'done');
-    assert.deepEqual(requested, rows.map((row) => row.election_id));
+    // The due hourly quick sweep and six-hour full sweep each visit the registry once in FIFO order.
+    assert.deepEqual(requested, [...rows, ...rows].map((row) => row.election_id));
+    const quick = w.server.env.control.job(await quickJobs.completed())!;
+    assert.deepEqual(JSON.parse(quick.result!), { ok: true, checked: 100, mismatched: 0, unavailable: 0 });
     assert.deepEqual(JSON.parse(job.result!), { ok: true, checked: 100, mismatched: 0, unavailable: 0 });
   } finally { await w.stop(); t.mock.timers.reset(); }
 });
@@ -276,8 +280,14 @@ test('self-audit: scheduled archive and imported-mirror audits retain keyless re
     const wal = existsSync(path + '-wal') ? readFileSync(path + '-wal') : Buffer.alloc(0);
     const checkpoint = rt.edb.store.latestCheckpoint()!.note;
     const jobs = observeJobs(t, w);
+    const quickJobs = observeJobs(t, w, true);
     assert.equal(rt.edb.readOnly, true);
-    t.mock.timers.tick(SIX_HOURS);
+    t.mock.timers.tick(SIX_HOURS / 6);
+    const quick = w.server.env.control.job(await quickJobs.completed())!;
+    assert.equal(quick.state, 'done');
+    assert.deepEqual(JSON.parse(quick.result!), { ok: true, checked, mismatched: 0, unavailable: 0 });
+    await tick();
+    t.mock.timers.tick(SIX_HOURS * 5 / 6);
     const job = w.server.env.control.job(await jobs.completed())!;
     assert.equal(job.state, 'done');
     assert.deepEqual(JSON.parse(job.result!), { ok: true, checked, mismatched: 0, unavailable: 0 });

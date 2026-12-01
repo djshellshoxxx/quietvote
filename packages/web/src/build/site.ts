@@ -71,7 +71,7 @@ export function lazyPreloadSources(meta: readonly LocaleMeta[] = LOCALE_META): s
   return ['src/ui/charts.ts', ...meta.filter((m) => m.tier !== 'source' && hasReviews(m)).map((m) => `src/i18n/catalogs/${m.tag}.ts`)];
 }
 
-export function htmlPage(a: { js: Asset; css: Asset; worker: Asset; modules?: Asset[]; lazy?: Asset[]; version: string; buildId: string; apiBase?: string; connectOrigins: string[] }): string {
+export function htmlPage(a: { js: Asset; bootstrap: Asset; css: Asset; worker: Asset; modules?: Asset[]; lazy?: Asset[]; version: string; buildId: string; apiBase?: string; connectOrigins: string[] }): string {
   const config = siteConfig(a);
   const { meta } = csp(config.connectOrigins);
   return `<!doctype html>
@@ -94,8 +94,9 @@ ${[...(a.modules ?? []), ...(a.lazy ?? [])].map((m) => `<link rel="modulepreload
 <link rel="modulepreload" href="/${a.js.path}" integrity="${a.js.integrity}" crossorigin="anonymous">
 </head>
 <body>
-<div id="app"><p>${esc(EN['qv.shell.loading'].message)}</p><noscript><p>${esc(EN['qv.shell.noscript'].message)}</p></noscript></div>
-<script type="module" src="/${a.js.path}" integrity="${a.js.integrity}" crossorigin="anonymous"></script>
+<div id="app"><p id="qv-startup" role="status" data-qv-error="E-GEN-UNSUPPORTED" data-loading="${esc(EN['qv.shell.loading'].message)}" data-failed="${esc(EN['qv.err.E-GEN-UNKNOWN.title'].message)}">${esc(EN['qv.shell.unsupportedBrowser'].message)}</p><noscript><p>${esc(EN['qv.shell.noscript'].message)}</p></noscript></div>
+<template id="qv-app-module"><script type="module" src="/${a.js.path}" integrity="${a.js.integrity}" crossorigin="anonymous"></script></template>
+<script src="/${a.bootstrap.path}" integrity="${a.bootstrap.integrity}" crossorigin="anonymous"></script>
 </body>
 </html>
 `;
@@ -166,6 +167,9 @@ export async function buildSite(outDir: string, opts: { version?: string; apiBas
   const js = emit('app', 'js', entry.contents);
   const wk = emit('seal-worker', 'js', worker.contents);
   const cs = emit('styles', 'css', css);
+  // This entry deliberately has no shared application graph or BigInt syntax. Unsupported engines can show the HTML fallback.
+  const boot = await esbuild({ ...common, format: 'iife', target: 'es2015', entryPoints: ['src/bootstrap.ts'], outdir: 'out' });
+  const bootstrap = emit('bootstrap', 'js', boot.outputFiles![0]!.contents);
   const buildId = hashOf('sha256', assets.map((a) => a.sha256).sort().join('\n') + JSON.stringify(config), 'hex').slice(0, 12);
   const version = opts.version ?? (JSON.parse(readFileSync(join(PKG, 'package.json'), 'utf8')) as { version: string }).version;
   const { apiBase, connectOrigins } = config;
@@ -197,7 +201,7 @@ export async function buildSite(outDir: string, opts: { version?: string; apiBas
     return asset;
   });
   const lazy = orderedAssets(lazyNames);
-  writeFileSync(join(outDir, 'index.html'), htmlPage({ js, css: cs, worker: wk, modules: orderedAssets(staticNames), lazy, version, buildId, apiBase, connectOrigins }));
+  writeFileSync(join(outDir, 'index.html'), htmlPage({ js, bootstrap, css: cs, worker: wk, modules: orderedAssets(staticNames), lazy, version, buildId, apiBase, connectOrigins }));
   const v = await verifierHtml();
   writeFileSync(join(outDir, 'verifier.html'), v.html);
   if (Buffer.byteLength(v.html) >= 400 * 1024) throw new Error('verifier.html exceeds 400 KB (QV-19-REQ-016)');

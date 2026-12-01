@@ -6,6 +6,20 @@
 
 **A private, verifiable decision-making tool for voluntary groups.**
 
+## Interactive concept demo
+
+[**Try the QuietVote demo**](https://djshellshoxxx.github.io/quietvote/demo/site/)
+
+Explore fictional group decisions, review a sample ballot, view illustrative
+results, and create a temporary decision in your browser. **Experimental · DEMO
+— not for real votes.** The walkthrough uses in-memory sample data and performs
+no election-service requests, ballot encryption, or cryptographic verification.
+It is separate from the experimental application under review in PR #71. The
+[project homepage](https://djshellshoxxx.github.io/quietvote/) redirects to it.
+See [demo setup and publishing](demo/README.md) for its scope and test commands.
+
+## Project overview
+
 QuietVote is a proposed platform for organizations that want members to make collective decisions without publishing each person's ballot. It is intended for groups such as cooperatives, member associations, unions, collectives, and online communities. The project explores how a group can verify that eligible members participated, prevent duplicate voting, and audit the result while keeping individual choices private.
 
 This branch contains a **consolidated experimental prototype** across eight TypeScript packages and a separate Python verifier. The specifications remain drafts. Security, protocol and authority-policy review are still required; this is **unaudited software, not for real elections**.
@@ -86,7 +100,7 @@ Public verification requires authenticated append and witness evidence by defaul
 
 Signed GroupRules provides an isolated pinned-history core and offline CLI. Governed manifest binding and ratification, proposal versions/review, group membership/rotation/recovery, and disputes/finality remain unfinished core work. Authenticated pinned-roll enrollment, prover nonce hedging including trustee-index separation, runtime rollback floors and recorded public exports are implemented in this candidate. Newer terminal control effects and remaining verifier semantics still need the contracts and evidence listed in the current ledger.
 
-Independent security/protocol review, witness/WAL activation and backup custody, supported-platform qualification, native translation review and assistive-technology qualification still need evidence. All five translated catalogs remain unreviewed and unoffered. Automated browser checks are not WCAG or screen-reader acceptance. Main has not been merged, and nothing has been released or deployed.
+Independent security/protocol review, witness/WAL activation and backup custody, supported-platform qualification, native translation review and assistive-technology qualification still need evidence. All five translated catalogs remain unreviewed and unoffered. Automated browser checks are not WCAG or screen-reader acceptance. The experimental application remains under review in PR #71. The separate concept demo has been merged to main and does not implement the election backend or cryptographic guarantees.
 
 Use the [current unfinished-work ledger](docs/audits/UNFINISHED_WORK.md) for source status and the [remaining-contracts review](docs/handoffs/QUIETVOTE-REMAINING-CONTRACTS-20261116.md) for its decision provenance. The broader backlog is in [docs/plan/TODO.md](docs/plan/TODO.md), the roadmap and decisions are in [docs/plan/](docs/plan/), and simple summaries are in [wiki/](wiki/). Older receipts describe their named snapshots; later accepted decisions and implementation handoffs supersede their obsolete holds.
 

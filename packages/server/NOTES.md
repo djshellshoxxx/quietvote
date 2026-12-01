@@ -844,3 +844,30 @@ The accepted `gossipIntervalMs: 0` default remains unchanged; this does not clai
 default 60-second polling. QV-28-REQ-020's scheduled SQLite integrity/quick checks
 and unclean-start obligations are separate from this six-hour log-audit increment.
 See [the scoped evidence report](../../docs/reports/periodic-integrity-20261127.md).
+
+## Scheduled SQLite election checks (2026-12-01)
+
+The existing six-hour self-audit now runs `PRAGMA integrity_check(1)` before
+recomputing the election log. An hourly `PRAGMA quick_check(1)` sweep shares the
+same FIFO runner. At most one quick sweep and one full sweep may be pending;
+a pending full sweep suppresses new quick work, and a queued quick sweep cannot
+suppress a due full audit. Both timers stop before job cancellation and storage
+shutdown. The checks use each runtime's existing SQLite connection, including
+native read-only archive/import readers, without changing signing capability.
+
+Only a single `ok` result passes. SQLite diagnostics and exceptions are replaced
+by fixed `SQLITE_INTEGRITY` or `SQLITE_CHECK_UNAVAILABLE` codes; raw database
+details do not enter job results, audit records or logs. Native election failure
+uses the existing persistent quarantine/alert path. If the election cannot write
+its quarantine record, the independent control registry retains the refusal when
+that registry remains writable, and
+the sweep reports incomplete while continuing with later elections. Imported
+mirrors report failure under their existing non-signing policy. Clearing a
+quarantine now also requires a successful full SQLite check.
+
+This implements the scheduled **election-database** part of QV-28-REQ-020. It does
+not add unclean-start detection/audits, a control-database integrity/failure
+policy, or native crash-durability qualification. `auditLog` remains the log-only
+recomputation helper; this extra SQLite check is composed by `selfAuditWork` and
+quarantine clearing. The first-diagnostic bound limits reported SQLite errors,
+not database scan duration; the checks use the existing synchronous SQLite API.

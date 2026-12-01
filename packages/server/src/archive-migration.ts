@@ -95,7 +95,7 @@ function clearClosedSidecars(path: string): void {
   }
 }
 function syncFile(path: string): void {
-  const fd = openSync(path, 'r');
+  const fd = openSync(path, 'r+');
   try { fsyncSync(fd); } finally { closeSync(fd); }
 }
 function syncDirectory(path: string): void {

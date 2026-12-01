@@ -4,6 +4,18 @@
 import type { MessageKey } from '../en.ts';
 
 export const DE = {
+  "qv.key.backupCheckTitle": "Sicherung Ihres Schlüssels bestätigen",
+  "qv.key.backupCheckHint": "Öffnen Sie die gespeicherte Schlüsseldatei. Geben Sie ihre Passphrase ein, um die Wiederherstellung dieses Abstimmungsschlüssels zu prüfen.",
+  "qv.key.backupFile": "Gespeicherte Schlüsseldatei",
+  "qv.key.backupPassphrase": "Passphrase für diese Sicherung",
+  "qv.key.backupCheck": "Gespeicherte Schlüsseldatei prüfen",
+  "qv.key.backupVerified": "Diese Datei stellt Ihren Abstimmungsschlüssel wieder her.",
+  "qv.key.backupFailed": "Diese Datei konnte diesen Abstimmungsschlüssel nicht wiederherstellen. Prüfen Sie die Datei und die Passphrase.",
+  "qv.key.backupWaive": "Ich verstehe, dass ich ohne nutzbare Sicherung den Zugang verlieren kann.",
+  "qv.key.backupContinue": "Ohne Prüfung einer Sicherung fortfahren",
+  "qv.key.backupWaived": "Sie haben sich entschieden, ohne Prüfung einer Sicherung fortzufahren. Dieser Hinweis bleibt auf diesem Gerät.",
+  "qv.key.backupNeeded": "Prüfen Sie eine gespeicherte Schlüsseldatei oder akzeptieren Sie vor der Registrierung das Risiko.",
+
   "qv.storage.sessionTitle": "Speicherung nur für diese Sitzung",
   "qv.storage.choose": "Nur diese Seite verwenden",
   "qv.storage.retry": "Browserspeicher erneut versuchen",

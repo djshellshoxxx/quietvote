@@ -3,6 +3,52 @@
 Framework-free TypeScript SPA (QV-19). `npm run build -w @quietvote/web` -> `dist/` (hashed assets, SRI, CSP meta + `_headers`,
 `asset-manifest.json`, offline `verifier.html`). `npm run e2e -w @quietvote/web` uses the pinned Playwright development dependency and supported shared loader against `test/helpers/fake-board.ts`. Set `QV_REQUIRE_BROWSER=1` to fail on unavailable tooling, as CI does; only optional local runs may skip. Browser checks are separate from `npm test`.
 
+## Voter backup confirmation before enrollment (2026-12-01)
+
+QV-02-REQ-011 / QV-04-REQ-006 now gate invitation enrollment on an authenticated restoration or an explicit,
+initially unchecked risk acknowledgment. Checking a saved file uses the existing QVKEY1 parser and Argon2id/AES
+unwrap, compares the complete public key, wipes the decrypted seed and leaves the active stored key untouched.
+Successful file import or recovery-code restoration also supplies actual restoration evidence. Creating, unlocking
+or downloading a key does not. Files larger than 64 KiB are refused before derivation.
+
+The existing client settings store records only `restored` or `waived`, bound to the full board/election context and
+full public key. A committed write and a current key/view are required before signing or sending enrollment. No
+backup status, waiver or extra metadata enters the registration protocol. Navigation, lock and device clear retire
+pending checks; an aborted or rejected settings write cannot authorize enrollment. Non-invitation returning voters
+retain their normal unlock/membership flow. Session-only storage still requires its separate Download action after
+either acknowledgment, and loses the acknowledgment with the page session. Durable-storage users may choose the
+waiver without exporting, as QV-10-REQ-021 permits.
+
+Focused qualification: `key-single-flight-ui.test.ts` passed 25/25 cases (including eight backup-gate/lifecycle
+cases). The extended required `registration` browser journey passed on Chromium 143 with the actual CSP, real
+server and no browser skip: fresh-key restoration, wrong backup/password refusal, import/reload, explicit waiver,
+session Download ordering, full-key binding and unchanged request fields. Helper checks cover authenticated
+restoration, seed wiping, byte limits, context isolation, settings copies, clear and stale/failed writes. New catalog
+entries follow the existing machine-draft policy in all five unoffered translated catalogs; review status is unchanged.
+Aggregate web/typecheck and all required browser journeys remain integration checks for the parent branch.
+
+## Browser startup capability checks (2026-12-01)
+
+QV-13-REQ-044 now has a separate ES2015 bootstrap that checks BigInt, typed arrays,
+usable `crypto.getRandomValues`, dialog open/close methods and module-script support
+before evaluating the application. The initial HTML supplies the existing unsupported-browser
+explanation and CLI alternative, so a parser that cannot run even the bootstrap still has text.
+The app module stays inert in a template until admitted. Cloning its original script element
+preserves SRI and cross-origin attributes; script failure uses the generic startup error.
+The existing CSP, Trusted Types policy, module pins and offline verifier remain unchanged.
+
+IndexedDB, SubtleCrypto and Worker are not global startup requirements. Existing read-only,
+explicit page-session storage and worker-fallback paths retain their own checks. In particular,
+the current key-wrapping workflow still requires SubtleCrypto; this does not implement another
+provider or resolve QV-26's conflicting wrapping requirement. The main application still targets
+ES2022. These primitive checks are not a claim that every older browser can parse/run that
+application, that the full browser-version matrix is qualified, or that Tor/platform testing ran.
+
+The normal web test glob includes bootstrap refusal/dispatch regressions. The required browser
+runner includes `browser-capabilities`, which checks the built app under its actual CSP and
+preserves the storage-refusal/session choice. Source-specific evidence and outstanding checks
+are recorded in [the implementation note](../../docs/reports/browser-capabilities-20261201.md).
+
 ## Explicit deadline and receipt time zones (2026-11-27)
 
 Inventory web task 3 now uses the existing deadline templates and `formatDeadline` output for the overview's opening
