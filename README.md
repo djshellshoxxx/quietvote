@@ -25,7 +25,7 @@ Screenshots were captured from the Pages-ready demo at desktop size. All names, 
 
 ![QuietVote sample ballot](docs/assets/quietvote-demo-ballot.png)
 
-*The ballot flow is illustrative. A choice recorded in the demo changes only the in-memory sample tally.*
+*The ballot flow is illustrative. Review the fictional choice before recording it in the in-memory sample tally.*
 
 ## Run locally
 
@@ -58,7 +58,7 @@ The checks cover the published root redirect, demo-only behavior, ballot review/
 The default `main` branch is a **specification and concept-demo framework**, not an operational election product. The live demo has a self-contained browser interface with these exploratory behaviors:
 
 - Browse three fictional group decisions and filter by status.
-- Search decision titles and descriptions.
+- Search decision questions and ballot options.
 - Review and record a sample choice, then inspect the illustrative tally.
 - Create a temporary decision with validated options.
 - Reset or reload to discard all demo changes.
@@ -79,7 +79,7 @@ The demo is served from GitHub Pages as static files in `demo/site/`. It has no 
 - [Capability map](docs/01-capability-map.md)
 - [Cryptography and technical design](docs/15-cryptography-and-technical-design.md)
 - [Demo setup and publishing](demo/README.md)
-- [Wiki page source files](docs/wiki/)
+- [Project guides](docs/wiki/Home.md)
 - [GitHub Wiki](https://github.com/djshellshoxxx/quietvote/wiki)
 
 ## Circuit Drift Labs

@@ -8,3 +8,5 @@
 6. Choose **Reset demo** or reload the page to return to the original fictional sample data.
 
 Every choice, decision, and tally in the demo is illustrative. The sample is not a private, secure, verified, or legally valid election.
+
+[Project guides](Home.md) · [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/) · [Source repository](https://github.com/djshellshoxxx/quietvote)

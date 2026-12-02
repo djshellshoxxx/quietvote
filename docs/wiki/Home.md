@@ -15,9 +15,9 @@ The `main` branch contains a static concept demo and a draft specification frame
 
 ## Wiki guide
 
-- [Installation and Setup](Installation-and-Setup)
-- [Features and Architecture](Features-and-Architecture)
-- [Usage Guide](Usage-Guide)
-- [Troubleshooting and FAQ](Troubleshooting-and-FAQ)
+- [Installation and Setup](Installation-and-Setup.md)
+- [Features and Architecture](Features-and-Architecture.md)
+- [Usage Guide](Usage-Guide.md)
+- [Troubleshooting and FAQ](Troubleshooting-and-FAQ.md)
 
 See the repository's [`docs/wiki/`](https://github.com/djshellshoxxx/quietvote/tree/main/docs/wiki) directory for the version-controlled source of these guide pages.

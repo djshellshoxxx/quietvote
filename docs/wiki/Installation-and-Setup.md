@@ -33,3 +33,5 @@ If Linux reports missing browser libraries, install Playwright's Chromium system
 ## Publishing
 
 The current GitHub Pages source is `main` at the repository root. The root [`index.html`](https://github.com/djshellshoxxx/quietvote/blob/main/index.html) redirects to the nested demo. The `demo-pages.yml` workflow checks behavior; GitHub's Pages publisher deploys the branch separately. See [`demo/README.md`](https://github.com/djshellshoxxx/quietvote/blob/main/demo/README.md) for the tested update and rollback process.
+
+[Project guides](Home.md) · [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/) · [Source repository](https://github.com/djshellshoxxx/quietvote)

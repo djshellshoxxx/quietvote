@@ -23,3 +23,5 @@ Install the Playwright-managed browser with `node demo/node_modules/playwright/c
 ## Where are the specifications and source?
 
 Browse the [specification index](https://github.com/djshellshoxxx/quietvote/blob/main/docs/SPEC-INDEX.md) and the [QuietVote repository](https://github.com/djshellshoxxx/quietvote). The [GitHub Wiki](https://github.com/djshellshoxxx/quietvote/wiki) may be updated separately from these version-controlled page sources.
+
+[Project guides](Home.md) · [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/) · [Source repository](https://github.com/djshellshoxxx/quietvote)

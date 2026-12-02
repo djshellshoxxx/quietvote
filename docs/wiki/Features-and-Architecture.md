@@ -21,3 +21,5 @@ The default branch contains draft specifications and product decisions in `docs/
 ![Illustrative QuietVote sample ballot](https://raw.githubusercontent.com/djshellshoxxx/quietvote/main/docs/assets/quietvote-demo-ballot.png)
 
 Candidate future topics include eligibility, privacy, cryptographic verification, governance policy, auditing, accessibility, and deployment. Treat the specifications as drafts until their decision status and acceptance criteria say otherwise.
+
+[Project guides](Home.md) · [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/) · [Source repository](https://github.com/djshellshoxxx/quietvote)

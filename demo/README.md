@@ -49,6 +49,18 @@ The tests start their own local HTTP server. On a Linux machine missing browser
 system dependencies, use `install --with-deps chromium` instead of
 `install chromium`.
 
+## Capture documentation screenshots
+
+From the repository root, after installing the dependencies and Chromium above:
+
+```sh
+node demo/scripts/capture-screenshots.cjs
+```
+
+The script opens the locally checked-out demo, reviews a fictional ballot, and
+writes the overview and ballot images to `docs/assets/`. Set
+`QV_DEMO_CHROMIUM` to use an existing Chromium executable.
+
 ## Publish to GitHub Pages
 
 The existing repository configuration is **Deploy from a branch**, using
