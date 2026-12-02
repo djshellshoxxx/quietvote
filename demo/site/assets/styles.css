@@ -287,6 +287,7 @@ dialog::backdrop { background: #1b2b235e; }
   .process-grid article { padding: 24px; }
   .page-footer { display: block; padding-bottom: 22px; }
   .page-footer p { font-size: 10px; }
+  .footer-actions { flex-wrap: wrap; row-gap: 6px; }
   .page-footer > a { display: inline-block; margin-top: 13px; }
   dialog { padding: 18px 20px 24px; }
   #dialog-title { font-size: 28px; }

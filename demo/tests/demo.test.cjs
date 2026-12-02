@@ -252,3 +252,13 @@ test('narrow mobile views fit the viewport, including a ballot and sample result
     await page.locator('.main-nav [data-view="overview"]').click();
   }
 });
+
+test('the branded footer fits at 320px with enlarged text', async () => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+
+  const hub = page.locator('.page-footer').getByRole('link', { name: 'Circuit Drift Labs' });
+  assert.ok(await hub.isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'Page overflows at 320px with enlarged text');
+});
