@@ -1,6 +1,6 @@
 # QuietVote
 
-[![Circuit Drift Labs](https://img.shields.io/badge/Circuit%20Drift%20Labs-project-58d0d6?style=flat-square)](https://djshellshoxxx.github.io/circuitdriftlabs/)
+<a href="https://djshellshoxxx.github.io/circuitdriftlabs/"><img src="demo/site/assets/cdl-mark.svg" alt="Circuit Drift Labs" width="48" height="48"></a>
 
 **Private, verifiable decision-making for voluntary groups — an experimental project exploring how groups can make decisions with clear rules and auditable outcomes.**
 
