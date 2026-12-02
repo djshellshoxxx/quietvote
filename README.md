@@ -1,87 +1,91 @@
 # QuietVote
 
-**A private, verifiable decision-making tool for voluntary groups.**
+[![Circuit Drift Labs](https://img.shields.io/badge/Circuit%20Drift%20Labs-project-58d0d6?style=flat-square)](https://djshellshoxxx.github.io/circuitdriftlabs/)
 
-## Interactive concept demo
+**Private, verifiable decision-making for voluntary groups — an experimental project exploring how groups can make decisions with clear rules and auditable outcomes.**
 
-[**Try the QuietVote demo**](https://djshellshoxxx.github.io/quietvote/demo/site/)
+> **Experimental concept demo — not for real votes.** The live demo uses fictional sample data in the browser. It has no election service, accounts, ballot encryption, or cryptographic verification. QuietVote has not selected or independently reviewed a production voting protocol.
 
-Explore fictional group decisions, review a sample ballot, view illustrative
-results, and create a temporary decision in your browser. **Experimental · DEMO
-— not for real votes.** The walkthrough uses in-memory sample data and performs
-no election-service requests, ballot encryption, or cryptographic verification.
-It is separate from the experimental application under review in PR #71. The
-[project homepage](https://djshellshoxxx.github.io/quietvote/) redirects to it.
-See [demo setup and publishing](demo/README.md) for its scope and test commands.
+## Try the demo
 
-## Project overview
+- [Open the live QuietVote demo](https://djshellshoxxx.github.io/quietvote/)
+- [Read the project specifications](docs/SPEC-INDEX.md)
+- [View the GitHub Wiki](https://github.com/djshellshoxxx/quietvote/wiki)
+- [Visit Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/)
 
-QuietVote is a proposed platform for organizations that want members to make collective decisions without publishing each person's ballot. It is intended for groups such as cooperatives, member associations, unions, collectives, and online communities. The project explores how a group can verify that eligible members participated, prevent duplicate voting, and audit the result while keeping individual choices private.
+The demo lets you explore fictional decisions, review and record a temporary sample choice, see illustrative tallies, filter and search decisions, and create a temporary decision. Changes exist only in the current page and reset when it reloads. No vote is sent to a server.
 
-QuietVote is at the **documentation and specification framework stage**. This repository defines the questions, capabilities, and assurance work that must be settled before implementation. It does not yet claim to provide anonymous voting, cryptographic verifiability, or production-ready election software.
+## Screenshots
 
-## Product direction
+Screenshots were captured from the Pages-ready demo at desktop size. All names, decisions, choices, and results shown are fictional.
 
-QuietVote aims to support voluntary governance where:
+![QuietVote overview with sample decisions](docs/assets/quietvote-demo-overview.png)
 
-- A group defines its own membership and decision rules.
-- Members can participate under real names, pseudonyms, or privacy-preserving credentials, according to the group's chosen policy.
-- Ballot choices are private from other members and, where the selected protocol permits, from administrators.
-- The group can verify eligibility, enforce its configured participation rules, and validate the tally.
-- Groups can choose a hosted service or a self-hosted deployment as the product matures.
+*The demo overview: fictional sample decisions, a local-only walkthrough, and an explicit experimental label.*
 
-The design should favor user-controlled disclosure, minimal data collection, transparent rules, accessible interfaces, and verifiable outcomes. The exact trust model and cryptographic protocol remain open.
+![QuietVote sample ballot](docs/assets/quietvote-demo-ballot.png)
 
-## Cryptography and technology
+*The ballot flow is illustrative. A choice recorded in the demo changes only the in-memory sample tally.*
 
-QuietVote uses **cryptography as a trust-reduction tool**, not necessarily cryptocurrency. Candidate design elements include encrypted ballots, zero-knowledge eligibility and ballot-validity proofs, decision-scoped nullifiers to prevent duplicate voting, threshold tally keys, digital signatures, and tamper-evident audit records. The proposed technical flow and the limits of these guarantees are documented in [Cryptography and Technical Design](docs/15-cryptography-and-technical-design.md).
+## Run locally
 
-A token or public blockchain is not a core requirement. Existing voting protocols and standards are research starting points; the project has not selected or implemented a protocol. See the [Future Ideas backlog](IDEAS.md) for optional extensions such as portable credentials, federated group decisions, and forkable governance rules.
+The Pages demo is static HTML, CSS, and JavaScript. It requires no build step, account, or backend.
 
-## Intended users
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-- Cooperatives and member associations
-- Unions and worker collectives
-- Online communities and open-source organizations
-- Voluntary clubs, federations, and mutual-aid groups
+Open <http://127.0.0.1:8000/>. The repository homepage redirects to `demo/site/`. To serve the demo directly, run:
 
-## Initial scope
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory demo/site
+```
 
-The first release should focus on member proposals, private ballots, configurable voting rules, auditable tallies, and a clear record of how each decision was conducted. The first target setting, supported voting methods, membership model, identity model, and deployment model require explicit decisions in the specifications.
+## Test the demo
 
-QuietVote is initially scoped for **internal decisions in voluntary organizations**. The project does not currently target public governmental elections, legally binding corporate shareholder elections, or other settings with specialized certification requirements.
+Browser checks use Node.js 24 and Playwright. From the repository root:
 
-## Documentation framework
+```sh
+npm ci --prefix demo --ignore-scripts
+node demo/node_modules/playwright/cli.js install chromium
+npm test --prefix demo
+```
 
-Start with the [specification index](docs/SPEC-INDEX.md), which tracks each specification, dependencies, status, and open decisions. The [project charter](docs/00-project-charter.md) records the current product intent. The [capability map](docs/01-capability-map.md) proposes module boundaries and build order. Use the [spec template](docs/templates/SPEC-TEMPLATE.md) when expanding a module into an implementation-ready contract.
+The checks cover the published root redirect, demo-only behavior, ballot review/record/edit flow, sample-result views, filtering and search, safe text rendering, reset/reload behavior, dialog keyboard access, and narrow mobile layouts. On Linux, install the browser system dependencies if needed; see [demo setup](demo/README.md).
 
-## Current status
+## What this project is today
 
-**Stage:** Framework / pre-implementation  
-**Implementation:** None  
-**Specification status:** Draft; decisions and acceptance criteria remain to be completed  
-**Release status:** No release
+The default `main` branch is a **specification and concept-demo framework**, not an operational election product. The live demo has a self-contained browser interface with these exploratory behaviors:
 
-Do not treat placeholder requirements or proposed capability boundaries as approved product decisions.
+- Browse three fictional group decisions and filter by status.
+- Search decision titles and descriptions.
+- Review and record a sample choice, then inspect the illustrative tally.
+- Create a temporary decision with validated options.
+- Reset or reload to discard all demo changes.
+- Use the interface with keyboard navigation and narrow mobile viewports.
 
-## Guiding principles
+The separate experimental application under [draft PR #71](https://github.com/djshellshoxxx/quietvote/pull/71) is not deployed by the demo or included in `main`. It remains subject to outstanding hosted checks and review. Neither the demo nor draft application should be used for real, consequential, or legally binding elections.
 
-1. **Private by design:** collect and expose only the information needed for a decision.
-2. **Verifiable outcomes:** describe what participants and observers can independently verify.
-3. **Honest guarantees:** state who can learn what, including administrators, hosting providers, and colluding participants.
-4. **Member-defined governance:** make rules explicit and understandable before a ballot opens.
-5. **Choice of deployment:** evaluate hosted and self-hosted operation without making decentralization claims the system cannot support.
-6. **Accessible participation:** accommodate assistive technology, low-bandwidth use, and different devices.
-7. **Incremental assurance:** do not claim anonymity or election integrity until the protocol and implementation have been independently reviewed.
+## Product direction and architecture
 
-## Contributing
+QuietVote explores decision-making for cooperatives, member associations, unions, collectives, clubs, and online communities. Candidate design topics include membership and eligibility, ballot privacy, tally verification, governance rules, accessibility, and hosted or self-hosted operation. Those are research and specification topics; they are not claims that the current demo implements those capabilities.
 
-The project is not yet implementation-ready. Contributions to the specification framework should identify assumptions, tradeoffs, threat-model effects, and testable acceptance criteria. See [CONTRIBUTING.md](CONTRIBUTING.md) when available.
+The demo is served from GitHub Pages as static files in `demo/site/`. It has no build pipeline or backend. The page loads local HTML/CSS/JavaScript and makes no election-service requests. See [Cryptography and Technical Design](docs/15-cryptography-and-technical-design.md) for proposed protocol components and their open questions, and [the specification index](docs/SPEC-INDEX.md) for current draft status and dependencies.
 
-## Repository description
+## Documentation
 
-Suggested GitHub description: **Private, verifiable decision-making for cooperatives, collectives, and other voluntary groups.**
+- [Specification index](docs/SPEC-INDEX.md)
+- [Project charter](docs/00-project-charter.md)
+- [Capability map](docs/01-capability-map.md)
+- [Cryptography and technical design](docs/15-cryptography-and-technical-design.md)
+- [Demo setup and publishing](demo/README.md)
+- [Wiki page source files](docs/wiki/)
+- [GitHub Wiki](https://github.com/djshellshoxxx/quietvote/wiki)
 
-## License
+## Circuit Drift Labs
 
-**To be decided.** No license has been selected yet. Until a license file is added, reuse permissions are not granted by this repository.
+QuietVote is part of [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/). The project is an early experiment; CDL affiliation is not a certification or endorsement for real-world elections.
+
+## Contributing and licensing
+
+Contributions should identify assumptions, tradeoffs, threat-model effects, and testable acceptance criteria. See [CONTRIBUTING.md](CONTRIBUTING.md). **No license has been selected.** Until a license is added, this repository does not grant reuse permissions.
