@@ -2,6 +2,48 @@
 
 Runtime uses node:http, node:sqlite and node:crypto plus the declared workspace crypto/board/protocol packages.
 
+## Rate-limit accounting across backward clock steps (2026-12-02)
+
+Each token bucket retains its latest observed refill timestamp. A backward
+wall-clock adjustment can no longer rewind that timestamp and credit the same
+elapsed interval again when the clock catches up. Already available burst
+credit remains usable; refill resumes when the clock advances beyond that
+bucket's last observed time. Retry/reset delay estimates include this backward
+gap only when refill is pending; full buckets need no refill delay, and admitted
+requests still report zero retry delay. Rate settings, weighted costs, capacity
+and LRU eviction retain their existing behavior.
+
+`test/ratelimit-clock.test.ts` covers repeated rewinds, fractional credit,
+weighted costs, ordinary refill/eviction and actual HTTP 429 admission and delay
+headers followed by recovery. The change is limited to local token accounting:
+network-key epoch rotation, signature timestamps and election freshness are
+unchanged.
+
+## Startup checks for configured SQLite protections (2026-12-02)
+
+`openDb` now reads back all operational PRAGMAs it configures, under
+QV-28-REQ-003. Every connection requires foreign keys enabled, trusted schema
+disabled, cell-size checks enabled and a 5000 ms busy timeout. Writers also
+require WAL, the exact requested `FULL` or `NORMAL` synchronous setting, and
+secure deletion enabled (`FAST` does not satisfy this check). The existing exact
+`:memory:` path used to construct expected archive schemas retains its native
+memory journal; file-backed writers cannot use that exception.
+
+Application identity, schema lineage and migration policy are still validated
+before persistent PRAGMA changes. A failed pre-migration settings check closes
+the native handle before assigning an empty database's application ID or
+starting a migration or its backup. The original final foreign-key and
+trusted-schema checks also remain after migration work. Read-only archives
+receive only the existing connection-local settings, so supported DELETE-mode
+archives retain their stored bytes and do not need writer-specific settings.
+
+`test/db-pragmas.test.ts` injects configuration faults into real SQLite
+connections, measures the degraded values, and checks refusal, handle closure,
+unclaimed initialization and unchanged migration state. It also exercises both
+synchronous options, read-only byte preservation and the real election/control
+archive schema helpers. These are startup configuration checks; they do not
+change integrity-recovery policy or establish native filesystem durability.
+
 ## Atomic append events and legacy completion recovery (2026-11-27)
 
 Server inventory task 5 / QV-28-REQ-005 now commits the leaf, Merkle/checkpoint

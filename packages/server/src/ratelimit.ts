@@ -32,7 +32,8 @@ export class RateLimiter {
     if (b === undefined) b = { tokens: cap, at: t };
     else {
       b.tokens = Math.min(cap, b.tokens + Math.max(0, t - b.at) * perMs);
-      b.at = t;
+      // A backward wall-clock step cannot make an already credited interval new again.
+      b.at = Math.max(b.at, t);
       this.m.delete(key);
     }
     const ok = b.tokens >= cost;
@@ -43,10 +44,12 @@ export class RateLimiter {
       if (oldest !== undefined) this.m.delete(oldest);
     }
     const need = ok ? 0 : cost - b.tokens;
-    const retry = ok ? 0 : Math.max(1, Math.ceil(need / perMs / 1000));
+    // Refill waits for a backward clock to catch up; a full bucket has no such debt.
+    const refillDelaySec = b.tokens < cap ? Math.max(0, b.at - t) / 1000 : 0;
+    const retry = ok ? 0 : Math.max(1, Math.ceil(need / perMs / 1000 + refillDelaySec));
     return {
       ok, limit: spec.limit, remaining: Math.max(0, Math.floor(b.tokens)),
-      resetSec: Math.max(0, Math.ceil((cap - b.tokens) / perMs / 1000)), retryAfterSec: retry,
+      resetSec: Math.max(0, Math.ceil((cap - b.tokens) / perMs / 1000 + refillDelaySec)), retryAfterSec: retry,
     };
   }
 

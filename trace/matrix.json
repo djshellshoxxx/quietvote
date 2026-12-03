@@ -142,13 +142,13 @@
     "total": 20,
     "must": 17,
     "must_in_scope": 17,
-    "must_covered": 12,
+    "must_covered": 11,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 2,
+     "partial": 3,
      "not_implemented": 2,
-     "implemented_tested": 12,
+     "implemented_tested": 11,
      "blocked_decision": 1,
      "implemented_untested": 3
     }
@@ -397,9 +397,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_untested": 7,
+     "implemented_untested": 6,
+     "partial": 9,
      "implemented_tested": 3,
-     "partial": 8,
      "not_implemented": 3
     }
    },
@@ -525,15 +525,15 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 165,
+   "must_covered": 164,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 249,
-    "implemented_untested": 53,
+    "partial": 251,
+    "implemented_untested": 52,
     "process": 36,
     "not_implemented": 143,
-    "implemented_tested": 174,
+    "implemented_tested": 173,
     "blocked_decision": 17,
     "deferred_out_of_v1": 24,
     "external": 34
@@ -4794,8 +4794,8 @@
    "file": "docs/09-api-data-contracts.md",
    "line": 200,
    "priority": "Must",
-   "status": "implemented_tested",
-   "covered": true,
+   "status": "partial",
+   "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/http.ts",
@@ -4803,10 +4803,14 @@
    ],
    "tests": [
     "packages/server/test/audit.test.ts",
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/config-rate-finite.test.ts",
     "packages/server/test/negative.test.ts",
+    "packages/server/test/ratelimit-clock.test.ts",
+    "packages/server/test/ratelimit-ipv6.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "IPv6 buckets /64 vs spec /56."
+   "note": "Canonical IPv6 /56 and IPv4/mapped /24 prefixes feed daily-rotating, memory-only HMAC/token buckets. API class admission precedes body work; RateLimit-* headers and 429 Retry-After are emitted, with additional per-key, failure and SSE gates. Grouping, throttling/header, backward-clock accounting and IP/UA canary regressions exist. Literal section 4.7 gaps remain: export limits are per network bucket rather than per election, and logging.ip=off does not force a single unauthenticated bucket. Execution results remain bound to their recorded source and environment."
   },
   {
    "id": "QV-09-REQ-013",
@@ -10342,17 +10346,19 @@
    "file": "docs/28-data-model-storage.md",
    "line": 41,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/server/src/db.ts"
+    "packages/server/src/controldb.ts",
+    "packages/server/src/db.ts",
+    "packages/server/src/electiondb.ts"
    ],
    "tests": [
     "packages/server/test/db-open.test.ts",
-    "packages/server/test/unit.test.ts"
+    "packages/server/test/db-pragmas.test.ts"
    ],
-   "note": "All pragmas set; self-test reads back only foreign_keys and trusted_schema; no test asserts them."
+   "note": "openDb checks all operational settings it configures before database claim/migration and retains final foreign-key/trusted-schema checks. File writers require WAL, requested FULL/NORMAL and secure_delete=ON; readers check only their connection protections, and exact :memory: schema helpers retain MEMORY. Both production election/control callers request FULL. Fault regressions cover refusal, closed handles and archive compatibility. Auxiliary native DatabaseSync handles are outside this gate; the literal every-connection requirement and native durability qualification remain incomplete."
   },
   {
    "id": "QV-28-REQ-004",
@@ -10472,23 +10478,29 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/server/src/db.ts"
+    "packages/server/src/archive-migration.ts",
+    "packages/server/src/db.ts",
+    "packages/server/src/migration-backup-worker.mjs",
+    "packages/server/src/migration-backup.ts",
+    "packages/server/src/migration-invariants.ts"
    ],
    "tests": [
     "packages/cli/test/archive-migration-passthrough.test.ts",
     "packages/cli/test/recorded-exports.test.ts",
     "packages/server/test/archive-migration.test.ts",
     "packages/server/test/db-open.test.ts",
+    "packages/server/test/db-pragmas.test.ts",
     "packages/server/test/migration-backup-retention.test.ts",
     "packages/server/test/migration-backup.test.ts",
     "packages/server/test/migration-crash.test.ts",
+    "packages/server/test/migration-invariants.test.ts",
     "packages/server/test/migration-policy.test.ts",
     "packages/server/test/migration-preflight.test.ts",
     "packages/server/test/migrations.test.ts",
     "packages/server/test/offline-backup-migration.test.ts",
     "packages/server/test/recorded-exports.test.ts"
    ],
-   "note": "Checksums and tx exist; no pre-migration backup, no log-root before/after check, no golden-DB migration test."
+   "note": "Established upgrades validate identity and checksummed lineage, retain a verified SQLite online backup, and run pending SQL transactionally with before/after protected-row and recomputed tree/checkpoint-root checks. Tests cover backup refusal, rollback/crash boundaries and every shipped control/election migration prefix; explicit archive-copy migration also preserves stored data. Fixtures reconstruct embedded historical prefixes rather than run historical release binaries. Storage preservation is not a full signature/freshness audit or native power-loss qualification."
   },
   {
    "id": "QV-28-REQ-011",
@@ -10575,20 +10587,23 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    "packages/server/src/archive-migration.ts",
+    "packages/server/src/db.ts",
     "packages/server/src/election.ts",
-    "packages/server/src/electiondb.ts"
+    "packages/server/src/electiondb.ts",
+    "packages/server/src/pool.ts"
    ],
    "tests": [
     "packages/server/test/archive-maintenance.test.ts",
     "packages/server/test/archive-migration.test.ts",
     "packages/server/test/archive-readonly.test.ts",
     "packages/server/test/db-open.test.ts",
-    "packages/server/test/e2e.test.ts",
+    "packages/server/test/db-pragmas.test.ts",
     "packages/server/test/election-read-access.test.ts",
     "packages/server/test/migration-policy.test.ts",
     "packages/server/test/outbox-postcommit-review.test.ts"
    ],
-   "note": "Archive makes store logically read-only and erases keys; pool opens DB read-write (readOnly flag unused for archives)."
+   "note": "Ordinary ARCHIVED/IMPORTED runtimes now use native readOnly handles, retire writers, reject actual writes and retain clean database/WAL bytes across reads/restarts; terminal schema upgrades require explicit archive maintenance. Named short-lived maintenance writers and automatic bootstrap recovery still exist, so the literal restriction to an explicit maintenance command is not fully met. Tests distinguish stable readers, maintenance cleanup, import retirement and historical-schema refusal; platform qualification remains source-bound."
   },
   {
    "id": "QV-28-REQ-016",

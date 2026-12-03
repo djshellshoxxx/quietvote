@@ -5,8 +5,20 @@
 The [current receipt](CONTINUATION_20261202.md) records stored checkpoint
 authentication, production ES2020 output, the exact recovered Python archive
 refusal repair, the real CLI test's process boundary and the verifier browser
-fixture's corrected response ordering. Final complete browser qualification
-passes all 18 journeys. Current main `aad5412`
+fixture's corrected response ordering. The following cycle adds SQLite startup readbacks with separate AI engineering
+review before initialization/migration and preserves
+read-only/in-memory compatibility. Its integrated full server suite passes 695
+tests with one Windows-only skip; the earlier full server baseline passes 670.
+First-cycle complete browser qualification passes all 18 journeys locally and
+on its hosted merge. The subsequent rate-limiter repair prevents duplicate
+clock-rollback credit and corrects its retry/reset headers, with separate AI
+engineering review and Node 22/24 focused acceptance. The later SQLite-cycle
+browser aggregate and final compiler attempts retain their failed/incomplete
+results and require final-source qualification. The latest integrated server
+invocation reports 550 passes, 22 failures and one platform skip; its failure
+reporter omits the exit details needed to establish a cause. The final local
+browser attempt is failed/incomplete after recurring crashes, with fifteen
+journeys unexecuted; the current-source hosted gates remain required. Current main `aad5412`
 is reconciled into the existing candidate, preserving its demo/assets/wiki/root
 entrypoint and resolving README overlap. No new remote branch or PR, remote main promotion,
 branch deletion, release or deployment is part of this continuation. Existing

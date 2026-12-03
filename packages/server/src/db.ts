@@ -96,13 +96,31 @@ export function openDb(o: OpenOpts): DatabaseSync {
       db.exec('PRAGMA journal_mode=WAL');
       db.exec(`PRAGMA synchronous=${o.synchronous}`);
       db.exec('PRAGMA secure_delete=ON');
+    }
+    // Check effective settings before claiming an empty database or migrating it.
+    // Read-only handles configure only the connection-local protections above.
+    const fk = get<{ foreign_keys: number }>(db, 'PRAGMA foreign_keys')?.foreign_keys;
+    const ts = get<{ trusted_schema: number }>(db, 'PRAGMA trusted_schema')?.trusted_schema;
+    const cell = get<{ cell_size_check: number }>(db, 'PRAGMA cell_size_check')?.cell_size_check;
+    const timeout = get<{ timeout: number }>(db, 'PRAGMA busy_timeout')?.timeout;
+    if (fk !== 1 || ts !== 0 || cell !== 1 || timeout !== 5000) throw new Error('sqlite pragma self-test failed');
+    if (o.readOnly !== true) {
+      const journal = get<{ journal_mode: string }>(db, 'PRAGMA journal_mode')?.journal_mode;
+      const sync = get<{ synchronous: number }>(db, 'PRAGMA synchronous')?.synchronous;
+      const secureDelete = get<{ secure_delete: number }>(db, 'PRAGMA secure_delete')?.secure_delete;
+      // The archive schema checker uses exact :memory: databases, which cannot use WAL.
+      const expectedJournal = o.path === ':memory:' ? 'memory' : 'wal';
+      if (journal !== expectedJournal || sync !== (o.synchronous === 'FULL' ? 2 : 1) || secureDelete !== 1) {
+        throw new Error('sqlite pragma self-test failed');
+      }
       if (appId === 0) db.exec(`PRAGMA application_id=${o.applicationId}`);
       if (o.allowMigrations !== false && pending) migrate(db, o, current);
     }
-    // startup self-test: read the pragmas back
-    const fk = get<{ foreign_keys: number }>(db, 'PRAGMA foreign_keys')?.foreign_keys;
-    const ts = get<{ trusted_schema: number }>(db, 'PRAGMA trusted_schema')?.trusted_schema;
-    if (fk !== 1 || ts !== 0) throw new Error('sqlite pragma self-test failed');
+    // Preserve the original return-time protections after any migration work.
+    if (get<{ foreign_keys: number }>(db, 'PRAGMA foreign_keys')?.foreign_keys !== 1 ||
+        get<{ trusted_schema: number }>(db, 'PRAGMA trusted_schema')?.trusted_schema !== 0) {
+      throw new Error('sqlite pragma self-test failed');
+    }
     return db;
   } catch (error) {
     try { db.close(); } catch { /* preserve the initialization error */ }

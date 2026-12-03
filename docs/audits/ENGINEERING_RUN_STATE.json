@@ -2,13 +2,16 @@
   "schema": "quietvote-engineering-run-state/v1",
   "run_id": "quietvote-continuation-20261202",
   "prompt_version": "2026-12-02",
-  "checkpoint_utc": "2026-12-03 03:21:20 UTC",
-  "status": "local_qualification_complete_draft_publication_prepared",
+  "checkpoint_utc": "2026-12-03 05:04:49 UTC",
+  "status": "reviewed_repairs_draft_checkpoint_prepared_final_qualification_blocked",
   "canonical_candidate": {
     "pr": 71,
     "branch": "codex/quietvote-comprehensive-consolidation",
     "head_at_inventory": "f74883a756cbf24b2f215bd7bf8c055bbabd1997",
-    "instruction": "Read live PR71 head and latest publication receipt before further changes; this checkpoint precedes its own publication and is not an ownership lock."
+    "instruction": "Read live PR71 head and latest publication receipt before further changes; this checkpoint precedes its own publication and is not an ownership lock.",
+    "latest_published_head_at_checkpoint": "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+    "latest_published_tree_at_checkpoint": "1330bdad6fe8f5cf1cbafa35a99852e2e71d2998",
+    "local_application_head": "e19d51aed35b13d7ccf77d257425219557997b48"
   },
   "main": {
     "before": "aad54123144534478e4e0a70a6c10342dbbbba80",
@@ -300,6 +303,88 @@
   ],
   "tasks": [
     {
+      "id": "QV-FINAL-QUALIFICATION-20261202",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "status": "blocked_current_source_compiler_server_and_browser",
+      "source": "b324c8c446f4396ca2c9abb73cb28d5cdfcdf2c2",
+      "evidence": [
+        "Final compiler attempts SIGKILL without TypeScript diagnostics on Node24 and22; no cause established",
+        "Final integrated server550pass/22fail/1platformskip;573reportedtests,exit1; no worker exit codes/signals in failure output",
+        "Isolated current registration-review8/8 pass,0skip; aggregate-only failure remains unexplained",
+        "SQLite-only a42862b full695pass and firstcycle7044084 full670pass remain separately qualified",
+        "Final browser2completejourneysfailed,thirdinterruptedafterrepeatedpagecrashes,15unexecuted;ownedsession130,aggregateexitunobserved;950sourcehashes unchanged"
+      ],
+      "next": "Preserve observed failures; capture finite worker/setup exitcode/signal details on current source, fix any demonstrated regression or restore execution capability, then require successful current-source typecheck/server/browser/native gates. No source assertions, timeouts or required checks may be weakened."
+    },
+    {
+      "id": "QV-RATE-LIMIT-CLOCK-20261202",
+      "requirements": [
+        "QV-09-REQ-012"
+      ],
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "status": "implemented_independently_reviewed_focused_pass_final_aggregate_failed",
+      "local_code_commit": "6802a20d7104f3f3d81da628c1988b07603b9b92",
+      "local_integration_commit": "e19d51aed35b13d7ccf77d257425219557997b48",
+      "paths": [
+        "packages/server/src/ratelimit.ts",
+        "packages/server/test/ratelimit-clock.test.ts",
+        "packages/server/NOTES.md"
+      ],
+      "evidence": [
+        "Original-source regressions1pass/4fail, including HTTP200where429required",
+        "Interim catch-up-header regressions4pass/3fail; final retry/reset includes pending backward gap",
+        "Author Node24 focused18/18; root exactNode22 new7/7; zero skips",
+        "Separate reviewer7/7 focused and12probe wrappers pass; wrappers include12000monotonic comparisons,20000conservation observations,200delay histories",
+        "Final reviewed blobs sourceb60d3afd6ef96d800474e0a160ddaacf4e5da913/test88d2299692bf993fde3f51248b2bfce266ce4eff/NOTES22bf23fe411d6fdc9affeb056aa8182b25cdefb1 match integration"
+      ],
+      "next": "Preserve clock/freshness/epoch boundaries. Compiler termination and current-source full/native/hosted qualification remain separate gates; section4.7 export/anonymous-bucket scopes remain incomplete."
+    },
+    {
+      "id": "QV-RATE-LIMIT-SCOPE-CONFORMANCE",
+      "requirements": [
+        "QV-09-REQ-012"
+      ],
+      "owner": null,
+      "status": "incomplete_documented_scope_mismatches",
+      "evidence": [
+        "QV-09 section4.7 specifies export2/hour/election; http.ts keysXby networkbucket and export-routes.ts/public-exports.ts have no separate hourly election admission",
+        "logging.ip=false is advertised while HTTPalwayspasses socket.remoteAddress to bucket keyer; specified single unauthenticated bucket is absent",
+        "Independent trace review corrected obsolete IPv6/64 note; current canonicalprefixis/56 perADR027N32(a)"
+      ],
+      "next": "Reconcile adopted rate/privacy/endpoint contracts, then implement bounded election/anonymous bucket admission with real HTTPcross-bucket/cross-election tests, preserved headers and no new persistent address data."
+    },
+    {
+      "id": "QV-SQLITE-STARTUP-PRAGMAS-20261202",
+      "requirements": [
+        "QV-28-REQ-003",
+        "QV-28-REQ-010",
+        "QV-28-REQ-015"
+      ],
+      "status": "implemented_independently_reviewed_integrated_full_server_pass_browser_pending",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "local_code_commit": "5d34f8c990f04d30fc049ae8ea7d1c8a588cc605",
+      "local_integration_commit": "a42862b876ae8d317229ba16520c148a5507e005",
+      "paths": [
+        "packages/server/src/db.ts",
+        "packages/server/test/db-pragmas.test.ts",
+        "packages/server/NOTES.md"
+      ],
+      "evidence": [
+        "Baseline new suite:7 pass/16 fail",
+        "Independent review found lost post-migration FK/trusted-schema checks; interim suite23 pass/2 fail; final checks restored",
+        "Final independent actual-SQLite25/25, adjacent Node24 DB/migration/archive139/139, exact Node22.23.5 DB38/38; zero skips",
+        "Root typecheck passes; final reviewed implementation/test/NOTES blobs match integrated source",
+        "Full integrated server695 pass/0fail/1Windows-onlyskip; clean source before/after"
+      ],
+      "next": "Keep auxiliary native connections, recovery policy and filesystem durability separate. Current-source hosted/native qualification remains required."
+    },
+    {
       "id": "QV-BROWSER-APPEND-RESPONSE-20261202",
       "status": "implemented_reviewed_deterministic_probe_isolated_and_full_browser_pass_hosted_pending",
       "owner": null,
@@ -334,7 +419,10 @@
         "Only QV-13-REQ-044, QV-18-REQ-012 and QV-18-REQ-054 manually changed",
         "Corrected stale capability/scheduler absence claims; REQ-012 now partial for whole-disk rollback/native durability",
         "All 730 requirements retained; generated drift adds only previously stale source links/locations outside assigned rows",
-        "Trace structural check and whitespace pass"
+        "Trace structural check and whitespace pass",
+        "SQLite cycle corrects only maintained QV-28-REQ-003/-010/-015 rows; all remain partial and retain literal specification/native/recovery gaps",
+        "Independent source review confirms actual migration backup/invariants and stable read-only handles; historical source evidence is not relabeled as current execution",
+        "Final seventh maintained row QV-09-REQ-012 downgradedpartial for demonstrated export/anonymous-bucket scope gaps; obsolete IPv6/64note corrected toactual/56"
       ],
       "next": "Keep trace classifications separate from actual tests and formal release coverage."
     },
@@ -624,10 +712,10 @@
     "python": "3.12.16 standard library only",
     "npm_install": "npm ci --ignore-scripts; npm run vendor:install",
     "vendor": "2 pinned packages; 132 verbatim files verified",
-    "chromium": "158.0.8127.0 and143.0.7499.0 temporary external binaries; unchanged repository launch flags",
-    "application_source_commit": "4e14fc3d3328eeb2927aa514df152caccc8c1d00",
+    "chromium": "Local temporary143.0.7499.0 (earlier158.0.8127.0 also recorded); Playwright1.57 declares143.0.7499.4, so local143 binary is not exact pinned build. Hosted firstpub browser used143.0.7499.4. Unchanged repository launch flags.",
+    "application_source_commit": "e19d51aed35b13d7ccf77d257425219557997b48",
     "code_tests": {
-      "typecheck": "pass",
+      "typecheck": "Earlier first-cycle and DB-gate pass; final integrated Node24/22 attempts received SIGKILL without diagnostics and remain incomplete",
       "board_full_pass": 90,
       "board_fail": 0,
       "board_skip": 0,
@@ -640,7 +728,7 @@
       "web_skip": 0,
       "browser_capability_scenarios_pass": 8,
       "demo_browser_pass": 9,
-      "required_browser_journeys": "Earlier two complete runs each 17/18; both failures retained separately",
+      "required_browser_journeys": "Final source:failed/incomplete,2journeysfailed,1interrupted,15unexecuted;session130,aggregateexitunobserved. Earlier16/18failed and firstcycle18/18passed retained separately.",
       "cli_actual_server_node24_pass": 1,
       "cli_actual_server_node22_pass": 1,
       "cli_actual_server_skip": 0,
@@ -657,10 +745,10 @@
       "lockfile": "pass; 35 registry entries and 8 workspace links",
       "dependency_boundaries": "pass; 2 existing D-97 deviations reported",
       "workflow_pins": "pass; 6 workflows",
-      "secret_scan": "complete;0 findings across 1673 text files before final provenance artifact",
-      "relative_links": "Pass; 3185 links in 477 files at pre-archive receipt",
-      "traceability": "structural pass;3 maintained rows corrected and deterministic outputs refreshed",
-      "claim_lint": "zero findings after qualifying the engineering-review heading",
+      "secret_scan": "Complete;0findings across1675textfiles before final evidence/source archival;8declaredbinary exclusions.",
+      "relative_links": "Pass;3195links in477files before final source-archive metadata",
+      "traceability": "Final structural check passed;7maintained rows corrected over all cycles,4since first publication;all730identities retained",
+      "claim_lint": "Zero findings across456files/45rules after final qualification/evidence updates",
       "isolated_main_browser": "Chromium 158:14/14 substeps pass,14.134 s; failed aggregate preserved",
       "isolated_verifier_browser": "Chromium 143:page crash at earlier verifier step,exit 1 in 8.735 s; did not reach prior 30-second timeout",
       "corrected_isolated_verifier_browser": "Chromium143:29/29 pass, exit0 in54.961s; all deadlines retained",
@@ -668,7 +756,28 @@
       "corrected_required_browser_journeys_pass": 18,
       "corrected_required_browser_journeys_fail": 0,
       "corrected_required_browser_reported_skips": 0,
-      "corrected_required_browser_duration_seconds": 205.136
+      "corrected_required_browser_duration_seconds": 205.136,
+      "sqlite_node24_adjacent_pass": 139,
+      "sqlite_node22_focused_pass": 38,
+      "sqlite_independent_new_suite_pass": 25,
+      "sqlite_focused_fail": 0,
+      "sqlite_focused_skip": 0,
+      "server_full_pass": 550,
+      "server_full_fail": 22,
+      "server_full_cancel": 0,
+      "server_full_skip": 1,
+      "server_full_duration_seconds": 268.828,
+      "sqlite_gate_stale_file_diagnostic": "Both actual delayed-read replacement cases pass;6.180s, zero page errors/crashes; correct change-before-click ordering observed. Does not replace failed aggregate.",
+      "sqlite_gate_organizer_diagnostic": "Exact unchanged ceremony case1/1 pass,0skip,5.140s; other3 cases unexecuted in diagnostic. Does not establish page-crash cause.",
+      "server_full_source": "b324c8c446f4396ca2c9abb73cb28d5cdfcdf2c2",
+      "ratelimit_node24_focused_pass": 18,
+      "ratelimit_node22_new_pass": 7,
+      "ratelimit_independent_focused_pass": 7,
+      "ratelimit_independent_probe_wrappers_pass": 12,
+      "ratelimit_focused_fail": 0,
+      "ratelimit_focused_skip": 0,
+      "server_full_gate": "FAILED;20file failures without exit details,2setup child failures without actualcode/signal; cause unproven",
+      "current_registration_diagnostic": "Single isolated current-source TAP run8/8 pass0skip; aggregate failure not reproduced; no baseline invocation"
     },
     "incomplete_attempts": [
       "Initial archive 11 pass / 1 unchanged 90-second timeout; final12/12 and full 274/274 pass that case unchanged",
@@ -676,30 +785,405 @@
       "Original Node 22 diagnostic external 180-second cap; separate mechanism probe external 60-second cap; not successful qualification",
       "Pinned Chromium download denied; actualtemporary Chromium 158used for recorded scenarios",
       "Scratch disk exhaustion interrupted notes copy; reproducible retired caches removed, copy restored and final diff verified",
-      "InitialChromium 158 full runner17/18 with main journey targetcrash; isolated unchanged main 14/14 pass. FullChromium 14317/18 with verifier 30-second response timeout; isolated verifier page crash before that scenario. No OOM/product cause established. A distinct response-order fixture race was then proved by actual HTTP/SSE and fixed; corrected isolated verifier29/29 passes, final corrected full runner then passes all 18 on Chromium 143 in 205.136 seconds."
+      "InitialChromium 158 full runner17/18 with main journey targetcrash; isolated unchanged main 14/14 pass. FullChromium 14317/18 with verifier 30-second response timeout; isolated verifier page crash before that scenario. No OOM/product cause established. A distinct response-order fixture race was then proved by actual HTTP/SSE and fixed; corrected isolated verifier29/29 passes, final corrected full runner then passes all 18 on Chromium 143 in 205.136 seconds.",
+      "Temporary execution-server outage before baseline full-server preflight issued a test command; zero tests started in that preflight. Subsequent baseline and SQLite-gate complete runs both have zero exits and unchanged-source receipts.",
+      "SQLite-cycle full browser at a42862b:16/18 pass, all18 execute, exit1; stale-file replacement heading timeout before old read release and separate server page.goto crash; all949 scoped source hashes unchanged. Causes under bounded investigation.",
+      "Limiter-worker typecheck killed with exit137 and no TypeScript diagnostics during concurrent work; incomplete, not a typecheck pass. Serial integrated qualification required."
     ],
     "scope_note": "Focused counts overlap full suites and are not additive. Linux passes do not establish Windows/macOS, supported browser matrix or formal approval.",
-    "test_fixture_source_commit": "e20fc0e5ac814bae993f9ef1b3e30041fbf7df23"
+    "test_fixture_source_commit": "e20fc0e5ac814bae993f9ef1b3e30041fbf7df23",
+    "previous_application_source_commit": "4e14fc3d3328eeb2927aa514df152caccc8c1d00",
+    "application_source_tree": "da25d7ad99edbcfe2bcd92ef85751a20e15c7f14",
+    "first_cycle_full_server": {
+      "requested_head": "704408406587aa181193fc8305ab4afca6f00b48",
+      "requested_tree": "1330bdad6fe8f5cf1cbafa35a99852e2e71d2998",
+      "started_at_utc": "2026-12-03T03:37:07.265470+00:00",
+      "completed_at_utc": "2026-12-03T03:44:59.044411+00:00",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "exit": 0,
+      "elapsed_seconds": 471.557,
+      "source_unchanged": true,
+      "log_bytes": 69820,
+      "log_sha256": "97552547fc62d234e93a5616cde7cc0a27907b54c8d24f0c3f94f26dace63f4a",
+      "test_summary": {
+        "tests": 671,
+        "suites": 0,
+        "pass": 670,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 471125.175837
+      },
+      "skipped_cases": [
+        "\ufe63 Windows case aliases use native spelling without weakening lock exclusivity (0.08946ms) # SKIP"
+      ]
+    },
+    "sqlite_gate_full_server": {
+      "requested_head": "a42862b876ae8d317229ba16520c148a5507e005",
+      "requested_tree": "b12dd767319992b66a374e0ad6b5e8a5a5852090",
+      "started_at_utc": "2026-12-03T04:01:04.026177+00:00",
+      "completed_at_utc": "2026-12-03T04:08:45.580348+00:00",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "exit": 0,
+      "elapsed_seconds": 461.369,
+      "source_unchanged": true,
+      "log_bytes": 72241,
+      "log_sha256": "8f2946d3f323feef5d27a498075f03c71b0915e864bdd5083eb18bff90643157",
+      "test_summary": {
+        "tests": 696,
+        "suites": 0,
+        "pass": 695,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 460981.916926
+      },
+      "skipped_cases": [
+        "\ufe63 Windows case aliases use native spelling without weakening lock exclusivity (0.08837ms) # SKIP"
+      ]
+    },
+    "sqlite_gate_browser_attempt": {
+      "source_base": "a42862b876ae8d317229ba16520c148a5507e005",
+      "command": [
+        "bash",
+        ".github/scripts/run-browser-journeys.sh"
+      ],
+      "environment": {
+        "QV_REQUIRE_BROWSER": "1",
+        "QV_CHROMIUM": "/tmp/quietvote-browser-143/chromium"
+      },
+      "versions": {
+        "browser": "Chromium 143.0.7499.0",
+        "browser_sha256": "52bfc7e573cc3d0f1647ef4c10e646c47ae7bf5f9a7e8c0f7832abd961fb5c0c",
+        "browser_package_version": "143.0.4",
+        "node_playwright": {
+          "node": "v24.22.3",
+          "platform": "linux",
+          "arch": "x64",
+          "playwright": "1.57.0"
+        }
+      },
+      "started_at_utc": "2026-12-03T04:11:24.979113+00:00",
+      "finished_at_utc": "2026-12-03T04:15:01.512936+00:00",
+      "returncode": 1,
+      "elapsed_seconds": 216.5335185620006,
+      "source_unchanged": true,
+      "raw_log_sha256": "3d4a70c922cdb25d6abceefaaea832cab504472967076227620d778b250e549a",
+      "raw_log_bytes": 15184,
+      "journeys_started": [
+        "run",
+        "help",
+        "a11y",
+        "a11y-election",
+        "verifier",
+        "spoil-shares",
+        "server",
+        "registration",
+        "device-settings",
+        "vote-methods",
+        "split-origin",
+        "manifest-warnings",
+        "result-disclosures",
+        "display-time",
+        "receipt-standing",
+        "live-server",
+        "key-single-flight",
+        "browser-capabilities"
+      ],
+      "journeys_completed": 18,
+      "failed_journeys": [
+        "verifier",
+        "server"
+      ],
+      "skip_summaries": [
+        "\u2139 skipped 0",
+        "\u2139 skipped 0",
+        "\u2139 skipped 0",
+        "\u2139 skipped 0",
+        "\u2139 skipped 0"
+      ],
+      "qualification_passed": false
+    },
+    "sqlite_gate_file_replacement_diagnostic": {
+      "started_at_utc": "2026-12-03T04:19:18.775839+00:00",
+      "command": [
+        "node",
+        "/workspace/scratch/24e4ce23bd8c/stale-file-browser-diagnostic.mts"
+      ],
+      "environment": {
+        "QV_REQUIRE_BROWSER": "1",
+        "QV_CHROMIUM": "/tmp/quietvote-browser-143/chromium",
+        "DEBUG": "pw:browser"
+      },
+      "browser_version": "Chromium 143.0.7499.0",
+      "probe_sha256": "75358d2546d9d248ec03d5ea32f94dad671fc2dc4a36037e9a1d408b36836712",
+      "returncode": 0,
+      "elapsed_seconds": 6.17953493099958,
+      "finished_at_utc": "2026-12-03T04:19:25.061740+00:00",
+      "source_unchanged": true,
+      "raw_log_sha256": "0a994935f77527fd57bdb9c653cd4650280618f1ef5ab075d06b05c2cf0449c6",
+      "raw_log_bytes": 126978
+    },
+    "sqlite_gate_organizer_diagnostic": {
+      "started_at_utc": "2026-12-03T04:21:05.436202+00:00",
+      "command": [
+        "node",
+        "--test",
+        "--test-concurrency=1",
+        "--test-reporter=spec",
+        "--test-name-pattern=^production organizer reviews and sends ceremony packets to the real server$",
+        "packages/web/e2e/server.ts"
+      ],
+      "environment": {
+        "QV_REQUIRE_BROWSER": "1",
+        "QV_CHROMIUM": "/tmp/quietvote-browser-143/chromium",
+        "DEBUG": "pw:browser"
+      },
+      "browser_version": "Chromium 143.0.7499.0",
+      "unexecuted_cases": [
+        "signed client adapter authenticates real HTTP management requests",
+        "receipt code lookup authenticates a real server cast and its inclusion proof",
+        "production browser imports an enrolled key, casts and verifies a real server receipt"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.139845625999442,
+      "finished_at_utc": "2026-12-03T04:21:10.642804+00:00",
+      "source_unchanged": true,
+      "raw_log_sha256": "59efa955a72f63ac2b4c080ddd635b5a156d0aa297a7f2af6ed4b7bcb9bffd34",
+      "raw_log_bytes": 2649,
+      "test_summaries": [
+        "\u2139 tests 1",
+        "\u2139 suites 0",
+        "\u2139 pass 1",
+        "\u2139 fail 0",
+        "\u2139 cancelled 0",
+        "\u2139 skipped 0",
+        "\u2139 todo 0",
+        "\u2139 duration_ms 5042.587642"
+      ]
+    },
+    "final_typecheck_attempts": [
+      {
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "head": "e19d51aed35b13d7ccf77d257425219557997b48",
+        "node": "v24.22.3",
+        "started_at_utc": "2026-12-03T04:27:00.918865+00:00",
+        "exit": 137,
+        "elapsed_seconds": 0.745,
+        "finished_at_utc": "2026-12-03T04:27:01.668115+00:00",
+        "log_sha256": "c4993da09640f719ef61e68be12048abd6e0ec28254a7ae809b9b4907112c128",
+        "source_unchanged": true
+      },
+      {
+        "command": [
+          "node",
+          "--max-old-space-size=512",
+          "node_modules/typescript/lib/tsc.js",
+          "-p",
+          "tsconfig.json",
+          "--noEmit"
+        ],
+        "head": "e19d51aed35b13d7ccf77d257425219557997b48",
+        "started_at_utc": "2026-12-03T04:28:41.732343+00:00",
+        "node": "v24.22.3",
+        "source_typecheck_options": "unchanged repository tsconfig.json; no emit",
+        "peak_rss_kib": 146472,
+        "exit": -9,
+        "elapsed_seconds": 0.808,
+        "finished_at_utc": "2026-12-03T04:28:42.544849+00:00",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "/workspace/scratch/24e4ce23bd8c/tooling-node22/package/bin/node",
+          "node_modules/typescript/lib/tsc.js",
+          "-p",
+          "tsconfig.json",
+          "--noEmit"
+        ],
+        "head": "e19d51aed35b13d7ccf77d257425219557997b48",
+        "started_at_utc": "2026-12-03T04:30:16.605930+00:00",
+        "node": "v22.23.5",
+        "peak_rss_kib": 123024,
+        "exit": -9,
+        "elapsed_seconds": 11.153,
+        "finished_at_utc": "2026-12-03T04:30:27.835885+00:00",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "final_integrated_server": {
+      "requested_head": "b324c8c446f4396ca2c9abb73cb28d5cdfcdf2c2",
+      "requested_tree": "ba3dbf9af45ad874b93743c4dc0a359b54bb9f18",
+      "started_at_utc": "2026-12-03T04:34:59.378626+00:00",
+      "completed_at_utc": "2026-12-03T04:39:28.898714+00:00",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "exit": 1,
+      "elapsed_seconds": 269.266,
+      "source_unchanged": true,
+      "log_bytes": 62118,
+      "log_sha256": "cb23b243716417dd087d86d9e58741312cfe15387777ddf9acf64fb3d854e1aa",
+      "test_summary": {
+        "tests": 573,
+        "suites": 0,
+        "pass": 550,
+        "fail": 22,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 268827.503079
+      },
+      "skipped_cases": [
+        "\ufe63 Windows case aliases use native spelling without weakening lock exclusivity (0.089822ms) # SKIP"
+      ],
+      "failure_summary": {
+        "file_level_failures_without_exit_or_signal": 20,
+        "unexpected_setup_child_exits_without_exit_or_signal": 2,
+        "reported_failure_signals": [],
+        "integrated_gate_passed": false,
+        "limitation": "The spec reporter supplies no exit code/signal for file failures; the crash helper drops those fields for the two named failures. The cause is unproven. No rerun performed."
+      }
+    },
+    "final_registration_diagnostic": {
+      "source": "6802a20d7104f3f3d81da628c1988b07603b9b92; application paths identical to integratede19d51a",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "packages/server/test/registration-review.test.ts"
+      ],
+      "node": "24.22.3",
+      "pass": 8,
+      "fail": 0,
+      "skip": 0,
+      "exit": 0,
+      "elapsed_seconds": 2.473,
+      "source_unchanged": true,
+      "log_sha256": "f6193ead5f9f8b137a9bac76942855af779e7e2a08276c6ea5970ee8329af03b",
+      "baseline_run": false
+    },
+    "final_integrated_browser": {
+      "status": "interrupted_incomplete",
+      "started_at_utc": "2026-12-03T04:45:20.480306+00:00",
+      "post_stop_receipt_at_utc": "2026-12-03T04:52:48.307081+00:00",
+      "elapsed_at_post_stop_capture_seconds": 447.826775,
+      "versions": {
+        "actual_browser": "Chromium 143.0.7499.0",
+        "actual_browser_sha256": "52bfc7e573cc3d0f1647ef4c10e646c47ae7bf5f9a7e8c0f7832abd961fb5c0c",
+        "browser_version_note": "Temporary Chromium 143.0.7499.0 is in the same release line as declared 143.0.7499.4, not the exact pinned build.",
+        "node": "v24.22.3",
+        "playwright": "1.57.0",
+        "playwright_declared_chromium": {
+          "browserVersion": "143.0.7499.4",
+          "installByDefault": true,
+          "name": "chromium",
+          "revision": "1200"
+        }
+      },
+      "returncode": null,
+      "aggregate_returncode_observed": false,
+      "session_exit_code": 130,
+      "source_unchanged": true,
+      "raw_log_sha256": "37c6b3455e020c89106f998feb9e2b5acc16dc1fee94a4274691d4a521a35115",
+      "raw_log_bytes": 3743,
+      "journeys_started": [
+        "run",
+        "help",
+        "a11y"
+      ],
+      "journeys_completed": 2,
+      "failed_journeys": [
+        "run",
+        "help"
+      ],
+      "incomplete_journeys": [
+        "a11y"
+      ],
+      "unexecuted_journeys": [
+        "a11y-election",
+        "verifier",
+        "spoil-shares",
+        "server",
+        "registration",
+        "device-settings",
+        "vote-methods",
+        "split-origin",
+        "manifest-warnings",
+        "result-disclosures",
+        "display-time",
+        "receipt-standing",
+        "live-server",
+        "key-single-flight",
+        "browser-capabilities"
+      ],
+      "interruption": {
+        "authorization": "Parent directed stop after repeated page crashes across run/help/a11y made this execution unsuitable for useful qualification.",
+        "elapsed_note": "Elapsed value is measured at post-stop receipt capture, not an invented aggregate test duration; wrapper subprocess wait did not return a runner result before interruption.",
+        "method": "tools.write_stdin on owned session 10566 with ETX (U+0003)",
+        "no_pid_based_kill": true,
+        "no_product_or_test_deadline_changes": true,
+        "observed_tool_exit_code": 130,
+        "reason": "First journey organizer wait timed out at 30000 ms, later navigation crashed; Help eventually failed creating a page; a11y repeatedly recorded page crashes and then stopped making progress. Preserve failed/incomplete scope without rerun.",
+        "session_closed": true
+      },
+      "qualification_passed": false
+    }
   },
   "publication": {
     "native_push": "unavailable: no authenticated local Git credential",
     "path": "connected GitHub tree/commit/ref APIs for exact-tree draft checkpoint",
-    "local_source_commit": "e20fc0e5ac814bae993f9ef1b3e30041fbf7df23",
+    "local_source_commit": "e19d51aed35b13d7ccf77d257425219557997b48",
     "local_main_reconciliation_commit": "4ba9b0ea10b09d8f5d0826c09e0592545466fd4b",
-    "expected_remote_parent": "f74883a756cbf24b2f215bd7bf8c055bbabd1997",
-    "additional_main_parent": "aad54123144534478e4e0a70a6c10342dbbbba80",
-    "receipt": "Read docs/audits/CONTINUATION_20261202.md and live PR #71 body for exact local/publishedSHA/tree and source-specific CI; checkpoint predates its own publication.",
+    "expected_remote_parent": "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+    "additional_main_parent": null,
+    "receipt": "Read current continuation and live PR71 publication block for final SHA/tree; this checkpoint precedes its own publication.",
     "author_gate": "Preserve genuine Codex source commits; connector-selected account author differs. No account-holder signoff is invented and this gate remains failed.",
     "preserved_local_history": "docs/provenance/quietvote-continuation-20261202.bundle",
-    "preserved_local_tip": "10cf1a996dc5c004bf5713761de585ef7c36745d",
-    "source_bundle_sha256": "e7407c5eae3321daab7c1dfbc782b3db0ec7ac250e506555aa71cbe741fa7231",
-    "source_bundle_bytes": 43823,
-    "bundle_verification": "pass with f74883a and aad5412 prerequisites; genuine Codex author metadata/signoffs retained"
+    "preserved_local_tip": "671af965d5bea3a544d9d4b5f6d9492648a7ac81",
+    "source_bundle_sha256": "a9d893eac5ca203471dd5f0e472a5b6c98c03415d2a2c456e1a1141f21e99e35",
+    "source_bundle_bytes": 531955,
+    "bundle_verification": "git bundle verify and object import/unbundle pass; original source author metadata/signoffs and final verification evidence preserved; metadata commit follows preserved tip",
+    "previous_publication": {
+      "head": "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+      "matching_local_head": "704408406587aa181193fc8305ab4afca6f00b48",
+      "tree": "1330bdad6fe8f5cf1cbafa35a99852e2e71d2998",
+      "verification": "immutable Git readback, native fresh fetch and zero full-tree diff",
+      "publisher_dco": "DCO_AUTHOR_MISMATCH; genuine Codex signoff retained; no account-holder attestation invented"
+    },
+    "qualification": "Final integrated compiler incomplete, server aggregate failed and browser failed/incomplete. Draft preservation only; current-source hosted/native checks and all formal gates remain required.",
+    "verification_evidence": {
+      "path": "docs/provenance/quietvote-verification-evidence-20261202.zip",
+      "bytes": 492181,
+      "sha256": "9cc1a7eb4c1f82f9c85cf2588f36039b0758ef11b98544f0a8a07234952cf13d",
+      "evidence_files": 44,
+      "embedded_manifest": true,
+      "verification": "CRC, byte-for-byte originals,15log receipt hashes and baseline source Gitblob pass; bounded sensitive-content review found no credential patterns or environment dumps",
+      "limitations": "No standalone independent25-case DB-review artifact found; older worker logs lacking source/exit receipts marked explicitly; final server causes and aggregate-browser exit remain unobserved."
+    },
+    "bundle_prerequisites": [
+      "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+      "aad54123144534478e4e0a70a6c10342dbbbba80",
+      "f74883a756cbf24b2f215bd7bf8c055bbabd1997"
+    ]
   },
   "next_actions": [
     "Read live PR #71 and latest exact-tree publication receipt, then inspect current-source hosted/native results, especially Windows Node 22 CLI/board. Preserve all earlier failed attempts.",
+    "Current integrated compiler attempts terminate withSIGKILL/noTSdiagnostic. Obtain successful current-source typecheck in a working executor/hosted job; do not count earlier passes or weaken options.",
     "Investigate concrete new failures with regression-first fixes, unchanged custody/deadlines and independent review.",
     "Recover exact latest Python 17-path kit, verify checksum/postimages and all 290 vector identities before claiming integration.",
+    "Resolve adopted QV-09 section4.7 export-per-election and no-IP-logging anonymous-bucket scope mismatches after contract/source reconciliation, with real admission/header regressions.",
     "Select next adopted unowned feature slice without inventing governance/freshness/derived-author or unclean-start/control-database policy.",
     "Preserve PR #27/all original branches, separate demo,held background-runtime work and formal provenance/review gates."
   ],

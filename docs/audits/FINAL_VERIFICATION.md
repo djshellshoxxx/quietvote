@@ -13,11 +13,29 @@ pass is not assigned to later source. Formal promotion gates remain separate.
 
 The December 2 composition repairs stored checkpoint authentication, production
 ES2020 syntax and controlled Python archive refusals, and isolates the actual
-server/CLI test by process. Complete board 90/90, affected audit/scheduler 33/33,
+server/CLI test by process. A subsequent SQLite gate, with separate AI engineering review,
+checks every configured operational PRAGMA before initialization/migration while
+preserving final connection postconditions, read-only archives and in-memory
+schema helpers. On integrated `a42862b` the full server suite passes 695 tests,
+zero failures and one Windows-only skip; the prior `7044084` suite separately
+passed 670 tests with the same skip. The focused SQLite evidence is 139/139 on
+Node 24, 38/38 on Node 22 and independent 25/25; these overlap the full run. The
+later `e19d51a` also integrates the reviewed rate-limiter clock/header repair,
+with focused Node 24 18/18 and Node 22 7/7 passes. Final integrated compiler
+attempts were terminated with SIGKILL and are incomplete; the current receipt
+records them explicitly. The SQLite-cycle browser aggregate failed 16/18,
+while its two failing cases passed bounded isolated diagnostics without an
+established cause. Earlier first-cycle local and hosted browser passes retain
+their own source scope. Complete board 90/90, affected audit/scheduler 33/33,
 full Python 274/274 and all 290 frozen vectors pass. The actual export case passes
 on Linux Node 22 and 24 with its existing 120-second bound. Complete web passes
 556/556. A separately reproduced browser fixture race is repaired; the final
-corrected production runner passes all 18 journeys on Chromium 143. The current receipt
+first-cycle corrected production runner at `e20fc0e` passes all 18 journeys
+on local Chromium 143.0.7499.0; its published tree also passes all 18 on hosted
+143.0.7499.4. The latest integrated full server command fails with 550 passes,
+22 failures and one skip. The latest browser invocation is failed/incomplete:
+two journeys failed, a third was interrupted after repeated page crashes, and
+fifteen were unexecuted. Earlier passes do not qualify this integrated source. The current receipt
 records preserved failed attempts and remaining hosted/native
 qualification. These overlapping counts are not summed as unique tests.
 

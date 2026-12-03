@@ -128,6 +128,7 @@
 | QV-09-REQ-001 | `partial` | Handwritten validators not generated schemas; no contract tests; extra routes exist (gossip, imports, admin); unknown route 404 tested. |
 | QV-09-REQ-002 | `not_implemented` | NOTES: OpenAPI/JSON-Schema generation not implemented. |
 | QV-09-REQ-006 | `blocked_decision` | D-84/N-20: QV-Sig implemented instead, no /auth/*; owner default QV-08; spec text unamended, web still calls /auth. |
+| QV-09-REQ-012 | `partial` | Canonical IPv6 /56 and IPv4/mapped /24 prefixes feed daily-rotating, memory-only HMAC/token buckets. API class admission precedes body work; RateLimit-* headers and 429 Retry-After are emitted, with additional per-key, failure and SSE gates. Grouping, throttling/header, backward-clock accounting and IP/UA canary regressions exist. Literal section 4.7 gaps remain: export limits are per network bucket rather than per election, and logging.ip=off does not force a single unauthenticated bucket. Execution results remain bound to their recorded source and environment. |
 | QV-09-REQ-015 | `partial` | State preconditions enforced; export-acknowledged and 30-day grace rule not enforced (N-32b approved, not built). |
 | QV-09-REQ-017 | `implemented_untested` | Server uses its own clock; board accepts created_at within 86400 s skew; no skewed-client test. |
 | QV-10-REQ-001 | `partial` | Info is spread over overview/rules/review; election-zone time not shown (viewer zone passed twice, app.ts:395); no unit test. |
@@ -287,12 +288,12 @@
 | QV-27-REQ-023 | `implemented_untested` | No telemetry code found; QV-19-REQ-034 egress-deny test and site audit absent. |
 | QV-28-REQ-001 | `implemented_untested` | node:sqlite and STRICT used; SQL lives in TS migration strings, no lint for concatenated SQL or table_list test. |
 | QV-28-REQ-002 | `implemented_untested` | Layout elections/<shard>/<id>.sqlite; no ATTACH in src; no automated grep/fuzz test. |
-| QV-28-REQ-003 | `implemented_untested` | All pragmas set; self-test reads back only foreign_keys and trusted_schema; no test asserts them. |
+| QV-28-REQ-003 | `partial` | openDb checks all operational settings it configures before database claim/migration and retains final foreign-key/trusted-schema checks. File writers require WAL, requested FULL/NORMAL and secure_delete=ON; readers check only their connection protections, and exact :memory: schema helpers retain MEMORY. Both production election/control callers request FULL. Fault regressions cover refusal, closed handles and archive compatibility. Auxiliary native DatabaseSync handles are outside this gate; the literal every-connection requirement and native durability qualification remain incomplete. |
 | QV-28-REQ-005 | `partial` | Append, projection, entry+checkpoint events atomic; phase/alert rows written in later tx; no merkle_node table; no crash-injection test. |
 | QV-28-REQ-006 | `implemented_untested` | Only IP/UA canary scan tested; no qv audit-schema; sealed invite contacts remain until purge. |
 | QV-28-REQ-007 | `not_implemented` | No schema/columns.json and no CI check. |
 | QV-28-REQ-009 | `implemented_untested` | Wrapping and DEK-drop implemented; no test proves decrypt fails after erase; KEK file sits in same data dir. |
-| QV-28-REQ-010 | `partial` | Checksums and tx exist; no pre-migration backup, no log-root before/after check, no golden-DB migration test. |
+| QV-28-REQ-010 | `partial` | Established upgrades validate identity and checksummed lineage, retain a verified SQLite online backup, and run pending SQL transactionally with before/after protected-row and recomputed tree/checkpoint-root checks. Tests cover backup refusal, rollback/crash boundaries and every shipped control/election migration prefix; explicit archive-copy migration also preserves stored data. Fixtures reconstruct embedded historical prefixes rather than run historical release binaries. Storage preservation is not a full signature/freshness audit or native power-loss qualification. |
 | QV-28-REQ-011 | `partial` | Online backup job only; no restore procedure, qv-verify gate, replication or DR drill. |
 | QV-28-REQ-012 | `not_implemented` | NOTES: backups not encrypted at rest beyond sealed fields; no remote target. |
 | QV-28-REQ-013 | `partial` | Invite purge and state-gated delete done; export-ack/30-day grace, 12-month backup retention, event-prune test missing. |
