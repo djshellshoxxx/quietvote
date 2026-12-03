@@ -209,7 +209,8 @@ export async function auditLog(rt: ElectionRuntime, ctl?: JobCtl): Promise<{ ok:
       if (!p.ok || p.value.origin !== rt.origin || p.value.size !== cp.size || !verifyLogSignature(p.value, rt.logPk)) {
         fail('CHECKPOINT_SIGNATURE', `checkpoint ${cp.size} is not a valid note signed by the log key`);
         bad = true;
-      } else if (Buffer.compare(Buffer.from(rt.log.root(cp.size)), Buffer.from(cp.root)) !== 0) {
+      } else if (Buffer.compare(Buffer.from(p.value.root), Buffer.from(cp.root)) !== 0 ||
+                 Buffer.compare(Buffer.from(rt.log.root(cp.size)), Buffer.from(cp.root)) !== 0) {
         fail('CHECKPOINT_ROOT', `checkpoint ${cp.size} does not match the in-memory tree`);
         bad = true;
       }
@@ -226,7 +227,8 @@ export async function auditLog(rt: ElectionRuntime, ctl?: JobCtl): Promise<{ ok:
       fail('CHECKPOINT_SIGNATURE', `checkpoint ${cp.size} is not signed by the log key`);
       bad = true;
     }
-    if (cp.size > tree.size || (tree.size === n && Buffer.compare(Buffer.from(tree.root(cp.size)), Buffer.from(cp.root)) !== 0)) {
+    if (Buffer.compare(Buffer.from(p.value.root), Buffer.from(cp.root)) !== 0 || cp.size > tree.size ||
+        (tree.size === n && Buffer.compare(Buffer.from(tree.root(cp.size)), Buffer.from(cp.root)) !== 0)) {
       fail('CHECKPOINT_ROOT', `checkpoint ${cp.size} does not match the recomputed tree`);
       bad = true;
     }

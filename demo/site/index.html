@@ -6,8 +6,8 @@
   <meta name="description" content="Explore QuietVote with a browser-only concept demo: try a sample ballot, review fictional results, and create a temporary group decision.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#f7f8f4">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0E1116">
   <title>QuietVote — Interactive demo</title>
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/styles.css">
@@ -33,17 +33,17 @@
         <a href="#process" data-view="process"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 5h2v2h-2Zm0 4h2v6h-2Z"/></svg>How it works</a>
       </nav>
       <div class="sidebar-note">
-        <span class="small-mark" aria-hidden="true">↗</span>
+        <span class="small-mark" aria-hidden="true">→</span>
         <strong>A space to try things.</strong>
         <p>Use fictional choices. Everything you change resets when you reload.</p>
       </div>
-      <a class="studio-link" href="https://djshellshoxxx.github.io/circuitdriftlabs/" rel="noreferrer"><span class="studio-mark" aria-hidden="true">CDL</span><span>A Circuit Drift Labs project<span class="studio-subtitle">Tools for independent people ↗</span></span></a>
+      <a class="studio-link" href="https://djshellshoxxx.github.io/circuitdriftlabs/" rel="noreferrer"><img class="studio-mark" src="./assets/cdl-mark.svg" alt="" width="32" height="32"><span>A Circuit Drift Labs project<span class="studio-subtitle">Tools for independent people →</span></span></a>
     </aside>
 
     <main id="main" class="main" tabindex="-1">
       <header class="topbar">
         <span class="breadcrumb">Cedar Grove <span aria-hidden="true">/</span> <strong>Demo workspace</strong></span>
-        <div class="topbar-actions"><span class="demo-badge"><span aria-hidden="true"></span>Experimental demo</span><button class="text-button" data-action="about" type="button">About this demo <span aria-hidden="true">↗</span></button></div>
+        <div class="topbar-actions"><span class="demo-badge"><span aria-hidden="true"></span>Experimental demo</span><button class="text-button" data-action="about" type="button">About this demo <span aria-hidden="true">→</span></button></div>
       </header>
 
       <section id="overview-intro" aria-labelledby="welcome-title">
@@ -52,7 +52,7 @@
             <p class="eyebrow">SMALL GROUPS. THOUGHTFUL DECISIONS.</p>
             <h1 id="welcome-title">Make room for<br><em>every voice.</em></h1>
             <p class="lead">A calmer way to decide together. Explore a sample community, try a ballot, and follow a decision from question to outcome.</p>
-            <div class="welcome-actions"><button class="button primary" data-action="try-vote" type="button">Try a sample vote <span aria-hidden="true">↗</span></button><button class="text-button" data-action="process" type="button">See how it works <span aria-hidden="true">→</span></button></div>
+            <div class="welcome-actions"><button class="button primary" data-action="try-vote" type="button">Try a sample vote <span aria-hidden="true">→</span></button><button class="text-button" data-action="process" type="button">See how it works <span aria-hidden="true">→</span></button></div>
           </div>
           <div class="welcome-art" aria-hidden="true">
             <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
@@ -75,7 +75,7 @@
             <div class="list-toolbar"><div class="filters" role="group" aria-label="Filter decisions"><button type="button" data-filter="all" aria-pressed="true">All decisions</button><button type="button" data-filter="open" aria-pressed="false">Open</button><button type="button" data-filter="closed" aria-pressed="false">Completed</button></div><label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><span class="sr-only">Search sample decisions</span><input id="decision-search" type="search" placeholder="Find a decision" autocomplete="off" maxlength="120"></label></div>
             <div id="decision-list" class="decision-list"></div>
           </div>
-          <aside class="guide" aria-labelledby="guide-title"><span class="guide-icon" aria-hidden="true">↗</span><p class="eyebrow">TAKE A LOOK AROUND</p><h3 id="guide-title">A decision in<br>three small steps.</h3><ol><li><span>01</span><div><strong>Find your question</strong><p>Open a sample decision and read its choices.</p></div></li><li><span>02</span><div><strong>Make your choice</strong><p>Review it before recording a demo vote.</p></div></li><li><span>03</span><div><strong>See the bigger picture</strong><p>Explore the fictional tally and your local contribution.</p></div></li></ol><div class="guide-footnote">Just exploring? You can reset this demo at any time.</div></aside>
+          <aside class="guide" aria-labelledby="guide-title"><span class="guide-icon" aria-hidden="true">→</span><p class="eyebrow">TAKE A LOOK AROUND</p><h3 id="guide-title">A decision in<br>three small steps.</h3><ol><li><span>01</span><div><strong>Find your question</strong><p>Open a sample decision and read its choices.</p></div></li><li><span>02</span><div><strong>Make your choice</strong><p>Review it before recording a demo vote.</p></div></li><li><span>03</span><div><strong>See the bigger picture</strong><p>Explore the fictional tally and your local contribution.</p></div></li></ol><div class="guide-footnote">Just exploring? You can reset this demo at any time.</div></aside>
         </div>
       </section>
 
@@ -92,13 +92,13 @@
           <article><span class="process-number">01</span><h2>Start with a question.</h2><p>An organizer defines the question, the options, who can take part, and how the result will be decided.</p><span class="badge">Try creating a demo decision</span></article>
           <article><span class="process-number">02</span><h2>Give everyone room.</h2><p>Members read the decision rules and make their choices. A review step makes the intended selection clear before submission.</p><span class="badge">Try a sample vote</span></article>
           <article><span class="process-number">03</span><h2>Bring the voices together.</h2><p>The group receives a tally under its agreed rules. Here, fixed sample counts help you explore what a result could look like.</p><span class="badge">Explore sample results</span></article>
-          <article><span class="process-number">04</span><h2>Make the process inspectable.</h2><p>The experimental application is developing audit tools and cryptographic checks. This concept demo performs neither encryption nor verification.</p><a href="https://github.com/djshellshoxxx/quietvote" rel="noreferrer">Follow development <span aria-hidden="true">↗</span></a></article>
+          <article><span class="process-number">04</span><h2>Make the process inspectable.</h2><p>The experimental application is developing audit tools and cryptographic checks. This concept demo performs neither encryption nor verification.</p><a href="https://github.com/djshellshoxxx/quietvote" rel="noreferrer">Follow development <span aria-hidden="true">→</span></a></article>
         </div>
-        <div class="process-actions"><button class="button primary" data-action="try-vote" type="button">Try a sample vote <span aria-hidden="true">↗</span></button><button class="button secondary" data-action="create" type="button">Create demo decision</button></div>
+        <div class="process-actions"><button class="button primary" data-action="try-vote" type="button">Try a sample vote <span aria-hidden="true">→</span></button><button class="button secondary" data-action="create" type="button">Create demo decision</button></div>
       </section>
 
       <noscript><div class="noscript"><h2>Turn on JavaScript to explore the demo</h2><p>The interactive ballots run in this page. You can also read the <a href="https://github.com/djshellshoxxx/quietvote">project specifications on GitHub</a>.</p></div></noscript>
-      <footer class="page-footer"><div><strong>Experimental · DEMO — not for real votes</strong><p>All decisions and initial results are fictional. Your demo choices stay in this page’s memory and reset on reload. This page performs no cryptographic voting or verification.</p></div><div class="footer-actions"><button class="text-button" data-action="reset" type="button">Reset demo <span aria-hidden="true">↺</span></button><a href="https://github.com/djshellshoxxx/quietvote" rel="noreferrer">View source <span aria-hidden="true">↗</span></a></div></footer>
+      <footer class="page-footer"><div><strong>Experimental · DEMO — not for real votes</strong><p>All decisions and initial results are fictional. Your demo choices stay in this page’s memory and reset on reload. This page performs no cryptographic voting or verification.</p></div><div class="footer-actions"><button class="text-button" data-action="reset" type="button">Reset demo</button><a class="cdl-home" href="https://djshellshoxxx.github.io/circuitdriftlabs/" rel="noreferrer"><img src="./assets/cdl-mark.svg" alt="" width="32" height="32"><span>Circuit Drift Labs</span></a><a href="https://github.com/djshellshoxxx/quietvote" rel="noreferrer">View source <span aria-hidden="true">→</span></a></div></footer>
     </main>
   </div>
   <div id="status" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>

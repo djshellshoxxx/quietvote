@@ -275,7 +275,13 @@ try {
   assert.ok(eventClients.size > 0, 'live stream is connected while the import gate waits');
   const appendedSeq = board.entries.length;
   board = new FakeBoard({ ...sim, log: [...sim.log, { seq: appendedSeq, entry: tally.entry }] });
-  const firstRead = racing.waitForResponse((r) => r.url().includes(`/log/entries?from=${appendedSeq}&`));
+  // The stream's initial refresh may already have snapshotted an empty response
+  // at this cursor. Wait for the appended entry, not just that earlier URL.
+  const firstRead = racing.waitForResponse(async (response) => {
+    if (!response.url().includes(`/log/entries?from=${appendedSeq}&`) || response.status() !== 200) return false;
+    const page = await response.json() as { entries: { seq: number }[] };
+    return page.entries.some((entry) => entry.seq === appendedSeq);
+  });
   for (const client of eventClients) client.write(`id: 1\nevent: entry\ndata: ${JSON.stringify({ seq: appendedSeq, type: 'notice', author: 'AA', leaf_hash: 'AA' })}\n\n`);
   await firstRead;
   // A second read from the new end proves that the first append has reached LiveElection.records.

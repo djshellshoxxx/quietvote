@@ -3,6 +3,39 @@
 Unaudited reference skeleton; not for real elections. This implementation remains independent of the TypeScript arithmetic and
 does not import or call it. Audit regression tests also consume the synthetic public bundles preserved with the 2026-10-28 report.
 
+## Recovered archive text/shape refusal (2026-12-02)
+
+The preserved [QV-PY-ARCHIVE-ERROR-BOUNDS repair](https://github.com/djshellshoxxx/quietvote/pull/71#issuecomment-7256400833)
+is now reconstructed from its exact published source. `archive.py` changes from
+Git blob `2a0044c1b1a239ecc413ae28fd1738d1c394fa9e` to the recorded candidate
+`f64ac919c1c10fb231b60470a3f83b1e8ca65e5e`, with a byte-for-byte hash match.
+Non-ASCII ustar names, invalid UTF-8 checkpoint notes and malformed nested
+manifest/log-key shapes raise the existing `E_ARCHIVE` input error. Signed
+protocol processing, archive checksums, size limits and verdict policy retain
+their existing behavior.
+
+The new `tests/test_archive_encoding.py` uses the complete frozen election/board
+fixtures and actual QV-JSON, log-wire and archive-record implementations. It builds
+real checksummed ustar files and recomputes the header checksum for the malformed
+name case. The baseline reproduces six raw exception subcases (two Unicode decode
+errors, three type errors and one missing-key error); both positive controls pass.
+After repair all five new methods pass, including every negative subcase and the
+unchanged full-election/checkpoint controls. These tests are reconstructed
+regressions, not recovered byte-identical historical tests or a claim to have
+recovered the later 17-path Python kit.
+
+The combined existing/new archive run completed 12 methods in 204.454 seconds:
+11 passed and one existing CLI metadata-refusal case hit its unchanged 90-second
+subprocess deadline. Actual full CLI archive/JSON report parity and redaction
+parity passed. That run remains a failed attempt; its timeout's cause is not
+established by this receipt. Final integrated execution subsequently passed all
+12 archive methods (5.008 seconds), all 274 Python unit methods (228.433 seconds)
+and all 290 frozen vectors (48.615 seconds), with zero failures, skips or
+NOT-IMPLEMENTED cases. The previously timed-out method passed unchanged in both
+applicable runs. The static Python import boundary completed with zero findings
+across 26 runtime modules. See the [final-source receipt](../docs/audits/CONTINUATION_20261202.md).
+Native Windows/macOS and formal human qualification remain separate.
+
 ## Direct reference-server archive input (2026-11-28)
 
 `verify election.qvb` now reads uncompressed QV-18 §12 exports with the Python

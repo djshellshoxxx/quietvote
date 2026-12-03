@@ -277,3 +277,22 @@ regression retains this strict refusal for QVB and JSON and for offline ballot s
 records or exempt the failed check. QVB supplemental-author trust is also unresolved beyond structural
 preparation: transport metadata alone is not an independent author pin. Exact source references and the
 reproduction are in [the compatibility report](../../docs/reports/export-derived-record-compatibility-20261127.md).
+
+### Actual-server export test process boundary — 2026-12-02
+
+The actual-server export case now starts the shipped `qv` executable asynchronously
+for each command. Client verification therefore runs separately from the server's
+event loop, and separate CLI invocations do not inherit an earlier invocation's
+HTTP socket pool. The existing 120-second case deadline, transport deadlines,
+private-file handling, no-overwrite checks and strict derived-record refusal remain.
+Test cancellation is passed to each child; spawn, cancellation and output-limit
+errors reject instead of being converted to command exit statuses.
+
+A Node 22.23.5/Linux loopback probe reproduced an `ECONNRESET` after two successful
+requests and synchronous work beyond the server's keep-alive window. This supports
+the process-isolation correction but does not identify the earlier Windows failure's
+exact cause. The revised case still requires native Windows and full CI qualification;
+production transport and connection policy are unchanged. Final combined-source
+execution passed the actual case on Linux Node 24.22.3 (33.467 seconds) and
+22.23.5 (78.025 seconds), one pass each and zero skips, under the unchanged
+120-second test bound. See the [continuation receipt](../../docs/audits/CONTINUATION_20261202.md).

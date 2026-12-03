@@ -1,6 +1,20 @@
 # QuietVote comprehensive consolidation
 
-## Current continuation — December 1, 2026
+## Current continuation — December 2, 2026
+
+The [current receipt](CONTINUATION_20261202.md) records stored checkpoint
+authentication, production ES2020 output, the exact recovered Python archive
+refusal repair, the real CLI test's process boundary and the verifier browser
+fixture's corrected response ordering. Final complete browser qualification
+passes all 18 journeys. Current main `aad5412`
+is reconciled into the existing candidate, preserving its demo/assets/wiki/root
+entrypoint and resolving README overlap. No new remote branch or PR, remote main promotion,
+branch deletion, release or deployment is part of this continuation. Existing
+PR #71 remains the draft integration candidate; #27's unique history is retained.
+Current-source native/hosted checks, truthful provenance and formal approvals
+remain required. The latest 17-path Python kit is still unavailable.
+
+## Earlier continuation — December 1, 2026
 
 The [current receipt](CONTINUATION_20261201.md) records voter backup confirmation,
 browser capability admission, scheduled election-database integrity checks, native archive/migration portability

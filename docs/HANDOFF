@@ -1,7 +1,7 @@
 # QuietVote review handoff
 
 Current continuation status, commands, source accounting and review gates are in
-[CONTINUATION_20261201.md](audits/CONTINUATION_20261201.md). Continue the existing
+[CONTINUATION_20261202.md](audits/CONTINUATION_20261202.md). Continue the existing
 [PR #71](https://github.com/djshellshoxxx/quietvote/pull/71) after reading its live
 head and publication receipt. The [unfinished-work ledger](audits/UNFINISHED_WORK.md)
 distinguishes implemented slices, missing core contracts, held decisions and

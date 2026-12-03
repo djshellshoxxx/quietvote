@@ -1,14 +1,49 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { transform } from 'esbuild';
 import { buildSite, csp } from '../src/build/site.ts';
 import { EN } from '../src/i18n/en.ts';
 
 const read = (d: string, f: string): string => readFileSync(join(d, f), 'utf8');
+
+// @verifies QV-13-REQ-044
+test('build: every production script already fits the ES2020 syntax floor', async () => {
+  // Normalize without syntax minification: different target output means that
+  // the shipped bytes still need a compatibility transform, regardless of the
+  // target configured by the production builder.
+  const needsLowering = async (source: string): Promise<boolean> => {
+    const options = { minify: false, legalComments: 'none', charset: 'utf8', logLevel: 'silent' } as const;
+    const [floor, latest] = await Promise.all([
+      transform(source, { ...options, target: 'es2020' }),
+      transform(source, { ...options, target: 'esnext' }),
+    ]);
+    return floor.code !== latest.code;
+  };
+  // The probe must distinguish class fields and logical assignment, both of
+  // which previously survived in the production app/shared/verifier output.
+  assert.equal(await needsLowering('class Box { value = 1; } let state; state ??= new Box();'), true);
+  assert.equal(await needsLowering('const value = 1n; const next = source?.value ?? value;'), false);
+  const dir = mkdtempSync(join(tmpdir(), 'qv-es2020-'));
+  try {
+    const result = await buildSite(dir);
+    const scripts = result.assets.filter((asset) => asset.path.endsWith('.js'));
+    assert.ok(scripts.some((asset) => asset.path.includes('/app.')));
+    assert.ok(scripts.some((asset) => asset.path.includes('/seal-worker.')));
+    assert.ok(scripts.some((asset) => asset.path.includes('/bootstrap.')));
+    assert.ok(scripts.some((asset) => asset.path.includes('/chunk-')));
+    for (const asset of scripts) {
+      assert.equal(await needsLowering(read(dir, asset.path)), false, `${asset.path} needs syntax newer than ES2020`);
+    }
+    const verifier = /<script>([\s\S]*)<\/script>/.exec(read(dir, 'verifier.html'))?.[1];
+    assert.ok(verifier, 'the standalone verifier script must be checked too');
+    assert.equal(await needsLowering(verifier), false, 'the standalone verifier needs syntax newer than ES2020');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('build: hashed assets, SRI matches content, strict CSP, no inline scripts, reproducible (REQ-018/020/023)', async () => {
   const a = mkdtempSync(join(tmpdir(), 'qvA-'));

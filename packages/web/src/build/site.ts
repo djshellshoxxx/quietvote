@@ -58,7 +58,10 @@ export interface Asset {
 }
 
 const common: BuildOptions = {
-  bundle: true, format: 'esm', target: 'es2022', minify: true, legalComments: 'none', write: false, sourcemap: false, logLevel: 'silent',
+  // QV-13-REQ-044: preserve the supported syntax floor across app, worker,
+  // lazy/shared chunks and the standalone verifier. Runtime APIs remain gated
+  // separately; lowering syntax is not a browser qualification receipt.
+  bundle: true, format: 'esm', target: 'es2020', minify: true, legalComments: 'none', write: false, sourcemap: false, logLevel: 'silent',
   define: { 'process.env.NODE_ENV': '"production"' }, absWorkingDir: PKG,
 };
 

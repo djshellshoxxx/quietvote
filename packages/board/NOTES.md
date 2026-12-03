@@ -119,3 +119,19 @@ These are tests and documentation only. The failure injection assumes the
 existing atomic `BoardStore` contract; it does not simulate process termination,
 multiple sequencers or SQLite crash durability. Details and source-bound results
 are in the [acceptance report](../../docs/reports/board-append-merkle-acceptance-20261127.md).
+
+## Authenticate stored checkpoint notes (2026-12-02)
+
+Startup and `selfAudit()` now validate stored checkpoint notes as well as their
+indexed size/root: strict parsing, origin and size agreement, signed-note root
+agreement with the index and recomputed tree, and the configured log public-key
+signature. A mismatched note quarantines the log and refuses new appends/signing.
+The same helper supplies both paths, and keyless readers require no secret key.
+
+Regressions retain a healthy public-key-only control and reject inconsistent
+roots, origins, sizes, signatures and malformed notes on both signing and
+keyless restarts. Five negative cases failed before the correction; all six
+cases and the existing 20-case log suite pass after it. These checks add one
+signature verification per stored checkpoint during startup/self-audit. They
+do not add per-append work, change signed bytes, or establish native-platform
+latency, freshness or complete election assurance.

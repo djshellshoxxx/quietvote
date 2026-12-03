@@ -3,6 +3,50 @@
 Framework-free TypeScript SPA (QV-19). `npm run build -w @quietvote/web` -> `dist/` (hashed assets, SRI, CSP meta + `_headers`,
 `asset-manifest.json`, offline `verifier.html`). `npm run e2e -w @quietvote/web` uses the pinned Playwright development dependency and supported shared loader against `test/helpers/fake-board.ts`. Set `QV_REQUIRE_BROWSER=1` to fail on unavailable tooling, as CI does; only optional local runs may skip. Browser checks are separate from `npm test`.
 
+## ES2020 production syntax (2026-12-02)
+
+The application, sealing worker, shared/lazy chunks and standalone verifier now
+target the ES2020 syntax floor in QV-13-REQ-044. The previous ES2022 output left
+class fields and logical assignment in shipped scripts, despite the startup
+capability check. The independent bootstrap retains its ES2015 target. Runtime
+APIs, protocol bytes, module integrity, CSP and the existing 200 KiB aggregate
+JavaScript gzip budget retain their existing behavior.
+
+The production-artifact regression normalizes every emitted JavaScript asset
+and the embedded verifier script at ES2020 and compares them with syntax-preserving
+latest-target output. Positive controls distinguish newer class-field/logical-assignment
+syntax from valid ES2020 BigInt/optional-chaining syntax. It fails on the previous
+production output and passes after lowering. All 27 focused build, lazy-load,
+bootstrap, precompiled-message and built-worker tests pass with zero skips,
+including sealing parity, reproducible assets, SRI and the unchanged size limits.
+Root TypeScript checking and the production CLI build also pass. The resulting
+build reports 192.5 KiB aggregate JavaScript gzip, a 56.8 KiB entry and a
+200.4 KiB standalone verifier, within the unchanged 200/110/400 KiB limits.
+
+The draft build overview in QV-19 section 3 still records the former ES2022
+target; this output correction follows the explicit QV-13 compatibility floor.
+Lowered syntax alone does not qualify old runtime APIs, particular browser
+versions, physical devices or Tor Browser. Those matrix checks and the existing
+SubtleCrypto/worker-integrity contract boundaries remain separate.
+
+## Verifier browser response ordering (2026-12-02)
+
+The gated-chart regression now waits for a successful response containing the
+appended sequence before emitting its next phase hint. A URL-only match could
+select an already snapshotted empty read scheduled when the live stream connected.
+The entry and phase hints could then correctly coalesce into a single reread,
+leaving the test waiting for an unnecessary third request.
+
+A deterministic HTTP/SSE probe with the actual ApiClient, LiveElection, FakeBoard
+and a signed appended record demonstrates the order. The old selector chooses
+the empty first response, requests cursors 21/21 and correctly reaches 22 records
+without an error; the body-qualified selector chooses the second response and
+requests 21/21/22, also with 22 records and zero errors. The existing new-end
+response assertion, gated chart import, failed-verification/no-table assertions
+and every timeout remain. Separate source review accepted this narrower
+synchronization condition. Actual browser results and unrelated renderer crashes
+remain separately recorded in the [continuation receipt](../../docs/audits/CONTINUATION_20261202.md).
+
 ## Voter backup confirmation before enrollment (2026-12-01)
 
 QV-02-REQ-011 / QV-04-REQ-006 now gate invitation enrollment on an authenticated restoration or an explicit,
@@ -40,8 +84,8 @@ The existing CSP, Trusted Types policy, module pins and offline verifier remain 
 IndexedDB, SubtleCrypto and Worker are not global startup requirements. Existing read-only,
 explicit page-session storage and worker-fallback paths retain their own checks. In particular,
 the current key-wrapping workflow still requires SubtleCrypto; this does not implement another
-provider or resolve QV-26's conflicting wrapping requirement. The main application still targets
-ES2022. These primitive checks are not a claim that every older browser can parse/run that
+provider or resolve QV-26's conflicting wrapping requirement. This initial implementation targeted
+ES2022; the December 2 correction above lowers the production output. These primitive checks are not a claim that every older browser can parse/run that
 application, that the full browser-version matrix is qualified, or that Tor/platform testing ran.
 
 The normal web test glob includes bootstrap refusal/dispatch regressions. The required browser

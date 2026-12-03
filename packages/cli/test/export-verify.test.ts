@@ -2,6 +2,7 @@
 // Optional export verification uses real signed protocol records, log heads and witnesses.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -12,7 +13,7 @@ import { buildBoard, isoSec, typeAndAuthor, witnessKeys, type Head } from '../..
 import { bundleOf, castBallot, closeElection, defaultContests, kp, multiSign, publishTally, setup, type Sim } from '../../protocol/test/helpers/sim.ts';
 import { World } from '../../server/test/helpers/world.ts';
 import type { ExportVerification } from '../src/export-verification.ts';
-import { qv, tmp, type Res } from './helpers.ts';
+import { BIN, qv, tmp, type Res } from './helpers.ts';
 
 const SEED = 'cli-verified-export';
 const WITNESS = witnessKeys(SEED)[0]!;
@@ -81,6 +82,22 @@ async function serve(bytes: Uint8Array) {
 }
 function args(base: string, out: string, id: string, format: 'qvb' | 'json'): string[] {
   return ['online', 'election-export', '--server', base, '--id', id, '--format', format, '--out', out, '--json'];
+}
+
+// Keep the real server's timers separate from synchronous client verification, as
+// they are for the shipped CLI. In-process invocations share an idle socket pool
+// across commands and can block the server past its keep-alive deadline.
+function executable(argv: string[], signal: AbortSignal): Promise<Res> {
+  return new Promise((resolve, reject) => {
+    const child = execFile(process.execPath, [BIN, ...argv],
+      { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024, signal }, (error, out, err) => {
+        if (error) {
+          if (typeof error.code !== 'number') { reject(error); return; }
+          resolve({ code: error.code, out, err });
+        } else resolve({ code: 0, out, err });
+      });
+    child.stdin?.end();
+  });
 }
 function checked(result: Res, exit: number, path: string, bytes: Uint8Array): ExportVerification {
   assert.equal(result.code, exit, result.err + result.out);
@@ -230,7 +247,7 @@ async function witness(w: World): Promise<void> {
   assert.equal(response.status, 200, response.text);
 }
 
-test('election-export retains actual server downloads and reports the derived-record compatibility gap', { timeout: 120_000 }, async () => {
+test('election-export retains actual server downloads and reports the derived-record compatibility gap', { timeout: 120_000 }, async (t) => {
   const w = new World({ seed: 'cli-export-server', n: 3, t: 2, voters: 3, witnessQuorum: 1, freshConnections: true });
   w.owner = w.coord[0]!; // Preserve the archive preparer's current manifest-author boundary.
   await w.start();
@@ -253,15 +270,15 @@ test('election-export retains actual server downloads and reports the derived-re
     await witness(w);
     const pin = ['--verify', '--manifest-hash', bytesToHex(w.mh)];
     const serverKey = bytesToHex((await w.server.pool.get(w.electionId))!.srvPk);
-    const withoutKey = await qv([...args(w.base, join(w.dir, 'missing-pin.json'), w.electionId, 'json'), ...pin]);
+    const withoutKey = await executable([...args(w.base, join(w.dir, 'missing-pin.json'), w.electionId, 'json'), ...pin], t.signal);
     assert.equal(withoutKey.code, 1, withoutKey.err + withoutKey.out); assert.equal(JSON.parse(withoutKey.out).verified, false);
     for (const format of ['qvb', 'json'] as const) {
       const out = join(w.dir, `retained.${format}`);
       const command = [...args(w.base, out, w.electionId, format), ...pin,
         ...(format === 'json' ? ['--extra-author-key', serverKey] : [])];
-      const result = await qv(command);
+      const result = await executable(command, t.signal);
       assert.equal(result.code, 1, result.err + result.out);
-      assert.ok(existsSync(out), `download was not retained: ${result.err}${result.out}`);
+      assert.ok(existsSync(out), `${format} download was not retained: ${result.err}${result.out}`);
       const r = checked(result, 1, out, readFileSync(out));
       // The current protocol deliberately treats these board-only derived records as unknown.
       // Independent author pinning fixes the header binding, not that reader-contract gap.
@@ -273,10 +290,10 @@ test('election-export retains actual server downloads and reports the derived-re
       assert.equal(r.self_test, 'pass'); assert.equal(r.snapshot_witness, 'pass');
       assert.equal(r.report!.counts.counted, 3);
       const before = readFileSync(out);
-      assert.equal((await qv(command)).code, 4); assert.deepEqual(readFileSync(out), before);
+      assert.equal((await executable(command, t.signal)).code, 4); assert.deepEqual(readFileSync(out), before);
       if (format === 'qvb') {
-        const status = await qv(['ballot', 'status', '--election', out, '--manifest-hash', bytesToHex(w.mh),
-          '--code', w.last.get(bytesToHex(w.voters[0]!.publicKey))!, '--json']);
+        const status = await executable(['ballot', 'status', '--election', out, '--manifest-hash', bytesToHex(w.mh),
+          '--code', w.last.get(bytesToHex(w.voters[0]!.publicKey))!, '--json'], t.signal);
         assert.equal(status.code, 1, status.err + status.out);
         const ballot = JSON.parse(status.out);
         assert.equal(ballot.status, 'UNVERIFIED'); assert.equal(ballot.verification.protocol_verdict, 'PASS');

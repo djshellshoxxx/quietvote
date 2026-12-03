@@ -65,7 +65,10 @@ def _members(stream: BinaryIO) -> dict[str, bytes]:
         if (header[257:265] != b'ustar\x0000' or header[156:157] not in (b'0', b'\0')
                 or any(header[157:257]) or any(header[345:500])):
             raise _invalid('expected an unprefixed regular ustar member')
-        name = header[:100].rstrip(b'\0').decode('ascii')
+        try:
+            name = header[:100].rstrip(b'\0').decode('ascii')
+        except UnicodeDecodeError as exc:
+            raise _invalid('non-ASCII ustar member name') from exc
         if name not in _REQUIRED and name != 'README.txt' and not _CHECKPOINT.fullmatch(name):
             raise _invalid('unsupported archive member')
         if name in files:
@@ -170,8 +173,12 @@ def load_archive(path: Path) -> dict:
     if not isinstance(election, dict) or set(election) != {'manifest', 'manifest_hash', 'roll', 'log'}:
         raise _invalid('invalid reference-server election descriptor')
     log_pk = b64_decode(descriptor.get('log_pk_b64u'), 32, url=True)
+    try:
+        election_log_pk = election['manifest']['body']['bb']['log_pk']
+    except (KeyError, TypeError) as exc:
+        raise _invalid('missing election manifest log key') from exc
     if (not isinstance(policy, dict) or b64_decode(policy.get('log_pk_b64'), 32) != log_pk
-            or log_pk.hex() != election['manifest']['body']['bb']['log_pk']):
+            or log_pk.hex() != election_log_pk):
         raise _invalid('archive log keys disagree')
     raw = files['log/entries.jsonl']
     if hashlib.sha256(raw).hexdigest() != descriptor.get('entries_sha256'):
@@ -186,7 +193,10 @@ def load_archive(path: Path) -> dict:
     notes = []
     for name, data in files.items():
         if match := _CHECKPOINT.fullmatch(name):
-            note = data.decode('utf-8')
+            try:
+                note = data.decode('utf-8')
+            except UnicodeDecodeError as exc:
+                raise _invalid('invalid UTF-8 checkpoint note') from exc
             lines = note.split('\n', 2)
             if len(lines) != 3 or lines[:2] != [descriptor['origin'], match[1]]:
                 raise _invalid('checkpoint filename or origin disagrees with its note')

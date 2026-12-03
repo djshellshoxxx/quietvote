@@ -3308,10 +3308,15 @@
   "QV-13-REQ-044": {
    "status": "partial",
    "impl": [
-    "packages/web/src/main.ts"
+    "packages/web/src/main.ts",
+    "packages/web/src/bootstrap.ts",
+    "packages/web/src/build/site.ts"
    ],
-   "tests": [],
-   "note": "Only missing-root fallback text; no real feature detection; no matrix or Tor test."
+   "tests": [
+    "packages/web/test/build.test.ts",
+    "packages/web/e2e/browser-capabilities.ts"
+   ],
+   "note": "An independent ES2015 bootstrap checks required capabilities before activating the integrity-pinned application module; refusal retains E-GEN-UNSUPPORTED and CLI guidance. Production scripts fit the ES2020 syntax floor. Capability and emitted-script tests cover these paths; the supported browser/version/device matrix and release-by-release Tor qualification remain outstanding."
   },
   "QV-13-REQ-045": {
    "status": "partial",
@@ -4308,14 +4313,21 @@
    "note": "Server signs a checkpoint inside every append transaction; no load or p99 timing test."
   },
   "QV-18-REQ-012": {
-   "status": "implemented_tested",
+   "status": "partial",
    "impl": [
-    "packages/board/src/log.ts"
+    "packages/board/src/log.ts",
+    "packages/server/src/election.ts",
+    "packages/server/src/runtime-anchor.ts",
+    "packages/server/src/gossip.ts",
+    "packages/server/src/offline-backup.ts"
    ],
    "tests": [
-    "packages/board/test/log.test.ts"
+    "packages/board/test/log.test.ts",
+    "packages/board/test/checkpoint-storage.test.ts",
+    "packages/server/test/runtime-anchor.test.ts",
+    "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "None for board layer."
+   "note": "Restart and self-audit authenticate stored checkpoint notes and bind their size/root to the recomputed tree. The server persists checkpoints and an independent control-DB anchor before publishing signed outcomes; tests cover corrupt notes, election-only rollback, restore floors and configured-peer startup recovery. Whole-disk rollback still requires newer external evidence; native crash-durability qualification remains outstanding."
   },
   "QV-18-REQ-013": {
    "status": "implemented_tested",
@@ -4538,13 +4550,21 @@
    "status": "partial",
    "impl": [
     "packages/board/src/log.ts",
-    "packages/server/src/admin.ts"
+    "packages/server/src/admin.ts",
+    "packages/server/src/self-audit.ts",
+    "packages/server/src/app.ts",
+    "packages/server/src/offline-backup.ts"
    ],
    "tests": [
     "packages/board/test/log.test.ts",
-    "packages/server/test/admin.test.ts"
+    "packages/board/test/checkpoint-storage.test.ts",
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/self-audit-checkpoint.test.ts",
+    "packages/server/test/self-audit-scheduler.test.ts",
+    "packages/server/test/sqlite-integrity-scheduler.test.ts",
+    "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "Audit runs on load and via manual admin job; no 6-hour scheduler."
+   "note": "Full root/checkpoint recomputation runs on load, in operator jobs and through the six-hour scheduler; supported offline restore audits before publication. Corruption and signed-note-root mismatches retain quarantine across restart. Deterministic timer tests cover admission, serialization, cancellation and retry; native durability, long-running timing and large-log scan-duration qualification remain outstanding."
   },
   "QV-19-REQ-001": {
    "status": "implemented_tested",

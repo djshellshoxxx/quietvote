@@ -1,7 +1,7 @@
 # Final verification receipt
 
 Status: **local implementation evidence and review scopes recorded below**.
-The latest continuation receipt is [December 1, 2026](CONTINUATION_20261201.md).
+The latest continuation receipt is [December 2, 2026](CONTINUATION_20261202.md).
 [PR #71](https://github.com/djshellshoxxx/quietvote/pull/71) is the current canonical
 integration candidate; the November continuation PRs have been consolidated.
 Its current publication receipt binds the local and remote trees and distinguishes
@@ -10,6 +10,16 @@ concept demo is preserved from main; the experimental application remains under 
 Each table below is a source-bound receipt. A pending native/hosted gate at a
 historical checkpoint is not a claim about a later completed run, and an older
 pass is not assigned to later source. Formal promotion gates remain separate.
+
+The December 2 composition repairs stored checkpoint authentication, production
+ES2020 syntax and controlled Python archive refusals, and isolates the actual
+server/CLI test by process. Complete board 90/90, affected audit/scheduler 33/33,
+full Python 274/274 and all 290 frozen vectors pass. The actual export case passes
+on Linux Node 22 and 24 with its existing 120-second bound. Complete web passes
+556/556. A separately reproduced browser fixture race is repaired; the final
+corrected production runner passes all 18 journeys on Chromium 143. The current receipt
+records preserved failed attempts and remaining hosted/native
+qualification. These overlapping counts are not summed as unique tests.
 
 R29's complete local suites pass 84 board, 116 crypto, 439 protocol and 65
 verifier cases with zero skips. The complete server run passes 659 cases with

@@ -1,37 +1,69 @@
 # QuietVote
 
-**Software artwork:** an experimental software and documentation project exploring private decision-making for voluntary groups.
+<a href="https://djshellshoxxx.github.io/circuitdriftlabs/"><img src="demo/site/assets/cdl-mark.svg" alt="Circuit Drift Labs" width="48" height="48"></a>
 
-**Studio credit:** QuietVote is a Circuit Drift Labs development project. [Visit Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/).
+**Software artwork:** an experimental software and documentation project exploring private, verifiable decision-making for voluntary groups.
 
-**A private, verifiable decision-making tool for voluntary groups.**
+**Studio credit:** QuietVote is a Circuit Drift Labs development project.
 
-## Interactive concept demo
+> **Experimental concept demo — not for real votes.** The live demo uses fictional sample data in the browser. It has no election service, accounts, ballot encryption, or cryptographic verification. QuietVote has not selected or independently reviewed a production voting protocol.
 
-[**Try the QuietVote demo**](https://djshellshoxxx.github.io/quietvote/demo/site/)
+## Try the demo
 
-Explore fictional group decisions, review a sample ballot, view illustrative
-results, and create a temporary decision in your browser. **Experimental · DEMO
-— not for real votes.** The walkthrough uses in-memory sample data and performs
-no election-service requests, ballot encryption, or cryptographic verification.
-It is separate from the experimental application under review in PR #71. The
-[project homepage](https://djshellshoxxx.github.io/quietvote/) redirects to it.
-See [demo setup and publishing](demo/README.md) for its scope and test commands.
+- [Open the live QuietVote demo](https://djshellshoxxx.github.io/quietvote/)
+- [Read the project specifications](docs/SPEC-INDEX.md)
+- [View the GitHub Wiki](https://github.com/djshellshoxxx/quietvote/wiki)
+- [Visit Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/)
+
+The demo lets you explore fictional decisions, review and record a temporary sample choice, see illustrative tallies, filter and search decisions, and create a temporary decision. Changes exist only in the current page and reset when it reloads. No vote is sent to a server.
+
+## Screenshots
+
+Screenshots were captured from the Pages-ready demo at desktop size. All names, decisions, choices, and results shown are fictional.
+
+![QuietVote overview with sample decisions](docs/assets/quietvote-demo-overview.png)
+
+*The demo overview: fictional sample decisions, a local-only walkthrough, and an explicit experimental label.*
+
+![QuietVote sample ballot](docs/assets/quietvote-demo-ballot.png)
+
+*The ballot flow is illustrative. Review the fictional choice before recording it in the in-memory sample tally.*
+
+## Run locally
+
+The Pages demo is static HTML, CSS, and JavaScript. It requires no build step, account, or backend.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open <http://127.0.0.1:8000/>. The repository homepage redirects to `demo/site/`. To serve the demo directly, run:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory demo/site
+```
+
+## Test the demo
+
+Browser checks use Node.js 24 and Playwright. From the repository root:
+
+```sh
+npm ci --prefix demo --ignore-scripts
+node demo/node_modules/playwright/cli.js install chromium
+npm test --prefix demo
+```
+
+The checks cover the published root redirect, demo-only behavior, ballot review/record/edit flow, sample-result views, filtering and search, safe text rendering, reset/reload behavior, dialog keyboard access, and narrow mobile layouts. On Linux, install the browser system dependencies if needed; see [demo setup](demo/README.md).
+
+## Candidate and main branch
+
+The default `main` branch serves the specification framework and concept demo. This candidate includes the separate experimental application under [draft PR #71](https://github.com/djshellshoxxx/quietvote/pull/71); it is not deployed by the demo. Neither is ready for real, consequential, or legally binding elections.
 
 ## Project overview
 
 QuietVote is a proposed platform for organizations that want members to make collective decisions without publishing each person's ballot. It is intended for groups such as cooperatives, member associations, unions, collectives, and online communities. The project explores how a group can verify that eligible members participated, prevent duplicate voting, and audit the result while keeping individual choices private.
 
 This branch contains a **consolidated experimental prototype** across eight TypeScript packages and a separate Python verifier. The specifications remain drafts. Security, protocol and authority-policy review are still required; this is **unaudited software, not for real elections**.
-
-## What is QuietVote?
-
-- QuietVote is a tool that lets a group vote in secret and still check that the result is right.
-- It is for clubs, co-ops, unions, open-source groups and other voluntary groups.
-- Your choice is locked away. Nobody can read it alone, not even the server.
-- Anyone can check the final count, so you do not have to trust the people who run it.
-- It is an unaudited draft, not ready for real votes. In version 1, others can see who voted, but not how.
-- It does not protect you from someone watching you vote, a hacked phone, or being forced to vote a certain way.
 
 ## Product direction
 
@@ -72,7 +104,7 @@ Web translation contributors can use the [translation workflow and review checkl
 
 For the current consolidation and next work, use the [comprehensive report](docs/audits/CONSOLIDATION_REPORT.md) and [unfinished-work ledger](docs/audits/UNFINISHED_WORK.md). The [November 17 review](docs/reports/consolidation-review-20261117.md) and its [publication receipt](docs/reports/consolidation-publication-20261117.md) describe an earlier checkpoint. Earlier implementation evidence is in [the parallel teams checkpoint](docs/handoffs/QUIETVOTE-TEAMS-CONTINUATION-20261116.md), its [feature and branch ledger](docs/reports/quietvote-teams-feature-ledger-20261116.md) and milestone review handoffs. The [earlier 2026-11-16 checkpoint](docs/handoffs/QUIETVOTE-RESUME-20261116.md) preserves prior evidence. The previous checkpoint is [the 2026-11-11 consolidation and discovery handoff](docs/handoffs/QUIETVOTE-COMPLETION-20261111.md). An earlier checkpoint is [the 2026-11-09 integration checkpoint](docs/handoffs/QUIETVOTE-MILESTONE-20261109.md). For earlier source refs, branch/PR accounting, validation and remaining gates, use the [consolidation handoff](docs/handoffs/QUIETVOTE-CONSOLIDATED-NEXT.md) and [integration ledger](docs/plan/CONSOLIDATION.md). The [restart entry](docs/handoffs/QUIETVOTE-NEXT.md) preserves earlier checkpoint receipts. These status documents are not approved specifications or an independent audit.
 
-The [wiki](wiki/) provides voter, organizer, trustee, auditor and developer guides. Screenshots are not included here; the production web build and reproducible browser checks are described in the handoff.
+The [wiki](wiki/) provides voter, organizer, trustee, auditor and developer guides. The screenshots above show the separately published concept demo. The experimental application build and reproducible browser checks are described in the handoff.
 
 ## Current status
 
@@ -113,6 +145,13 @@ Use the [current unfinished-work ledger](docs/audits/UNFINISHED_WORK.md) for sou
 5. **Choice of deployment:** evaluate hosted and self-hosted operation without making decentralization claims the system cannot support.
 6. **Accessible participation:** accommodate assistive technology, low-bandwidth use, and different devices.
 7. **Incremental assurance:** do not claim anonymity or election integrity until the protocol and implementation have been independently reviewed.
+
+## Demo guides
+
+- [Demo setup and publishing](demo/README.md)
+- [Concept-demo project guides](docs/wiki/Home.md)
+
+QuietVote is part of [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/). CDL affiliation is not a certification or endorsement for real-world elections.
 
 ## Contributing
 

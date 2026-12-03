@@ -73,3 +73,34 @@ an exact-tree commit because native Git has no authenticated write path. Its
 publisher-selected author is distinct from the preserved source authorship;
 neither the archive nor the publication repairs historical DCO findings or
 supplies formal review approval.
+
+## December 2 integrity and compatibility continuation
+
+`quietvote-continuation-20261202.bundle` preserves original local commits through
+`10cf1a996dc5c004bf5713761de585ef7c36745d`: current-main reconciliation, checkpoint
+note authentication, ES2020 output, exact Python archive refusal recovery, the
+actual CLI process fixture, the browser response-order fixture and the completed
+engineering receipt. It retains genuine Codex author metadata/sign-offs. The
+subsequent archive-metadata commit is outside the bundle, avoiding a
+self-containing artifact.
+
+SHA-256: `e7407c5eae3321daab7c1dfbc782b3db0ec7ac250e506555aa71cbe741fa7231`.
+Size: 43,823 bytes. `git bundle verify` passes with existing prerequisites
+`f74883a756cbf24b2f215bd7bf8c055bbabd1997` and
+`aad54123144534478e4e0a70a6c10342dbbbba80`.
+
+```sh
+git bundle verify docs/provenance/quietvote-continuation-20261202.bundle
+git bundle list-heads docs/provenance/quietvote-continuation-20261202.bundle
+git fetch docs/provenance/quietvote-continuation-20261202.bundle \
+  refs/heads/codex/quietvote-comprehensive-consolidation:refs/remotes/review-archive/continuation-20261202
+```
+
+The [source-bound receipt](../audits/CONTINUATION_20261202.md) records successful
+local qualification and earlier failed attempts. A connected exact-tree
+publication uses the publisher-selected account author, which is different from
+the source author; the genuine source sign-off does not satisfy that account's
+author-match requirement. The PR receipt must retain the mismatch and current
+hosted result. Neither source preservation nor a draft update supplies formal
+approval, changes another contributor's attestation, or promotes the application
+to main.

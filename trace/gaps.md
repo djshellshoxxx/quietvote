@@ -186,7 +186,7 @@
 | QV-13-REQ-038 | `implemented_untested` | No video shipped; nothing to test. |
 | QV-13-REQ-040 | `partial` | Only a noscript notice; read-only pages (results, receipts) need JS; no no-JS e2e. |
 | QV-13-REQ-041 | `partial` | JS gzip budgets tested (190.9 KiB); total transfer and per-catalog 20 kB not asserted from network trace. |
-| QV-13-REQ-044 | `partial` | Only missing-root fallback text; no real feature detection; no matrix or Tor test. |
+| QV-13-REQ-044 | `partial` | An independent ES2015 bootstrap checks required capabilities before activating the integrity-pinned application module; refusal retains E-GEN-UNSUPPORTED and CLI guidance. Production scripts fit the ES2020 syntax floor. Capability and emitted-script tests cover these paths; the supported browser/version/device matrix and release-by-release Tor qualification remain outstanding. |
 | QV-13-REQ-047 | `partial` | CLI package: --json present; no --no-color or LANG localization found (grep). Not web; verify with CLI owner. |
 | QV-13-REQ-063 | `partial` | Client side tested; server-rendered Accept-Language path not implemented. Only en offered. |
 | QV-13-REQ-066 | `not_implemented` | Manifest titles/options are plain strings (grep protocol src: no languages fields); protocol change needs owner. |
@@ -220,6 +220,7 @@
 | QV-17-REQ-080 | `partial` | No localhost UI; no kill-at-every-transition chaos test (T-134); hard kill leaves .lock needing manual removal. |
 | QV-17-REQ-082 | `partial` | Check words exist for non-visual comparison; no UI to audit; QV-13 audit not performed; word list is placeholder. |
 | QV-18-REQ-011 | `implemented_untested` | Server signs a checkpoint inside every append transaction; no load or p99 timing test. |
+| QV-18-REQ-012 | `partial` | Restart and self-audit authenticate stored checkpoint notes and bind their size/root to the recomputed tree. The server persists checkpoints and an independent control-DB anchor before publishing signed outcomes; tests cover corrupt notes, election-only rollback, restore floors and configured-peer startup recovery. Whole-disk rollback still requires newer external evidence; native crash-durability qualification remains outstanding. |
 | QV-18-REQ-020 | `partial` | Manifest carries only quorum; witness list field undefined in QV-16 (PY-014); verifier takes witness keys from bundle (self-attested). |
 | QV-18-REQ-021 | `partial` | Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12). |
 | QV-18-REQ-023 | `partial` | Manifest has no none_acknowledged flag; server sets it from quorum===0. Server enforces open gate only. |

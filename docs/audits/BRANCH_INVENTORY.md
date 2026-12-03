@@ -1,5 +1,22 @@
 # QuietVote branch inventory
 
+## December 2, 2026 reconciliation
+
+Fresh narrow enumeration confirms **84 unchanged branch names** and two open
+draft PRs, canonical #71 and historical #27. The candidate starts at
+`f74883a756cbf24b2f215bd7bf8c055bbabd1997`; current main is
+`aad54123144534478e4e0a70a6c10342dbbbba80`. All 84 tip objects are present in the
+local graph: 75 are ancestors of the starting candidate and 76 after local merge
+`4ba9b0ea10b09d8f5d0826c09e0592545466fd4b` reconciles main. The same eight
+nonancestor refs retain their prior preservation dispositions. All 15 imported
+non-README paths match current main's exact modes/blobs; README overlap is
+reviewed and resolved without losing the separate demo or candidate context.
+
+No original branch is removed or overwritten and no additional remote branch
+or PR is created. The [December 2 receipt](CONTINUATION_20261202.md) and current
+run-state tip map record this new source scope. Earlier counts below retain
+their original snapshots.
+
 ## December 1, 2026 reconciliation
 
 Fresh enumeration and local ancestry checks cover **84 remote branch tips**.

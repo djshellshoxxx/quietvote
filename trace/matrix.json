@@ -275,13 +275,13 @@
     "total": 30,
     "must": 23,
     "must_in_scope": 23,
-    "must_covered": 11,
+    "must_covered": 10,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 11,
+     "implemented_tested": 10,
      "implemented_untested": 1,
-     "partial": 15,
+     "partial": 16,
      "not_implemented": 2,
      "blocked_decision": 1
     }
@@ -525,15 +525,15 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 166,
+   "must_covered": 165,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 248,
+    "partial": 249,
     "implemented_untested": 53,
     "process": 36,
     "not_implemented": 143,
-    "implemented_tested": 175,
+    "implemented_tested": 174,
     "blocked_decision": 17,
     "deferred_out_of_v1": 24,
     "external": 34
@@ -745,6 +745,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [
+    "packages/server/test/invite-expiry-cap.test.ts",
     "packages/server/test/negative.test.ts"
    ],
    "note": "16-byte codes stored hashed, single-use. No 14-day default (expires_at null unless given); used vs unknown give different codes (B2-10 pending)."
@@ -965,7 +966,9 @@
     "packages/protocol/src/schema.ts"
    ],
    "tests": [
-    "packages/protocol/test/manifest-rules.test.ts"
+    "packages/protocol/test/manifest-rules.test.ts",
+    "packages/web/e2e/manifest-warnings.ts",
+    "packages/web/test/manifest-warnings.test.ts"
    ],
    "note": "Schema allows n<=32 and t=1; low t only yields W-* warnings, never rejects. No overlap declaration. Warnings are never rendered in the web UI."
   },
@@ -1056,6 +1059,7 @@
    "tests": [
     "packages/protocol/test/ballot.test.ts",
     "packages/protocol/test/property.test.ts",
+    "packages/server/test/eligibility-property.test.ts",
     "packages/server/test/negative.test.ts"
    ],
    "note": "Codes are QV-16 E_* names rather than QV-05 section 9 names."
@@ -1131,6 +1135,7 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
+    "packages/server/test/idempotency-restart.test.ts",
     "packages/server/test/negative.test.ts",
     "packages/web/test/flow.test.ts"
    ],
@@ -1350,6 +1355,7 @@
    ],
    "tests": [
     "packages/protocol/test/loglayer.test.ts",
+    "packages/server/test/pause-resume.test.ts",
     "packages/server/test/unit.test.ts"
    ],
    "note": "Coordinator m-of-k pause with maxHalts cap only; no trustee-initiated halt, no close-time extension (max_total_hours, RESUME-with-new-close not implemented; N-32)."
@@ -1623,6 +1629,7 @@
    "tests": [
     "packages/board/test/audit.test.ts",
     "packages/board/test/log.test.ts",
+    "packages/server/test/lifecycle-model.test.ts",
     "packages/server/test/unit.test.ts"
    ],
    "note": "State machine differs from QV-03 section 5 (no CHALLENGED producer, TALLIED folded into AUDIT); no random-sequence model test."
@@ -1755,7 +1762,9 @@
    ],
    "tests": [
     "packages/cli/test/cli.test.ts",
-    "packages/protocol/test/manifest-rules.test.ts"
+    "packages/protocol/test/manifest-rules.test.ts",
+    "packages/web/e2e/manifest-warnings.ts",
+    "packages/web/test/manifest-warnings.test.ts"
    ],
    "note": "Warnings computed and shown by CLI election inspect only. Web stores them (flow/election.ts:157) but never renders them; verifier report does not carry manifest warnings."
   },
@@ -1927,6 +1936,7 @@
    ],
    "tests": [
     "packages/protocol/test/verify.test.ts",
+    "packages/server/test/eligibility-property.test.ts",
     "packages/server/test/negative.test.ts"
    ],
    "note": "No 10^4 randomized ballot test; revoked/rotated keys do not exist."
@@ -1946,6 +1956,7 @@
    ],
    "tests": [
     "packages/protocol/test/property.test.ts",
+    "packages/protocol/test/revote-property.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
    "note": "No aliases (no rotation). Single mode is max_per_voter=1; fork/limit tested by examples, not a random-sequence property test."
@@ -1965,6 +1976,7 @@
    ],
    "tests": [
     "packages/protocol/test/verify.test.ts",
+    "packages/server/test/pinned-roll-review.test.ts",
     "packages/web/test/flow.test.ts"
    ],
    "note": ""
@@ -2410,7 +2422,9 @@
     "packages/server/src/controldb.ts",
     "packages/server/src/electiondb.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/server/test/data-inventory.test.ts"
+   ],
    "note": "No data-inventory.json or schema-column CI check in repo."
   },
   {
@@ -2446,7 +2460,8 @@
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/privacy-markers.test.ts"
    ],
    "note": "Invite codes stored as SHA-256 only; ballots are ciphertext. No marker scan of DB, logs and core dumps for invite codes or shares."
   },
@@ -2464,7 +2479,8 @@
     "packages/server/src/retention.ts"
    ],
    "tests": [
-    "packages/server/test/b2-fixes.test.ts"
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/privacy-markers.test.ts"
    ],
    "note": "Hourly sweep covers invite label/contact only; no content-free log summary entry; other schedule items (archive, backups, receipts) not covered."
   },
@@ -2559,7 +2575,9 @@
    "tests": [
     "packages/protocol/test/attacks.test.ts",
     "packages/protocol/test/manifest-rules.test.ts",
-    "packages/trustee/test/tally.test.ts"
+    "packages/trustee/test/tally.test.ts",
+    "packages/web/e2e/manifest-warnings.ts",
+    "packages/web/test/manifest-warnings.test.ts"
    ],
    "note": "No FAILED(PRIVACY_MIN) state (tally.blocked instead); W-SMALL-ROLL never shown in web UI."
   },
@@ -2640,7 +2658,9 @@
     "packages/server/src/gossip.ts",
     "packages/server/src/webhooks.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/server/test/egress.test.ts"
+   ],
    "note": "Outbound only to configured webhooks and gossip peers by design; no egress-sandbox test."
   },
   {
@@ -2673,7 +2693,8 @@
     "packages/server/src/export.ts"
    ],
    "tests": [
-    "packages/server/test/imports.test.ts"
+    "packages/server/test/imports.test.ts",
+    "packages/server/test/privacy-markers.test.ts"
    ],
    "note": "Export composes log, roll keys and tally only; invites/labels never included. No bundle scan test for classes."
   },
@@ -2940,7 +2961,9 @@
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [
-    "packages/protocol/test/attacks.test.ts"
+    "packages/protocol/test/attacks.test.ts",
+    "packages/web/e2e/result-disclosures.ts",
+    "packages/web/test/result-disclosures.test.ts"
    ],
    "note": "min_counted_ballots floor and manifest privacy_ack implemented. No result-page warning for roll<10 or unanimous options (grep finds no such string)."
   },
@@ -3087,6 +3110,7 @@
    ],
    "tests": [
     "packages/protocol/test/property.test.ts",
+    "packages/protocol/test/revote-property.test.ts",
     "packages/protocol/test/verify.test.ts",
     "packages/trustee/test/hardening.test.ts"
    ],
@@ -3388,7 +3412,8 @@
    ],
    "tests": [
     "packages/board/test/log.test.ts",
-    "packages/server/test/gossip.test.ts"
+    "packages/server/test/gossip.test.ts",
+    "packages/server/test/offline-backup.test.ts"
    ],
    "note": "Needs a witness, mirror or gossip peer; no WAL markers; lone older-DB restore undetected and a second root may be signed (B2-07 pending)."
   },
@@ -3795,6 +3820,7 @@
    ],
    "tests": [
     "packages/protocol/test/loglayer.test.ts",
+    "packages/server/test/pause-resume.test.ts",
     "packages/server/test/unit.test.ts"
    ],
    "note": "Server enforces transitions; verifier authenticates and reports but never applies (V13 not_run, D-87/N-13); web rendering not confirmed."
@@ -4274,6 +4300,8 @@
     "packages/server/src/auth.ts"
    ],
    "tests": [
+    "packages/cli/test/organization-boundaries.test.ts",
+    "packages/cli/test/organizations.test.ts",
     "packages/server/test/audit.test.ts",
     "packages/server/test/negative.test.ts",
     "packages/server/test/security-review.test.ts"
@@ -4484,7 +4512,11 @@
    "impl": [
     "packages/server/src/db.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/server/test/migration-backup.test.ts",
+    "packages/server/test/migration-crash.test.ts",
+    "packages/server/test/migrations.test.ts"
+   ],
    "note": "Transactional, checksummed, recorded in schema_migration; no automatic pre-migration backup and no migration test from prior schemas."
   },
   {
@@ -4530,7 +4562,12 @@
     "packages/server/src/http.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/split-origin-cors.test.ts",
+    "packages/web/e2e/split-origin.ts",
+    "packages/web/test/live-draft-refresh-ui.test.ts",
+    "packages/web/test/split-origin-ui.test.ts",
+    "packages/web/test/split-origin.test.ts"
    ],
    "note": "allowedOrigins CORS implemented; no test of allowlist path, web board-URL handling unverified."
   },
@@ -4553,7 +4590,7 @@
    "id": "QV-09-REQ-001",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 180,
+   "line": 189,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -4564,7 +4601,8 @@
     "packages/server/src/http.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/pinned-roll-review.test.ts"
    ],
    "note": "Handwritten validators not generated schemas; no contract tests; extra routes exist (gossip, imports, admin); unknown route 404 tested."
   },
@@ -4572,7 +4610,7 @@
    "id": "QV-09-REQ-002",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 181,
+   "line": 190,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -4585,7 +4623,7 @@
    "id": "QV-09-REQ-003",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 182,
+   "line": 191,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4603,7 +4641,7 @@
    "id": "QV-09-REQ-004",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 183,
+   "line": 192,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4621,7 +4659,7 @@
    "id": "QV-09-REQ-005",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 184,
+   "line": 193,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4639,7 +4677,7 @@
    "id": "QV-09-REQ-006",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 185,
+   "line": 194,
    "priority": "Must",
    "status": "blocked_decision",
    "covered": false,
@@ -4654,7 +4692,7 @@
    "id": "QV-09-REQ-007",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 186,
+   "line": 195,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4673,7 +4711,7 @@
    "id": "QV-09-REQ-008",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 187,
+   "line": 196,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4691,7 +4729,7 @@
    "id": "QV-09-REQ-009",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 188,
+   "line": 197,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4701,7 +4739,13 @@
    ],
    "tests": [
     "packages/server/test/events.test.ts",
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/split-origin-cors.test.ts",
+    "packages/web/e2e/split-origin.ts",
+    "packages/web/test/live-draft-refresh-ui.test.ts",
+    "packages/web/test/split-origin-redirect.test.ts",
+    "packages/web/test/split-origin-ui.test.ts",
+    "packages/web/test/split-origin.test.ts"
    ],
    "note": "No browser foreign-origin fetch test."
   },
@@ -4709,7 +4753,7 @@
    "id": "QV-09-REQ-010",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 189,
+   "line": 198,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4720,7 +4764,10 @@
    ],
    "tests": [
     "packages/server/test/events.test.ts",
-    "packages/server/test/sse-lifecycle.test.ts"
+    "packages/server/test/outbox-postcommit-review.test.ts",
+    "packages/server/test/sse-lifecycle.test.ts",
+    "packages/web/e2e/live-server.ts",
+    "packages/web/test/live-server.test.ts"
    ],
    "note": ""
   },
@@ -4728,7 +4775,7 @@
    "id": "QV-09-REQ-011",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 190,
+   "line": 199,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4745,7 +4792,7 @@
    "id": "QV-09-REQ-012",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 191,
+   "line": 200,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4765,7 +4812,7 @@
    "id": "QV-09-REQ-013",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 192,
+   "line": 201,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4782,7 +4829,7 @@
    "id": "QV-09-REQ-014",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 193,
+   "line": 202,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4792,7 +4839,10 @@
     "packages/server/src/webhooks.ts"
    ],
    "tests": [
-    "packages/server/test/events.test.ts"
+    "packages/cli/test/recorded-exports.test.ts",
+    "packages/server/test/archive-maintenance.test.ts",
+    "packages/server/test/events.test.ts",
+    "packages/server/test/recorded-exports.test.ts"
    ],
    "note": "control.webhook_outbox stores the P0 body (flagged deviation from QV-28-REQ-019)."
   },
@@ -4800,7 +4850,7 @@
    "id": "QV-09-REQ-015",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 194,
+   "line": 203,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -4810,7 +4860,10 @@
     "packages/server/src/pool.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/cli/test/recorded-exports.test.ts",
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/archive-maintenance.test.ts",
+    "packages/server/test/recorded-exports.test.ts"
    ],
    "note": "State preconditions enforced; export-acknowledged and 30-day grace rule not enforced (N-32b approved, not built)."
   },
@@ -4818,7 +4871,7 @@
    "id": "QV-09-REQ-016",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 195,
+   "line": 204,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -4837,7 +4890,7 @@
    "id": "QV-09-REQ-017",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 196,
+   "line": 205,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -4852,7 +4905,7 @@
    "id": "QV-09-REQ-018",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 197,
+   "line": 206,
    "priority": "Should",
    "status": "implemented_untested",
    "covered": false,
@@ -4868,7 +4921,7 @@
    "id": "QV-09-REQ-019",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 198,
+   "line": 207,
    "priority": "Should",
    "status": "implemented_untested",
    "covered": false,
@@ -4884,13 +4937,18 @@
    "id": "QV-09-REQ-020",
    "spec": "QV-09",
    "file": "docs/09-api-data-contracts.md",
-   "line": 199,
+   "line": 208,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
+   "tests": [
+    "packages/cli/test/pinned-roll.test.ts",
+    "packages/web/e2e/live-server.ts",
+    "packages/web/test/live-server.test.ts",
+    "packages/web/test/publish.test.ts"
+   ],
    "note": "No @quietvote/client package; web has handwritten packages/web/src/api/client.ts."
   },
   {
@@ -4968,7 +5026,8 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/e2e/run.ts"
+    "packages/web/e2e/run.ts",
+    "packages/web/e2e/vote-methods.ts"
    ],
    "note": "Cast/receipt views omit selections by construction; no DOM or screenshot assertion that option labels are absent after seal."
   },
@@ -5007,6 +5066,7 @@
    ],
    "tests": [
     "packages/web/e2e/run.ts",
+    "packages/web/e2e/vote-methods.ts",
     "packages/web/test/flow.test.ts",
     "packages/web/test/ui-logic.test.ts"
    ],
@@ -5063,8 +5123,12 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
+    "packages/web/e2e/receipt-standing.ts",
     "packages/web/test/audit2.test.ts",
-    "packages/web/test/flow.test.ts"
+    "packages/web/test/flow.test.ts",
+    "packages/web/test/receipt-code.test.ts",
+    "packages/web/test/receipt-standing-ui.test.ts",
+    "packages/web/test/receipt-standing.test.ts"
    ],
    "note": "Works for stored receipts and uploaded receipt file; lookup by typed code alone absent; NotFound state not shown separately; fake-board e2e only."
   },
@@ -5081,7 +5145,10 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/e2e/run.ts"
+    "packages/web/e2e/device-settings.ts",
+    "packages/web/e2e/run.ts",
+    "packages/web/test/device-settings-ui.test.ts",
+    "packages/web/test/device-settings.test.ts"
    ],
    "note": "Clear this device works (dialog-confirmed); no persistent shared-device toggle; drafts not persisted; confirmation screen offers it."
   },
@@ -5237,9 +5304,12 @@
     "packages/web/src/flow/ballot-controller.ts"
    ],
    "tests": [
+    "packages/web/e2e/device-settings.ts",
     "packages/web/test/audit2.test.ts",
     "packages/web/test/audit3.test.ts",
-    "packages/web/test/flow.test.ts"
+    "packages/web/test/flow.test.ts",
+    "packages/web/test/session-storage-ui.test.ts",
+    "packages/web/test/storage-session.test.ts"
    ],
    "note": "Fake-board fault injection only; optional session-storage draft opt-in absent."
   },
@@ -5386,7 +5456,9 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
+   "tests": [
+    "scripts/coverage-report.test.mjs"
+   ],
    "note": "No coverage tooling or mutation tool in repo; no evidence report."
   },
   {
@@ -5543,9 +5615,12 @@
    "impl": [
     ".github/workflows/claims-lint.yml",
     "docs/claims/banned-phrases.txt",
-    "scripts/lint-claims.mjs"
+    "scripts/lint-claims.mjs",
+    "scripts/lint-release-notes.mjs"
    ],
-   "tests": [],
+   "tests": [
+    "scripts/lint-release-notes.test.mjs"
+   ],
    "note": "Claims lint is non-blocking and not wired to release notes; no banner-required check; no release exists."
   },
   {
@@ -5649,6 +5724,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [
+    "packages/server/test/admin-org-boundary.test.ts",
     "packages/server/test/audit.test.ts"
    ],
    "note": "Manifest only via signed log entry, but instance_admin keys pass org checks and can mint invites/edit drafts (no test)."
@@ -5681,7 +5757,11 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
+   "tests": [
+    "packages/server/test/backup-security-floor.test.ts",
+    "packages/server/test/offline-backup-migration.test.ts",
+    "packages/server/test/offline-backup.test.ts"
+   ],
    "note": "No encryption, restore script or drill."
   },
   {
@@ -5828,6 +5908,7 @@
    "impl": [],
    "tests": [
     "packages/web/e2e/a11y.ts",
+    "packages/web/e2e/device-settings.ts",
     "packages/web/e2e/run.ts"
    ],
    "note": "Needs per-release task scripts with real AT; e2e checks mouse-style journeys and Tab traversal on ordinary pages only."
@@ -5956,7 +6037,7 @@
    "id": "QV-13-REQ-020",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 118,
+   "line": 120,
    "priority": "Must",
    "status": "external",
    "covered": false,
@@ -5969,7 +6050,7 @@
    "id": "QV-13-REQ-021",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 119,
+   "line": 121,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -5987,7 +6068,7 @@
    "id": "QV-13-REQ-022",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 120,
+   "line": 122,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6004,7 +6085,7 @@
    "id": "QV-13-REQ-023",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 121,
+   "line": 123,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6019,7 +6100,7 @@
    "id": "QV-13-REQ-024",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 122,
+   "line": 124,
    "priority": "Should",
    "status": "implemented_tested",
    "covered": true,
@@ -6037,7 +6118,7 @@
    "id": "QV-13-REQ-030",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 128,
+   "line": 130,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6054,7 +6135,7 @@
    "id": "QV-13-REQ-031",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 129,
+   "line": 131,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6067,7 +6148,7 @@
    "id": "QV-13-REQ-032",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 130,
+   "line": 132,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6082,7 +6163,7 @@
    "id": "QV-13-REQ-033",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 131,
+   "line": 133,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6101,7 +6182,7 @@
    "id": "QV-13-REQ-034",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 132,
+   "line": 134,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6118,7 +6199,7 @@
    "id": "QV-13-REQ-035",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 133,
+   "line": 135,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6133,7 +6214,7 @@
    "id": "QV-13-REQ-036",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 134,
+   "line": 136,
    "priority": "unknown",
    "status": "partial",
    "covered": false,
@@ -6150,7 +6231,7 @@
    "id": "QV-13-REQ-037",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 135,
+   "line": 137,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -6163,7 +6244,7 @@
    "id": "QV-13-REQ-038",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 136,
+   "line": 138,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6176,7 +6257,7 @@
    "id": "QV-13-REQ-040",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 185,
+   "line": 187,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6191,7 +6272,7 @@
    "id": "QV-13-REQ-041",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 186,
+   "line": 188,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6209,7 +6290,7 @@
    "id": "QV-13-REQ-042",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 187,
+   "line": 189,
    "priority": "Must",
    "status": "external",
    "covered": false,
@@ -6224,7 +6305,7 @@
    "id": "QV-13-REQ-043",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 188,
+   "line": 190,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6242,22 +6323,27 @@
    "id": "QV-13-REQ-044",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 189,
+   "line": 191,
    "priority": "Must",
    "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    "packages/web/src/bootstrap.ts",
+    "packages/web/src/build/site.ts",
     "packages/web/src/main.ts"
    ],
-   "tests": [],
-   "note": "Only missing-root fallback text; no real feature detection; no matrix or Tor test."
+   "tests": [
+    "packages/web/e2e/browser-capabilities.ts",
+    "packages/web/test/build.test.ts"
+   ],
+   "note": "An independent ES2015 bootstrap checks required capabilities before activating the integrity-pinned application module; refusal retains E-GEN-UNSUPPORTED and CLI guidance. Production scripts fit the ES2020 syntax floor. Capability and emitted-script tests cover these paths; the supported browser/version/device matrix and release-by-release Tor qualification remain outstanding."
   },
   {
    "id": "QV-13-REQ-045",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 190,
+   "line": 192,
    "priority": "Should",
    "status": "partial",
    "covered": false,
@@ -6270,7 +6356,7 @@
    "id": "QV-13-REQ-046",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 191,
+   "line": 193,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -6283,7 +6369,7 @@
    "id": "QV-13-REQ-047",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 192,
+   "line": 194,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6298,7 +6384,7 @@
    "id": "QV-13-REQ-048",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 193,
+   "line": 195,
    "priority": "Should",
    "status": "implemented_tested",
    "covered": true,
@@ -6318,7 +6404,7 @@
    "id": "QV-13-REQ-049",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 194,
+   "line": 196,
    "priority": "Should",
    "status": "partial",
    "covered": false,
@@ -6333,7 +6419,7 @@
    "id": "QV-13-REQ-060",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 224,
+   "line": 226,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6343,6 +6429,8 @@
     "packages/web/src/i18n/catalog-lint.ts"
    ],
    "tests": [
+    "packages/web/e2e/device-settings.ts",
+    "packages/web/test/device-settings-ui.test.ts",
     "packages/web/test/i18n-lint.test.ts",
     "packages/web/test/ui-logic.test.ts"
    ],
@@ -6352,7 +6440,7 @@
    "id": "QV-13-REQ-061",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 225,
+   "line": 227,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6370,7 +6458,7 @@
    "id": "QV-13-REQ-062",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 226,
+   "line": 228,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6388,7 +6476,7 @@
    "id": "QV-13-REQ-063",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 227,
+   "line": 229,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6398,6 +6486,8 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
+    "packages/web/e2e/device-settings.ts",
+    "packages/web/test/device-settings.test.ts",
     "packages/web/test/locale-preference.test.ts"
    ],
    "note": "Client side tested; server-rendered Accept-Language path not implemented. Only en offered."
@@ -6406,7 +6496,7 @@
    "id": "QV-13-REQ-064",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 228,
+   "line": 230,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6423,7 +6513,7 @@
    "id": "QV-13-REQ-065",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 229,
+   "line": 231,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6442,7 +6532,7 @@
    "id": "QV-13-REQ-066",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 230,
+   "line": 232,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -6455,7 +6545,7 @@
    "id": "QV-13-REQ-067",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 231,
+   "line": 233,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6472,7 +6562,7 @@
    "id": "QV-13-REQ-068",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 232,
+   "line": 234,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6490,7 +6580,7 @@
    "id": "QV-13-REQ-069",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 233,
+   "line": 235,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -6507,7 +6597,7 @@
    "id": "QV-13-REQ-070",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 234,
+   "line": 236,
    "priority": "Must",
    "status": "external",
    "covered": false,
@@ -6522,7 +6612,7 @@
    "id": "QV-13-REQ-071",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 235,
+   "line": 237,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6540,7 +6630,7 @@
    "id": "QV-13-REQ-072",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 236,
+   "line": 238,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -6553,7 +6643,7 @@
    "id": "QV-13-REQ-073",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 237,
+   "line": 239,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -6566,7 +6656,7 @@
    "id": "QV-13-REQ-080",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 257,
+   "line": 259,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6584,7 +6674,7 @@
    "id": "QV-13-REQ-081",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 258,
+   "line": 260,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6601,7 +6691,7 @@
    "id": "QV-13-REQ-082",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 259,
+   "line": 261,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6618,7 +6708,7 @@
    "id": "QV-13-REQ-083",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 260,
+   "line": 262,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -6636,7 +6726,7 @@
    "id": "QV-13-REQ-084",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 261,
+   "line": 263,
    "priority": "Must",
    "status": "external",
    "covered": false,
@@ -6651,7 +6741,7 @@
    "id": "QV-13-REQ-090",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 269,
+   "line": 271,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6668,7 +6758,7 @@
    "id": "QV-13-REQ-091",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 270,
+   "line": 272,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6678,6 +6768,8 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
+    "packages/web/e2e/display-time.ts",
+    "packages/web/test/display-time.test.ts",
     "packages/web/test/ui-logic.test.ts"
    ],
    "note": "Helper correct and tested; overview passes viewer zone as election zone so zones are never distinct."
@@ -6686,7 +6778,7 @@
    "id": "QV-13-REQ-092",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 271,
+   "line": 273,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6696,6 +6788,9 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
+    "packages/web/e2e/device-settings.ts",
+    "packages/web/test/organizer-timezone-ui.test.ts",
+    "packages/web/test/organizer-timezone.test.ts",
     "packages/web/test/ui-logic.test.ts"
    ],
    "note": "zonedLocalToUtc exists but create view uses datetime-local plus isoUtc in browser zone; gap/fold not surfaced."
@@ -6704,7 +6799,7 @@
    "id": "QV-13-REQ-093",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 272,
+   "line": 274,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -6717,7 +6812,7 @@
    "id": "QV-13-REQ-094",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 273,
+   "line": 275,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6734,7 +6829,7 @@
    "id": "QV-13-REQ-095",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 274,
+   "line": 276,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -6747,7 +6842,7 @@
    "id": "QV-13-REQ-096",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 275,
+   "line": 277,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -6760,7 +6855,7 @@
    "id": "QV-13-REQ-097",
    "spec": "QV-13",
    "file": "docs/13-accessibility-localization.md",
-   "line": 276,
+   "line": 278,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -6978,6 +7073,7 @@
     "packages/crypto/src/json.ts"
    ],
    "tests": [
+    "packages/crypto/test/json-container.test.ts",
     "packages/crypto/test/misc.test.ts",
     "test-vectors/v1/primitives/encoding/canonical-json.json"
    ],
@@ -7163,6 +7259,7 @@
    ],
    "tests": [
     "packages/protocol/test/b1-regressions.test.ts",
+    "packages/protocol/test/revote-property.test.ts",
     "packages/protocol/test/second-wave.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
@@ -7200,6 +7297,7 @@
    ],
    "tests": [
     "packages/protocol/test/attacks.test.ts",
+    "packages/protocol/test/revote-property.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
    "note": ""
@@ -7442,7 +7540,10 @@
     "packages/crypto/src/rng.ts",
     "packages/trustee/src/cli.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/crypto/test/additional-entropy.test.ts",
+    "packages/trustee/test/entropy.test.ts"
+   ],
    "note": "CSPRNG used; dice-entropy HKDF mixing not built (N-28 says no decision needed); no test that dice input only adds."
   },
   {
@@ -7514,6 +7615,8 @@
     "packages/trustee/src/trustee.ts"
    ],
    "tests": [
+    "packages/trustee/test/cli-full.test.ts",
+    "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/tally.test.ts"
    ],
    "note": "Trustee drill works; keycheck is trustee-local, not a log entry; no server or verifier enforcement of >=t valid keychecks."
@@ -7616,6 +7719,10 @@
     "packages/trustee/src/bundle.ts"
    ],
    "tests": [
+    "packages/trustee/test/chaos-branches.test.ts",
+    "packages/trustee/test/chaos.test.ts",
+    "packages/trustee/test/cli-full.test.ts",
+    "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
    "note": "Server-side data-flow review (QV-08) is manual; no automated API leak test cited."
@@ -7648,6 +7755,8 @@
     "packages/trustee/src/trustee.ts"
    ],
    "tests": [
+    "packages/trustee/test/cli-full.test.ts",
+    "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/cli.test.ts",
     "packages/trustee/test/tally.test.ts"
    ],
@@ -7740,6 +7849,7 @@
     "packages/trustee/src/trustee.ts"
    ],
    "tests": [
+    "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
    "note": "Machine-verifiable only; no human-readable summary; CLI is qv-trustee verify-transcript, not qv ceremony verify; scribe/witness signing has no CLI."
@@ -7780,6 +7890,10 @@
    ],
    "tests": [
     "packages/trustee/test/ceremony.test.ts",
+    "packages/trustee/test/chaos-branches.test.ts",
+    "packages/trustee/test/chaos.test.ts",
+    "packages/trustee/test/cli-full.test.ts",
+    "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/machine.test.ts"
    ],
    "note": "No localhost UI; no kill-at-every-transition chaos test (T-134); hard kill leaves .lock needing manual removal."
@@ -7844,7 +7958,8 @@
     "packages/board/src/merkle.ts"
    ],
    "tests": [
-    "packages/board/test/merkle.test.ts"
+    "packages/board/test/merkle.test.ts",
+    "packages/cli/test/checkpoint-pin-review.test.ts"
    ],
    "note": "Tests compare against independent naive implementation for n<=200, not the spec's n=1..1025."
   },
@@ -7881,6 +7996,7 @@
     "packages/board/src/store.ts"
    ],
    "tests": [
+    "packages/board/test/append-acceptance.test.ts",
     "packages/board/test/log.test.ts"
    ],
    "note": "No 1000-writer concurrent stress test; DB constraint not verified here."
@@ -7899,6 +8015,7 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
+    "packages/board/test/append-acceptance.test.ts",
     "packages/board/test/audit.test.ts"
    ],
    "note": "Failure path tested at board level only; no kill -9 crash-injection test."
@@ -7960,16 +8077,23 @@
    "file": "docs/18-bulletin-board-transparency.md",
    "line": 77,
    "priority": "Must",
-   "status": "implemented_tested",
-   "covered": true,
+   "status": "partial",
+   "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/board/src/log.ts"
+    "packages/board/src/log.ts",
+    "packages/server/src/election.ts",
+    "packages/server/src/gossip.ts",
+    "packages/server/src/offline-backup.ts",
+    "packages/server/src/runtime-anchor.ts"
    ],
    "tests": [
-    "packages/board/test/log.test.ts"
+    "packages/board/test/checkpoint-storage.test.ts",
+    "packages/board/test/log.test.ts",
+    "packages/server/test/offline-backup.test.ts",
+    "packages/server/test/runtime-anchor.test.ts"
    ],
-   "note": "None for board layer."
+   "note": "Restart and self-audit authenticate stored checkpoint notes and bind their size/root to the recomputed tree. The server persists checkpoints and an independent control-DB anchor before publishing signed outcomes; tests cover corrupt notes, election-only rollback, restore floors and configured-peer startup recovery. Whole-disk rollback still requires newer external evidence; native crash-durability qualification remains outstanding."
   },
   {
    "id": "QV-18-REQ-013",
@@ -8126,6 +8250,7 @@
     "packages/web/src/flow/receipt.ts"
    ],
    "tests": [
+    "packages/cli/test/checkpoint-pin-review.test.ts",
     "packages/web/test/audit2.test.ts",
     "packages/web/test/flow.test.ts"
    ],
@@ -8202,6 +8327,9 @@
    ],
    "tests": [
     "packages/server/test/e2e.test.ts",
+    "packages/server/test/verifier-archive.test.ts",
+    "packages/verifier/test/archive-container.test.ts",
+    "packages/verifier/test/archive.test.ts",
     "packages/verifier/test/verifier.test.ts"
    ],
    "note": "Server writes .qvb tar; qv-verify reads JSON only, not the tar (cli NOTES). No air-gapped container test."
@@ -8221,7 +8349,8 @@
    ],
    "tests": [
     "packages/board/test/audit.test.ts",
-    "packages/board/test/bundle.test.ts"
+    "packages/board/test/bundle.test.ts",
+    "packages/server/test/archive-maintenance.test.ts"
    ],
    "note": "None for board layer."
   },
@@ -8239,7 +8368,9 @@
     "packages/board/src/log.ts"
    ],
    "tests": [
-    "packages/board/test/bundle.test.ts"
+    "packages/board/test/bundle.test.ts",
+    "packages/crypto/test/json-container.test.ts",
+    "packages/verifier/test/archive-container.test.ts"
    ],
    "note": "Verdict PARTIAL and V4 not_run; no count or list of guarantees no longer re-checkable."
   },
@@ -8323,8 +8454,10 @@
     "packages/server/src/gossip.ts"
    ],
    "tests": [
+    "packages/board/test/checkpoint-storage.test.ts",
     "packages/board/test/log.test.ts",
-    "packages/server/test/gossip.test.ts"
+    "packages/server/test/gossip.test.ts",
+    "packages/server/test/runtime-anchor.test.ts"
    ],
    "note": "Gossip interval default 0 (off), no start-up query, no 60 s default."
   },
@@ -8339,19 +8472,27 @@
    "in_engineering_scope": true,
    "impl": [
     "packages/board/src/log.ts",
-    "packages/server/src/admin.ts"
+    "packages/server/src/admin.ts",
+    "packages/server/src/app.ts",
+    "packages/server/src/offline-backup.ts",
+    "packages/server/src/self-audit.ts"
    ],
    "tests": [
+    "packages/board/test/checkpoint-storage.test.ts",
     "packages/board/test/log.test.ts",
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/offline-backup.test.ts",
+    "packages/server/test/self-audit-checkpoint.test.ts",
+    "packages/server/test/self-audit-scheduler.test.ts",
+    "packages/server/test/sqlite-integrity-scheduler.test.ts"
    ],
-   "note": "Audit runs on load and via manual admin job; no 6-hour scheduler."
+   "note": "Full root/checkpoint recomputation runs on load, in operator jobs and through the six-hour scheduler; supported offline restore audits before publication. Corruption and signed-note-root mismatches retain quarantine across restart. Deterministic timer tests cover admission, serialization, cancellation and retry; native durability, long-running timing and large-log scan-duration qualification remain outstanding."
   },
   {
    "id": "QV-19-REQ-001",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 273,
+   "line": 274,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8371,7 +8512,7 @@
    "id": "QV-19-REQ-002",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 274,
+   "line": 275,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -8386,7 +8527,7 @@
    "id": "QV-19-REQ-003",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 275,
+   "line": 276,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8404,7 +8545,7 @@
    "id": "QV-19-REQ-004",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 276,
+   "line": 277,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8421,7 +8562,7 @@
    "id": "QV-19-REQ-005",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 277,
+   "line": 278,
    "priority": "Should",
    "status": "partial",
    "covered": false,
@@ -8438,7 +8579,7 @@
    "id": "QV-19-REQ-006",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 278,
+   "line": 279,
    "priority": "Should",
    "status": "implemented_tested",
    "covered": true,
@@ -8455,7 +8596,7 @@
    "id": "QV-19-REQ-007",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 279,
+   "line": 280,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8474,7 +8615,7 @@
    "id": "QV-19-REQ-008",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 280,
+   "line": 281,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8484,7 +8625,10 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/test/key.test.ts"
+    "packages/web/e2e/device-settings.ts",
+    "packages/web/test/key.test.ts",
+    "packages/web/test/organizer-setup.test.ts",
+    "packages/web/test/session-storage-ui.test.ts"
    ],
    "note": "Export/recovery offered but not gated before voting; no restore-check; full backup browser journey missing (NOTES)."
   },
@@ -8492,7 +8636,7 @@
    "id": "QV-19-REQ-009",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 281,
+   "line": 282,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8512,7 +8656,7 @@
    "id": "QV-19-REQ-010",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 282,
+   "line": 283,
    "priority": "Must",
    "status": "blocked_decision",
    "covered": false,
@@ -8530,7 +8674,7 @@
    "id": "QV-19-REQ-011",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 283,
+   "line": 284,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8548,7 +8692,7 @@
    "id": "QV-19-REQ-012",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 284,
+   "line": 285,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8565,7 +8709,7 @@
    "id": "QV-19-REQ-013",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 285,
+   "line": 286,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8583,7 +8727,7 @@
    "id": "QV-19-REQ-014",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 286,
+   "line": 287,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8593,6 +8737,7 @@
    ],
    "tests": [
     "packages/web/test/audit2.test.ts",
+    "packages/web/test/cast-alarm-delivery.test.ts",
     "packages/web/test/flow.test.ts"
    ],
    "note": "Heap canary not tested."
@@ -8601,7 +8746,7 @@
    "id": "QV-19-REQ-015",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 287,
+   "line": 288,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8611,7 +8756,9 @@
    ],
    "tests": [
     "packages/web/test/audit2.test.ts",
-    "packages/web/test/flow.test.ts"
+    "packages/web/test/cast-alarm-delivery.test.ts",
+    "packages/web/test/flow.test.ts",
+    "packages/web/test/receipt-file.test.ts"
    ],
    "note": "Fake-board only; no real-server run."
   },
@@ -8619,7 +8766,7 @@
    "id": "QV-19-REQ-016",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 288,
+   "line": 289,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8638,7 +8785,7 @@
    "id": "QV-19-REQ-017",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 289,
+   "line": 290,
    "priority": "Must",
    "status": "blocked_decision",
    "covered": false,
@@ -8651,7 +8798,7 @@
    "id": "QV-19-REQ-018",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 290,
+   "line": 291,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8670,7 +8817,7 @@
    "id": "QV-19-REQ-019",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 291,
+   "line": 292,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8685,7 +8832,7 @@
    "id": "QV-19-REQ-020",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 292,
+   "line": 293,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8703,7 +8850,7 @@
    "id": "QV-19-REQ-021",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 293,
+   "line": 294,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8718,7 +8865,7 @@
    "id": "QV-19-REQ-022",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 294,
+   "line": 295,
    "priority": "Should",
    "status": "implemented_untested",
    "covered": false,
@@ -8728,7 +8875,12 @@
     "packages/web/src/build/site.ts"
    ],
    "tests": [
-    "packages/web/test/security.test.ts"
+    "packages/web/e2e/split-origin.ts",
+    "packages/web/test/live-draft-refresh-ui.test.ts",
+    "packages/web/test/security.test.ts",
+    "packages/web/test/split-origin-redirect.test.ts",
+    "packages/web/test/split-origin-ui.test.ts",
+    "packages/web/test/split-origin.test.ts"
    ],
    "note": "Build accepts board connect origin; no two-origin e2e."
   },
@@ -8736,7 +8888,7 @@
    "id": "QV-19-REQ-023",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 295,
+   "line": 296,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8753,7 +8905,7 @@
    "id": "QV-19-REQ-024",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 296,
+   "line": 297,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8768,7 +8920,7 @@
    "id": "QV-19-REQ-025",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 297,
+   "line": 298,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -8781,7 +8933,7 @@
    "id": "QV-19-REQ-026",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 298,
+   "line": 299,
    "priority": "Must",
    "status": "process",
    "covered": false,
@@ -8794,7 +8946,7 @@
    "id": "QV-19-REQ-027",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 299,
+   "line": 300,
    "priority": "unknown",
    "status": "not_implemented",
    "covered": false,
@@ -8807,7 +8959,7 @@
    "id": "QV-19-REQ-028",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 300,
+   "line": 301,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -8820,7 +8972,7 @@
    "id": "QV-19-REQ-029",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 301,
+   "line": 302,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8835,7 +8987,7 @@
    "id": "QV-19-REQ-030",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 302,
+   "line": 303,
    "priority": "Must",
    "status": "process",
    "covered": false,
@@ -8848,20 +9000,22 @@
    "id": "QV-19-REQ-031",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 303,
+   "line": 304,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
+   "tests": [
+    "scripts/vendor.test.mjs"
+   ],
    "note": "No release job or vendored copies."
   },
   {
    "id": "QV-19-REQ-032",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 304,
+   "line": 305,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -8874,7 +9028,7 @@
    "id": "QV-19-REQ-033",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 305,
+   "line": 306,
    "priority": "Must",
    "status": "not_implemented",
    "covered": false,
@@ -8887,7 +9041,7 @@
    "id": "QV-19-REQ-034",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 306,
+   "line": 307,
    "priority": "Must",
    "status": "implemented_untested",
    "covered": false,
@@ -8904,7 +9058,7 @@
    "id": "QV-19-REQ-035",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 307,
+   "line": 308,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8919,7 +9073,7 @@
    "id": "QV-19-REQ-036",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 308,
+   "line": 309,
    "priority": "Must",
    "status": "process",
    "covered": false,
@@ -8932,7 +9086,7 @@
    "id": "QV-19-REQ-037",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 309,
+   "line": 310,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -8945,7 +9099,7 @@
    "id": "QV-19-REQ-038",
    "spec": "QV-19",
    "file": "docs/19-client-supply-chain.md",
-   "line": 310,
+   "line": 311,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -8961,7 +9115,7 @@
    "id": "QV-20-REQ-001",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 271,
+   "line": 274,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8981,7 +9135,7 @@
    "id": "QV-20-REQ-002",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 272,
+   "line": 275,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -8999,7 +9153,7 @@
    "id": "QV-20-REQ-003",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 273,
+   "line": 276,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9018,7 +9172,7 @@
    "id": "QV-20-REQ-004",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 274,
+   "line": 277,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9037,7 +9191,7 @@
    "id": "QV-20-REQ-005",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 275,
+   "line": 278,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9054,7 +9208,7 @@
    "id": "QV-20-REQ-006",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 276,
+   "line": 279,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9072,7 +9226,7 @@
    "id": "QV-20-REQ-007",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 277,
+   "line": 280,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -9090,7 +9244,7 @@
    "id": "QV-20-REQ-008",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 278,
+   "line": 281,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9107,7 +9261,7 @@
    "id": "QV-20-REQ-009",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 279,
+   "line": 282,
    "priority": "unknown",
    "status": "partial",
    "covered": false,
@@ -9124,7 +9278,7 @@
    "id": "QV-20-REQ-010",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 280,
+   "line": 283,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9142,7 +9296,7 @@
    "id": "QV-20-REQ-011",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 281,
+   "line": 284,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -9162,7 +9316,7 @@
    "id": "QV-20-REQ-020",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 282,
+   "line": 285,
    "priority": "Should",
    "status": "deferred_out_of_v1",
    "covered": false,
@@ -9175,7 +9329,7 @@
    "id": "QV-20-REQ-021",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 283,
+   "line": 286,
    "priority": "Should",
    "status": "deferred_out_of_v1",
    "covered": false,
@@ -9188,7 +9342,7 @@
    "id": "QV-20-REQ-030",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 284,
+   "line": 287,
    "priority": "Should",
    "status": "deferred_out_of_v1",
    "covered": false,
@@ -9203,7 +9357,7 @@
    "id": "QV-20-REQ-040",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 285,
+   "line": 288,
    "priority": "Must",
    "status": "deferred_out_of_v1",
    "covered": false,
@@ -9220,7 +9374,7 @@
    "id": "QV-20-REQ-041",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 286,
+   "line": 289,
    "priority": "Must",
    "status": "deferred_out_of_v1",
    "covered": false,
@@ -9233,7 +9387,7 @@
    "id": "QV-20-REQ-042",
    "spec": "QV-20",
    "file": "docs/20-voting-methods.md",
-   "line": 287,
+   "line": 290,
    "priority": "Should",
    "status": "deferred_out_of_v1",
    "covered": false,
@@ -9447,9 +9601,12 @@
    "impl": [
     ".github/PULL_REQUEST_TEMPLATE.md",
     "CONTRIBUTING.md",
-    "DCO"
+    "DCO",
+    "scripts/check-dco.mjs"
    ],
-   "tests": [],
+   "tests": [
+    "scripts/check-dco.test.mjs"
+   ],
    "note": "DCO text and docs exist, but CONTRIBUTING claims a dco check that does not exist in any workflow."
   },
   {
@@ -9578,7 +9735,12 @@
     "packages/web/src/key/signer.ts",
     "packages/web/src/key/storage.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/e2e/device-settings.ts",
+    "packages/web/test/organizer-setup.test.ts",
+    "packages/web/test/session-storage-ui.test.ts",
+    "packages/web/test/storage-session.test.ts"
+   ],
    "note": "Read-only views work when IndexedDB fails; voting needs IndexedDB key storage; no Tor-like Playwright run."
   },
   {
@@ -9856,8 +10018,12 @@
    "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
+   "impl": [
+    "scripts/release-dossier.mjs"
+   ],
+   "tests": [
+    "scripts/release-dossier.test.mjs"
+   ],
    "note": "No release workflow exists; audit gate itself is external."
   },
   {
@@ -9882,8 +10048,12 @@
    "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
+   "impl": [
+    "scripts/release-dossier.mjs"
+   ],
+   "tests": [
+    "scripts/release-dossier.test.mjs"
+   ],
    "note": "No gate checklist generator or release workflow."
   },
   {
@@ -10179,6 +10349,7 @@
     "packages/server/src/db.ts"
    ],
    "tests": [
+    "packages/server/test/db-open.test.ts",
     "packages/server/test/unit.test.ts"
    ],
    "note": "All pragmas set; self-test reads back only foreign_keys and trusted_schema; no test asserts them."
@@ -10213,6 +10384,7 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
+    "packages/server/test/append-outbox-atomicity.test.ts",
     "packages/server/test/audit.test.ts"
    ],
    "note": "Append, projection, entry+checkpoint events atomic; phase/alert rows written in later tx; no merkle_node table; no crash-injection test."
@@ -10231,7 +10403,8 @@
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/privacy-markers.test.ts"
    ],
    "note": "Only IP/UA canary scan tested; no qv audit-schema; sealed invite contacts remain until purge."
   },
@@ -10264,7 +10437,8 @@
    ],
    "tests": [
     "packages/server/test/b2-fixes.test.ts",
-    "packages/server/test/events.test.ts"
+    "packages/server/test/events.test.ts",
+    "packages/server/test/privacy-markers.test.ts"
    ],
    "note": "Labels, contacts, webhook URL/secret sealed; no full raw-file sentinel email scan."
   },
@@ -10283,7 +10457,8 @@
     "packages/server/src/pool.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/delete-runtime-lifecycle.test.ts"
    ],
    "note": "Wrapping and DEK-drop implemented; no test proves decrypt fails after erase; KEK file sits in same data dir."
   },
@@ -10299,7 +10474,20 @@
    "impl": [
     "packages/server/src/db.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/cli/test/archive-migration-passthrough.test.ts",
+    "packages/cli/test/recorded-exports.test.ts",
+    "packages/server/test/archive-migration.test.ts",
+    "packages/server/test/db-open.test.ts",
+    "packages/server/test/migration-backup-retention.test.ts",
+    "packages/server/test/migration-backup.test.ts",
+    "packages/server/test/migration-crash.test.ts",
+    "packages/server/test/migration-policy.test.ts",
+    "packages/server/test/migration-preflight.test.ts",
+    "packages/server/test/migrations.test.ts",
+    "packages/server/test/offline-backup-migration.test.ts",
+    "packages/server/test/recorded-exports.test.ts"
+   ],
    "note": "Checksums and tx exist; no pre-migration backup, no log-root before/after check, no golden-DB migration test."
   },
   {
@@ -10315,7 +10503,12 @@
     "packages/server/src/admin.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/backup-security-floor.test.ts",
+    "packages/server/test/backup-streaming.test.ts",
+    "packages/server/test/offline-backup-migration.test.ts",
+    "packages/server/test/offline-backup.test.ts",
+    "packages/server/test/runtime-anchor.test.ts"
    ],
    "note": "Online backup job only; no restore procedure, qv-verify gate, replication or DR drill."
   },
@@ -10347,7 +10540,9 @@
     "packages/server/src/retention.ts"
    ],
    "tests": [
-    "packages/server/test/b2-fixes.test.ts"
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/delete-runtime-lifecycle.test.ts",
+    "packages/server/test/migration-backup-retention.test.ts"
    ],
    "note": "Invite purge and state-gated delete done; export-ack/30-day grace, 12-month backup retention, event-prune test missing."
   },
@@ -10384,7 +10579,14 @@
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
-    "packages/server/test/e2e.test.ts"
+    "packages/server/test/archive-maintenance.test.ts",
+    "packages/server/test/archive-migration.test.ts",
+    "packages/server/test/archive-readonly.test.ts",
+    "packages/server/test/db-open.test.ts",
+    "packages/server/test/e2e.test.ts",
+    "packages/server/test/election-read-access.test.ts",
+    "packages/server/test/migration-policy.test.ts",
+    "packages/server/test/outbox-postcommit-review.test.ts"
    ],
    "note": "Archive makes store logically read-only and erases keys; pool opens DB read-write (readOnly flag unused for archives)."
   },
@@ -10401,7 +10603,9 @@
     "packages/server/src/config.ts",
     "packages/server/src/election.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/server/test/disk-guard.test.ts"
+   ],
    "note": "Free-space and maxLogBytes guards exist; tests disable them (minFreeBytes:0); no 5x-batch rule, no fault test."
   },
   {
@@ -10468,7 +10672,8 @@
     "packages/server/src/ext-routes.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/sqlite-integrity-scheduler.test.ts"
    ],
    "note": "On-demand self-audit only; no 6 h/hourly scheduler or unclean-shutdown trigger."
   },
@@ -10586,6 +10791,7 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
+    "packages/server/test/ballot-limits.test.ts",
     "packages/server/test/negative.test.ts"
    ],
    "note": "Enforced before proofs but answers 429 RATE_LIMITED/REVOTE_LIMIT not E_QUOTA; REVOTE_LIMIT overrun untested."
@@ -10617,6 +10823,7 @@
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
+    "packages/server/test/invite-expiry-cap.test.ts",
     "packages/server/test/negative.test.ts"
    ],
    "note": "128-bit codes, optional expiry without 30-day cap, distinct USED/EXPIRED codes (B2-10), no 100-parallel redemption test."
@@ -10768,7 +10975,9 @@
    "impl": [
     "packages/server/src/election.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/server/test/disk-guard.test.ts"
+   ],
    "note": "Absolute free-bytes and per-election byte caps exist (507); no 5% rule, operator alert or fault-injection test."
   },
   {
@@ -10931,7 +11140,9 @@
    "impl": [
     "packages/crypto/package.json"
    ],
-   "tests": [],
+   "tests": [
+    "scripts/vendor.test.mjs"
+   ],
    "note": "src follows it, but web uses getRandomValues and a protocol bench imports @noble; no lint negative test."
   },
   {
@@ -11079,7 +11290,10 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
+   "tests": [
+    "scripts/coverage-report.test.mjs",
+    "scripts/test-workspace.test.mjs"
+   ],
    "note": "No coverage collection or threshold in any workflow."
   },
   {
@@ -11097,7 +11311,8 @@
    ],
    "tests": [
     ".github/scripts/check-workflow-coverage.test.mjs",
-    ".github/scripts/run-browser-journeys.test.mjs"
+    ".github/scripts/run-browser-journeys.test.mjs",
+    "scripts/test-workspace.test.mjs"
    ],
    "note": "Unit, integration, vector, browser layers run; no quarantine list or age report."
   },
@@ -11172,9 +11387,12 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "scripts/check-dco.mjs"
    ],
-   "tests": [],
+   "tests": [
+    "scripts/check-dco.test.mjs"
+   ],
    "note": "Documented only; no dco or commitlint-equivalent script or job."
   },
   {
@@ -11384,7 +11602,8 @@
     "packages/trustee/src/cli.ts"
    ],
    "tests": [
-    "packages/cli/test/cli.test.ts"
+    "packages/cli/test/cli.test.ts",
+    "packages/trustee/test/cli-prompts.test.ts"
    ],
    "note": "Design avoids argv secrets; no test greps process args or exercises TTY no-echo."
   },
@@ -11726,8 +11945,12 @@
    "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
+   "impl": [
+    "scripts/check-security-txt.mjs"
+   ],
+   "tests": [
+    "scripts/check-security-txt.test.mjs"
+   ],
    "note": "No security.txt template or validator job; real contact is an owner choice."
   },
   {
@@ -12167,9 +12390,12 @@
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/README.md",
+    "verifier-py/check_imports.py",
     "verifier-py/qv_verifier"
    ],
-   "tests": [],
+   "tests": [
+    "verifier-py/tests/test_import_boundary.py"
+   ],
    "note": "No imports of packages/ found by grep; no automated CI import scan."
   },
   {
@@ -12299,9 +12525,12 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    "verifier-py/check_imports.py",
     "verifier-py/requirements.txt"
    ],
-   "tests": [],
+   "tests": [
+    "verifier-py/tests/test_import_boundary.py"
+   ],
    "note": "requirements.txt empty; no automated dependency check."
   },
   {

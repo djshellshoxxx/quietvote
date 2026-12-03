@@ -12,7 +12,7 @@ import {
 import { err, ok, type Result } from './errors.ts';
 import { MerkleTree, hashLeaf, verifyConsistency } from './merkle.ts';
 import { signPromise, type Receipt } from './receipt.ts';
-import { nonceKey, type BoardStore, type StoredEntry } from './store.ts';
+import { nonceKey, type BoardStore, type StoredCheckpoint, type StoredEntry } from './store.ts';
 
 export interface BoardLogOptions {
   origin: string;
@@ -78,7 +78,7 @@ export class BoardLog {
     if (bad !== '') this.quarantine(bad);
     // Rollback / corruption guard (REQ-012, REQ-053, REQ-054): every stored checkpoint must match the tree.
     for (const cp of o.store.listCheckpoints()) {
-      if (cp.size > this.tree.size || !bytesEqual(this.tree.root(cp.size), cp.root)) {
+      if (!this.checkpointMatchesTree(cp, this.tree)) {
         this.quarantine(`stored checkpoint at size ${cp.size} inconsistent with tree`);
         break;
       }
@@ -98,6 +98,15 @@ export class BoardLog {
   private quarantine(why: string): void {
     this.state = 'quarantine';
     if (this.reason === '') this.reason = why;
+  }
+
+  /** Authenticate the stored note as well as its independently indexed root/size. */
+  private checkpointMatchesTree(cp: StoredCheckpoint, tree: MerkleTree): boolean {
+    if (!Number.isSafeInteger(cp.size) || cp.size < 0 || cp.size > tree.size || typeof cp.note !== 'string') return false;
+    const parsed = parseCheckpoint(cp.note);
+    return parsed.ok && parsed.value.origin === this.origin && parsed.value.size === cp.size &&
+      bytesEqual(parsed.value.root, cp.root) && bytesEqual(cp.root, tree.root(cp.size)) &&
+      verifyLogSignature(parsed.value, this.o.publicKey);
   }
 
   /** Admission pipeline (§5.3). Idempotent for byte-identical resubmission. */
@@ -272,7 +281,7 @@ export class BoardLog {
     }
     const t = MerkleTree.fromLeafHashes(leaves);
     const okRoot = okEntries && t.size === this.tree.size && bytesEqual(t.root(), this.tree.root());
-    const okCps = this.store.listCheckpoints().every((c) => c.size <= t.size && bytesEqual(c.root, t.root(c.size)));
+    const okCps = this.store.listCheckpoints().every((c) => this.checkpointMatchesTree(c, t));
     if (!okRoot || !okCps) this.quarantine('self-audit mismatch');
     return okRoot && okCps;
   }

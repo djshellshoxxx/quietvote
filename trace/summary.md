@@ -28,7 +28,7 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-14 | `docs/14-business-sustainability.md` | 9 | 5 | 2 | 0 | 0% | 3 | 0 |
 | QV-16 | `docs/16-crypto-protocol.md` | 25 | 23 | 23 | 20 | 86% | 0 | 0 |
 | QV-17 | `docs/17-key-ceremony-trustees.md` | 27 | 20 | 20 | 8 | 40% | 0 | 0 |
-| QV-18 | `docs/18-bulletin-board-transparency.md` | 30 | 23 | 23 | 11 | 47% | 0 | 0 |
+| QV-18 | `docs/18-bulletin-board-transparency.md` | 30 | 23 | 23 | 10 | 43% | 0 | 0 |
 | QV-19 | `docs/19-client-supply-chain.md` | 38 | 31 | 28 | 11 | 39% | 3 | 0 |
 | QV-20 | `docs/20-voting-methods.md` | 17 | 12 | 10 | 9 | 90% | 2 | 0 |
 | QV-24 | `docs/24-traceability-matrix.md` | 12 | 10 | 10 | 0 | 0% | 0 | 0 |
@@ -43,14 +43,14 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 1 | 8% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 2 | 22% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 166 | 31% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 165 | 31% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 248 |
-| `implemented_tested` | 175 |
+| `partial` | 249 |
+| `implemented_tested` | 174 |
 | `not_implemented` | 143 |
 | `implemented_untested` | 53 |
 | `process` | 36 |

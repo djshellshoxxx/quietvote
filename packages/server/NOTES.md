@@ -871,3 +871,24 @@ policy, or native crash-durability qualification. `auditLog` remains the log-onl
 recomputation helper; this extra SQLite check is composed by `selfAuditWork` and
 quarantine clearing. The first-diagnostic bound limits reported SQLite errors,
 not database scan duration; the checks use the existing synchronous SQLite API.
+
+## Signed checkpoint root consistency (2026-12-02)
+
+The full log audit now requires the root inside each authenticated checkpoint
+note to equal the separately indexed checkpoint root. That indexed root must
+still match the reconstructed log prefix. The same binding applies to checkpoints
+created after an audit yields, using the existing in-memory prefix check.
+Previously, a valid signature over an inconsistent note could pass while the
+independent root column remained correct.
+
+Paired regressions cover valid and inconsistent notes within the audit snapshot
+and after a yield. An actual SQLite case verifies that the existing self-audit
+incident refuses work and remains persisted after the note is repaired and the
+server restarts. The three new cases failed on the original implementation and
+passed after repair. Existing quarantine authorization and recovery requirements
+remain; this repair does not define a new protocol, freshness or finality rule.
+
+The first adjacent admin batch had two failures in its shared queue fixture
+during an execution-service disruption. They are retained as failed verification,
+not excused or counted as passes; final-source reruns are recorded in the
+continuation receipt.
