@@ -262,3 +262,25 @@ test('the branded footer fits at 320px with enlarged text', async () => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'Page overflows at 320px with enlarged text');
 });
+
+
+test('About QuietVote is linked, accessible, and accurately separates concept from cryptographic roadmap', async () => {
+  const link = page.locator('.main-nav a[href="./about.html"]');
+  assert.equal(await link.isVisible(), true);
+  await link.click();
+  await page.waitForURL('**/demo/site/about.html');
+  assert.equal(await page.title(), 'About QuietVote — Your voice. Your privacy. Your proof.');
+  assert.equal(await page.locator('h1').count(), 1);
+  assert.ok(await page.getByRole('heading', { name: 'One choice. A chain of evidence.' }).isVisible());
+  assert.ok(await page.getByRole('heading', { name: 'What you can explore now—and what comes next.' }).isVisible());
+  assert.ok(await page.getByText('The current demo actually does:', { exact: false }).isVisible());
+  assert.ok(await page.getByText('No. It is a static, fictional browser walkthrough.', { exact: false }).isVisible());
+  const links = await page.locator('a[href]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
+  assert.ok(links.includes('./'));
+  assert.ok(links.includes('https://djshellshoxxx.github.io/circuitdriftlabs/'));
+  assert.equal(await page.locator('script').count(), 0);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `About page overflows at ${width}px`);
+  }
+});
