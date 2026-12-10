@@ -73,6 +73,7 @@ svg { display: block; }
 .welcome h1 { font: 500 clamp(36px, 4.4vw, 62px)/1.08 Georgia, "Times New Roman", serif; letter-spacing: -2px; margin-bottom: 22px; }
 .welcome h1 em { font-weight: 400; color: #657a5e; }
 .lead { font-size: 12px; line-height: 1.9; max-width: 375px; color: var(--muted); margin-bottom: 25px; }
+.about-callout-link { color: #4fb6c4; font-weight: 700; text-underline-offset: 4px; }
 .welcome-actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; padding: 11px 17px; border: 1px solid transparent; border-radius: 5px; font-size: 11px; font-weight: 500; line-height: 1.5; text-decoration: none; transition: background .15s; }
 .button.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
@@ -232,8 +233,8 @@ dialog::backdrop { background: #1b2b235e; }
   .brand { font-size: 23px; }
   .brand-mark { width: 29px; height: 29px; }
   .group-card, .nav-label, .sidebar-note, .studio-link { display: none; }
-  .main-nav { display: flex; gap: 4px; margin-top: 18px; padding-bottom: 10px; }
-  .main-nav a { flex: 1; justify-content: center; padding: 10px 5px; font-size: 10px; min-height: 42px; gap: 7px; white-space: nowrap; }
+  .main-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; padding-bottom: 10px; }
+  .main-nav a { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 10px 7px; font-size: 10px; min-height: 42px; gap: 6px; text-align: center; }
   .main-nav svg { width: 13px; height: 13px; }
   .nav-count { display: none; }
   .main { padding-inline: 24px; }
