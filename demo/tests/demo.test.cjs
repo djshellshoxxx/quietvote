@@ -279,8 +279,12 @@ test('About QuietVote is linked, accessible, and accurately separates concept fr
   assert.ok(links.includes('./'));
   assert.ok(links.includes('https://djshellshoxxx.github.io/circuitdriftlabs/'));
   assert.equal(await page.locator('script').count(), 0);
+  assert.equal(await page.locator('[style]').count(), 0);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `About page overflows at ${width}px`);
   }
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'About page overflows at 320px with enlarged text');
 });
