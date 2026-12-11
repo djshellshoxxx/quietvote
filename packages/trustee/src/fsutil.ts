@@ -1,6 +1,6 @@
 import { link, lstat, open, readFile, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { constants, type BigIntStats } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes as cryptoRandomBytes } from 'node:crypto';
 import { dirname, join, basename, resolve } from 'node:path';
 import { TrusteeError } from './errors.ts';
 import { MAX_PRIVATE_FILE_BYTES, readWindowsPrivateFile, writeWindowsPrivateFile } from './windows-private-files.ts';
@@ -25,7 +25,7 @@ export async function atomicWrite(path: string, data: Uint8Array, mode = 0o600, 
     }
   }
   if (stage) path = stage.output;
-  const tmp = stage?.temporary ?? join(dirname(path), `.${basename(path)}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`);
+  const tmp = stage?.temporary ?? join(dirname(path), `.${basename(path)}.${process.pid}.${cryptoRandomBytes(8).toString('hex')}.tmp`);
   const refused = () => new TrusteeError('REFUSED', 'OUTPUT_CHANGED', 'output identity or permissions changed during publication');
   const same = (a: BigIntStats, b: BigIntStats): boolean => a.dev === b.dev && a.ino === b.ino;
   const safe = (st: BigIntStats, links = 1n): boolean => st.isFile() && st.nlink === links &&
