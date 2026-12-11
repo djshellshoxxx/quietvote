@@ -110,7 +110,7 @@ test('split-origin configuration routes enrollment, live recovery, ballot, recei
     // otherwise the Unlock pointerdown expires the old signer and clears that
     // newly entered password. Assert the production lock rather than skipping it.
     await page.keyboard.press('Tab');
-    await page.getByText('Your key is locked.', { exact: true }).waitFor();
+    await page.locator('main').getByText('Your key is locked.', { exact: true }).waitFor();
     // A same-document goto can resolve before hashchange has retired the enrollment form.
     // Wait for that exact old input to detach, not merely for an Unlock button which exists in both views.
     const enrollmentPass = await page.getByLabel('Passphrase', { exact: true }).elementHandle();
@@ -151,13 +151,13 @@ test('split-origin configuration routes enrollment, live recovery, ballot, recei
     await page.getByText('Your vote was recorded. Here is your receipt.', { exact: true }).waitFor();
     assert.equal(rt.log.size, before + 1);
     await hintRead; // The client processed an event cursor before the stream is deliberately ended.
-    await page.getByText('Live updates are on.', { exact: true }).waitFor();
+    await page.locator('main').getByText('Live updates are on.', { exact: true }).waitFor();
     const resumed = page.waitForRequest((r) => r.url() === `${selected}/api/v1/elections/${w.electionId}/events` && r.headers()['last-event-id'] !== undefined);
     w.server.sse.closeAll();
     await page.clock.runFor(4000);
     const resume = await resumed;
     assert.equal(resume.headers()['qv-read-key'], readKey);
-    await page.getByText('Live updates are on.', { exact: true }).waitFor();
+    await page.locator('main').getByText('Live updates are on.', { exact: true }).waitFor();
     await page.getByRole('link', { name: 'Check inclusion now', exact: true }).click();
     assert.equal(new URL(page.url()).hash, fragment(selected), 'post-cast receipt link retains the chosen board');
     await page.getByRole('button', { name: 'Check', exact: true }).click();
@@ -183,9 +183,11 @@ test('split-origin configuration routes enrollment, live recovery, ballot, recei
     await page.getByText('No receipts are saved on this device.', { exact: true }).waitFor();
     await page.evaluate((hash) => { location.hash = hash; }, fragment(selected));
     await page.getByRole('button', { name: 'Check', exact: true }).waitFor();
+    await page.locator('main').getByText('Live updates are on.', { exact: true }).waitFor();
     for (const bad of [fragment('http://127.0.0.1:1'), fragment(selected + '/path'), '#read=' + readKey + '&board=%']) {
       await page.evaluate((hash) => { location.hash = hash; }, fragment(selected));
       await page.getByRole('button', { name: 'Check', exact: true }).waitFor();
+      await page.locator('main').getByText('Live updates are on.', { exact: true }).waitFor();
       const count = apiRequests().length;
       await page.evaluate((hash) => { location.hash = hash; }, bad);
       await page.getByRole('heading', { name: 'Something went wrong', exact: true }).waitFor();

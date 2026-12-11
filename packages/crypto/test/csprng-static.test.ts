@@ -10,7 +10,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..', '..');
 
 // Packages audited for CSPRNG compliance in production code.
-// Note: packages/web/src is owned by a parallel workstream and intentionally omitted here.
 const PRODUCTION_SRC_PACKAGES = [
   'crypto',
   'protocol',
@@ -19,6 +18,7 @@ const PRODUCTION_SRC_PACKAGES = [
   'trustee',
   'cli',
   'verifier',
+  'web',
 ];
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.mts', '.cts', '.js', '.mjs', '.cjs', '.ps1']);
