@@ -233,3 +233,82 @@ test('connect: maxAttempts gives up with a failed status', async () => {
   assert.equal(h.statuses.at(-1)!.state, 'failed');
   void noSleep;
 });
+
+test('connect: default jitter uses crypto.getRandomValues within equal-jitter bounds and never Math.random', async () => {
+  const proto = Object.getPrototypeOf(globalThis.crypto) as Crypto;
+  const origGetRandomValues = proto.getRandomValues;
+  const origMathRandom = Math.random;
+  let mathRandomCalls = 0;
+  let cryptoCalls = 0;
+  Math.random = (): number => {
+    mathRandomCalls++;
+    return origMathRandom();
+  };
+  proto.getRandomValues = (<T extends ArrayBufferView | null>(array: T): T => {
+    cryptoCalls++;
+    return origGetRandomValues.call(globalThis.crypto, array as Parameters<Crypto['getRandomValues']>[0]) as T;
+  }) as Crypto['getRandomValues'];
+  try {
+    const runDefault = async (baseMs: number, maxMs: number, maxAttempts: number): Promise<number[]> => {
+      const sse = new FakeSseServer();
+      sse.script = Array.from({ length: maxAttempts + 1 }, () => 'network' as const);
+      const api = new ApiClient({ fetch: sse.fetch });
+      const waits: number[] = [];
+      const conn = connectEvents({
+        open: (last, signal) => api.events('aaaaaaaaaaaaaaaaaaaaaaaaaa', { lastEventId: last, signal }),
+        onEvent: () => undefined,
+        onStatus: (s) => { if (s.waitMs !== undefined) waits.push(s.waitMs); },
+        sleep: noSleep,
+        baseMs,
+        maxMs,
+        maxAttempts,
+      });
+      await conn.done;
+      return waits;
+    };
+
+    const waits = await runDefault(1000, 4000, 4);
+    assert.equal(mathRandomCalls, 0, 'Math.random must never be called by default jitter');
+    assert.equal(cryptoCalls, 5, 'crypto.getRandomValues is called on each failed attempt before giving up');
+    assert.equal(waits.length, 4);
+    const caps = [1000, 2000, 4000, 4000];
+    for (let i = 0; i < caps.length; i++) {
+      const cap = caps[i]!;
+      const wait = waits[i]!;
+      assert.ok(Number.isInteger(wait) && wait >= cap / 2 && wait < cap, `wait ${wait} out of [${cap / 2}, ${cap})`);
+    }
+
+    // Verify extreme Uint32Array outputs (0 and 0xffffffff) map cleanly to [cap/2, cap - 1].
+    const samples = [0, 0xffffffff];
+    let idx = 0;
+    proto.getRandomValues = (<T extends ArrayBufferView | null>(array: T): T => {
+      if (array instanceof Uint32Array && array.length > 0) array[0] = samples[idx++ % samples.length]!;
+      return array;
+    }) as Crypto['getRandomValues'];
+    const boundWaits = await runDefault(1000, 2000, 2);
+    assert.deepEqual(boundWaits, [500, 1999]);
+  } finally {
+    proto.getRandomValues = origGetRandomValues;
+    Math.random = origMathRandom;
+  }
+});
+
+test('connect: custom injected random overrides default WebCrypto jitter', async () => {
+  const proto = Object.getPrototypeOf(globalThis.crypto) as Crypto;
+  const origGetRandomValues = proto.getRandomValues;
+  let cryptoCalls = 0;
+  proto.getRandomValues = (<T extends ArrayBufferView | null>(array: T): T => {
+    cryptoCalls++;
+    return origGetRandomValues.call(globalThis.crypto, array as Parameters<Crypto['getRandomValues']>[0]) as T;
+  }) as Crypto['getRandomValues'];
+  try {
+    const seq = [0, 0.5, 0.9999];
+    let i = 0;
+    const h = harness({ random: () => seq[i++]!, baseMs: 1000, maxMs: 8000, maxAttempts: 3 }, ['network', 'network', 'network', 'network']);
+    await h.conn.done;
+    assert.equal(cryptoCalls, 0, 'custom random bypasses default WebCrypto RNG');
+    assert.deepEqual(h.waits, [500, 1500, 3999]);
+  } finally {
+    proto.getRandomValues = origGetRandomValues;
+  }
+});
