@@ -1,0 +1,26 @@
+{
+  "name": "@quietvote/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node ../../scripts/test-workspace.mjs"
+  },
+  "dependencies": {
+    "@quietvote/board": "*",
+    "@quietvote/crypto": "*",
+    "@quietvote/protocol": "*"
+  },
+  "bin": {
+    "qv-server": "./bin/qv-server.ts",
+    "qv-backup": "./bin/qv-backup.ts",
+    "qv-migrate-archive": "./bin/qv-migrate-archive.ts"
+  }
+}
