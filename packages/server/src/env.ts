@@ -11,6 +11,7 @@ export interface Env {
   control: ControlDb;
   kek: Buffer;
   limiter: RateLimiter;
+  exportLimiter: RateLimiter;
   failures: FailureCounter;
   logger: Logger;
   /** Counters exposed for tests (e.g. QV-29-REQ-001: no proof verification before cheap checks pass). */

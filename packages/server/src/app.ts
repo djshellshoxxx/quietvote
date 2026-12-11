@@ -86,7 +86,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const nowMs = cfg.now;
   const witnesses = cfg.witnesses.map((w) => ({ name: w.name, alg: 'ed25519' as const, publicKey: hexToBytes(w.publicKey, 32) }));
   const env: Env = {
-    cfg, control, kek: loadOrCreateKek(cfg.dataDir), limiter: new RateLimiter(nowMs), failures: new FailureCounter(nowMs),
+    cfg, control, kek: loadOrCreateKek(cfg.dataDir), limiter: new RateLimiter(nowMs), exportLimiter: new RateLimiter(nowMs, 100_000), failures: new FailureCounter(nowMs),
     logger: new Logger(cfg.logSink, nowMs), stats: { proofVerifications: 0, requests: 0, appended: 0, importVerifications: 0 }, inflight: { n: 0 },
     nowMs, nowSec: () => Math.floor(nowMs() / 1000),
     witnessPolicy: (quorum): WitnessPolicy => ({ witnesses, quorum, noneAcknowledged: quorum === 0 }),
@@ -1016,20 +1016,22 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     return { bytes, etag };
   };
   add({
-    method: 'GET', path: '/api/v1/elections/:id/export.qvb', cls: 'X', auth: 'none',
+    method: 'GET', path: '/api/v1/elections/:id/export.qvb', cls: 'X', scope: 'election', auth: 'none',
     handler: async (c) => {
       const rt = await readable(c);
       if (!rt.st.manifest) throw new ApiError(409, 'WRONG_PHASE', 'nothing to export before the manifest');
+      c.chargeExport(rt.id);
       if (c.header('if-none-match') === exportEtag(rt)) return { status: 304, etag: exportEtag(rt), cache: 'public, max-age=600' };
       const b = cachedExport(rt, 'qvb');
       return { status: 200, bytes: b.bytes, ranges: true, contentType: 'application/x-tar', cache: 'public, max-age=600', etag: b.etag };
     },
   });
   add({
-    method: 'GET', path: '/api/v1/elections/:id/export.json', cls: 'X', auth: 'none',
+    method: 'GET', path: '/api/v1/elections/:id/export.json', cls: 'X', scope: 'election', auth: 'none',
     handler: async (c) => {
       const rt = await readable(c);
       if (!rt.st.manifest) throw new ApiError(409, 'WRONG_PHASE', 'nothing to export before the manifest');
+      c.chargeExport(rt.id);
       if (c.query.get('board') === '1') {
         // One synchronous snapshot, same read/access/export guards. Do not reuse
         // the content-only ETag: witness cosignatures may change at the same size.

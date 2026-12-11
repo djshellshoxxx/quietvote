@@ -201,7 +201,7 @@ async function verifyCopy(dir: string, kek: Buffer, m: Manifest, floor?: Verifie
     for (const reg of rows) if (!names.has(pathOf(reg))) fail('BACKUP_REGISTRY');
     const cfg = resolveConfig({ dataDir: temp, registrationMode: 'closed', minFreeBytes: 0 });
     const env: Env = {
-      cfg, control, kek, limiter: new RateLimiter(Date.now), failures: new FailureCounter(Date.now), logger: new Logger(() => {}, Date.now),
+      cfg, control, kek, limiter: new RateLimiter(Date.now), exportLimiter: new RateLimiter(Date.now), failures: new FailureCounter(Date.now), logger: new Logger(() => {}, Date.now),
       stats: { proofVerifications: 0, requests: 0, appended: 0, importVerifications: 0 }, inflight: { n: 0 },
       nowMs: Date.now, nowSec: () => Math.floor(Date.now() / 1000), witnessPolicy: (quorum) => ({ witnesses: [], quorum, noneAcknowledged: quorum === 0 }),
     };

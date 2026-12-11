@@ -19,7 +19,7 @@ export function registerPublicExportRoutes(d: ExtDeps): void {
     } finally { rt.inUse--; }
   };
   add({
-    method: 'POST', path: '/api/v1/elections/:id/exports', cls: 'X', auth: 'sig', body: 'json', maxBody: 1024,
+    method: 'POST', path: '/api/v1/elections/:id/exports', cls: 'X', scope: 'election', auth: 'sig', body: 'json', maxBody: 1024,
     handler: async (c) => {
       const rt = await d.orgElection(c);
       const b = c.parse(fObj({ kind: req(fEnum('public', 'operator')), include_contacts: opt(fBool), encrypt_to: opt(fStr({ max: 200 })) }));
@@ -28,6 +28,7 @@ export function registerPublicExportRoutes(d: ExtDeps): void {
       }
       if (!rt.manifest) throw new ApiError(409, 'WRONG_PHASE', 'nothing to export before the manifest');
       return d.idem(c, c.auth!.keyId, async (save) => {
+        c.chargeExport(rt.id);
         const job = jobs.submit('export', 4, { kind: 'export', election_id: rt.id, params: { kind: 'public' }, created_by: c.auth!.keyId }, async (ctl) => {
           await ctl.tick();
           const current = await pool.get(rt.id);

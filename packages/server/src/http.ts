@@ -6,7 +6,7 @@ import { authenticate, preflightAuth, type AuthInfo } from './auth.ts';
 import type { RateConfig } from './config.ts';
 import type { Env } from './env.ts';
 import { ApiError, problemBody } from './problem.ts';
-import { BucketKeyer } from './ratelimit.ts';
+import { BucketKeyer, type Take } from './ratelimit.ts';
 import { ELECTION_ID_RE, ORG_ID_RE, type Field } from './util.ts';
 import { ifRangeHolds, parseRange } from './range.ts';
 
@@ -52,12 +52,16 @@ export interface Ctx {
   /** Strict-parse the JSON body against a shape (unknown members -> 400 UNKNOWN_FIELD). */
   parse<T>(f: Field<T>): T;
   rawJson(): unknown;
+  /** Charge the per-election export limiter after lookup/auth/manifest checks and update RateLimit-* headers. */
+  chargeExport(electionId: string): void;
 }
 
 export interface Route {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   cls: RateClass;
+  /** `election`: class X quota belongs to the target election; pre-auth uses a cheap `xpre:` network check. */
+  scope?: 'election';
   /** none: anonymous; sig: signed management request; self: handler authenticates (e.g. org registration). */
   auth: 'none' | 'sig' | 'self';
   /** json: strict JSON. tar: raw `application/x-tar` upload (Content-Length required, preauth before the body is read). */
@@ -149,6 +153,19 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
     const h: Record<string, string> = { ...SEC_HEADERS, 'X-Request-Id': requestId };
     if (https_) h['Strict-Transport-Security'] = 'max-age=31536000';
     return h;
+  }
+
+  function setRateHeaders(h: Record<string, string>, rl: Take): void {
+    h['RateLimit-Limit'] = String(rl.limit);
+    h['RateLimit-Remaining'] = String(rl.remaining);
+    h['RateLimit-Reset'] = String(rl.resetSec);
+  }
+
+  function countHeader(raw: string[] | undefined, name: string): number {
+    if (!raw) return 0;
+    let n = 0;
+    for (let i = 0; i < raw.length; i += 2) if (raw[i]!.toLowerCase() === name) n++;
+    return n;
   }
 
   function send(res: ServerResponse, method: string, status: number, headers: Record<string, string>, payload: Uint8Array | undefined): void {
@@ -310,12 +327,13 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
       }
 
       // ---- rate limit before any body work (QV-29 §6.1: size/headers -> bucket -> ...)
-      const rl = env.limiter.take(`${route.cls}:${bucket}`, cfg.rate[CLASS_KEY[route.cls]]);
-      headers['RateLimit-Limit'] = String(rl.limit);
-      headers['RateLimit-Remaining'] = String(rl.remaining);
-      headers['RateLimit-Reset'] = String(rl.resetSec);
+      const pre = route.cls === 'X' && route.scope === 'election'
+        ? { key: `xpre:${route.auth === 'sig' ? 'M' : 'R'}:${bucket}`, spec: route.auth === 'sig' ? cfg.rate.manage : cfg.rate.read, cls: route.auth === 'sig' ? 'M' : 'R' }
+        : { key: `${route.cls}:${bucket}`, spec: cfg.rate[CLASS_KEY[route.cls]], cls: route.cls };
+      const rl = env.limiter.take(pre.key, pre.spec);
+      setRateHeaders(headers, rl);
       if (!rl.ok) {
-        env.logger.limitHit(route.cls);
+        env.logger.limitHit(pre.cls);
         headers['Retry-After'] = String(rl.retryAfterSec);
         closeAfter = true;
         throw new ApiError(429, 'RATE_LIMITED', 'too many requests; retry later', { retryAfter: rl.retryAfterSec });
@@ -370,7 +388,11 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
       if (route.auth === 'sig') {
         auth = authenticate(env, method, rawUrl, req.headers.authorization, body);
         const mk = env.limiter.take(`M:${auth.keyId}`, cfg.rate.manage);
-        if (!mk.ok) throw new ApiError(429, 'RATE_LIMITED', 'too many management requests', { retryAfter: mk.retryAfterSec });
+        if (!mk.ok) {
+          setRateHeaders(headers, mk);
+          env.logger.limitHit('M');
+          throw new ApiError(429, 'RATE_LIMITED', 'too many management requests', { retryAfter: mk.retryAfterSec });
+        }
       }
       const ctx: Ctx = {
         env, req, method, target: rawUrl, path, query: url.searchParams, params: hit.params, requestId, bucket, body, auth, restricted: false,
@@ -385,6 +407,14 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
             return parseQvJson(body);
           } catch {
             throw new ApiError(400, 'BAD_REQUEST', 'body is not strict JSON');
+          }
+        },
+        chargeExport: (id: string) => {
+          const ex = env.exportLimiter.take(`export:${id}`, cfg.rate.export);
+          setRateHeaders(headers, ex);
+          if (!ex.ok) {
+            env.logger.limitHit('X');
+            throw new ApiError(429, 'RATE_LIMITED', 'too many export requests for this election; retry later', { retryAfter: ex.retryAfterSec });
           }
         },
       };
@@ -418,10 +448,13 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
       let outStatus = reply.status;
       if (reply.ranges === true && payload !== undefined && reply.status === 200 && (method === 'GET' || method === 'HEAD')) {
         h['Accept-Ranges'] = 'bytes';
+        const rawRangeCount = countHeader(req.rawHeaders, 'range');
+        const rawIfRangeCount = countHeader(req.rawHeaders, 'if-range');
         const rh = req.headers['range'];
         const rangeHeader = Array.isArray(rh) ? rh.join(', ') : rh;
-        if (rangeHeader !== undefined && ifRangeHolds(Array.isArray(req.headers['if-range']) ? '"invalid"' : req.headers['if-range'], reply.etag)) {
-          const r = parseRange(rangeHeader, payload.length);
+        const ifRangeHeader = rawIfRangeCount > 1 || Array.isArray(req.headers['if-range']) ? '"invalid"' : req.headers['if-range'];
+        if ((rawRangeCount > 0 || rangeHeader !== undefined) && ifRangeHolds(ifRangeHeader, reply.etag)) {
+          const r = rawRangeCount > 1 ? { kind: 'unsatisfiable' as const } : parseRange(rangeHeader, payload.length);
           if (r.kind === 'unsatisfiable') {
             throw new ApiError(416, 'RANGE_NOT_SATISFIABLE', 'the requested range cannot be served (one satisfiable byte range is supported)', {
               headers: { 'Content-Range': `bytes */${payload.length}`, 'Accept-Ranges': 'bytes' },

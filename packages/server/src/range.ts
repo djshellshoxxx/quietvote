@@ -8,27 +8,40 @@ export type RangeOutcome =
 
 const MAX_HEADER = 128;
 const SPEC = /^(?:(\d{1,15})-(\d{0,15})|-(\d{1,15}))$/;
+const TOKEN_UNIT_AND_REST = /^([!#$%&'*+\-.^_`|~0-9A-Za-z]+)[ \t]*=(.*)$/;
+const OTHER_RANGE_SET = /^[!-\x2b\x2d-~]+(?:[ \t]*,[ \t]*[!-\x2b\x2d-~]+)*$/;
+// RFC 9110 §8.8.3: entity-tag = [ weak ] opaque-tag; opaque-tag = DQUOTE *etagc DQUOTE; etagc = %x21 / %x23-7E / obs-text
+const STRONG_ETAG = /^"[\x21\x23-\x7e\x80-\xff]*"$/;
+
+function trimOws(s: string): string {
+  return s.replace(/^[ \t]+|[ \t]+$/g, '');
+}
 
 /**
- * `ignore`: no Range header, or a range unit other than `bytes` (RFC 9110: MUST be ignored) -> serve 200.
- * `unsatisfiable`: malformed bytes ranges, more than one range, start beyond the end, empty suffix, empty representation -> 416.
+ * `ignore`: no Range header, or a valid non-`bytes` range unit (RFC 9110 §14.1.2: MUST be ignored) -> serve 200.
+ * `unsatisfiable`: malformed headers/units, malformed bytes ranges, more than one range, start beyond the end, empty suffix, empty or invalid length -> 416.
  * `partial`: inclusive [start, end] clamped to the representation.
  */
 export function parseRange(header: string | undefined, length: number): RangeOutcome {
   if (header === undefined) return { kind: 'ignore' };
-  const h = header.trim();
-  const m = /^([A-Za-z][A-Za-z0-9!#$%&'*+.^_`|~-]*)\s*=(.*)$/.exec(h.length > MAX_HEADER ? h.slice(0, MAX_HEADER) : h);
+  if (!Number.isSafeInteger(length) || length < 0) return { kind: 'unsatisfiable' };
+  if (header.length > MAX_HEADER) return { kind: 'unsatisfiable' };
+  const h = trimOws(header);
+  const m = TOKEN_UNIT_AND_REST.exec(h);
   if (m === null) return { kind: 'unsatisfiable' };
-  if (m[1]!.toLowerCase() !== 'bytes') return { kind: 'ignore' };
-  if (h.length > MAX_HEADER) return { kind: 'unsatisfiable' };
-  const spec = m[2]!.trim();
+  const unit = m[1]!.toLowerCase();
+  const spec = trimOws(m[2]!);
+  if (unit !== 'bytes') {
+    if (!OTHER_RANGE_SET.test(spec)) return { kind: 'unsatisfiable' };
+    return { kind: 'ignore' };
+  }
   if (spec.includes(',')) return { kind: 'unsatisfiable' }; // single range only: no multipart/byteranges, no amplification
   const r = SPEC.exec(spec);
   if (r === null) return { kind: 'unsatisfiable' };
   if (length === 0) return { kind: 'unsatisfiable' };
   if (r[3] !== undefined) {
     const n = Number(r[3]);
-    if (n === 0) return { kind: 'unsatisfiable' };
+    if (!Number.isSafeInteger(n) || n <= 0) return { kind: 'unsatisfiable' };
     return { kind: 'partial', start: Math.max(0, length - n), end: length - 1 };
   }
   const first = Number(r[1]);
@@ -38,9 +51,10 @@ export function parseRange(header: string | undefined, length: number): RangeOut
   return { kind: 'partial', start: first, end: last === undefined ? length - 1 : Math.min(last, length - 1) };
 }
 
-/** If-Range (RFC 9110 §13.1.5): only a strong entity-tag match keeps the range; dates and weak tags make the response a full 200. */
+/** If-Range (RFC 9110 §13.1.5): only a strong entity-tag match keeps the range; dates, weak tags, and malformed tags make the response a full 200. */
 export function ifRangeHolds(ifRange: string | undefined, etag: string | undefined): boolean {
   if (ifRange === undefined) return true;
-  const v = ifRange.trim();
-  return etag !== undefined && !v.startsWith('W/') && !etag.startsWith('W/') && v === etag;
+  if (etag === undefined) return false;
+  const v = trimOws(ifRange);
+  return STRONG_ETAG.test(v) && STRONG_ETAG.test(etag) && v === etag;
 }
