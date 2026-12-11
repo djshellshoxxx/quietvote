@@ -28,11 +28,25 @@ def _scalars(proof: dict, keys: tuple[str, ...], code: str | None = None) -> lis
     return out
 
 
+def _in_range(x: int) -> bool:
+    return type(x) is int and 0 <= x < L
+
+
+def _u8_ok(x: int) -> bool:
+    return type(x) is int and 0 <= x <= 0xFF
+
+
+def _u16_ok(x: int) -> bool:
+    return type(x) is int and 0 <= x <= 0xFFFF
+
+
 # --------------------------------------------------------------- §5.7.2 Schnorr PoK
 
 
 def pok_check(mh: bytes, i: int, k: int, A: RPoint, c: int, s: int) -> bool:
-    if A.is_identity():
+    if A.is_identity() or not _in_range(c) or not _in_range(s):
+        return False
+    if not _u8_ok(i) or not _u16_ok(k):
         return False
     R = G.mul(s) - A.mul(c)
     return c == hs("pok", mh, u8(i), u16(k), A.encode(), R.encode())
@@ -51,6 +65,8 @@ def pok_verify(mh: bytes, i: int, k: int, A_hex: str, proof: dict) -> None:
 
 def pok_share_check(ctx: bytes, j: int, Y: RPoint, c: int, s: int) -> bool:
     """§5.7.8 key-confirmation PoK of s_j w.r.t. Y_j."""
+    if Y.is_identity() or not _in_range(c) or not _in_range(s) or not _u8_ok(j):
+        return False
     R = G.mul(s) - Y.mul(c)
     return c == hs("pok-share", ctx, u8(j), Y.encode(), R.encode())
 
@@ -64,6 +80,8 @@ def dh_check(mh: bytes, i: int, j: int, E: RPoint, R: RPoint, S: RPoint, c: int,
     # without proving the required secret relation. This also protects complaint
     # adjudication of published packages already excluded from round 2.
     if E.is_identity() or R.is_identity() or S.is_identity():
+        return False
+    if not _in_range(c) or not _in_range(s) or not _u8_ok(i) or not _u8_ok(j):
         return False
     a1 = G.mul(s) - E.mul(c)
     a2 = R.mul(s) - S.mul(c)
@@ -91,6 +109,10 @@ def cds_check(
     ctx: bytes, binder: bytes, cid: str, oid: str, K: RPoint, alpha: RPoint, beta: RPoint,
     c0: int, s0: int, c1: int, s1: int,
 ) -> bool:
+    if K.is_identity() or alpha.is_identity() or beta.is_identity():
+        return False
+    if not (_in_range(c0) and _in_range(s0) and _in_range(c1) and _in_range(s1)):
+        return False
     beta0 = beta
     beta1 = beta - G
     a0 = G.mul(s0) - alpha.mul(c0)
@@ -123,6 +145,10 @@ def limit_check(
     ctx: bytes, binder: bytes, cid: str, Lim: int, K: RPoint, Asum: RPoint, Bsum: RPoint,
     c: int, s: int,
 ) -> bool:
+    if type(Lim) is not int or not (0 <= Lim <= 0xFFFFFFFF):
+        return False
+    if K.is_identity() or not _in_range(c) or not _in_range(s):
+        return False
     a = G.mul(s) - Asum.mul(c)
     b = K.mul(s) - (Bsum - G.mul(Lim)).mul(c)
     return c == hs(
@@ -150,6 +176,8 @@ def dec_check(
     ctx: bytes, cid: str, oid: str, j: int, Y: RPoint, A: RPoint, B: RPoint, M: RPoint,
     c: int, s: int,
 ) -> bool:
+    if Y.is_identity() or not _in_range(c) or not _in_range(s) or not _u8_ok(j):
+        return False
     a = G.mul(s) - Y.mul(c)
     b = A.mul(s) - M.mul(c)
     return c == hs(
@@ -163,7 +191,7 @@ def dec_verify(
     proof: dict,
 ) -> None:
     try:
-        Y = decode_hex(Y_hex)
+        Y = decode_hex(Y_hex, non_identity=True)
         A = decode_hex(A_hex)
         B = decode_hex(B_hex)
         M = decode_hex(M_hex)
