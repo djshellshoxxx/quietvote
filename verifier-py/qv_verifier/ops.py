@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 from . import ballot, dkg, ed25519, manifest, merkle, proofs, qvjson, rules
 from .errors import QVError
-from .framed_hash import LABELS, frame, hs_nz_full, u32
+from .framed_hash import LABELS, SUITE, frame, hs_nz_full, u32
 from .ristretto import base_mul, decode_hex, scalar_decode, scalar_decode_hex, sc
 from .recordfields import hex_field
 from .edwards import L as ELL
@@ -207,7 +207,23 @@ def op_rules(i: dict) -> dict:
 
 
 def op_dkg(i: dict) -> dict:
-    r = dkg.adjudicate(_hex(i["manifest_hash_hex"]), i["n"], i["t"], i["markers"], i["records"])
+    records = i.get("records")
+    if not isinstance(records, dict):
+        raise QVError("E_SCHEMA", "records must be an object")
+    suite = SUITE.decode("ascii")
+    for kind in ("commits", "dealings", "shares", "complaints"):
+        items = records.get(kind, [])
+        if not isinstance(items, list):
+            raise QVError("E_SCHEMA", f"records.{kind} must be a list")
+        for rec in items:
+            if not isinstance(rec, dict) or not isinstance(rec.get("body"), dict):
+                raise QVError("E_SCHEMA", f"malformed record in {kind}")
+            proto = rec["body"].get("proto")
+            if not isinstance(proto, str):
+                raise QVError("E_SCHEMA", f"missing or non-string proto in {kind}")
+            if proto != suite:
+                raise QVError("E_VERSION", f"unknown protocol suite {proto!r} in {kind}")
+    r = dkg.adjudicate(_hex(i["manifest_hash_hex"]), i["n"], i["t"], i["markers"], records)
     return {
         "Q": r["Q"], "qmask": r["qmask"], "K_hex": r["K"].hex(), "ctx_hex": r["ctx"].hex(),
         "Y_hex": {str(j): y.hex() for j, y in r["Y"].items()},

@@ -466,6 +466,13 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             keyconfs.append((seq, en))
         elif ty == "tally":
             tally_recs.append((seq, en))
+    if roll_root_hex is not None:
+        if any(b.get("root") != roll_root_hex or b.get("size") != len(roll_hex) for _, b in roll_commits):
+            st.add(None, "E_ROLL", True, "coordinator-signed roll-commit conflicts with the supplied roll")
+            _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
+        if "root" not in m["roll"] and not roll_commits:
+            st.add(None, "E_ROLL", True, "manifest has no roll.root and the log has no roll-commit")
+            _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
     need = ["dkg-open", "dkg-r1-open", "dkg-r1-close", "dkg-r2-close", "dkg-r3-close", "dkg-final"]
     if any(x not in markers for x in need) or any(markers[a][0] >= markers[b][0] for a, b in zip(need, need[1:]) if a in markers and b in markers):
         st.add("chk.keys.trustees", "E_DKG_MARKERS", True, "DKG phase markers missing or misordered")
@@ -519,6 +526,9 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             window_markers[name] = (seq, en)
     opens = [window_markers["election-open"]] if "election-open" in window_markers else []
     closes = [window_markers["election-close"]] if "election-close" in window_markers else []
+    if opens and closes and any(seq >= opens[0][0] for seq, _ in roll_commits):
+        st.add("chk.time.window", "E_ROLL", True, "roll-commit must precede election-open")
+        _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
     if opens:
         bind_err = _open_binding_error(opens[0][0], opens[0][1]["body"], mh, mk, dict(records), roll_root_hex, len(roll_hex), coord)
         if bind_err is not None:
