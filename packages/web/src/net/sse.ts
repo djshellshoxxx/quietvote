@@ -233,12 +233,18 @@ const defaultSleep = (ms: number, signal: AbortSignal): Promise<void> =>
 const statusOf = (e: unknown): number | undefined => (isObj(e) && typeof e.status === 'number' ? e.status : undefined);
 const retryAfterOf = (e: unknown): number | undefined => (isObj(e) && typeof e.retryAfter === 'number' && e.retryAfter > 0 ? e.retryAfter : undefined);
 
+const defaultRandom = (): number => {
+  const a = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(a);
+  return a[0]! / 2 ** 32;
+};
+
 export function connectEvents(o: ConnectOptions): EventConnection {
   const baseDefault = o.baseMs ?? 1000;
   const maxMs = o.maxMs ?? 30_000;
   const idleMs = o.idleMs ?? 60_000;
   const stableMs = o.stableMs ?? 10_000;
-  const random = o.random ?? Math.random;
+  const random = o.random ?? defaultRandom;
   const now = o.now ?? Date.now;
   const sleep = o.sleep ?? defaultSleep;
   const life = new AbortController();
