@@ -130,7 +130,7 @@ function assertNoPollution(where: string): void {
   assert.equal(({} as Record<string, unknown>)['extra'], undefined, `${where}: polluted lookup`);
 }
 
-function typedOrOk(thrown: unknown, where: string): CaseOutcome {
+function typedOutcome(thrown: unknown, where: string): CaseOutcome {
   if (!(thrown instanceof QvCryptoError)) throw new Error(`${where}: uncaught non-QV exception ${String((thrown as Error)?.name)}: ${String((thrown as Error)?.message)}`);
   return { kind: 'typed', code: thrown.code };
 }
@@ -146,7 +146,7 @@ test('fuzz manifest: validateManifest on structure-aware mutations of the real t
     try {
       result = validateManifest(m.body, ROLL_SIZE);
     } catch (e) {
-      return typedOrOk(e, `validateManifest(${m.cls})`);
+      return typedOutcome(e, `validateManifest(${m.cls})`);
     } finally {
       assertNoPollution(`validateManifest(${m.cls})`);
     }
