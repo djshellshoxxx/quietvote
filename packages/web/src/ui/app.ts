@@ -513,17 +513,26 @@ export function startApp(env: AppEnv): void {
   // ---------------------------------------------------------------- views
   function home(): void {
     const input = h('input', { type: 'text', autocomplete: 'off', spellcheck: false });
-    const err = h('p', { class: 'hint' });
+    // A8-07: the error is rendered next to the field, and the field references it (aria-invalid + aria-describedby).
+    const err = h('p', { id: nextId('home-err'), class: 'error' });
+    const fieldWrap = field(t('qv.home.openId'), input, t('qv.home.openIdHint'));
+    const hintRef = input.getAttribute('aria-describedby') ?? '';
+    const setRef = (ids: string): void => { if (ids) input.setAttribute('aria-describedby', ids); else input.removeAttribute('aria-describedby'); };
     render(t('qv.nav.home'), heading(t('qv.home.title')), h('p', {}, t('qv.home.intro')),
       h('section', { 'aria-labelledby': 'how-h' }, h('h2', { id: 'how-h' }, t('qv.how.title')), h('ol', {}, h('li', {}, t('qv.how.s1')), h('li', {}, t('qv.how.s2')), h('li', {}, t('qv.how.s3')))), h('p', {}, t('qv.home.haveLink')),
-      field(t('qv.home.openId'), input, t('qv.home.openIdHint')), err,
+      fieldWrap, err,
       btn(t('qv.home.open'), () => {
+        err.textContent = '';
+        input.removeAttribute('aria-invalid');
+        setRef(hintRef);
         try {
           const u = new URL((input as HTMLInputElement).value, location.href);
           if (u.origin !== location.origin || u.username || u.password || parseRoute(u.pathname).name !== 'election') throw new Error('invalid election address');
           go(u.pathname + u.hash);
         } catch {
           err.textContent = t('qv.home.badLink');
+          input.setAttribute('aria-invalid', 'true');
+          setRef([hintRef, err.id].filter(Boolean).join(' '));
           say.say(t('qv.home.badLink'), true);
         }
       }, { primary: true }));
