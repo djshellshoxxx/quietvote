@@ -61,6 +61,7 @@
       }
     },
     "body": {
+      "x-qv-owner-gated": "ODR-01",
       "description": "governance.ts:84 closed body fields; governance.ts:85 proto and kind literals; governance.ts:87 group_id is 32-byte lowercase hex (identity match is semantic).",
       "type": "object",
       "additionalProperties": false,

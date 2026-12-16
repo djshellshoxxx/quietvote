@@ -21,7 +21,7 @@
     "map": {
       "type": "object",
       "propertyNames": {
-        "pattern": "^E_[A-Z0-9_]+$"
+        "pattern": "^E_[A-Z0-9_]+(?![\\s\\S])"
       },
       "additionalProperties": {
         "$ref": "#/$defs/registry_code"
@@ -32,12 +32,12 @@
     "qv16_code": {
       "description": "A QV-16 section 5.20 verifier error code as used in negative vectors (E_ prefix, upper snake case).",
       "type": "string",
-      "pattern": "^E_[A-Z0-9_]+$"
+      "pattern": "^E_[A-Z0-9_]+(?![\\s\\S])"
     },
     "registry_code": {
       "description": "A QV-34 section 9.2 registry code (ERR_ prefix). docs/34 example refers to this definition under the name code.",
       "type": "string",
-      "pattern": "^ERR_[A-Z0-9_]+$"
+      "pattern": "^ERR_[A-Z0-9_]+(?![\\s\\S])"
     },
     "code": {
       "$ref": "#/$defs/registry_code"

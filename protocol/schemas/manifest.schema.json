@@ -202,11 +202,11 @@
       "allOf": [{ "$ref": "#/$defs/bidi_free" }]
     },
     "witness_name": {
-      "description": "schema.ts:27 WITNESS_NAME_RE (no whitespace, no '+', 1-64); manifest.ts:85 reserved 'quietvote/' prefix; bidi check at manifest.ts:69.",
+      "description": "schema.ts:27 WITNESS_NAME_RE (no JS \\s whitespace or line terminator, no '+', 1-64; the class lists ECMAScript WhiteSpace and LineTerminator explicitly, D-12); manifest.ts:85 reserved 'quietvote/' prefix; bidi check at manifest.ts:69.",
       "type": "string",
       "maxLength": 64,
       "allOf": [
-        { "pattern": "^[^\\s+]{1,64}(?![\\s\\S])" },
+        { "pattern": "^[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff+]{1,64}(?![\\s\\S])" },
         { "pattern": "^(?!quietvote/)" },
         { "$ref": "#/$defs/bidi_free" }
       ]

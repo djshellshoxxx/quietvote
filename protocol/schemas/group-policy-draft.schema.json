@@ -58,6 +58,7 @@
       ]
     },
     "threshold": {
+      "x-qv-source-kind": "PR71-transcribed",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -93,6 +94,7 @@
       }
     },
     "class_policy": {
+      "x-qv-source-kind": "PR71-transcribed",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -123,6 +125,7 @@
       }
     },
     "policy": {
+      "x-qv-source-kind": "PR71-transcribed",
       "type": "object",
       "additionalProperties": false,
       "required": [
