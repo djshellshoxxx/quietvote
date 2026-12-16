@@ -1,0 +1,6 @@
+{
+  "keyword": "minItems",
+  "path": "/rules",
+  "rule": "history length 1..128 (governance.ts:170)",
+  "derived_from": "genesis"
+}

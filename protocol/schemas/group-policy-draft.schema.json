@@ -1,0 +1,598 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qv:protocol:schema:group-policy-draft:v1",
+  "title": "QuietVote unsigned group policy draft (qv-group-policy-draft/1)",
+  "description": "Shape of the offline, unsigned policy planning document. Status: DRAFT. Per packages/protocol/src/group-policy-draft.ts:1-3 this format is NOT a GroupRules record, election manifest, signature preimage or authority grant, and the signed governance contract is separate. Numeric bounds and template values come from QV-03 sections 3 and 10 as transcribed in the source. Cross-field bound checks (validateGroupPolicyDraft bounds at group-policy-draft.ts:116-147) are NOT encoded except where JSON Schema 2020-12 can express them; the rest are listed in x-qv-semantic-only. Status marker: x-qv-status draft.",
+  "x-qv-status": "draft",
+  "x-qv-source": [
+    "packages/protocol/src/group-policy-draft.ts:6 (GROUP_POLICY_DRAFT_FORMAT)",
+    "packages/protocol/src/group-policy-draft.ts:12-31 (GroupPolicyDraft interface)",
+    "packages/protocol/src/group-policy-draft.ts:49-78 (makeDraftSchema: closed objects, enums, int bounds, arrays)",
+    "packages/protocol/src/group-policy-draft.ts:91-111 (shape(): closed objects, E_RULES_SCHEMA vs E_RULES_BOUND)",
+    "packages/protocol/src/group-policy-draft.ts:116-147 (cross-field bounds; semantic-only here)",
+    "packages/protocol/src/group-policy-draft.ts:150-186 (groupPolicyTemplate T1/T2/T3 values)",
+    "docs/GROUP-POLICY-DRAFT.md:1-60 (unsigned draft scope, literal T3 conflict, exit codes)",
+    "docs/GROUP-POLICY-DRAFT.md:19-21 (E_RULES_SCHEMA vs E_RULES_BOUND distinction); docs/GROUP-POLICY-DRAFT.md:49-53 (fixed policy fields only)",
+    "packages/protocol/src/schema.ts:24 (ID_RE not used here; enums only)"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "policy",
+    "suggested_election"
+  ],
+  "properties": {
+    "format": {
+      "const": "qv-group-policy-draft/1"
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "suggested_election": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_class",
+        "voting_hours"
+      ],
+      "properties": {
+        "decision_class": {
+          "$ref": "#/$defs/decision_class_name"
+        },
+        "voting_hours": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 2160
+        }
+      }
+    }
+  },
+  "$defs": {
+    "decision_class_name": {
+      "enum": [
+        "ordinary",
+        "bylaw",
+        "rules",
+        "entrenched"
+      ]
+    },
+    "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "num",
+        "den",
+        "cmp",
+        "base"
+      ],
+      "properties": {
+        "num": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "den": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "cmp": {
+          "enum": [
+            "gt",
+            "gte"
+          ]
+        },
+        "base": {
+          "enum": [
+            "yes_no",
+            "all_cast",
+            "eligible"
+          ]
+        }
+      }
+    },
+    "class_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quorum_bp",
+        "threshold",
+        "min_review_hours",
+        "min_voting_hours"
+      ],
+      "properties": {
+        "quorum_bp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "threshold": {
+          "$ref": "#/$defs/threshold"
+        },
+        "min_review_hours": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 2160
+        },
+        "min_voting_hours": {
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 2160
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stewards",
+        "enrollment",
+        "proposals",
+        "elections",
+        "decision_classes",
+        "tie_break",
+        "disputes",
+        "halt",
+        "disclosure",
+        "retention_profile"
+      ],
+      "properties": {
+        "stewards": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approval",
+            "term_days",
+            "max_consecutive_terms"
+          ],
+          "properties": {
+            "approval": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "k",
+                "n"
+              ],
+              "properties": {
+                "k": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 15
+                },
+                "n": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 15
+                }
+              }
+            },
+            "term_days": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "max_consecutive_terms": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "enrollment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "approval",
+            "invite_ttl_hours",
+            "vouches",
+            "label_policy"
+          ],
+          "properties": {
+            "approval": {
+              "enum": [
+                "auto",
+                "steward"
+              ]
+            },
+            "invite_ttl_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2160
+            },
+            "vouches": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "label_policy": {
+              "enum": [
+                "pseudonym_ok",
+                "unique_only"
+              ]
+            }
+          }
+        },
+        "proposals": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "who",
+            "sponsors_required",
+            "min_review_hours",
+            "max_open_per_member",
+            "max_text_chars"
+          ],
+          "properties": {
+            "who": {
+              "enum": [
+                "any_member",
+                "sponsored",
+                "stewards"
+              ]
+            },
+            "sponsors_required": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "min_review_hours": {
+              "type": "integer",
+              "minimum": 24,
+              "maximum": 2160
+            },
+            "max_open_per_member": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "max_text_chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000
+            }
+          },
+          "if": {
+            "properties": {
+              "who": {
+                "const": "sponsored"
+              }
+            },
+            "required": [
+              "who"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sponsors_required": {
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "elections": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min_notice_hours",
+            "min_voting_hours",
+            "max_voting_hours",
+            "revoting",
+            "trustees",
+            "roll_churn_alarm_bp",
+            "extension"
+          ],
+          "properties": {
+            "min_notice_hours": {
+              "type": "integer",
+              "minimum": 24,
+              "maximum": 720
+            },
+            "min_voting_hours": {
+              "type": "integer",
+              "minimum": 24,
+              "maximum": 2160
+            },
+            "max_voting_hours": {
+              "type": "integer",
+              "minimum": 24,
+              "maximum": 2160
+            },
+            "revoting": {
+              "enum": [
+                "allowed",
+                "single"
+              ]
+            },
+            "trustees": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min_n",
+                "min_t",
+                "independence"
+              ],
+              "properties": {
+                "min_n": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 15
+                },
+                "min_t": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 15
+                },
+                "independence": {
+                  "enum": [
+                    "warn",
+                    "require"
+                  ]
+                }
+              }
+            },
+            "roll_churn_alarm_bp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "extension": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "allowed_if",
+                "max_hours",
+                "max_times"
+              ],
+              "properties": {
+                "allowed_if": {
+                  "enum": [
+                    "always",
+                    "quorum_unmet"
+                  ]
+                },
+                "max_hours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "max_times": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              }
+            }
+          }
+        },
+        "decision_classes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ordinary",
+            "bylaw",
+            "rules",
+            "entrenched"
+          ],
+          "properties": {
+            "ordinary": {
+              "$ref": "#/$defs/class_policy"
+            },
+            "bylaw": {
+              "$ref": "#/$defs/class_policy"
+            },
+            "rules": {
+              "$ref": "#/$defs/class_policy"
+            },
+            "entrenched": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/class_policy"
+                },
+                {
+                  "description": "group-policy-draft.ts:131-132 entrenched quorum >= 6000 bp and cmp gte. The 3/4 ratio is semantic-only.",
+                  "properties": {
+                    "quorum_bp": {
+                      "minimum": 6000
+                    },
+                    "threshold": {
+                      "properties": {
+                        "cmp": {
+                          "const": "gte"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "tie_break": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "yes_no",
+            "multi_winner"
+          ],
+          "properties": {
+            "yes_no": {
+              "const": "status_quo"
+            },
+            "multi_winner": {
+              "enum": [
+                "drand_lot",
+                "runoff",
+                "fail",
+                "incumbent"
+              ]
+            }
+          }
+        },
+        "disputes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "window_hours",
+            "arbiters",
+            "grounds"
+          ],
+          "properties": {
+            "window_hours": {
+              "type": "integer",
+              "minimum": 72,
+              "maximum": 9007199254740991
+            },
+            "arbiters": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "count",
+                "selection",
+                "exclude"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 9007199254740991,
+                  "not": {
+                    "multipleOf": 2
+                  }
+                },
+                "selection": {
+                  "enum": [
+                    "sortition",
+                    "named"
+                  ]
+                },
+                "exclude": {
+                  "type": "array",
+                  "minItems": 0,
+                  "maxItems": 4,
+                  "uniqueItems": true,
+                  "items": {
+                    "enum": [
+                      "stewards",
+                      "trustees",
+                      "proposers",
+                      "challengers"
+                    ]
+                  }
+                }
+              }
+            },
+            "grounds": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "G1_MISSING_BALLOT",
+                  "G2_VERIFY_FAIL",
+                  "G3_ROLL_ERROR",
+                  "G4_PROCEDURE",
+                  "G5_CONFLICT",
+                  "G6_OTHER"
+                ]
+              }
+            }
+          }
+        },
+        "halt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "authority",
+            "max_hours_each",
+            "max_halts",
+            "max_total_hours"
+          ],
+          "properties": {
+            "authority": {
+              "enum": [
+                "none",
+                "stewards_k_or_trustees_t"
+              ]
+            },
+            "max_hours_each": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 168
+            },
+            "max_halts": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "max_total_hours": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "if": {
+            "properties": {
+              "authority": {
+                "not": {
+                  "const": "none"
+                }
+              }
+            },
+            "required": [
+              "authority"
+            ]
+          },
+          "then": {
+            "properties": {
+              "max_halts": {
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "disclosure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "roll_labels",
+            "result_detail"
+          ],
+          "properties": {
+            "roll_labels": {
+              "enum": [
+                "members",
+                "public",
+                "hidden"
+              ]
+            },
+            "result_detail": {
+              "const": "full_counts"
+            }
+          }
+        },
+        "retention_profile": {
+          "const": "default-v1"
+        }
+      }
+    }
+  },
+  "x-qv-semantic-only": [
+    "group-policy-draft.ts:117 sponsored proposals need sponsors_required >= 1 (encoded above as if/then)",
+    "group-policy-draft.ts:116 stewards.approval.k <= n",
+    "group-policy-draft.ts:118 elections.max_voting_hours >= min_voting_hours",
+    "group-policy-draft.ts:119 trustees.min_t <= min_n",
+    "group-policy-draft.ts:120 2 * min_t > min_n (strict majority)",
+    "group-policy-draft.ts:121 arbiters.count odd (encoded above as not multipleOf 2)",
+    "group-policy-draft.ts:122-123 duplicate exclude and duplicate grounds (encoded above as uniqueItems)",
+    "group-policy-draft.ts:124 enabled halt authority needs max_halts >= 1 (encoded above as if/then)",
+    "group-policy-draft.ts:127 decision_classes[c].threshold.num <= den",
+    "group-policy-draft.ts:128 decision_classes[c].min_voting_hours <= elections.max_voting_hours",
+    "group-policy-draft.ts:131 entrenched quorum_bp >= 6000 (encoded above)",
+    "group-policy-draft.ts:132 entrenched threshold >= 3/4 with cmp gte: 4*num >= 3*den (ratio not expressible; cmp encoded above)",
+    "group-policy-draft.ts:134-137 suggested voting_hours between max(min_voting_hours, class minimum) and max_voting_hours",
+    "group-policy-draft.ts:106 negative zero is not canonical (JSON parse level; not visible after parsing)",
+    "group-policy-draft.ts:112-113 warnings and required_configuration are report fields, not validity"
+  ]
+}

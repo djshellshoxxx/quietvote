@@ -1,0 +1,6 @@
+{
+  "keyword": "not",
+  "path": "/rules/0",
+  "rule": "genesis cannot have ratification (governance.ts:133)",
+  "derived_from": "genesis"
+}

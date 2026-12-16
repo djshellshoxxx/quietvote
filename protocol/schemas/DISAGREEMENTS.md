@@ -18,8 +18,11 @@ Run output and sha256 are in the B2A evidence directory.
   value, so curve-point validity is not exercised (D-07).
 - Schema side: python3 `jsonschema` 4.26.0, Draft 2020-12. Patterns use explicit
   end-of-input (`(?![\s\S])`); see D-06.
-- Only `manifest` has a cross-check. `error-codes`, `check-ids`, `group-policy-draft`,
-  `governance-rules` and the lifecycle are not run against TS (see GAPS.md).
+- `manifest` and `group-policy-draft` are run against PR #71 TS (`--crosscheck`).
+  `governance-rules` is checked against the PR #71 conformance expectations in
+  `conformance/governance/v1/cases.json` (`governance.ts` needs the crypto package for
+  hashing and signatures, so it is not run). `error-codes` and `check-ids` are data
+  registries with no TS validator. The lifecycle has its own node:test validator.
 
 ## Findings
 
@@ -126,6 +129,54 @@ reports any mismatch as `ts_error_mismatch`. There were none in run 3.
 - Resolution: not picked. Recorded here; the registry schema accepts any `E_[A-Z0-9_]+`
   key so the data is not rejected. B2b should decide whether TS or the registry is
   authoritative.
+
+### D-10 group policy draft: schema accepts, TS rejects (9 documented gaps)
+
+`group-policy-draft.ts:116-147` cross-field bounds. JSON Schema cannot compare fields
+against each other, so these are semantic-only. Fixture stems:
+
+`approval-k-over-n` (k <= n, ts:116), `trustee-min-t-not-majority` (2*min_t > min_n, ts:120),
+`trustee-min-t-over-n` (min_t <= min_n, ts:119), `max-voting-below-min` (ts:118),
+`threshold-num-over-den` (ts:127), `class-min-voting-over-max` (ts:128),
+`suggested-voting-below-effective-min` (ts:134-137), `entrenched-ratio-below-three-quarters`
+(4*num >= 3*den, ts:132), `literal-template-collective-T3` (the literal T3 template is
+invalid because its 48h suggestion is below the 168h effective minimum; documented in
+`docs/GROUP-POLICY-DRAFT.md:49-53`).
+
+Resolution: the schema encodes what JSON Schema can express (sponsored needs >= 1
+sponsor, odd arbiter count, unique exclusions and grounds, enabled halt needs >= 1 halt,
+entrenched quorum >= 6000 and gte, closed objects). The rest is semantic-only.
+
+Template transcription check: the three templates in `derive_fixtures.group_policy_template`
+equal the PR #71 `groupPolicyTemplate` output exactly (`crosscheck` rows marked `equal`).
+
+### D-11 governance cases: schema accepts, PR #71 expects INVALID (22 documented gaps)
+
+From `conformance/governance/v1/cases.json`, 22 INVALID cases are accepted by the
+schema. Each is a rule that needs curve arithmetic, hashing, signature checks, chain
+history, or a cross-field comparison. None is a schema-level omission except where noted.
+
+- Anchor (`E_RULES_ANCHOR`, governance.ts:166,174): `wrong-genesis-pin`, `wrong-identity-pin`.
+- Signature (`E_RULES_SIG`, governance.ts:156-159): `duplicate-signers`, `reversed-signers`,
+  `missing-identity-signature`, `insufficient-stewards`, `signature-flipped`,
+  `foreign-signature`, `replacement-self-authorizes`.
+- Chain (`E_RULES_CHAIN`, governance.ts:187-192): `wrong-predecessor`, `competing-amendment`,
+  `missing-version`.
+- Bound, cross-field (`E_RULES_BOUND`): `count-key-mismatch` (governance.ts:99),
+  `threshold-too-large` (group-policy-draft.ts:127), `entrenched-threshold-low`
+  (group-policy-draft.ts:132), `vote-min-beyond-max` (group-policy-draft.ts:118),
+  `trustee-nonmajority` (group-policy-draft.ts:120), `protected-change-ordinary-vote`
+  (governance.ts:193, needs the previous body).
+- Schema-coded but semantic: `wrong-group-id` (governance.ts:87, hash), `small-order-identity`
+  and `small-order-steward` (curve point, governance.ts:61), `unsorted-stewards`
+  (governance.ts:93, sort order).
+
+Resolution: left as semantic-only, implemented in `governance.ts`. The schema is not
+the place to check them. `duplicate-stewards` is rejected by the schema (uniqueItems on
+steward_keys), so it agrees with the implementation and is not a gap.
+
+Error-class note (as D-03): a schema failure such as `minItems` on `sigs` corresponds to
+TS `E_RULES_SIG` in `no-signatures`. The class is not inferred from the keyword.
 
 ## Files
 

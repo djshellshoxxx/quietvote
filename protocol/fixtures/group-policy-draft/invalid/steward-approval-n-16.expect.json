@@ -1,0 +1,6 @@
+{
+  "keyword": "maximum",
+  "path": "/policy/stewards/approval/n",
+  "rule": "int(1,15) (group-policy-draft.ts:61)",
+  "derived_from": "template-foundation"
+}

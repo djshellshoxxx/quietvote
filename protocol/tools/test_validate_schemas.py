@@ -151,6 +151,20 @@ class PR71SourceTests(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 1)
         self.assertEqual(unexpected, [], unexpected)
 
+    def test_group_policy_crosscheck_no_unexpected_disagreement(self):
+        if shutil_which("node") is None:
+            self.skipTest("node not on PATH")
+        rows, unexpected = vs.crosscheck_group_policy(PROTOCOL, PR71_ROOT)
+        self.assertEqual(unexpected, [], unexpected)
+        templates = [r for r in rows if r["kind"] == "transcription"]
+        self.assertEqual(len(templates), 3)
+        self.assertTrue(all(r["ts"] == "equal" for r in templates), templates)
+
+    def test_governance_cases_have_no_unexpected_verdict(self):
+        rows, unexpected = vs.crosscheck_governance_cases(PROTOCOL, PR71_ROOT)
+        self.assertEqual(len(rows), 64)
+        self.assertEqual(unexpected, [], unexpected)
+
     def test_crosscheck_detects_schema_stricter_than_ts(self):
         # A valid fixture that the schema would reject must surface as unexpected.
         if shutil_which("node") is None:

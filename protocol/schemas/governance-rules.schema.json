@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qv:protocol:schema:governance-rules:v1",
+  "title": "QuietVote signed group-rules export (qv-governance-export/1, profile qv-governance/1)",
+  "description": "Wire shape of the experimental signed group-rules history. Status: DRAFT. The governance profile is an opt-in engineering profile with no owner approval recorded (docs/GOVERNANCE-CORE.md:7-8 says so explicitly); the 'Governance v1' contract is owner-gated and is not decided here. Only the closed-object shape, field bounds and version-dependent field presence are encoded. Signature checks, key validity, steward authority, hash chaining, ratification evidence and the policy-to-steward-count binding are semantic-only and are implemented in governance.ts, not in this schema. Status marker: x-qv-status draft.",
+  "x-qv-status": "draft",
+  "x-qv-source": [
+    "packages/protocol/src/governance.ts:8-9 (GOVERNANCE_PROFILE, GOVERNANCE_EXPORT)",
+    "packages/protocol/src/governance.ts:10 (GOVERNANCE_MAX_BYTES 4 MiB)",
+    "packages/protocol/src/governance.ts:12-24 (GroupRulesBody, GroupRulesEnvelope, GroupRulesExport)",
+    "packages/protocol/src/governance.ts:82-107 (validateGroupRulesBody: closed body, bounds, version rules)",
+    "packages/protocol/src/governance.ts:122-139 (envelope: closed body/sigs/ratification, sig count 1..16, genesis has no ratification)",
+    "packages/protocol/src/governance.ts:162-171 (verifyGroupRulesExport: closed export, rules 1..128, format check)",
+    "packages/protocol/src/governance.ts:54-59 (hex and closed() helpers)",
+    "docs/GOVERNANCE-CORE.md:1-40 (byte contract: export, envelope, body field table)",
+    "docs/GOVERNANCE-CORE.md:3-8 (experimental, not suite-v1, not recorded as owner approval)",
+    "conformance/governance/v1/cases.json (64 cases; see fixtures/governance-rules and GAPS.md)"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "rules"
+  ],
+  "properties": {
+    "format": {
+      "const": "qv-governance-export/1"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/envelope"
+      }
+    }
+  },
+  "$defs": {
+    "hex32": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "hex64": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{128}(?![\\s\\S])"
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "sig"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/hex32"
+        },
+        "sig": {
+          "$ref": "#/$defs/hex64"
+        }
+      }
+    },
+    "body": {
+      "description": "governance.ts:84 closed body fields; governance.ts:85 proto and kind literals; governance.ts:87 group_id is 32-byte lowercase hex (identity match is semantic).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proto",
+        "kind",
+        "group_id",
+        "identity_key",
+        "version",
+        "steward_keys",
+        "policy"
+      ],
+      "properties": {
+        "proto": {
+          "const": "qv-governance/1"
+        },
+        "kind": {
+          "const": "group-rules"
+        },
+        "group_id": {
+          "$ref": "#/$defs/hex32"
+        },
+        "identity_key": {
+          "$ref": "#/$defs/hex32"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "prev_rules_hash": {
+          "$ref": "#/$defs/hex32"
+        },
+        "steward_keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/$defs/hex32"
+          },
+          "uniqueItems": true
+        },
+        "policy": {
+          "$ref": "urn:qv:protocol:schema:group-policy-draft:v1#/$defs/policy"
+        },
+        "decision_class": {
+          "enum": [
+            "rules",
+            "entrenched"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "description": "governance.ts:100-105: genesis (version 1) has no predecessor and no decision class; amendments require both.",
+          "if": {
+            "properties": {
+              "version": {
+                "const": 1
+              }
+            },
+            "required": [
+              "version"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "prev_rules_hash"
+                  ]
+                },
+                {
+                  "required": [
+                    "decision_class"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "prev_rules_hash",
+              "decision_class"
+            ]
+          }
+        }
+      ]
+    },
+    "envelope": {
+      "description": "governance.ts:122-139: closed envelope; sigs 1..16 closed {key,sig}; ratification optional and forbidden on genesis (governance.ts:133).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "sigs"
+      ],
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "sigs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/signature"
+          }
+        },
+        "ratification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "manifest_hash"
+          ],
+          "properties": {
+            "manifest_hash": {
+              "$ref": "#/$defs/hex32"
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "body": {
+            "properties": {
+              "version": {
+                "const": 1
+              }
+            },
+            "required": [
+              "version"
+            ]
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "ratification"
+          ]
+        }
+      }
+    }
+  },
+  "x-qv-semantic-only": [
+    "governance.ts:61 identity_key and sig keys are strict Ed25519 points (curve validity not expressible)",
+    "governance.ts:87 group_id equals governanceHash('group-id', identity_key) (hash computation)",
+    "governance.ts:92-93 steward_keys strictly sorted ascending (duplicates are rejected by uniqueItems)",
+    "governance.ts:97-99 validateGroupPolicyDraft on policy (see group-policy-draft.schema.json; cross-field bounds are semantic there)",
+    "governance.ts:99 policy.stewards.approval.n equals steward_keys length",
+    "governance.ts:129 sig keys strictly ascending and unique",
+    "governance.ts:156-159 signer authority and signature verification; signature quorum k",
+    "governance.ts:177-196 chain: version consecutive, predecessor hash, genesis pin, competing rules",
+    "governance.ts:193 protected amendments require entrenched class (groupRulesAmendmentClass)",
+    "governance.ts:182 conflicting ratification references (history-level)",
+    "governance.ts:207-216 ratification evidence is supplied by the trusted caller, never by the export",
+    "governance.ts:74-77 bounded frame: fields <= 4 MiB and at most 16 fields (byte-level, not a JSON Schema concern)"
+  ]
+}

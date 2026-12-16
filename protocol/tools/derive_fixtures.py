@@ -228,6 +228,147 @@ def derive_manifest_extra(base, out):
         write_fixture(out, "manifest", "invalid", name, body, {"keyword": kw, "path": ptr, "rule": rule, "derived_from": "manifest-valid"})
 
 
+# ---------------------------------------------------------------- group policy draft (M3)
+GOV_CASES = "conformance/governance/v1/cases.json"
+TEMPLATE_SOURCE = "packages/protocol/src/group-policy-draft.ts:152-185"
+
+
+def group_policy_template(name):
+    """Literal transcription of groupPolicyTemplate (group-policy-draft.ts:152-185).
+
+    The cross-check (validate_schemas.py --crosscheck) compares this output with the TS
+    function's output, so a transcription error is reported, not silently kept.
+    """
+    def c(quorum_bp, num, den, cmp, review, vote):
+        return {"quorum_bp": quorum_bp, "threshold": {"num": num, "den": den, "cmp": cmp, "base": "yes_no"},
+                "min_review_hours": review, "min_voting_hours": vote}
+    draft = {
+        "format": "qv-group-policy-draft/1",
+        "policy": {
+            "stewards": {"approval": {"k": 2, "n": 3}, "term_days": 365, "max_consecutive_terms": 2},
+            "enrollment": {"approval": "steward", "invite_ttl_hours": 336, "vouches": 0, "label_policy": "pseudonym_ok"},
+            "proposals": {"who": "any_member", "sponsors_required": 0, "min_review_hours": 168, "max_open_per_member": 3, "max_text_chars": 20000},
+            "elections": {"min_notice_hours": 72, "min_voting_hours": 72, "max_voting_hours": 720, "revoting": "allowed",
+                          "trustees": {"min_n": 5, "min_t": 3, "independence": "require"}, "roll_churn_alarm_bp": 1000,
+                          "extension": {"allowed_if": "quorum_unmet", "max_hours": 72, "max_times": 1}},
+            "decision_classes": {"ordinary": c(2000, 1, 2, "gt", 168, 72), "bylaw": c(4000, 2, 3, "gte", 336, 168),
+                                 "rules": c(5000, 2, 3, "gte", 336, 168), "entrenched": c(6000, 3, 4, "gte", 504, 240)},
+            "tie_break": {"yes_no": "status_quo", "multi_winner": "drand_lot"},
+            "disputes": {"window_hours": 168, "arbiters": {"count": 3, "selection": "sortition", "exclude": ["stewards", "trustees", "proposers", "challengers"]},
+                         "grounds": ["G1_MISSING_BALLOT", "G2_VERIFY_FAIL", "G3_ROLL_ERROR", "G4_PROCEDURE", "G5_CONFLICT", "G6_OTHER"]},
+            "halt": {"authority": "stewards_k_or_trustees_t", "max_hours_each": 72, "max_halts": 2, "max_total_hours": 168},
+            "disclosure": {"roll_labels": "members", "result_detail": "full_counts"},
+            "retention_profile": "default-v1",
+        },
+        "suggested_election": {"decision_class": "ordinary", "voting_hours": 168},
+    }
+    p = draft["policy"]
+    if name == "association":
+        p["stewards"]["approval"] = {"k": 3, "n": 5}
+        p["proposals"]["who"] = "sponsored"; p["proposals"]["sponsors_required"] = 2; p["proposals"]["min_review_hours"] = 336
+        p["elections"]["revoting"] = "single"
+        p["decision_classes"]["ordinary"]["quorum_bp"] = 3000; p["decision_classes"]["bylaw"]["quorum_bp"] = 5000
+        p["decision_classes"]["rules"]["quorum_bp"] = 6000
+        p["decision_classes"]["rules"]["threshold"] = {"num": 3, "den": 4, "cmp": "gte", "base": "yes_no"}
+        p["tie_break"]["multi_winner"] = "runoff"; p["disputes"]["window_hours"] = 336
+        p["disputes"]["arbiters"]["selection"] = "named"; draft["suggested_election"]["voting_hours"] = 240
+    elif name == "collective":
+        p["stewards"]["approval"] = {"k": 1, "n": 2}; p["enrollment"]["approval"] = "auto"; p["proposals"]["min_review_hours"] = 24
+        p["elections"]["trustees"] = {"min_n": 3, "min_t": 2, "independence": "warn"}
+        p["decision_classes"]["ordinary"]["quorum_bp"] = 0; p["decision_classes"]["bylaw"]["quorum_bp"] = 2500
+        p["decision_classes"]["rules"]["quorum_bp"] = 4000
+        p["disputes"]["window_hours"] = 72; draft["suggested_election"]["voting_hours"] = 48
+    elif name != "foundation":
+        raise ValueError(name)
+    return draft
+
+
+def derive_group_policy(out):
+    write_fixture(out, "group-policy-draft", "valid", "template-foundation", group_policy_template("foundation"))
+    write_fixture(out, "group-policy-draft", "valid", "template-association", group_policy_template("association"))
+    base = group_policy_template("foundation")
+    invalid = [
+        ("policy-unknown-field", lambda d: d["policy"].__setitem__("extra", 1), ("additionalProperties", "/policy", "unknown policy field is E_RULES_SCHEMA (group-policy-draft.ts:97)")),
+        ("format-wrong", lambda d: d.__setitem__("format", "qv-group-policy-draft/2"), ("const", "/format", "format literal")),
+        ("steward-approval-n-16", lambda d: d["policy"]["stewards"]["approval"].__setitem__("n", 16), ("maximum", "/policy/stewards/approval/n", "int(1,15) (group-policy-draft.ts:61)")),
+        ("decision-classes-missing-entrenched", lambda d: d["policy"]["decision_classes"].pop("entrenched"), ("required", "/policy/decision_classes", "all four classes required")),
+        ("tie-break-yes-no-not-status-quo", lambda d: d["policy"]["tie_break"].__setitem__("yes_no", "declare_tie"), ("const", "/policy/tie_break/yes_no", "status_quo literal")),
+        ("disclosure-result-detail-partial", lambda d: d["policy"]["disclosure"].__setitem__("result_detail", "partial"), ("const", "/policy/disclosure/result_detail", "full_counts literal")),
+        ("threshold-cmp-eq", lambda d: d["policy"]["decision_classes"]["ordinary"]["threshold"].__setitem__("cmp", "eq"), ("enum", "/policy/decision_classes/ordinary/threshold/cmp", "gt or gte")),
+        ("halt-authority-unknown", lambda d: d["policy"]["halt"].__setitem__("authority", "judges"), ("enum", "/policy/halt/authority", "halt authority enum")),
+        ("arbiter-exclude-unknown", lambda d: d["policy"]["disputes"]["arbiters"]["exclude"].__setitem__(0, "judges"), ("enum", "/policy/disputes/arbiters/exclude/0", "exclusion enum")),
+        ("ground-unknown", lambda d: d["policy"]["disputes"]["grounds"].__setitem__(0, "G7"), ("enum", "/policy/disputes/grounds/0", "ground enum")),
+        ("suggested-class-unknown", lambda d: d["suggested_election"].__setitem__("decision_class", "superclass"), ("enum", "/suggested_election/decision_class", "class enum")),
+        ("invite-ttl-zero", lambda d: d["policy"]["enrollment"].__setitem__("invite_ttl_hours", 0), ("minimum", "/policy/enrollment/invite_ttl_hours", "int(1,2160)")),
+        ("retention-profile-changed", lambda d: d["policy"].__setitem__("retention_profile", "forever"), ("const", "/policy/retention_profile", "default-v1 literal")),
+        ("arbiter-count-even", lambda d: d["policy"]["disputes"]["arbiters"].__setitem__("count", 4), ("not", "/policy/disputes/arbiters/count", "arbiter count must be odd (group-policy-draft.ts:121)")),
+        ("duplicate-ground", lambda d: d["policy"]["disputes"]["grounds"].__setitem__(1, "G1_MISSING_BALLOT"), ("uniqueItems", "/policy/disputes/grounds", "duplicate ground (group-policy-draft.ts:123)")),
+        ("sponsored-without-sponsor", lambda d: (d["policy"]["proposals"].__setitem__("who", "sponsored")), ("minimum", "/policy/proposals/sponsors_required", "sponsored needs >= 1 sponsor (group-policy-draft.ts:117)")),
+        ("halt-enabled-zero-halts", lambda d: d["policy"]["halt"].__setitem__("max_halts", 0), ("minimum", "/policy/halt/max_halts", "enabled halt authority needs >= 1 halt (group-policy-draft.ts:124)")),
+        ("entrenched-quorum-below-60", lambda d: d["policy"]["decision_classes"]["entrenched"].__setitem__("quorum_bp", 5000), ("minimum", "/policy/decision_classes/entrenched/quorum_bp", "entrenched quorum >= 6000 (group-policy-draft.ts:131)")),
+        ("entrenched-cmp-gt", lambda d: d["policy"]["decision_classes"]["entrenched"]["threshold"].__setitem__("cmp", "gt"), ("const", "/policy/decision_classes/entrenched/threshold/cmp", "entrenched threshold must use gte (group-policy-draft.ts:132)")),
+    ]
+    for name, mutate, (kw, ptr, rule) in invalid:
+        d = copy.deepcopy(base)
+        mutate(d)
+        write_fixture(out, "group-policy-draft", "invalid", name, d, {"keyword": kw, "path": ptr, "rule": rule, "derived_from": "template-foundation"})
+    semantic = [
+        ("approval-k-over-n", lambda d: d["policy"]["stewards"]["approval"].update({"k": 4, "n": 3}), "approval cannot exceed steward count (group-policy-draft.ts:116)"),
+        ("trustee-min-t-not-majority", lambda d: d["policy"]["elections"]["trustees"].update({"min_n": 4, "min_t": 2}), "trustee threshold must be a strict majority (group-policy-draft.ts:120)"),
+        ("trustee-min-t-over-n", lambda d: d["policy"]["elections"]["trustees"].update({"min_n": 3, "min_t": 5}), "trustee threshold cannot exceed count (group-policy-draft.ts:119)"),
+        ("max-voting-below-min", lambda d: d["policy"]["elections"].update({"min_voting_hours": 72, "max_voting_hours": 48}), "maximum voting cannot be below minimum (group-policy-draft.ts:118)"),
+        ("threshold-num-over-den", lambda d: d["policy"]["decision_classes"]["ordinary"]["threshold"].update({"num": 3, "den": 2}), "threshold cannot exceed one (group-policy-draft.ts:127)"),
+        ("class-min-voting-over-max", lambda d: (d["policy"]["elections"].update({"max_voting_hours": 336}), d["policy"]["decision_classes"]["bylaw"].update({"min_voting_hours": 720})), "class minimum exceeds maximum (group-policy-draft.ts:128)"),
+        ("suggested-voting-below-effective-min", lambda d: d["suggested_election"].update({"voting_hours": 24}), "suggested duration below effective minimum (group-policy-draft.ts:134-137)"),
+        ("entrenched-ratio-below-three-quarters", lambda d: d["policy"]["decision_classes"]["entrenched"]["threshold"].update({"num": 2, "den": 3}), "entrenched threshold must be >= 3/4 (group-policy-draft.ts:132)"),
+        ("literal-template-collective-T3", None, "literal T3 conflicts: 48h suggested vs 168h effective minimum (docs/GROUP-POLICY-DRAFT.md literal T3 section)"),
+    ]
+    for name, mutate, rule in semantic:
+        if mutate is None:
+            d = group_policy_template("collective")
+        else:
+            d = copy.deepcopy(base)
+            mutate(d)
+        write_fixture(out, "group-policy-draft", "semantic-only", name, d, {"gap": rule, "derived_from": "template-foundation", "template_source": TEMPLATE_SOURCE})
+
+
+def derive_governance(src, out):
+    cases = json.loads((Path(src) / GOV_CASES).read_text(encoding="utf-8"))
+    by_id = {c["id"]: c for c in cases["cases"]}
+    for cid, case in by_id.items():
+        if case["status"] in ("VERIFIED", "INCOMPLETE"):
+            write_fixture(out, "governance-rules", "valid", cid, case["input"], {
+                "vector": f"{GOV_CASES}#{cid}", "status": case["status"], "active_version": case.get("active_version"),
+            })
+    genesis = copy.deepcopy(by_id["genesis"]["input"])
+    amendment = copy.deepcopy(by_id["amendment-trusted-harness-approval"]["input"])
+    cases_inv = [
+        ("format-wrong", genesis, lambda d: d.__setitem__("format", "qv-governance-export/2"), ("const", "/format", "export profile literal (governance.ts:169)")),
+        ("rules-empty", genesis, lambda d: d.__setitem__("rules", []), ("minItems", "/rules", "history length 1..128 (governance.ts:170)")),
+        ("unknown-export-field", genesis, lambda d: d.__setitem__("extra", 1), ("additionalProperties", "", "closed export (governance.ts:168)")),
+        ("body-unknown-field", genesis, lambda d: d["rules"][0]["body"].__setitem__("extra", 1), ("additionalProperties", "/rules/0/body", "closed body (governance.ts:84)")),
+        ("body-proto-wrong", genesis, lambda d: d["rules"][0]["body"].__setitem__("proto", "qv-governance/2"), ("const", "/rules/0/body/proto", "proto literal (governance.ts:85)")),
+        ("body-kind-wrong", genesis, lambda d: d["rules"][0]["body"].__setitem__("kind", "group-rule"), ("const", "/rules/0/body/kind", "kind literal (governance.ts:85)")),
+        ("group-id-uppercase", genesis, lambda d: d["rules"][0]["body"].__setitem__("group_id", d["rules"][0]["body"]["group_id"].upper()), ("pattern", "/rules/0/body/group_id", "lowercase hex (governance.ts:54,87)")),
+        ("version-zero", genesis, lambda d: d["rules"][0]["body"].__setitem__("version", 0), ("minimum", "/rules/0/body/version", "version 1..64 (governance.ts:88)")),
+        ("version-65", genesis, lambda d: d["rules"][0]["body"].__setitem__("version", 65), ("maximum", "/rules/0/body/version", "version 1..64 (governance.ts:88)")),
+        ("steward-keys-empty", genesis, lambda d: d["rules"][0]["body"].__setitem__("steward_keys", []), ("minItems", "/rules/0/body/steward_keys", "steward count 1..15 (governance.ts:89)")),
+        ("genesis-with-predecessor", genesis, lambda d: d["rules"][0]["body"].__setitem__("prev_rules_hash", "00" * 32), ("not", "/rules/0/body", "genesis has no predecessor (governance.ts:101)")),
+        ("genesis-with-decision-class", genesis, lambda d: d["rules"][0]["body"].__setitem__("decision_class", "rules"), ("not", "/rules/0/body", "genesis has no decision class (governance.ts:101)")),
+        ("genesis-with-ratification", genesis, lambda d: d["rules"][0].__setitem__("ratification", {"manifest_hash": "11" * 32}), ("not", "/rules/0", "genesis cannot have ratification (governance.ts:133)")),
+        ("sigs-empty", genesis, lambda d: d["rules"][0].__setitem__("sigs", []), ("minItems", "/rules/0/sigs", "signature count 1..16 (governance.ts:125)")),
+        ("sig-short", genesis, lambda d: d["rules"][0]["sigs"][0].__setitem__("sig", "ab" * 10), ("pattern", "/rules/0/sigs/0/sig", "sig is 64-byte hex (governance.ts:129)")),
+        ("envelope-unknown-field", genesis, lambda d: d["rules"][0].__setitem__("extra", 1), ("additionalProperties", "/rules/0", "closed envelope (governance.ts:123)")),
+        ("policy-unknown-field", genesis, lambda d: d["rules"][0]["body"]["policy"].__setitem__("extra", 1), ("additionalProperties", "/rules/0/body/policy", "closed policy (group-policy-draft.ts:97)")),
+        ("amendment-missing-predecessor", amendment, lambda d: d["rules"][1]["body"].pop("prev_rules_hash"), ("required", "/rules/1/body", "amendment requires predecessor (governance.ts:103)")),
+        ("amendment-class-ordinary", amendment, lambda d: d["rules"][1]["body"].__setitem__("decision_class", "ordinary"), ("enum", "/rules/1/body/decision_class", "rules or entrenched (governance.ts:104)")),
+    ]
+    for name, base, mutate, (kw, ptr, rule) in cases_inv:
+        d = copy.deepcopy(base)
+        mutate(d)
+        write_fixture(out, "governance-rules", "invalid", name, d, {"keyword": kw, "path": ptr, "rule": rule, "derived_from": "genesis" if base is genesis else "amendment-trusted-harness-approval"})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="PR #71 checkout root (read-only)")
@@ -243,6 +384,8 @@ def main(argv=None):
     base = {v["id"]: v for v in doc["vectors"]}["manifest-valid"]["input"]["manifest"]
     derive_manifest_extra(base, out)
     derive_manifest_valid_variants(base, out)
+    derive_group_policy(out)
+    derive_governance(args.source, out)
     return 0
 
 

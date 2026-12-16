@@ -1,0 +1,5 @@
+{
+  "gap": "literal T3 conflicts: 48h suggested vs 168h effective minimum (docs/GROUP-POLICY-DRAFT.md literal T3 section)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

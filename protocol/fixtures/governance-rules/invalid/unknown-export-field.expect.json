@@ -1,0 +1,6 @@
+{
+  "keyword": "additionalProperties",
+  "path": "",
+  "rule": "closed export (governance.ts:168)",
+  "derived_from": "genesis"
+}

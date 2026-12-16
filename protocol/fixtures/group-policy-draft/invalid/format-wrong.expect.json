@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/format",
+  "rule": "format literal",
+  "derived_from": "template-foundation"
+}

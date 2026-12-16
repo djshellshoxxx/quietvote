@@ -212,10 +212,13 @@ def _manifest_items(protocol_dir):
     return items
 
 
-def run_ts_manifest(pr71_root, items):
-    """Run PR #71 validateManifest (packages/protocol/src/manifest.ts) under node strip-types.
+def run_ts_driver(pr71_root, sources, driver, payload):
+    """Run a test-only TS driver against PR #71 sources under node strip-types.
 
-    Uses a TEST-ONLY @quietvote/crypto stub (see ts_crosscheck/stubs). Returns {id: result}.
+    sources: file names in packages/protocol/src copied next to the driver.
+    driver: file name in ts_crosscheck/ (copied as driver.ts).
+    payload: JSON-serialisable object written to items.json for the driver.
+    Uses the TEST-ONLY @quietvote/crypto stub (ts_crosscheck/stubs). Returns parsed stdout.
     Raises RuntimeError if node or the source is unavailable.
     """
     import shutil
@@ -226,18 +229,17 @@ def run_ts_manifest(pr71_root, items):
     if node is None:
         raise RuntimeError("node not on PATH")
     src = Path(pr71_root) / "packages" / "protocol" / "src"
-    for name in TS_SOURCE_FILES:
+    for name in sources:
         if not (src / name).exists():
             raise RuntimeError(f"missing PR #71 source {src / name}")
     work = Path(tempfile.mkdtemp(prefix="qv-ts-xcheck-"))
     try:
-        for name in TS_SOURCE_FILES:
+        for name in sources:
             shutil.copy(src / name, work / name)
-        shutil.copy(TS_TOOLS / "driver.ts", work / "driver.ts")
+        shutil.copy(TS_TOOLS / driver, work / "driver.ts")
         shutil.copytree(TS_TOOLS / "stubs" / "@quietvote", work / "node_modules" / "@quietvote")
         (work / "package.json").write_text('{"type":"module"}\n', encoding="utf-8")
-        payload = work / "items.json"
-        payload.write_text(json.dumps([{"id": i["id"], "body": i["body"], "roll_size": i["roll_size"]} for i in items]), encoding="utf-8")
+        (work / "items.json").write_text(json.dumps(payload), encoding="utf-8")
         env = dict(os.environ, NODE_OPTIONS="--max-old-space-size=3072")
         proc = subprocess.run(
             [node, "--experimental-strip-types", "driver.ts", "items.json"],
@@ -245,9 +247,16 @@ def run_ts_manifest(pr71_root, items):
         )
         if proc.returncode != 0:
             raise RuntimeError(f"node exited {proc.returncode}: {proc.stderr.strip()[:400]}")
-        return {r["id"]: r for r in json.loads(proc.stdout)}
+        return json.loads(proc.stdout)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def run_ts_manifest(pr71_root, items):
+    """PR #71 validateManifest (manifest.ts) on items; returns {id: result}."""
+    payload = [{"id": i["id"], "body": i["body"], "roll_size": i["roll_size"]} for i in items]
+    out = run_ts_driver(pr71_root, TS_SOURCE_FILES, "driver.ts", payload)
+    return {r["id"]: r for r in out}
 
 
 def crosscheck_manifest(protocol_dir, pr71_root):
@@ -267,7 +276,12 @@ def crosscheck_manifest(protocol_dir, pr71_root):
         r = ts[it["id"]]
         ts_ok = bool(r["ok"])
         ts_error = r.get("error")
-        verdict = "agree" if schema_ok == ts_ok else "DISAGREE"
+        if schema_ok == ts_ok:
+            verdict = "agree"
+        elif it["kind"] == "semantic-only" and schema_ok and not ts_ok:
+            verdict = "gap"
+        else:
+            verdict = "UNEXPECTED"
         row = {
             "fixture": it["id"], "kind": it["kind"], "schema": "accept" if schema_ok else "reject",
             "ts": "accept" if ts_ok else f"reject {ts_error}", "verdict": verdict,
@@ -286,6 +300,98 @@ def crosscheck_manifest(protocol_dir, pr71_root):
         if bad:
             unexpected.append(row)
     return rows, unexpected
+
+
+TS_POLICY_SOURCE_FILES = ("group-policy-draft.ts", "schema.ts")
+POLICY_TEMPLATES = ("foundation", "association", "collective")
+
+
+def _policy_items(protocol_dir):
+    items = []
+    fx = Path(protocol_dir) / "fixtures" / "group-policy-draft"
+    for kind in ("valid", "invalid", "semantic-only"):
+        for f in sorted((fx / kind).glob("*.json")):
+            if f.name.endswith(".expect.json"):
+                continue
+            items.append({"id": f.stem, "kind": kind, "draft": json.loads(f.read_text(encoding="utf-8"))})
+    return items
+
+
+def crosscheck_group_policy(protocol_dir, pr71_root):
+    """Schema vs PR #71 validateGroupPolicyDraft on every group-policy-draft fixture,
+    plus literal equality of the transcribed templates with TS groupPolicyTemplate output.
+    Returns (rows, unexpected)."""
+    protocol_dir = Path(protocol_dir)
+    validator, _ = _load_validator(protocol_dir, "group-policy-draft")
+    items = _policy_items(protocol_dir)
+    out = run_ts_driver(pr71_root, TS_POLICY_SOURCE_FILES, "driver_policy.ts",
+                        [{"id": i["id"], "draft": i["draft"]} for i in items])
+    ts = {r["id"]: r for r in out["results"]}
+    rows, unexpected = [], []
+    for it in items:
+        schema_ok = not list(validator.iter_errors(it["draft"]))
+        r = ts[it["id"]]
+        ts_ok = bool(r["valid"])
+        row = {"schema_name": "group-policy-draft", "fixture": it["id"], "kind": it["kind"],
+               "schema": "accept" if schema_ok else "reject",
+               "ts": "accept" if ts_ok else "reject " + ",".join(r["codes"]),
+               "verdict": "agree" if schema_ok == ts_ok else ("gap" if (it["kind"] == "semantic-only" and schema_ok and not ts_ok) else "UNEXPECTED")}
+        rows.append(row)
+        if it["kind"] == "valid":
+            bad = not (schema_ok and ts_ok)
+        elif it["kind"] == "invalid":
+            bad = schema_ok or ts_ok
+        else:
+            bad = (not schema_ok) or ts_ok
+        if bad:
+            unexpected.append(row)
+    # Template transcription must equal the TS output exactly.
+    import importlib.util
+    tools = str(Path(__file__).resolve().parent)
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import derive_fixtures
+    for t in out["templates"]:
+        transcribed = derive_fixtures.group_policy_template(t["name"])
+        equal = transcribed == t["draft"]
+        row = {"schema_name": "group-policy-draft", "fixture": f"template-{t['name']}:transcription",
+               "kind": "transcription", "schema": "n/a", "ts": "equal" if equal else "DIFFERENT",
+               "verdict": "agree" if equal else "DISAGREE"}
+        rows.append(row)
+        if not equal:
+            unexpected.append(row)
+    return rows, unexpected
+
+
+def crosscheck_governance_cases(protocol_dir, pr71_root):
+    """Schema verdict on each PR #71 governance conformance case (cases.json, no TS run:
+    governance.ts needs the crypto package for signature and hash checks).
+
+    Expected: status VERIFIED/INCOMPLETE -> schema must accept (else UNEXPECTED).
+    Status INVALID -> schema should reject when the failure is structural; when the
+    schema accepts, the case is a semantic-only gap (listed by code, not failed).
+    Returns (rows, unexpected).
+    """
+    protocol_dir = Path(protocol_dir)
+    validator, _ = _load_validator(protocol_dir, "governance-rules")
+    cases = json.loads((Path(pr71_root) / GOV_CASES_PATH).read_text(encoding="utf-8"))
+    rows, unexpected = [], []
+    for case in cases["cases"]:
+        schema_ok = not list(validator.iter_errors(case["input"]))
+        code = case.get("code")
+        if case["status"] != "INVALID":
+            verdict = "agree" if schema_ok else "UNEXPECTED"
+        else:
+            verdict = "agree" if not schema_ok else "gap"
+        row = {"schema_name": "governance-rules", "fixture": case["id"], "status": case["status"],
+               "code": code, "schema": "accept" if schema_ok else "reject", "verdict": verdict}
+        rows.append(row)
+        if verdict == "UNEXPECTED":
+            unexpected.append(row)
+    return rows, unexpected
+
+
+GOV_CASES_PATH = "conformance/governance/v1/cases.json"
 
 
 def main(argv=None):
@@ -315,11 +421,15 @@ def main(argv=None):
             print("SKIP crosscheck: QV_PR71_ROOT unset")
         else:
             rows, unexpected = crosscheck_manifest(PROTOCOL_DIR, pr71)
-            for row in rows:
+            prows, punexp = crosscheck_group_policy(PROTOCOL_DIR, pr71)
+            grows, gunexp = crosscheck_governance_cases(PROTOCOL_DIR, pr71)
+            for row in rows + prows + grows:
                 print(json.dumps(row, sort_keys=True))
-            failures += [f"crosscheck unexpected disagreement: {r['fixture']} schema={r['schema']} ts={r['ts']}" for r in unexpected]
-            print(f"crosscheck fixtures={len(rows)} agree={sum(r['verdict'] == 'agree' for r in rows)} "
-                  f"documented_gaps={sum(r['kind'] == 'semantic-only' for r in rows)} unexpected={len(unexpected)}")
+            failures += [f"crosscheck unexpected: {r['fixture']} schema={r['schema']} ts={r.get('ts')}" for r in unexpected + punexp + gunexp]
+            for label, rs in (("manifest", rows), ("group-policy-draft", prows), ("governance-cases", grows)):
+                print(f"crosscheck {label}: rows={len(rs)} agree={sum(r['verdict'] == 'agree' for r in rs)} "
+                      f"gaps={sum(r['verdict'] == 'gap' for r in rs)} "
+                      f"unexpected={sum(r['verdict'] == 'UNEXPECTED' for r in rs)}")
     for line in failures:
         print("FAIL " + line)
     count = len(discover_schemas(PROTOCOL_DIR / "schemas"))

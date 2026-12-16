@@ -1,0 +1,6 @@
+{
+  "keyword": "additionalProperties",
+  "path": "/rules/0/body",
+  "rule": "closed body (governance.ts:84)",
+  "derived_from": "genesis"
+}

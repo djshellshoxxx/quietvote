@@ -1,0 +1,6 @@
+{
+  "keyword": "enum",
+  "path": "/policy/decision_classes/ordinary/threshold/cmp",
+  "rule": "gt or gte",
+  "derived_from": "template-foundation"
+}

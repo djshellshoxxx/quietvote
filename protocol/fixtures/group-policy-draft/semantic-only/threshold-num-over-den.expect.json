@@ -1,0 +1,5 @@
+{
+  "gap": "threshold cannot exceed one (group-policy-draft.ts:127)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

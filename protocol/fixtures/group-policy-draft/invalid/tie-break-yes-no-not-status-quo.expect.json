@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/policy/tie_break/yes_no",
+  "rule": "status_quo literal",
+  "derived_from": "template-foundation"
+}
