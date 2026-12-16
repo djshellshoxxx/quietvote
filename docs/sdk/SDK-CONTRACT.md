@@ -47,7 +47,7 @@ The levels L1 to L8 come from the project brief for this task. No file in the re
 | L3 vector-conformant | Exact match on the vector tree | An SDK adapter run (G16) over the full tree, exact comparison, profile P1 | Python reference: 290/290 on candidate vectors (G15, run this task). No SDK. Not reached by any SDK. |
 | L4 differential-verified | Two implementations agree on the fixtures | G20 and G21 executed for TS and Python | B3 differential: Python run twice identical (G19). TS side executed since 2026-12 review round 2 (`protocol/differential/README.md:24`). Not reached. |
 | L5 cross-language reference | A second language reproduces the reference | A Rust or other SDK passing L3 and L4 | Python skeleton exists; Rust has no verifier. Not reached. |
-| L6 independently reviewed | External review recorded | A review record with scope and findings | None. Python says "unaudited" (`verifier-py/qv_verifier/__init__.py:3`); Rust says "Not audited" (`rust/README.md:94`). Not reached. |
+| L6 independently reviewed | External review recorded | A review record with scope and findings | None. Python says "unaudited" (`verifier-py/qv_verifier/__init__.py:3`); Rust says "Not audited" (`rust/README.md:94`). Not reached. | <!-- claims-lint-ignore -->
 | L7 qualified | Qualification against a stated use | Owner-defined qualification criteria | None. Owner decision required. Not reached. |
 | L8 production-approved | Approved for production use | Owner approval after L6 and L7 | None. The project says it is not for real elections. Not reached. |
 

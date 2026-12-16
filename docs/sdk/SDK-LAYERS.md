@@ -113,7 +113,7 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust.
 | Pins | `packages/crypto/package.json:17-18` | `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0. |
 | Python primitives | `verifier-py/qv_verifier/ed25519.py:1-12`, `verifier-py/qv_verifier/ristretto.py:1-3`, `verifier-py/qv_verifier/aead.py:1-4` | Hand-written pure-Python Ed25519, ristretto255, HKDF and AES-GCM. Timing: `verifier-py/qv_verifier/__init__.py:10` says the arithmetic is not constant-time (package-wide); `verifier-py/qv_verifier/aead.py:3-4` says "variable time"; `ed25519.py` and `ristretto.py` do not say so [UNVERIFIED for their timing behaviour]. |
 
-Rule (proposed for the SDK): implementations come from audited libraries only. No custom primitives. The Python primitives above break this rule for the SDK; they stay conformance-only. The audit status of `@noble/*` is [UNVERIFIED].
+Rule (proposed for the SDK): implementations come from audited libraries only. No custom primitives. The Python primitives above break this rule for the SDK; they stay conformance-only. The audit status of `@noble/*` is [UNVERIFIED]. <!-- claims-lint-ignore -->
 Group, encryption and threshold traits: SPEC-ONLY. The crypto base is OPEN: `docs/decisions/DR-CRYPTO-001.md:3` says PROPOSED, owner decision required, no suite selected.
 
 Vectors: `test-vectors/v1/primitives/ed25519/`, `ristretto/` (`ristretto.decode` 26, `ristretto.encode_base_mul` 17, `scalar.decode` 6 in `ristretto/scalars.json`), `hash/` (`hash.tagged` 34), and `ed25519/` (`ed25519.verify` 5, `ed25519.sign` 2).

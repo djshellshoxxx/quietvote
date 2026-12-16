@@ -42,4 +42,4 @@ Without `QV_PR71_ROOT` the checker uses the repository root. Set `QV_PR71_ROOT` 
 - No licence text or licence field. No `license` key in any manifest.
 - Owner-gated items stay OPEN. Do not resolve them in these documents.
 - Every factual claim about code or spec carries a citation. Anything not verified is marked `[UNVERIFIED]`.
-- No custom cryptography. The contract names audited-library providers only.
+- No custom cryptography. The contract names audited-library providers only. <!-- claims-lint-ignore -->

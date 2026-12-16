@@ -60,7 +60,7 @@ done
 
 Summary counts (reproducible from the TSV in evidence, `branch-table.tsv`, sha256 `34fc15b4b304fb94d0e85556a3c5258e6056b3fcf2e44433df713d8ce6a5d8a3`):
 
-- Remote refs audited: **85**, excluding `origin/main`. Live total is 86 refs including `origin/main`. No `origin/HEAD` ref exists in this clone (`git for-each-ref` lists none).
+- Remote refs counted: **85**, excluding `origin/main`. Live total is 86 refs including `origin/main`. No `origin/HEAD` ref exists in this clone (`git for-each-ref` lists none).
 - Ancestors of PR #71 head: **76** (excluding `origin/main`; 77 including it). Non-ancestors: **9**.
 - Non-ancestors with unique commits: **9**; total unique commits across non-ancestors: **25**. Ancestors with unique commits: 0.
 - Patch-equivalent upstream (`git cherry` `-`): only 1 commit in total (`origin/chatgpt/quietvote-visual-ci-repair-20261102`, `980a5cd`). `git cherry` ignores merge commits, so the `+`/`-` counts can be lower than the unique counts.

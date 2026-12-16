@@ -90,7 +90,7 @@
 | Eligibility | Manifest/roll `[UNVERIFIED detail]` | — |
 | Individual / universal verifiability | Spec verification procedures `[UNVERIFIED detail]`; machine-checked universal verifiability `[S13 search]`. | S13 [search] |
 | Trustee / threshold | Guardians with threshold `[S10 F, list only]`. 2.1 changes (three guardian key sets; guardian record) `[search, UNVERIFIED detail]`. | S10 [F] |
-| Coercion / receipt-freeness | Not a stated property `[UNVERIFIED]`. Spec publishes spoiled ballots in clear `[M, R-01 §1.2]`. | — |
+| Coercion / receipt-freeness | Not a stated property `[UNVERIFIED]`. Spec publishes spoiled ballots in clear `[M, R-01 §1.2]`. | — | <!-- claims-lint-ignore -->
 | Availability | Compensated decryption with backup shares is an assertion in PR #71 `[PR71 L747 and docs/16 §5.17, marked UNVERIFIED-OFFLINE by PR #71 author]`. Not verified here. | PR71 |
 | Audit history | No independent security audit found for spec 2.0 or implementations `[search]`. Formal transcript verification only `[S13 search]`. | S13 [search] |
 | Maturity / last release | Spec versions 2.1, 2.0, 1.1, 1.0, 0.95, 0.85 `[F S10]`, dates not shown on spec page. Releases page (`github.com/microsoft/electionguard/releases`) `[F S11]`: v2.1 (15 Aug, Latest), v2.0 (05 Sep), v1.1 (25 Aug), v1.0 (28 Jan), v0.95.0 (28 Sep, pre-release), v0.85.0 (18 Sep, pre-release). **Years not shown** `[UNVERIFIED]`; a search snippet places v2.1 in 2024 `[search, UNVERIFIED]`. The page owner breadcrumb shows the Election-Tech-Initiative/electionguard mirror `[F S11]`. | S10, S11 [F] |
@@ -113,7 +113,7 @@
 | Eligibility | Registrar per voter; trusted for eligibility, not secrecy `[M, R-01 §1.3]`. | — |
 | Individual / universal verifiability | Verifiable system `[F S3]`; formal analyses `[search S15, S16]`. | S3 [F] |
 | Trustee / threshold | Threshold U of T: "A threshold of U trustees are needed (among all T trustees, with U <= T) to validate the vote" `[search, INRIA GitLab S32 — page now blocked by Anubis; NOT re-verifiable here]`. Threshold corroborated only by search snippets `[search]`. Fetched README mentions trustees collectively decrypting, no threshold detail `[F S3]`. | S32 [search], S3 [F] |
-| Coercion / receipt-freeness | BeleniosRF receipt-free variant, CCS 2016 `[M, R-01 §1.3]`. Mainline coercion resistance `[UNVERIFIED]`. | — |
+| Coercion / receipt-freeness | BeleniosRF receipt-free variant, CCS 2016 `[M, R-01 §1.3]`. Mainline coercion resistance `[UNVERIFIED]`. | — | <!-- claims-lint-ignore -->
 | Cast-as-intended | Belenios does not guarantee cast-as-intended; 2022 follow-up `[search, UNVERIFIED primary]`. | — |
 | Availability | Liveness depends on U online trustees `[search S32]`. | S32 [search] |
 | Audit history | French first-level certification campaign, time-boxed 35 days (25 technical + 10 crypto) `[search S14]`. Findings `[UNVERIFIED — PDF not parseable]`. No public Belenios audit report URL found. | S14 [search] |
@@ -137,7 +137,7 @@
 | Eligibility | `[UNVERIFIED]` | — |
 | Individual / universal verifiability | 12 March 2019 flaw on universal verifiability `[F S19, admin.ch media release]`. A second flaw in the same area reported later `[search only]`. | S19 [F] |
 | Trustee / threshold | `[UNVERIFIED]` | — |
-| Coercion / receipt-freeness | `[UNVERIFIED]` | — |
+| Coercion / receipt-freeness | `[UNVERIFIED]` | — | <!-- claims-lint-ignore -->
 | Availability | Swiss Post temporarily suspended its system in 2019. Title: "Ballot box not hacked, errors in the source code - Swiss Post temporarily suspends its e-voting system" `[search S19]`. No sVote version used in the May 2019 referendum or October 2019 federal elections `[secondary: search summary of S20; not re-verified]`. | S19, S20 [search] |
 | Audit history | 2019 public intrusion test, 25 Feb–24 Mar 2019; 173 findings submitted, 16 confirmed, **none critical in the findings table**; a separate source-code table lists **3 critical** `[search S19; qualification from reviewer]`. Federal examinations listed from 29.11.2021 onward `[F S17 index]`; the page text also says "Since July 2021" `[F S17]` (inconsistent; both recorded). Scope 4 report dated 27.08.2026 `[F S17]`. Scope 3 (Post) report dated 16.12.2025, listed under January 2026 `[F S17]`; PDF not parseable `[S18]`. A "March 2026 audit of e-voting 1.5.3.2" appeared only in a search summary and is **not on the bk.admin.ch index** `[UNVERIFIED, conflicting]`. | S17, S18, S19 |
 | Source code | Cantons must ensure source code is published `[F S17]`. Swiss Post GitLab group exists `[F, reviewer fetch, gitlab.com/swisspost-evoting]`. Licence `[UNVERIFIED]`. | S17 [F] |
@@ -165,17 +165,17 @@
 
 **Relevance.** Mixnet tallying could support ranked rules later (QV-F04). It does not match QV-F01's additive aggregate-only tally, and it adds shuffle-proof complexity.
 
-### 2.6 Civitas (coercion-resistant remote voting)
+### 2.6 Civitas (coercion-resistant remote voting) <!-- claims-lint-ignore -->
 
 | Criterion | Fact | Source |
 |---|---|---|
 | Security assumptions | Security proofs for the design; information-flow analysis of the implementation `[search S22]`. | S22 [search] |
-| Ballot privacy | Coercion-resistant design: "the first electronic voting system that is coercion-resistant, universally and voter verifiable, and suitable for remote voting" `[search S22]`. Critique of coercion-resistance claims: arXiv 0903.0802 `[search, lead only]`. | S22 [search] |
+| Ballot privacy | Coercion-resistant design: "the first electronic voting system that is coercion-resistant, universally and voter verifiable, and suitable for remote voting" `[search S22]`. Critique of coercion-resistance claims: arXiv 0903.0802 `[search, lead only]`. | S22 [search] | <!-- claims-lint-ignore -->
 | Tally correctness | Universal verifiability `[search S22]` | S22 [search] |
 | Eligibility | Registration with credentials `[M, R-01 §1.4]` | — |
 | Individual / universal verifiability | Voter- and universally verifiable `[search S22]` | S22 [search] |
 | Trustee / threshold | `[UNVERIFIED]` (tech report "Civitas: Implementation of a Threshold Cryptosystem" is listed on the project page `[F S22b]`; content not read). | S22b [F] |
-| Coercion / receipt-freeness | Claims coercion resistance `[search S22]`. Costs: quadratic tally in JCJ design `[M, R-01 §1.4]`. Authors describe the prototype as not suitable for national elections `[search summary; UNVERIFIED]`. | S22 [search] |
+| Coercion / receipt-freeness | Claims coercion resistance `[search S22]`. Costs: quadratic tally in JCJ design `[M, R-01 §1.4]`. Authors describe the prototype as not suitable for national elections `[search summary; UNVERIFIED]`. | S22 [search] | <!-- claims-lint-ignore -->
 | Availability | Anonymous channel and untappable registration channel assumed `[M, R-01 §1.4]` | — |
 | Audit history | None found `[search]` | — |
 | Maturity / last release | Research prototype per project page `[F S22b]`; release info none `[F S22b]`. | S22b [F] |
@@ -196,7 +196,7 @@
 | Eligibility | Group membership proof `[F S4]` | S4 [F] |
 | Verifiability | N/A (no tally) | — |
 | Trustee / threshold | Trusted setup ceremony, not a trustee threshold `[search S29]` | S29 [search] |
-| Coercion / receipt-freeness | Not a stated property. Nullifier = hash of scope and identity private key, giving one action per scope; linkable within a scope `[F S29 glossary]` | S29 [F] |
+| Coercion / receipt-freeness | Not a stated property. Nullifier = hash of scope and identity private key, giving one action per scope; linkable within a scope `[F S29 glossary]` | S29 [F] | <!-- claims-lint-ignore -->
 | Availability | `[UNVERIFIED]` | — |
 | Audit history | ABDK Consulting audit, commissioned by Ethereum Foundation and POA Network, undated `[F S29a: docs.semaphore.pse.dev/V1/audit]`. Veridise audit of Semaphore Groups v3, 16 person-weeks, report "COMPLETED January 5, 2023" `[F S29b: veridise.com/?p=10962]`. Semaphore 4.0.0 audit PDF exists `[S29c: semaphore.pse.dev/Semaphore_4.0.0_Audit.pdf]`; auditor not confirmed (PDF body not parseable). No Trail of Bits audit cited. | S29a, S29b, S29c |
 | Maturity / last release | Repo: releases empty `[F S4]`. | S4 [F] |

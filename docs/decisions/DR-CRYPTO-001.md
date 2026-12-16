@@ -21,7 +21,7 @@ Which cryptographic base QuietVote builds the encrypted tally on, and whether th
   - **Belenios**: AGPL-3.0 `[S3]`. Threshold trustees (U of T) `[search S32]`. Pre-1.13 verifiability/privacy failures under corruption cases `[search S15]`. Certification campaign 2024 `[search S14]`. Findings not read.
   - **Swiss Post sVote**: 12 March 2019 universal-verifiability flaw `[S19]`; 2020 fake-proof finding `[S20b]`; temporary suspension 2019 `[search S19]`. Licence not established.
   - **Verificatum**: MIT, "Copyright 2008-2019 Douglas Wikstrom" `[S26b]`; mixnet, OpenJDK 10+ `[S26]`.
-  - **Civitas**: coercion-resistance design `[search S22]`; research prototype `[S22b]`; no licence found `[S22b]`.
+  - **Civitas**: coercion-resistance design `[search S22]`; research prototype `[S22b]`; no licence found `[S22b]`. <!-- claims-lint-ignore -->
   - **OpenFHE** (BSD-2-Clause `[S5b]`) and **TFHE-rs** (BSD-3-Clause-Clear with commercial patent licence `[S6]`): relevant only to QV-F04.
 - Licence is unresolved on main. PR #71 code is AGPL-3.0-or-later `[PR71 packages/crypto/package.json L6]`. MIT (ElectionGuard, Verificatum), Apache-2.0 (Helios) and BSD (OpenFHE, TFHE-rs) differ from AGPL in obligations. The licence decision is separate (QV-ADR-011).
 

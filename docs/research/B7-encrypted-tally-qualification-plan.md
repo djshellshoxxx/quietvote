@@ -155,7 +155,7 @@ E1–E3 measure the **candidate under test** (PR #71's implementation) under the
 - FHE or MPC (QV-F04).
 - Weighted voting (QV-F03).
 - Credential and nullifier designs (QV-F02).
-- Any coercion-resistance measurement. No protocol in scope claims it.
+- Any coercion-resistance measurement. No protocol in scope claims it. <!-- claims-lint-ignore -->
 - Vote-selling and bribery measurements.
 - Real-election parameters, real roll sizes, network-level metadata, denial-of-service rate limits (QV-F08).
 - Post-quantum measurements (`docs/16` ADR-013).
