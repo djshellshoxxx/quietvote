@@ -31,7 +31,7 @@ Consequence for the SDK: a conformance report can only use `ERR_*` names for 16 
 ## 3. Check ids
 
 The 14 `CheckId` strings are identical in four places: `packages/protocol/src/verify.ts:22-25`, `rust/crates/quietvote-types/src/lib.rs:117-134`, `protocol/schemas/data/check-ids.json:2-17`, and docs/34 s9.1 (`docs/34-test-vectors-conformance.md:301-335`). Rust variants map 1:1 (e.g. `ManifestHash` = `chk.manifest.hash`).
-Per-check status: `pass | fail | not_run` (`packages/protocol/src/verify.ts:26`; docs/34 `packages/protocol/src/verify.ts:335`).
+Per-check status: `pass | fail | not_run` (`packages/protocol/src/verify.ts:26`; docs/34 `docs/34-test-vectors-conformance.md:335`).
 
 ## 4. Result types (SDK contract, proposed; SPEC-ONLY)
 

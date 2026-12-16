@@ -44,7 +44,7 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 ## 5. Evidence that exists
 
 - Python differential run: `protocol/differential/run.sh:13-15` runs `run.py` twice and compares the two outputs byte for byte (`cmp -s`). Result recorded: `run1 exit=0 run2 exit=0 outputs=IDENTICAL` (session-local evidence, not durable; regenerate with `sh protocol/differential/run.sh` from the B3 branch, see `INDEX.md`). Both `run1.json` and `run2.json` have sha256 `c77269c461b3207de988a27f171d1e656ac86f6d9be697d2194fb430e2fb04ba` (same evidence directory).
-- Scope of that evidence: Python only, two runs on one machine. The TypeScript side is recorded as executed since 2026-12 review round 2 (`protocol/differential/README.md:24`; the build tree needs `npm ci`). This document does not restate a cross-implementation parity verdict; see that run.
+- Scope of that evidence: Python only, two runs on one machine. The TypeScript side is recorded as executed since 2026-12 review round 2 (`protocol/differential/README.md:24`; the build tree needs `npm ci`). Cross-implementation parity is NOT ESTABLISHED: the B3 run records a TS/Python divergence on D-95 schema-flag-true (TS accepts, Python rejects; `docs/decisions/INDEX.md:41`; DR-D-95 DEFECT-CANDIDATE, `docs/decisions/INDEX.md:15`).
 - The B3 index marks the register claim of a TS/Python difference as stale (`docs/decisions/INDEX.md:31`; fixture `protocol/differential/B1-05/`). Earlier register entries of such differences are at `docs/decisions/INDEX.md:50-62`. Any confirmed difference is semantic, not nondeterminism within one implementation.
 - Vector set: 258 vector objects in `vectors[]` across `test-vectors/v1` have unique `id` values (measured by this run, no duplicates). A vector run compares exact outputs (docs/34 s10.3).
 
@@ -55,8 +55,8 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 | verdict, check map | exact | Spec: docs/34 s10.3. Python runner compares (`verifier-py/qv_verifier/runner.py:76`). |
 | counts | exact in election-report vectors | Python runner compares `counts` (`verifier-py/qv_verifier/runner.py:149`). |
 | results | only when `chk.result.rules` passes | Spec: `docs/35-second-verifier.md:47` (QV-35-REQ-003). Open: D-94 (`docs/plan/OPEN-DECISIONS.md:177`). |
-| findings | not compared | docs/34 `docs/34-test-vectors-conformance.md:408`. Ordering OPEN (OD-12). |
-| details | not compared | docs/34 `docs/34-test-vectors-conformance.md:408`. |
+| findings | not compared | `docs/34-test-vectors-conformance.md:408`. Ordering OPEN (OD-12). |
+| details | not compared | `docs/34-test-vectors-conformance.md:408`. |
 
 ## 7. Status
 

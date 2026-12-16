@@ -1,8 +1,8 @@
 # SDK layers L0-L5 (portable contract, draft)
 
 Status of this document: DRAFT, experimental, not reviewed. QuietVote is not for real or binding elections.
-Main at 0bce3a6 says no licence is selected (git show 0bce3a6:README.md, line 91). This tree says AGPL-3.0-or-later (`README.md:164-166`). Nothing here adds a licence field.
-Citation rules and branch pins: see `INDEX.md`. Bare `path:line` = PR #71 head 891092b.
+Main at 0bce3a6 says no licence is selected (main at commit 0bce3a6, README.md line 91). This tree says AGPL-3.0-or-later (`README.md:164-166`). Nothing here adds a licence field.
+Citation rules: see `INDEX.md`. All citations are in-repo `path:line`, checked by `protocol/tools/sdk-doc-check.mjs`; line numbers are valid at the commit carrying this document.
 
 Status values: EXISTS-IN-TS, EXISTS-IN-RUST, EXISTS-IN-PY, SPEC-ONLY, MISSING.
 "Public surface" = names in the PR #71 TS barrel `packages/protocol/src/index.ts:1-21` unless stated.
@@ -104,7 +104,7 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust.
 | Rust `CryptoError` {Malformed, Invalid, Unsupported} | `rust/crates/quietvote-crypto-api/src/lib.rs:10-17` | Typed crypto failure. |
 | Rust `HashFunction` {`output_len`, `hash`} | `rust/crates/quietvote-crypto-api/src/lib.rs:32-38` | Fixed-length hash trait. |
 | Rust `SignatureScheme` {`verify`} | `rust/crates/quietvote-crypto-api/src/lib.rs:41-52` | Verification side only. No providers in the crate (`rust/crates/quietvote-crypto-api/src/lib.rs:1-2`). |
-| Rust test mock | `rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:6-9`, `rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:17-18` | Feature `test-only-mock`; `compile_error!` in release; named insecure test double over SHA-256 from the pinned `sha2` crate (lines 17-18). Test-only, not an SDK provider. |
+| Rust test mock | `rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:6-9`, `rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:16-18` | Feature `test-only-mock`; `compile_error!` in release; named insecure test double over SHA-256 from the pinned `sha2` crate (lines 16-18). Test-only, not an SDK provider. |
 | TS `sha256`, `sha512` | `packages/crypto/src/hash.ts:1-9` | Wrap `@noble/hashes` (`packages/crypto/src/hash.ts:1`). |
 | TS Ed25519 | `packages/crypto/src/ed25519.ts:1`, `packages/crypto/src/ed25519.ts:8-37` | Wrap `@noble/curves` (`packages/crypto/src/ed25519.ts:1`). |
 | TS ristretto255 | `packages/crypto/src/ristretto.ts:1` | Wrap `@noble/curves` (`packages/crypto/src/ristretto.ts:1`). |

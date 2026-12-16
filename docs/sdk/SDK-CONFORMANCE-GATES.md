@@ -58,8 +58,8 @@ RAN result for G15 (this task, PR #71 head 891092b, read-only tree, `PYTHONDONTW
 
 | ID | Gate | Exact command | Source | Status |
 |---|---|---|---|---|
-| G22 | SDK doc citations resolve into PR #71 | `QV_PR71_ROOT=<pr71 checkout> node protocol/tools/sdk-doc-check.mjs` (skips with exit 0 if unset) | this branch, `protocol/tools/sdk-doc-check.mjs` | DEFINED (run in this task; see `INDEX.md`) |
-| G23 | Licence chosen and recorded | none | `README.md:164-166` states AGPL-3.0-or-later; main at 0bce3a6 states "No license has been selected" (git show 0bce3a6:README.md, line 91) | NOT YET AVAILABLE (owner decision OD-01) |
+| G22 | SDK doc citations resolve into PR #71 | `QV_PR71_ROOT=<pr71 checkout> node protocol/tools/sdk-doc-check.mjs` (defaults to the repository root when unset; skips with exit 0 only when set to an empty string) | this branch, `protocol/tools/sdk-doc-check.mjs` | DEFINED (run in this task; see `INDEX.md`) |
+| G23 | Licence chosen and recorded | none | `README.md:164-166` states AGPL-3.0-or-later; main at 0bce3a6 states "No license has been selected" (main at commit 0bce3a6, README.md line 91) | NOT YET AVAILABLE (owner decision OD-01) |
 | G24 | Crypto suite and provider audit | none | `docs/decisions/DR-CRYPTO-001.md:3` (PROPOSED) | NOT YET AVAILABLE (OD-02) |
 | G25 | Error-code registry completeness | none | `docs/34-test-vectors-conformance.md:337` ("excerpt") | NOT YET AVAILABLE (OD-03) |
 
