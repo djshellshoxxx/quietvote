@@ -187,12 +187,13 @@ pub fn verify(root: &Path, manifest: &Manifest, opts: &VerifyOptions) -> Vec<Fil
     reports
 }
 
-/// Linux values (verified against the system fcntl headers). Other platforms use no extra
-/// flags: the lstat walk still rejects symlinks and special files before open, but that
-/// leaves a small race window. See rust/README.md "Platform limits".
-#[cfg(target_os = "linux")]
-const EXTRA_OPEN_FLAGS: i32 = 0o4000 /* O_NONBLOCK */ | 0o400000 /* O_NOFOLLOW */;
-#[cfg(not(target_os = "linux"))]
+/// Extra open flags for the no-follow, non-blocking open. On unix these are the
+/// per-target libc constants (libc 0.2.191 exports the correct value for each target).
+/// Non-unix targets (Windows) are not supported; they get no extra flags.
+/// The lstat walk and the fstat-on-handle type check run on every platform.
+#[cfg(unix)]
+const EXTRA_OPEN_FLAGS: i32 = libc::O_NOFOLLOW | libc::O_NONBLOCK;
+#[cfg(not(unix))]
 const EXTRA_OPEN_FLAGS: i32 = 0;
 
 fn check_one(root: &Path, entry: &Entry, opts: &VerifyOptions) -> Outcome {
