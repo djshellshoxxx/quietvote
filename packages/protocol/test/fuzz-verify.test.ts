@@ -159,7 +159,7 @@ test('fuzz verify: structural mutations (seeded) keep the verifier total and nev
     for (const ch of `${input.label}:${strict.verdict}/${contentOnly.verdict};`) digest = Math.imul(digest ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   }
   const summary = { target: 'verify', seed: cfg.seed, cases: cfg.cases, ok, typed_errors: typed, digest: digest.toString(16).padStart(8, '0') };
-  console.log(summaryLine(summary), `strict/contentOnly=${[...verdicts].map(([k, v]) => `${k}:${v}`).sort().join(',')}`, `blocker_A10_B1_excluded=${excluded}`);
+  console.log(summaryLine(summary), `digest=${summary.digest}`, `strict/contentOnly=${[...verdicts].map(([k, v]) => `${k}:${v}`).sort().join(',')}`, `blocker_A10_B1_excluded=${excluded}`);
   assert.equal(docs.length, cfg.cases);
   assert.equal(ok + typed, cfg.cases);
 });
