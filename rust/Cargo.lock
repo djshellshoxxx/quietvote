@@ -99,6 +99,7 @@ name = "quietvote-conformance"
 version = "0.0.0"
 dependencies = [
  "hex",
+ "libc",
  "quietvote-types",
  "serde_json",
  "sha2",

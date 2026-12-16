@@ -321,3 +321,14 @@ mod read_path_tests {
         );
     }
 }
+
+#[cfg(all(test, unix))]
+mod open_flag_tests {
+    use super::EXTRA_OPEN_FLAGS;
+
+    #[test]
+    fn open_flags_are_the_libc_no_follow_and_nonblock_constants() {
+        // Must hold on every unix target, not only the host where the literals were checked.
+        assert_eq!(EXTRA_OPEN_FLAGS, libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+}
