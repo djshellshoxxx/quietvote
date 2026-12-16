@@ -54,8 +54,13 @@ export function u32(n: number): Uint8Array {
   return Uint8Array.of((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
 }
 export function u64(n: number | bigint): Uint8Array {
-  // BigInt(1.5) or BigInt(NaN) would throw a non-QV RangeError; refuse with the same E_ARG as u8/u16/u32.
-  if (typeof n === 'number' && !Number.isInteger(n)) throw new QvCryptoError('E_ARG', 'u64 range');
+  // Only bigint or a safe, non-negative-zero number is in domain. BigInt() on anything else throws a non-QV TypeError or
+  // RangeError, and BigInt("5") / BigInt(true) / BigInt(-0) would silently accept out-of-domain values.
+  if (typeof n === 'number') {
+    if (!Number.isSafeInteger(n) || Object.is(n, -0)) throw new QvCryptoError('E_ARG', 'u64 range');
+  } else if (typeof n !== 'bigint') {
+    throw new QvCryptoError('E_ARG', 'u64 type');
+  }
   const v = BigInt(n);
   if (v < 0n || v >= 1n << 64n) throw new QvCryptoError('E_ARG', 'u64 range');
   const out = new Uint8Array(8);

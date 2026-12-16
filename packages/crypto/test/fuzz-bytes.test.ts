@@ -95,7 +95,7 @@ test('fuzz hex: random bytes round-trip through bytesToHex and hexToBytes', { ti
 /** Reference for u64: bigint in [0, 2^64), or a safe integer number that is not -0. Anything else is E_ARG. */
 function refU64(n: unknown): boolean {
   if (typeof n === 'bigint') return n >= 0n && n < 1n << 64n;
-  if (typeof n === 'number') return Number.isSafeInteger(n) && !Object.is(n, -0);
+  if (typeof n === 'number') return Number.isSafeInteger(n) && n >= 0 && !Object.is(n, -0);
   return false;
 }
 
