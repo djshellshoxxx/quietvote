@@ -55,7 +55,7 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 | verdict, check map | exact | Spec: docs/34 s10.3. Python runner compares (`verifier-py/qv_verifier/runner.py:76`). |
 | counts | exact in election-report vectors | Python runner compares `counts` (`verifier-py/qv_verifier/runner.py:149`). |
 | results | only when `chk.result.rules` passes | Spec: `docs/35-second-verifier.md:47` (QV-35-REQ-003). Open: D-94 (`docs/plan/OPEN-DECISIONS.md:177`). |
-| findings | not compared | `docs/34-test-vectors-conformance.md:408`. Ordering OPEN (OD-12). |
+| findings | not specified | `docs/34-test-vectors-conformance.md:408` names only `details` as not compared; whether `findings` are compared is not stated there. [UNVERIFIED] Ordering OPEN (OD-12). |
 | details | not compared | `docs/34-test-vectors-conformance.md:408`. |
 
 ## 7. Status
