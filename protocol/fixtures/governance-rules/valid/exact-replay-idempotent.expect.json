@@ -1,0 +1,5 @@
+{
+  "vector": "conformance/governance/v1/cases.json#exact-replay-idempotent",
+  "status": "VERIFIED",
+  "active_version": 2
+}

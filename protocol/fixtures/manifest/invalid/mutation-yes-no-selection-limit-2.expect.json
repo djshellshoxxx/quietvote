@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/contests/0/selection_limit",
+  "rule": "yes-no selection_limit is 1 (manifest.ts:109)",
+  "derived_from": "manifest-valid"
+}

@@ -1,0 +1,6 @@
+{
+  "keyword": "enum",
+  "path": "/policy/disputes/arbiters/exclude/0",
+  "rule": "exclusion enum",
+  "derived_from": "template-foundation"
+}

@@ -1,0 +1,6 @@
+{
+  "keyword": "minItems",
+  "path": "/rules/0/sigs",
+  "rule": "signature count 1..16 (governance.ts:125)",
+  "derived_from": "genesis"
+}

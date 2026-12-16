@@ -1,0 +1,6 @@
+{
+  "keyword": "pattern",
+  "path": "/contests/0/id",
+  "rule": "ids match ID_RE with end-of-input; a trailing newline is not allowed (schema.ts:24)",
+  "derived_from": "manifest-valid"
+}

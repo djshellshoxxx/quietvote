@@ -1,0 +1,51 @@
+{
+  "id": "B1-08",
+  "cases": [
+    {
+      "name": "schema-created-after-open",
+      "op": "validate",
+      "input": "input/bundle-created-after-open.json"
+    },
+    {
+      "name": "schema-feb30",
+      "op": "validate",
+      "input": "input/bundle-feb30.json"
+    }
+  ],
+  "python": {
+    "schema-created-after-open": {
+      "schema": "rejected",
+      "code": "E_MANIFEST",
+      "detail": "E_MANIFEST: created must not be after voting_open",
+      "exit": 0
+    },
+    "schema-feb30": {
+      "schema": "rejected",
+      "code": "E_MANIFEST",
+      "detail": "E_MANIFEST: created is not a valid UTC calendar timestamp",
+      "exit": 0
+    }
+  },
+  "typescript": {
+    "status": "EXECUTED",
+    "build": "TS_BUILD tree (npm ci + vendor:install), TypeScript verifier from packages/cli",
+    "observed": {
+      "schema-created-after-open": {
+        "schema": "rejected",
+        "error": "E_MANIFEST",
+        "exit": 0
+      },
+      "schema-feb30": {
+        "schema": "rejected",
+        "error": "E_MANIFEST",
+        "exit": 0
+      }
+    },
+    "from_source": {
+      "schema_from_source": "packages/protocol/src/manifest.ts:93-95 timestamp null -> bad('timestamp'); created<=voting_open<voting_close enforced -> bad('time ordering')",
+      "source": [
+        "packages/protocol/src/manifest.ts:93-95"
+      ]
+    }
+  }
+}

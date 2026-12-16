@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/contests/0/min_selections",
+  "rule": "min_selections is 0 (types.ts:45 type)",
+  "derived_from": "manifest-valid"
+}

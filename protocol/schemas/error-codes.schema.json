@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qv:protocol:schema:error-codes:v1",
+  "title": "QuietVote error-code registry map (QV-16 E_* to QV-34 ERR_*)",
+  "description": "Shape of schemas/data/error-codes.json (a verbatim copy of PR #71 test-vectors/schema/error-codes.json). Maps QV-16 section 5.20 E_* verifier codes to QV-34 section 9.2 registry ERR_* codes. Codes without a registry entry are used verbatim (the map's $comment says so), so the QV-16 side is not restricted to ERR_* values. Status: copied from a draft PR; licence unresolved; see protocol/NOTICE.md.",
+  "x-qv-source": [
+    "test-vectors/schema/error-codes.json:1-24 (PR #71 891092bf; copied to schemas/data/error-codes.json)",
+    "docs/34-test-vectors-conformance.md:337-338 (section 9.2 registry excerpt, ERR_* list)",
+    "docs/34-test-vectors-conformance.md:210 (example refers to error-codes.json#/$defs/code; the data file has no $defs, see DISAGREEMENTS.md)",
+    "packages/protocol/src/types.ts:4-14 (ErrorCode union, E_* names)",
+    "docs/34-test-vectors-conformance.md:47 (QV-34-REQ-007: negative vectors carry an expected error code from the fixed registry)"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$comment", "map"],
+  "properties": {
+    "$comment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "map": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^E_[A-Z0-9_]+(?![\\s\\S])"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/registry_code"
+      }
+    }
+  },
+  "$defs": {
+    "qv16_code": {
+      "description": "A QV-16 section 5.20 verifier error code as used in negative vectors (E_ prefix, upper snake case).",
+      "type": "string",
+      "pattern": "^E_[A-Z0-9_]+(?![\\s\\S])"
+    },
+    "registry_code": {
+      "description": "A QV-34 section 9.2 registry code (ERR_ prefix). docs/34 example refers to this definition under the name code.",
+      "type": "string",
+      "pattern": "^ERR_[A-Z0-9_]+(?![\\s\\S])"
+    },
+    "code": {
+      "$ref": "#/$defs/registry_code"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "gap": "trustee threshold must be a strict majority (group-policy-draft.ts:120)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

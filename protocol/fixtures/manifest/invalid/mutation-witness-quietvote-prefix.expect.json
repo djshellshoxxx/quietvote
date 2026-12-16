@@ -1,0 +1,6 @@
+{
+  "keyword": "pattern",
+  "path": "/bb/witnesses/0/name",
+  "rule": "witness name must not use quietvote/ (manifest.ts:88)",
+  "derived_from": "manifest-valid"
+}

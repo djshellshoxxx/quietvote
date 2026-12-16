@@ -1,0 +1,6 @@
+{
+  "keyword": "required",
+  "path": "/rules/1/body",
+  "rule": "amendment requires predecessor (governance.ts:103)",
+  "derived_from": "amendment-trusted-harness-approval"
+}

@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2021"
+publish = false
+# No `license` key: licence is unresolved on the repository (see rust/README.md).
+# Verified only on rustc 1.97.0 (the sole toolchain available when this was written).
+rust-version = "1.97"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

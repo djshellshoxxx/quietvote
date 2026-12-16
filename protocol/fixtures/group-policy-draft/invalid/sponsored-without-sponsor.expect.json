@@ -1,0 +1,6 @@
+{
+  "keyword": "minimum",
+  "path": "/policy/proposals/sponsors_required",
+  "rule": "sponsored needs >= 1 sponsor (group-policy-draft.ts:117)",
+  "derived_from": "template-foundation"
+}

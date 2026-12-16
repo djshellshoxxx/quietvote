@@ -1,0 +1,20 @@
+[package]
+name = "quietvote-crypto-mock-testonly"
+version = "0.0.0"
+edition.workspace = true
+build = "build.rs"
+publish.workspace = true
+rust-version.workspace = true
+
+# NOT for production. The `test-only-mock` feature is off by default and
+# refuses to compile in release builds (see src/lib.rs).
+[features]
+default = []
+test-only-mock = []
+
+[dependencies]
+quietvote-crypto-api = { path = "../quietvote-crypto-api" }
+sha2 = "=0.11.3"
+
+[lints]
+workspace = true

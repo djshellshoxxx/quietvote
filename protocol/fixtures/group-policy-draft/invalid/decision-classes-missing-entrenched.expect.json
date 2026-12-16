@@ -1,0 +1,6 @@
+{
+  "keyword": "required",
+  "path": "/policy/decision_classes",
+  "rule": "all four classes required",
+  "derived_from": "template-foundation"
+}

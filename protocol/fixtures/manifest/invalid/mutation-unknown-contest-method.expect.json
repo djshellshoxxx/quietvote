@@ -1,0 +1,6 @@
+{
+  "keyword": "enum",
+  "path": "/contests/0/method",
+  "rule": "method enum",
+  "derived_from": "manifest-valid"
+}

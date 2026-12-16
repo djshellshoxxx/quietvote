@@ -1,0 +1,6 @@
+{
+  "keyword": "pattern",
+  "path": "/rules/0/body/group_id",
+  "rule": "lowercase hex (governance.ts:54,87)",
+  "derived_from": "genesis"
+}

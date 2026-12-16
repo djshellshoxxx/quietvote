@@ -1,0 +1,5 @@
+{
+  "keyword": "pattern",
+  "path": "/map/E_SCHEMA",
+  "rule": "registry values use the ERR_ prefix"
+}

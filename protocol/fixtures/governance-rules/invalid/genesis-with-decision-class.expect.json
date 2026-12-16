@@ -1,0 +1,6 @@
+{
+  "keyword": "not",
+  "path": "/rules/0/body",
+  "rule": "genesis has no decision class (governance.ts:101)",
+  "derived_from": "genesis"
+}

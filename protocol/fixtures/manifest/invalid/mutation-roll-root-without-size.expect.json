@@ -1,0 +1,6 @@
+{
+  "keyword": "dependentRequired",
+  "path": "/roll",
+  "rule": "roll.root and roll.size go together",
+  "derived_from": "manifest-valid"
+}

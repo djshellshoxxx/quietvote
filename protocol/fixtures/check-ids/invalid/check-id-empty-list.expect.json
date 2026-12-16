@@ -1,0 +1,5 @@
+{
+  "keyword": "minItems",
+  "path": "/checks",
+  "rule": "at least one check"
+}

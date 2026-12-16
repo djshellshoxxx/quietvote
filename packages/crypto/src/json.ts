@@ -216,7 +216,8 @@ function ser(v: unknown, depth: number): string {
     return String(v);
   }
   if (typeof v === 'string') return serString(v);
-  if (Array.isArray(v)) return '[' + v.map((x) => ser(x, depth + 1)).join(',') + ']';
+  // Array.from visits holes as undefined, which is refused below; Array.prototype.map would keep them and join() would emit "[,]".
+  if (Array.isArray(v)) return '[' + Array.from(v, (x) => ser(x, depth + 1)).join(',') + ']';
   if (typeof v === 'object' && v !== null) {
     // C5: only plain (or null-prototype) objects; Map, typed arrays, Date etc. would otherwise serialise silently.
     const proto = Object.getPrototypeOf(v) as unknown;

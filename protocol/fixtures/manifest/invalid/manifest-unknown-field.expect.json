@@ -1,0 +1,11 @@
+{
+  "keyword": "additionalProperties",
+  "path": "",
+  "rule": "E_SCHEMA: unknown top-level field",
+  "vector": "test-vectors/v1/protocol/manifest/manifest.json#manifest-unknown-field",
+  "ts_expect": {
+    "ok": false,
+    "error": "E_SCHEMA"
+  },
+  "roll_size": 10
+}

@@ -1,0 +1,5 @@
+{
+  "gap": "entrenched threshold must be >= 3/4 (group-policy-draft.ts:132)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

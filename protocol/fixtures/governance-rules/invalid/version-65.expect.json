@@ -1,0 +1,6 @@
+{
+  "keyword": "maximum",
+  "path": "/rules/0/body/version",
+  "rule": "version 1..64 (governance.ts:88)",
+  "derived_from": "genesis"
+}

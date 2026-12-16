@@ -43,12 +43,12 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 - `qv.how.title`: How this works
 - `qv.how.s1`: You vote in private.
-- `qv.how.s2`: Your vote is locked, so nobody can read it.
-- `qv.how.s3`: Everyone can check that the count is right.
+- `qv.how.s2`: Your vote is locked on your device before it is sent.
+- `qv.how.s3`: The published results can be checked with a verifier.
 
 ## Home
 
-- `qv.home.title`: Private votes that anyone can check
+- `qv.home.title`: Private votes with a public record that can be checked
 - `qv.home.intro`: Vote in secret with your group. Everyone can check that the count is right.
 - `qv.home.haveLink`: Have an invitation link? Open it in this browser.
 - `qv.home.openId`: Open an election by its address
@@ -182,7 +182,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.review`: Review my choices
 - `qv.ballot.backRules`: Back to rules
 - `qv.ballot.reviewTitle`: Review your choices
-- `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) — hidden from the receipt and from this device after you leave.
+- `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) are not kept in your receipt. They are held only while this page is open.
 - `qv.ballot.change`: Change choice for {contest}
 - `qv.ballot.changeShort`: Change
 - `qv.ballot.noChoice`: No choice
@@ -287,7 +287,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.standing.unknown`: Inclusion was checked. Replacement status has not been established.
 - `qv.receipt.standing.scope`: This result describes the checked snapshot. It does not establish that the record is up to date or that the result is final.
 - `qv.receipt.standing.pin`: Saved rules code (64 characters, using 0–9 and a–f)
-- `qv.receipt.standing.pinHint`: Optional for inclusion. Enter the code for the election rules from a separate trusted source to check replacement status.
+- `qv.receipt.standing.pinHint`: Optional for inclusion. Enter the code for the election rules from a separate trusted source to check replacement status. For example, 3fa9c2d8…e41b07.
 - `qv.receipt.standing.incomplete`: Replacement status requires a complete checked tally snapshot. It is not established while voting is open.
 - `qv.receipt.standing.refused`: The required snapshot checks did not pass. Replacement status remains unverified.
 - `qv.receipt.standing.anchorMismatch`: The supplied code for the election rules does not match this snapshot.
@@ -351,7 +351,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.err.E-VOT-REJECTED-PROOF.title`: Your ballot couldn't be accepted
 - `qv.err.E-VOT-REJECTED-PROOF.body`: Your device produced a ballot that failed the checks. Nothing was recorded. Reload this page and try again; if it happens again, report it with the reference.
 - `qv.err.E-VOT-DUP.title`: This exact ballot is already recorded
-- `qv.err.E-VOT-DUP.body`: It was already counted. Show your receipt to check it.
+- `qv.err.E-VOT-DUP.body`: It was already recorded. Show your receipt to check its status.
 - `qv.err.E-VOT-SUPERSEDED-LOST.title`: This ballot could not replace your earlier ballot
 - `qv.err.E-VOT-SUPERSEDED-LOST.body`: Reload the election and check your latest receipt before voting again. Your earlier ballot may still be current.
 - `qv.err.E-KEY-LOCKED.title`: That passphrase didn't unlock the key

@@ -1,0 +1,6 @@
+{
+  "keyword": "pattern",
+  "path": "/rules/0/sigs/0/sig",
+  "rule": "sig is 64-byte hex (governance.ts:129)",
+  "derived_from": "genesis"
+}

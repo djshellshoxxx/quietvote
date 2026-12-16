@@ -1,0 +1,6 @@
+{
+  "keyword": "minimum",
+  "path": "/trustees/0/index",
+  "rule": "trustee index 1..32",
+  "derived_from": "manifest-valid"
+}

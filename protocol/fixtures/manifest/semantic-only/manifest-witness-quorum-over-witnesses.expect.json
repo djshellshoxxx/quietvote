@@ -1,0 +1,5 @@
+{
+  "gap": "witness_quorum cannot exceed listed witnesses (manifest.ts:90)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

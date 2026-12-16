@@ -1,0 +1,6 @@
+{
+  "keyword": "minimum",
+  "path": "/policy/halt/max_halts",
+  "rule": "enabled halt authority needs >= 1 halt (group-policy-draft.ts:124)",
+  "derived_from": "template-foundation"
+}

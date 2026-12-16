@@ -1,0 +1,5 @@
+{
+  "keyword": "enum",
+  "path": "/checks/0",
+  "rule": "check id must be one of the 14 named checks in docs/34 section 9.1 (item 3)"
+}

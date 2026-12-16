@@ -1,0 +1,6 @@
+{
+  "keyword": "minItems",
+  "path": "/rules/0/body/steward_keys",
+  "rule": "steward count 1..15 (governance.ts:89)",
+  "derived_from": "genesis"
+}

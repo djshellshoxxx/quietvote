@@ -1,0 +1,5 @@
+{
+  "keyword": "pattern",
+  "path": "/map",
+  "rule": "map key must end at end of input; JS $ rejects a trailing newline (D-06)"
+}
