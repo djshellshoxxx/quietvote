@@ -51,7 +51,7 @@ RAN result for G15 (this task, PR #71 head 891092b, read-only tree, `PYTHONDONTW
 | ID | Gate | Exact command | Source | Status |
 |---|---|---|---|---|
 | G19 | Python differential fixtures, run twice, byte-identical | `sh protocol/differential/run.sh` (from worktree root) | `protocol/differential/run.sh:13-15` | RAN in B3 (`run1 exit=0 run2 exit=0 outputs=IDENTICAL`); not re-run here |
-| G20 | Verifier report parity, TS vs Python, on B3 fixtures | none (no single command); TS side needs `npm ci` in the build tree | `protocol/differential/README.md:24` (TS side EXECUTED since 2026-12 review round 2) | NOT YET AVAILABLE |
+| G20 | Verifier report parity, TS vs Python, on B3 fixtures | `sh protocol/differential/run.sh` (TS side needs `npm ci` in the build tree) | `protocol/differential/README.md:24` (both sides observed on the B3 fixtures; recorded observations, not a parity assertion) | PARTIAL: executed on B3 fixtures; known TS/Python divergence D-95 `schema-flag-true` (`docs/decisions/INDEX.md:41`); not a parity claim |
 | G21 | Parity for every complete election bundle (verdict, 14 checks, counts, ctx, results) | none | `docs/35-second-verifier.md:47` (QV-35-REQ-003) | NOT YET AVAILABLE |
 
 ## E. Documentation and governance gates
@@ -67,4 +67,4 @@ RAN result for G15 (this task, PR #71 head 891092b, read-only tree, `PYTHONDONTW
 
 REQUIRED to claim L2 for an SDK: G1 to G9, G12, G22.
 REQUIRED to claim L3 for an SDK: all of the above plus G11, G16 for that SDK, and a passing G15-style run of the SDK under test over the same vector tree with exact comparison (docs/34 s10.3, `docs/34-test-vectors-conformance.md:404-410`).
-REQUIRED for L4: G19 style differential plus G20 and G21, which do not exist yet.
+REQUIRED for L4: G19 style differential plus G20 and G21. G20 is PARTIAL (see its row); G21 does not exist yet.
