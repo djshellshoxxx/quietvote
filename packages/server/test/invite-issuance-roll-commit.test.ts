@@ -87,3 +87,29 @@ test('invite issuance is refused after roll_commit once the election is INVALIDA
     await w.stop();
   }
 });
+
+// Reviewer finding: a pre-commit success replayed (same idempotency key) after roll_commit returns the stored receipt
+// (app.ts idem() checks the stored receipt before calling the handler), while a fresh key is refused.
+test('a pre-commit invite issuance replayed with the same idempotency key after roll_commit returns the stored receipt', { timeout: 180_000 }, async () => {
+  const w = new World({ seed: 'invite-after-roll-commit-replay', n: 3, t: 2, voters: 3, freshConnections: true });
+  await w.start();
+  try {
+    await w.setupOrgAndElection();
+    const key = w.idemKey();
+    const first = await w.signed('POST', invitesPath(w), { count: 1 }, w.owner, key);
+    assert.equal(first.status, 201, first.text);
+    await w.registerVoters();
+    assert.equal((await w.publishManifest()).status, 201);
+    await w.ceremony();
+    assert.equal(await phaseOf(w), 'READY');
+    const rt = (await w.server.pool.get(w.electionId))!;
+    const before = rt.edb.inviteCount();
+    const replay = await w.signed('POST', invitesPath(w), { count: 1 }, w.owner, key);
+    assert.equal(replay.status, 201, replay.text);
+    assert.equal(replay.headers.get('idempotent-replay'), 'true');
+    assert.equal(rt.edb.inviteCount(), before, 'replay must not issue new invites');
+    await assertIssuanceRefused(w, 'READY'); // a fresh key is still refused
+  } finally {
+    await w.stop();
+  }
+});

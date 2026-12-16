@@ -84,8 +84,10 @@ Evidence (`/tmp/claude-0/s/533104602673/scratchpad/evidence/A4-S206-FIX/`), sha2
 ## Residual risk
 
 - Low. Behaviour change is limited to refusing issuance after roll_commit. Existing pre-commit issuance (DRAFT, SETUP, SETUP_KEYED) is unchanged.
-- Idempotent replay: `idem()` wraps the handler. Whether a replay of a pre-commit success still returns its stored response after roll_commit was not tested. [UNVERIFIED]
-- Untested states above (TALLIED, CHALLENGED) have no reachable transition, so the gate's coverage there rests on the `rollSet` condition alone.
+- Idempotent replay: `idem()` checks the stored receipt before it calls the handler (packages/server/src/app.ts:153-162), so a same-key replay of a pre-commit success returns the stored 201 with `Idempotent-Replay: true` and issues nothing new. The 403 gate runs inside the handler (app.ts:584), so it is not reached on replay. A refused request is not stored: the in-progress key is dropped (app.ts:178-180). Covered by the fourth test in `invite-issuance-roll-commit.test.ts`.
+- Untested states above (TALLIED, CHALLENGED) have no reachable transition (TALLIED appears only as a source state at lifecycle.ts:24; CHALLENGED is never assigned), so the gate's coverage there rests on the `rollSet` condition alone. Post-commit CANCELLED, ABORTED and DELETED are not tested separately; the terminal gate covers them.
+- The CLOSED-below-floor test (852bded) was added after the red commit 3be1372, so its red status on 891092b was not observed. The INVALIDATED test passes on the original code (terminal gate) and is a control.
+- The issuance gate does not name PAUSED; it relies on `rollSet` being defined whenever the election is PAUSED. The registration gate (app.ts:658) names PAUSED explicitly. The PAUSED test above passes, but whether PAUSED is reachable with `rollSet` undefined was not checked. [UNVERIFIED]
 
 ## Unverified
 
