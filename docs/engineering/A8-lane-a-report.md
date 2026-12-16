@@ -18,7 +18,7 @@ Synthetic elections only (`FakeBoard`, sim seeds). No real data.
 | M2 sealed-state focus | A8-03 | SKIPPED: blocked on OD-A8-4 | none | none |
 | M7 public-post default | A8-04 | SKIPPED: blocked on OD-A8-1 | none | none |
 
-Lane branch at HEAD `d9041ad`: `npm test -w @quietvote/web` 565/565, typecheck exit 0, e2e and both a11y journeys exit 0.
+Lane branch at HEAD: round 1 ended at `e99ba4a` (`npm test -w @quietvote/web` 565/565). Round 2 (below) is at HEAD `21fe4c2`: `npm test -w @quietvote/web` 571/571, typecheck exit 0, e2e and both a11y journeys exit 0.
 
 ## Commits (in order, `891092b..HEAD`)
 
@@ -82,7 +82,7 @@ d9041ad fix(web): show the Election ID reminder once at the sealed step (A8-05)
 
 - Premise check: `app.ts:494` plain loading paragraph; `en.ts:63` `qv.shell.loadingSlow` unused. Matched.
 - Red (`test/loading-a8.test.ts`): the audit asked for `role="status"`. This was changed (`b2bc31e`) because it adds a third live role in `app.ts`, which B3-18 forbids. The same rule as M1.
-- Green: loading text goes to `#live-polite` via `say`. At 8000 ms (fake clock) the visible paragraph and `#live-polite` switch to `qv.shell.loadingSlow`. The timer is cleared on route change and on render.
+- Green: loading text goes to `#live-polite` via `say`. At 8000 ms (fake clock) the visible paragraph and `#live-polite` switch to `qv.shell.loadingSlow`. Round 2: the timer is cancelled at the start of each route and on each render, and its callback does nothing if its route has ended (`currentRoute(epoch)`); `say` also carries that guard.
 - Not tested: real timing in a browser.
 
 ### M3 per-contest Change controls and review heading (A8-06, A8-09)
@@ -97,10 +97,74 @@ d9041ad fix(web): show the Election ID reminder once at the sealed step (A8-05)
 
 ### M6 closing minute and Election ID reminder (A8-05, QV-13-REQ-094)
 
-- Closing: `scheduleClosingNotices` runs when the open ballot is shown. `#live-polite` at `voting_close - 60 s`, `#live-urgent` at `voting_close - 10 s`; cleared on route change. If the page opens inside the last minute, the message is announced at once. Test (`test/closing-announce-a8.test.ts`, fake clock via `startBeforeCloseMs`): 61 s before close neither region; 59 s polite; 9 s urgent.
+- Closing (round 2 state, see Round 2 below): `scheduleClosingNotices` runs after the backup, locked and retry early returns, just before a ballot can be created. `#live-polite` at `voting_close - 60 s`, `#live-urgent` at `voting_close - 10 s`. Each threshold fires at most once per election per page session; thresholds already passed when the view is entered are not scheduled, so opening the page at 30 s before close says nothing for the 60 s threshold and still schedules the 10 s one. Cleared when a submission starts or is decided, when the session locks, and at route change. Test (`test/closing-announce-a8.test.ts`, fake clock via `startBeforeCloseMs`): 61 s before close neither region; 59 s polite; 9 s urgent.
 - Reminder: `docs/10-user-experience.md:208` says an unconfirmed Election ID gets one reminder at V6. Implemented: `qv.ballot.unconfirmedReminder` on the sealed step when `settings.confirmed[manifestHashHex]` is not `true`; once per election per page session (in memory); a failed settings read shows nothing. Test: first sealed ballot shows it; a second sealed ballot in the same page session does not.
 - Not persisted across reloads. "Once" in the spec may mean once per device; that needs device-settings storage and an owner call.
-- Client clock is used for the timer. QV-13-REQ-093 says eligibility and countdown use board time; this is not done here.
+- Client clock is used for the timer. QV-13-REQ-093 says eligibility and countdown use board time. The notices are CLIENT-CLOCK ADVISORY ONLY: board time decides eligibility (log close bound `voting_close +/- clock_skew_s`, docs/16:238, `packages/protocol/src/logcheck.ts:476`). On a fast client clock the notice can come early; on a slow one it comes late or never; the "won't count" text is not checked against board time. Code comment at `scheduleClosingNotices` says so.
+
+## Round 2 (review fixes on the closing notices)
+
+Two independent reviewers found defects in the closing-notice timers and a route-guard gap. Commits on this branch after `e99ba4a`:
+
+```
+652c9f5 test(web): red closing notices on re-entry, cast and lock
+7b8dbcb fix(web): closing notices fire once, stop on cast/lock (A8-05)
+d5b6e41 test(web): loading text does not outlive its route (A8-11)
+21fe4c2 test(web): drop unused import in closing lifecycle test
+```
+
+### R1 closing notices (MAJOR, both reviewers)
+
+- a) Re-entry. Fixed. Each threshold is keyed by election and threshold (`closingGiven`) and fires at most once per page session. Thresholds already passed at entry are not scheduled (the old `Math.max(0, ...)` clamp that re-announced the 60 s notice is gone). Test `test/closing-lifecycle-a8.test.ts` "re-entering the ballot never repeats...": 60 s fires once; re-entry at 30 s adds nothing; 10 s fires once. RED on `e99ba4a`: "re-entering at 30 seconds does not repeat the 60-second notice".
+- b) Stale timers after a submission. Fixed. Timers are cleared when a submission starts or is decided (`casting`, `cast`, `failed` states, and the cast subscriber), when the session locks (`lockAll`, which the visibility auto-lock also calls), and at route change. Tests: "no closing notice fires after a submission has started" (RED on `e99ba4a`: "a cast ballot is not told to submit now") and "locking the session cancels pending closing notices" (RED: "a locked ballot is not told to submit now"; the lock is driven through the visibility path, hidden for more than the 2 min policy, then visible).
+- c) Placement. Fixed in code: scheduling now runs after the early returns (retry view, signer check, `currentRoute` after the settings read), immediately before a ballot is created. Test "no closing notice is scheduled on a locked vote view" is a regression guard: it passed on `e99ba4a` too, because the locked return already came before scheduling. The backup-screen case is not tested (see residual risks).
+- d) Comment. Fixed. The comment states that an unparseable close time is a silent no-op and the board is authoritative. No new announcement was added.
+
+### R2 client clock (MAJOR-2)
+
+- Catalog wording unchanged (no en.ts, catalog or COPY.md edits).
+- Code comment on `scheduleClosingNotices` and report state CLIENT-CLOCK ADVISORY ONLY. Board time decides eligibility (QV-13-REQ-093; log close bound `voting_close +/- clock_skew_s`, docs/16:238, `packages/protocol/src/logcheck.ts:476`). Early on a fast clock, late or never on a slow clock, and "won't count" is not checked against board time.
+- Test "a client clock behind the board...": client reads 5 min behind board. The client-side notice fires at its own 60 s and 10 s (advisory); once the client reads the close as passed, nothing more is said. No throw. It passed on `e99ba4a` too (characterisation: the old code also behaves this way; the defect is the advisory nature, recorded in the owner list).
+- Owner decision (see list below).
+
+### R3 slow-load timer (MINOR-3)
+
+- Fixed: the timer callback returns when its route has ended (`currentRoute(epoch)`), and `say` carries the same guard. Route start and render still cancel it.
+- Test `test/loading-route-a8.test.ts`: leaving a pending route at 4 s leaves no stale text at 8 s; the new route speaks at its own 8 s. Passed on `e99ba4a` too: the route-start clear already covered this path, so this is a regression guard, not a red-first fix. The earlier claim "timer cleared on route change" was true only through that clear; the report now says what the code does.
+
+### R4 owner decisions (NOT decided here; OPEN OWNER DECISION)
+
+1. OPEN OWNER DECISION: counter politeness (A8-02 second half). Option (a): route a debounced counter message through the shared `#live-polite` region (satisfies QV-13-REQ-021 and B3-18; suggested by reviewer 1). Option (b): keep the counter `aria-live="off"` (current). Not changed.
+2. OPEN OWNER DECISION: the loading paragraph uses the shared `#live-polite` region, not `role="status"` as the A8-11 audit acceptance test asked. Deviation is deliberate (B3-18), not decided by the lane.
+3. OPEN OWNER DECISION: QV-13-REQ-094 says the final minute "displays" the message. The implementation is announcement-only (sr-only region); no visible text is added. Visible display is not decided.
+4. OPEN OWNER DECISION: the reminder is shown on the sealed step, labelled V6. docs/05-ballot-protocol.md:179 defines V6 as revote resolution, so the mapping is undocumented. "Once" means once per election per page session, in memory, not persisted across reloads.
+5. OPEN OWNER DECISION: client clock versus board time for closing notices (R2). Advisory only in this lane.
+6. NOTE, no change: the `getSettings()` await before `storage.beginBallot()` (about app.ts line 1009) can hang the Vote view. While it hangs, `render()` has not run, so the 8 s slow-load text is not shown (the same pattern as the existing `getKey` await). Not changed; a trivial fix would need its own test and was not in scope.
+
+### R5 honesty
+
+- NOT VERIFIED (unchanged): no screen-reader pass (NVDA, VoiceOver, TalkBack); no real-clock timing (8 s, 60 s, 10 s); no forced-colours check; no 200% zoom or text-spacing check.
+- No conformance claim is made for A8-01, A8-05, A8-06 or A8-11. Those items have automated gates only (listed in the gate table).
+
+### Round 2 gates
+
+Under `flock -w 3600 heavy.lock`, `NODE_OPTIONS=--max-old-space-size=3072`. Exit codes from `evidence/A8-LANE-A/r2-*.log`.
+
+| Gate | Command | Exit | Result |
+|---|---|---|---|
+| red (lifecycle, on `e99ba4a` app.ts) | `node --test test/closing-lifecycle-a8.test.ts` | 1 | 3 red (re-entry, cast, lock), 2 pass (characterisation) |
+| green (lifecycle + closing) | `node --test test/closing-lifecycle-a8.test.ts test/closing-announce-a8.test.ts` | 0 | 7/7 |
+| loading | `node --test test/loading-route-a8.test.ts test/loading-a8.test.ts` | 0 | 2/2 |
+| typecheck (after one unused-import fix in a test) | `npm run typecheck` | 0 | clean |
+| web suite | `npm test -w @quietvote/web` | 0 | 571/571 (includes i18n:check) |
+| trace | `npm run trace:check` | 0 | clean |
+| tools | `npm run tools:test` | 0 | 176/176 |
+| claims lint | `node scripts/lint-claims.mjs` | 0 | 0 findings in 461 files, 45 rules |
+| e2e | `QV_CHROMIUM=/opt/pw-browsers/chromium QV_REQUIRE_BROWSER=1 npm run e2e -w @quietvote/web` | 0 | 14 ok |
+| a11y | `node packages/web/e2e/a11y.ts` | 0 | 49/49 |
+| a11y-election | `node packages/web/e2e/a11y-election.ts` | 0 | 6 ok |
+
+Ballot path: the selection handler and sealing code were not modified in this round. `git diff e99ba4a -- packages/web/src/ui/app.ts` touches only the closing scheduler, `lockAll`, the cast/failed clear in `draw`, the cast subscriber, the slow-load timer, and the `scheduleClosingNotices` call site.
 
 ## Gate table
 
@@ -151,12 +215,14 @@ Baseline before the lane: 558 web tests (A9 report). The lane adds 7 passing tes
 - M7 (A8-04, public-post default): blocked on OD-A8-1. Not implemented, no default chosen.
 - M9 (A8-10): blocked by locale and copy ownership (see above). Patch kept.
 - Counter politeness and debounce (A8-02 second half): blocked by QV-13-REQ-021 and B3-18 (owner decision).
+- Backup-screen placement (round 2 R1c): the code now schedules notices after the backup return. No test reaches the backup screen: it needs failed durable storage (`selectSession`), which this harness does not build. The locked-screen test is a regression guard only.
 - Not in the mission list, not attempted: A8-12 to A8-23 other than those named above.
 
 ## Residual risks
 
 - Reminder is per page session only; the spec's "once" may mean per device.
-- Closing notices use the client clock, not board time (QV-13-REQ-093).
+- Closing notices use the client clock, not board time (QV-13-REQ-093). Advisory only; see Round 2 and the owner decisions.
+- A failed cast (`failed` state) also stops closing notices, so a voter on a retryable failure gets no "submit now" reminder.
 - Counter announcements have no debounce, and the counter remains silent to screen readers.
 - Visual check of `.error` on the join field and the review Change button not done.
 - Test helper files are new in `test/helpers/` (not in the mission owned list); they are test-only.
