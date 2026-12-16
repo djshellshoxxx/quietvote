@@ -182,7 +182,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.review`: Review my choices
 - `qv.ballot.backRules`: Back to rules
 - `qv.ballot.reviewTitle`: Review your choices
-- `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) are not kept in your receipt. They may stay on this device until you clear it.
+- `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) are not kept in your receipt. They are held only while this page is open.
 - `qv.ballot.change`: Change choice for {contest}
 - `qv.ballot.changeShort`: Change
 - `qv.ballot.noChoice`: No choice

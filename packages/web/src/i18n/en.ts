@@ -240,7 +240,7 @@ export const EN = {
   'qv.ballot.review': n('Review my choices', 'Button.'),
   'qv.ballot.backRules': n('Back to rules', 'Button.'),
   'qv.ballot.reviewTitle': n('Review your choices', 'V5 heading.'),
-  'qv.ballot.reviewPrivate': n('Your choices (only you can see this screen) are not kept in your receipt. They may stay on this device until you clear it.', 'V5 intro.'),
+  'qv.ballot.reviewPrivate': n('Your choices (only you can see this screen) are not kept in your receipt. They are held only while this page is open.', 'V5 intro.'),
   'qv.ballot.change': n('Change choice for {contest}', 'Accessible name of the Change link.'),
   'qv.ballot.changeShort': n('Change', 'Visible text of the Change link.'),
   'qv.ballot.noChoice': n('No choice', 'Contest with nothing selected.'),

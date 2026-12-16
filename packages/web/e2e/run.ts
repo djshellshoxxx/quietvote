@@ -49,6 +49,36 @@ writeFileSync(rivalKeyFile, serializeContainer(rivalKey.container));
 
 const browser = await launchBrowser();
 let failed = 0;
+// Round 2 MAJOR-3 evidence: the review-screen choices are held in page memory only. After the review renders, no
+// browser storage (localStorage, sessionStorage, every IndexedDB database and store) may contain the chosen labels.
+const assertChoicesNotStored = async (p: import('playwright').Page): Promise<void> => {
+  const dump = await p.evaluate(async () => {
+    const readDb = (name: string): Promise<Record<string, unknown[]>> => new Promise((resolve, reject) => {
+      const req = indexedDB.open(name);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const names = [...db.objectStoreNames];
+        const out: Record<string, unknown[]> = {};
+        if (names.length === 0) { db.close(); resolve(out); return; }
+        const tx = db.transaction(names, 'readonly');
+        for (const store of names) {
+          const all = tx.objectStore(store).getAll();
+          all.onsuccess = () => { out[store] = all.result as unknown[]; };
+        }
+        tx.oncomplete = () => { db.close(); resolve(out); };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+    const idb: Record<string, unknown> = {};
+    for (const info of await indexedDB.databases()) if (info.name) idb[info.name] = await readDb(info.name);
+    return { localStorage: { ...localStorage }, sessionStorage: { ...sessionStorage }, indexedDB: idb };
+  });
+  const text = JSON.stringify(dump);
+  for (const label of ['"YES"', '"P"']) if (text.includes(label)) throw new Error(`chosen option ${label} found in browser storage`);
+  console.log('    storage databases:', Object.keys(dump.indexedDB).join(', ') || '(none)', '; localStorage keys:', Object.keys(dump.localStorage).length, '; sessionStorage keys:', Object.keys(dump.sessionStorage).length);
+};
+
 const step = async (name: string, f: () => Promise<void>): Promise<void> => {
   try {
     await f();
@@ -208,6 +238,7 @@ try {
     await page.getByRole('button', { name: 'Review my choices' }).click();
     // An in-place re-render removes the clicked button; focus must land on the new content, not fall back to <body>.
     if (await page.evaluate(() => document.activeElement === document.body)) throw new Error('focus fell back to body after review render');
+    await assertChoicesNotStored(page);
     await page.getByRole('button', { name: 'Seal my ballot' }).click();
     await page.getByText('Double-check that this vote says what you chose').waitFor({ timeout: 30000 });
     if (await page.getByRole('button', { name: 'Send my vote' }).isDisabled()) throw new Error('send disabled after code shown');
