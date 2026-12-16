@@ -44,7 +44,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.how.title`: How this works
 - `qv.how.s1`: You vote in private.
 - `qv.how.s2`: Your vote is locked on your device before it is sent.
-- `qv.how.s3`: The published results can be checked with free software.
+- `qv.how.s3`: The published results can be checked with a verifier.
 
 ## Home
 

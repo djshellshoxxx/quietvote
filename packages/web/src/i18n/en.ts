@@ -216,7 +216,7 @@ export const EN = {
   'qv.how.title': n('How this works', 'Heading of the short explainer on the voter home screen.'),
   'qv.how.s1': n('You vote in private.', 'Explainer step 1.'),
   'qv.how.s2': n('Your vote is locked on your device before it is sent.', 'Explainer step 2.'),
-  'qv.how.s3': n('The published results can be checked with free software.', 'Explainer step 3.'),
+  'qv.how.s3': n('The published results can be checked with a verifier.', 'Explainer step 3.'),
   'qv.step.of': n('Step {current} of {total}: {name}', 'Visible step indicator.'),
   'qv.step.check': n('Check the election', 'Step name.'),
   'qv.step.key': n('Get your voting key', 'Step name.'),
