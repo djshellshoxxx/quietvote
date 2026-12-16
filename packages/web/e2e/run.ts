@@ -51,8 +51,8 @@ const browser = await launchBrowser();
 let failed = 0;
 // Round 2 MAJOR-3 evidence: the review-screen choices are held in page memory only. After the review renders, no
 // browser storage (localStorage, sessionStorage, every IndexedDB database and store) may contain the chosen labels.
-const assertChoicesNotStored = async (p: import('playwright').Page): Promise<void> => {
-  const dump = await p.evaluate(async () => {
+const dumpStorage = async (p: import('playwright').Page) => {
+  return p.evaluate(async () => {
     const readDb = (name: string): Promise<Record<string, unknown[]>> => new Promise((resolve, reject) => {
       const req = indexedDB.open(name);
       req.onerror = () => reject(req.error);
@@ -74,8 +74,22 @@ const assertChoicesNotStored = async (p: import('playwright').Page): Promise<voi
     for (const info of await indexedDB.databases()) if (info.name) idb[info.name] = await readDb(info.name);
     return { localStorage: { ...localStorage }, sessionStorage: { ...sessionStorage }, indexedDB: idb };
   });
+};
+// A label stored inside a string value (a JSON string in localStorage, say) appears escaped (\"YES\") in the dump text,
+// and as a plain JSON string ("YES") when it is an object value or array element. Look for both forms.
+const storedChoiceLabels = (dump: unknown): string[] => {
   const text = JSON.stringify(dump);
-  for (const label of ['"YES"', '"P"']) if (text.includes(label)) throw new Error(`chosen option ${label} found in browser storage`);
+  return ['YES', 'P'].filter((label) => text.includes(`"${label}"`) || text.includes(`\\"${label}\\"`));
+};
+const assertChoicesNotStored = async (p: import('playwright').Page): Promise<void> => {
+  // Positive control: the check must see a planted value, otherwise a pass proves nothing.
+  await p.evaluate(() => sessionStorage.setItem('qv-e2e-probe', '"YES"'));
+  const planted = storedChoiceLabels(await dumpStorage(p));
+  await p.evaluate(() => sessionStorage.removeItem('qv-e2e-probe'));
+  if (!planted.includes('YES')) throw new Error('storage check did not detect a planted value');
+  const dump = await dumpStorage(p);
+  const found = storedChoiceLabels(dump);
+  if (found.length > 0) throw new Error(`chosen option ${found.join(', ')} found in browser storage`);
   console.log('    storage databases:', Object.keys(dump.indexedDB).join(', ') || '(none)', '; localStorage keys:', Object.keys(dump.localStorage).length, '; sessionStorage keys:', Object.keys(dump.sessionStorage).length);
 };
 
