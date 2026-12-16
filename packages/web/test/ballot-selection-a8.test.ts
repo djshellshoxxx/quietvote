@@ -48,9 +48,10 @@ test('a fourth choice is refused with an inline message inside its contest, and 
   assert.equal(error.textContent, '');
 });
 
-test('the selection limit is linked to its contest and the counter is a polite live region', async () => {
+// The counter's politeness (audit A8-02 second half) is not asserted here: a polite counter region is a second polite
+// region, which QV-13-REQ-021 and the B3-18 test forbid. That needs an owner decision, so it is not implemented.
+test('the selection limit is linked to its contest', async () => {
   const boardFieldset = fieldsetFor('Board');
   const described = describedBy(boardFieldset).map((id) => byId(id).textContent).join(' ');
   assert.match(described, /Choose up to 2 options/);
-  assert.equal(counterOf(boardFieldset).getAttribute('aria-live'), 'polite');
 });
