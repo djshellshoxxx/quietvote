@@ -10,11 +10,11 @@ Rules: percentages are floor(100 x numerator / denominator); "n/a" means a zero 
 
 ## 1. Lane totals
 
-| Lane | Reqs | Must | Excluded | In scope | Must in scope | Covered | Covered % (in scope) | Must covered | Must covered % |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| APPLICATION | 549 | 446 | 78 | 471 | 394 | 104 | 22% | 97 | 24% |
-| PROTOCOL | 181 | 146 | 16 | 165 | 136 | 69 | 41% | 67 | 49% |
-| TOTAL | 730 | 592 | 94 | 636 | 530 | 173 | 27% | 164 | 30% |
+| Lane | Reqs | Must | Unknown priority | Excluded | In scope | Must in scope | Covered | Covered % (in scope) | Must covered | Must covered % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| APPLICATION | 549 | 446 | 10 | 78 | 471 | 394 | 104 | 22% | 97 | 24% |
+| PROTOCOL | 181 | 146 | 6 | 16 | 165 | 136 | 69 | 41% | 67 | 49% |
+| TOTAL | 730 | 592 | 16 | 94 | 636 | 530 | 173 | 27% | 164 | 30% |
 
 ## 2. Status counts by lane
 
@@ -60,14 +60,24 @@ Rules: percentages are floor(100 x numerator / denominator); "n/a" means a zero 
 | QV-34 | Test Vectors and Cross-Implementation Conformance (`docs/34-test-vectors-conformance.md`) | PROTOCOL | 16 | 15 | 12 | 1 | 7% | Test vectors and cross-implementation conformance; brief assigns PROTOCOL | no |
 | QV-35 | Independent second verifier (`docs/35-second-verifier.md`) | PROTOCOL | 15 | 11 | 9 | 2 | 15% | Independent second verifier; brief assigns PROTOCOL | no |
 
+### 3a. Lane sensitivity of ambiguous assignments
+
+Each line recomputes both lanes with that one spec moved. "was" is the reported value.
+
+- QV-05 to APPLICATION: PROTOCOL covered 41% (was 41%); APPLICATION covered 22% (was 22%).
+- QV-09 to APPLICATION: PROTOCOL covered 40% (was 41%); APPLICATION covered 23% (was 22%).
+- QV-17 to APPLICATION: PROTOCOL covered 42% (was 41%); APPLICATION covered 22% (was 22%).
+- QV-19 to PROTOCOL: APPLICATION covered 21% (was 22%); PROTOCOL covered 40% (was 41%).
+- QV-26 to APPLICATION: PROTOCOL covered 45% (was 41%); APPLICATION covered 21% (was 22%).
+
 ## 4. Evidence tiers
 
 | Tier | APPLICATION | PROTOCOL | Total | Meaning |
 |---|---:|---:|---:|---|
-| T1 | 376 | 151 | 527 | source-implemented (impl linked; not test-verified) |
+| T1 | 376 | 151 | 527 | any impl link (may include manifests/config) |
 | T2 | 286 | 137 | 423 | test-linked (link check only; not proof of sufficiency) |
 | T3 | 0 | 0 | 0 | UNVERIFIED: no per-requirement qualification record. Run state names 12 requirement IDs without a per-requirement result; final qualification task status is "blocked_current_source_compiler_server_and_browser" |
-| T4 | 0 | 0 | 0 | UNQUALIFIED: 0 by definition. Experimental and unaudited, not for real elections (README.md:9, README.md:66) |
+| T4 | 0 | 0 | 0 | UNQUALIFIED: 0 by definition. README.md:9, README.md:66 describe the project as experimental and unaudited |
 
 ## 5. Blocked decisions (owner-gated, not engineered)
 
@@ -97,18 +107,33 @@ Status rule: NOT STARTED = no criterion met; COMPLETE = all criteria met and no 
 
 | Level | Name | Status | Criteria met (path evidence) | Criteria not met | Open (unverified) |
 |---|---|---|---|---|---|
-| L1 | Human-readable specs | PARTIAL | Spec index present; Requirement-bearing spec files present | - | Owner approval of spec status: README.md:66 says "The specifications remain drafts" |
+| L1 | Human-readable specs | PARTIAL | Spec index present; Requirement-bearing spec files present | - | Owner approval of spec status: README.md says "The specifications remain drafts" |
 | L2 | Machine-readable schemas and state machines | PARTIAL | Protocol schema source; Test-vector ID and error-code schemas | - | Election/ballot state-machine artifact: not located by this script |
-| L3 | Executable specs and independent conformance | PARTIAL | Test-vector corpus and manifest; Second (Python) verifier source; Governance conformance fixtures | - | Cross-implementation run over all vector identities: docs/audits/ENGINEERING_RUN_STATE.json next_actions says "all 290 vector identities" still need recovery and verification |
+| L3 | Executable specs and independent conformance | PARTIAL | Test-vector corpus and manifest; Second (Python) verifier source; Governance conformance fixtures | - | Cross-implementation run over all vector identities: the run state says "all 290 vector identities" still need recovery and verification |
 | L4 | Rust reference implementation | NOT STARTED | - | Rust crate manifest present | No Rust crate in the tree; all packages/* are TypeScript |
-| L5 | Approved crypto integration | PARTIAL | Crypto package source present (presence only, not approval) | - | Owner-approved cryptographic suite decision (brief: owner-gated; not recorded here); Independent cryptographic review: none referenced in README.md |
-| L6 | Portable SDKs | PARTIAL | Non-TypeScript verifier implementation present | - | Versioned, published SDK packages with API docs: no evidence checked by this script |
+| L5 | Approved crypto integration | PARTIAL | Crypto package source present (presence only, not approval) | - | Owner-approved cryptographic suite decision (brief: owner-gated; not recorded here); Independent cryptographic review: not referenced in README.md |
+| L6 | Portable SDKs | NOT STARTED | - | - | Versioned, published SDK packages with API docs: no evidence checked by this script |
 | L7 | Application integration | PARTIAL | Server package source; Web package source and e2e tests; CLI and board package sources | - | Final integrated qualification: docs/audits/ENGINEERING_RUN_STATE.json tasks[0].status is blocked (compiler, server and browser) |
-| L8 | Independent security and release qualification | NOT STARTED | - | - | Independent security/protocol review: README.md:135 says it "still need[s] evidence"; Release qualification on supported platforms: blocked per ENGINEERING_RUN_STATE.json; Assistive-technology qualification: README.md:135 |
+| L8 | Independent security and release qualification | NOT STARTED | - | - | Independent security/protocol review still needs evidence: README.md; Assistive-technology qualification still needs evidence: README.md; Release qualification on supported platforms is blocked per the run state |
 
-## 7. Limits
+## 7. Known data caveats
 
+These requirements are counted as reported. The "minus known" columns remove them from covered counts.
+
+- QV-07-REQ-021: Spec requires a memory/storage inspection test; trace note says "No browser memory/storage inspection test."; linked tests packages/web/test/audit2.test.ts and flow.test.ts were reviewed and contain no such check (docs/07-threat-model-security.md:543).
+
+| Lane | Covered (reported) | Known overclaims covered | Covered (minus known) | Covered % (reported) | Covered % (minus known) | Must covered (reported) | Must covered (minus known) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| APPLICATION | 104 | 1 | 103 | 22% | 21% | 97 | 97 |
+| PROTOCOL | 69 | 0 | 69 | 41% | 41% | 67 | 67 |
+| TOTAL | 173 | 1 | 172 | 27% | 27% | 164 | 164 |
+
+## 8. Limits
+
+- 16 requirement rows have priority "unknown" (no Must/Should/Could cell in their spec table). They are counted in Reqs and in scope, but in no Must count. Per lane: APPLICATION 10, PROTOCOL 6.
 - Covered status depends on AI-assisted links in `trace/links.json`, not an independent audit (see `scripts/trace.mjs`).
+- T1 counts any linked impl file, which can include manifests and config. T2 is a link check, not proof of sufficiency.
 - T3 is 0 because no per-requirement qualification record exists; the run state is not a requirement-level result.
 - T4 is 0 by definition.
 - Maturity "met" items show that a path exists, not that its behaviour passed.
+- L6: verifier-py/ is a second verifier (QV-35), not an SDK. It does not count toward L6.
