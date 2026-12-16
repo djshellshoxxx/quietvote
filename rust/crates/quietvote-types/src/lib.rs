@@ -1,6 +1,11 @@
 //! Typed protocol identifiers for the QuietVote experimental Rust reference core.
 //!
 //! Not a cryptographic implementation. Not for real or binding elections.
+//!
+//! ErrorCode = QV-34 s9.2 registry (ERR_*, 24 documented codes; the doc calls the list an
+//! "excerpt"). The verifier's E_* codes (packages/protocol/src/types.ts, 50 members) are a
+//! different family with zero shared names. Mapping between them is an OPEN owner/spec question
+//! (qv/b8-sdk-contracts docs/sdk/SDK-ERROR-MODEL.md, OD-03). No bridge is implemented here.
 //! The variant tables mirror the copied fixtures; drift is caught by the
 //! `quietvote-conformance` drift-guard tests, not by this crate.
 

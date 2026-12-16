@@ -16,3 +16,10 @@ Only 5 of 87 manifest entries are copied (full test-vectors is 2.84 MB, above th
 
 Licence: UNRESOLVED. The source repository has no licence selected on main; PR #71 carries
 AGPL-3.0 text. No licence is assumed here. These files are copied for conformance testing only.
+
+Vendored-text note: test-vectors/README.md (copied here) states "Licence: CC0-1.0". That is the
+upstream README's own claim. It is NOT adopted or confirmed by this project, and it does not
+resolve the repository licence, which remains unresolved and owner-gated.
+
+Mock note: quietvote-crypto-mock-testonly is a test double, not a cryptographic primitive. Its hash is
+SHA-256 from the pinned sha2 crate; its tag is SHA-256(key||message), which is length-extendable.
