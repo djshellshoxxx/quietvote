@@ -62,7 +62,10 @@ fn fifo_manifest_is_refused_without_hanging() {
     let out = out.expect("qv-conformance hung on a FIFO manifest");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(2), "stderr: {stderr}");
-    assert!(stderr.contains("manifest is not a regular file"), "stderr: {stderr}");
+    assert!(
+        stderr.contains("manifest is not a regular file"),
+        "stderr: {stderr}"
+    );
     assert!(out.stdout.is_empty());
 }
 

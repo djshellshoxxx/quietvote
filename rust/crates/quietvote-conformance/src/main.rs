@@ -6,6 +6,8 @@ use quietvote_conformance::{
     all_passed, parse_manifest, render, verify, VerifyOptions, DEFAULT_MAX_FILE_BYTES,
 };
 use std::io::Read;
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -16,8 +18,23 @@ const USAGE: &str = "usage: qv-conformance verify --manifest <file> --root <dir>
 const DEFAULT_MAX_MANIFEST_BYTES: u64 = DEFAULT_MAX_FILE_BYTES;
 
 /// Read at most `limit` bytes; a larger manifest is refused before parsing.
+///
+/// On unix the open refuses symlinks (O_NOFOLLOW) and does not block on a FIFO (O_NONBLOCK);
+/// the type is then checked on the open handle, so a non-regular manifest is refused.
 fn read_manifest_bounded(path: &std::path::Path, limit: u64) -> Result<Vec<u8>, String> {
-    let file = std::fs::File::open(path).map_err(|e| format!("cannot read manifest: {e}"))?;
+    let mut open = std::fs::OpenOptions::new();
+    open.read(true);
+    #[cfg(unix)]
+    open.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    let file = open
+        .open(path)
+        .map_err(|e| format!("cannot read manifest: {e}"))?;
+    let meta = file
+        .metadata()
+        .map_err(|e| format!("cannot read manifest: {e}"))?;
+    if !meta.file_type().is_file() {
+        return Err("manifest is not a regular file".to_owned());
+    }
     let mut buf = Vec::new();
     file.take(limit.saturating_add(1))
         .read_to_end(&mut buf)
