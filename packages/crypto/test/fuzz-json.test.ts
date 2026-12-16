@@ -74,6 +74,25 @@ function sameValue(a: unknown, b: unknown): boolean {
   return ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
+/**
+ * Independent RFC 8785 member-order oracle: in emitted canonical text, every object's member names must be strictly
+ * ascending by UTF-16 code unit at every depth. It uses JSON.parse and an explicit comparator, not canonicalize.
+ * Valid only because KEYS contains no array-index-like names (JS orders those first regardless of text order).
+ */
+function assertMemberOrder(text: string): void {
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      v.forEach(walk);
+    } else if (typeof v === 'object' && v !== null) {
+      const keys = Object.keys(v);
+      const ascending = [...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      assert.deepEqual(keys, ascending, 'RFC 8785 member order violated');
+      for (const k of keys) walk((v as Record<string, unknown>)[k]);
+    }
+  };
+  walk(JSON.parse(text));
+}
+
 function expectTyped(e: unknown, code: string, where: string): CaseOutcome {
   // A non-QV exception (TypeError, RangeError, ...) is the defect class this harness is looking for.
   if (!(e instanceof QvCryptoError)) throw new Error(`${where}: uncaught non-QV exception ${String((e as Error)?.name)}: ${String((e as Error)?.message)}`);
@@ -139,6 +158,7 @@ test('fuzz json-parse: seeded mutations of canonical QV-JSON (typed E_PARSE or b
   const cfg: FuzzConfig = fuzzConfig(SEED_PARSE, DEFAULT_CASES);
   const summary = runSeeded('json-parse', cfg, (rng) => {
     const base = canonicalize(genValue(rng, 0));
+    assertMemberOrder(base);
     // Byte-identity for valid canonical text: parse then canonicalize must reproduce the exact bytes.
     const clean = parseQvJson(base);
     assert.equal(canonicalize(clean), base, 'canonical text must round-trip byte-identically');
@@ -232,6 +252,7 @@ test('fuzz json-ser: canonicalize on in-profile and out-of-profile values (typed
     } catch (e) {
       return expectTyped(e, 'E_PARSE', 'canonicalize');
     }
+    assertMemberOrder(text);
     // C5 invariant (json.ts): canonicalize never emits text the parser rejects.
     let back: QvJson;
     try {
