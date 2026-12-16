@@ -19,7 +19,10 @@ test('review privacy copy does not promise the choices are hidden from this devi
   const message = EN['qv.ballot.reviewPrivate'].message;
   assert.equal(EN['qv.ballot.reviewPrivate'].sensitivity, 'normal');
   assert.ok(!/hidden .*from this device after you leave/i.test(message), message);
-  assert.ok(/may stay|until you clear/i.test(message), message);
+  // Round 2 MAJOR-3: choices live only in the in-memory ballot state (flow/ballot-machine.ts), so the copy
+  // states that lifetime and does not promise storage on the device.
+  assert.ok(/only while this page is open/i.test(message), message);
+  assert.ok(!/may stay|until you clear/i.test(message), message);
 });
 
 // Round 2 MAJOR-2: no touched normal string implies a licence ("free software").
