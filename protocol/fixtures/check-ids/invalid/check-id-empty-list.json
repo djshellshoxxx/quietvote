@@ -1,0 +1,8 @@
+{
+  "checks": [],
+  "statuses": [
+    "pass",
+    "fail",
+    "not_run"
+  ]
+}

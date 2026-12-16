@@ -1,0 +1,17 @@
+{
+  "source_repo": "QuietVote draft PR #71",
+  "source_commit": "891092bf3f4d3443f6e97ef4cdfe022d3211876c",
+  "licence": "UNRESOLVED: origin/main says no licence selected; PR #71 carries AGPL-3.0 LICENSE. Not chosen here. See protocol/NOTICE.md.",
+  "files": [
+    {
+      "local": "data/error-codes.json",
+      "source": "test-vectors/schema/error-codes.json",
+      "sha256": "c14fe9142e8b05aa0c42e84a050ce68ee4800d368e878145d7aa549bfc8de147"
+    },
+    {
+      "local": "data/check-ids.json",
+      "source": "test-vectors/schema/check-ids.json",
+      "sha256": "7a87c91905a794968449c4f069871b9f44186c0a3d286f78529452a225ea2b3a"
+    }
+  ]
+}

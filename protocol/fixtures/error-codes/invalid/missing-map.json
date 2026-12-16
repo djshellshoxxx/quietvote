@@ -1,0 +1,3 @@
+{
+  "$comment": "Map from QV-16 §5.20 codes (used in vectors) to QV-34 §9.2 registry codes where one exists. Codes without a registry entry are used verbatim."
+}

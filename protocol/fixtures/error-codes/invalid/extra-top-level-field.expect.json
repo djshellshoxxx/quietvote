@@ -1,0 +1,4 @@
+{
+  "keyword": "additionalProperties",
+  "rule": "file has exactly $comment and map"
+}

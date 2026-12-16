@@ -1,0 +1,5 @@
+{
+  "keyword": "pattern",
+  "path": "/map",
+  "rule": "map keys are QV-16 E_* codes (upper snake case); reported via propertyNames as the inner pattern"
+}

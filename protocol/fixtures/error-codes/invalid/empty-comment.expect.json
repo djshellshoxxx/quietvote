@@ -1,0 +1,5 @@
+{
+  "keyword": "minLength",
+  "path": "/$comment",
+  "rule": "$comment provenance text must be non-empty"
+}

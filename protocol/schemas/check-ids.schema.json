@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qv:protocol:schema:check-ids:v1",
+  "title": "QuietVote verifier named-check registry (chk.* ids and statuses)",
+  "description": "Shape of schemas/data/check-ids.json (a verbatim copy of PR #71 test-vectors/schema/check-ids.json). Lists the named verifier checks that negative verifier vectors must name in failed_checks (QV-34-REQ-007) and the three result statuses. Status: copied from a draft PR; licence unresolved; see protocol/NOTICE.md.",
+  "x-qv-source": [
+    "test-vectors/schema/check-ids.json:1-20 (PR #71 891092bf; copied to schemas/data/check-ids.json)",
+    "docs/34-test-vectors-conformance.md:301-335 (section 9.1 named check registry)",
+    "docs/34-test-vectors-conformance.md:47 (QV-34-REQ-007: exact failing-check sets)"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["checks", "statuses"],
+  "properties": {
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^chk\\.[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+      }
+    },
+    "statuses": {
+      "const": ["pass", "fail", "not_run"]
+    }
+  }
+}
