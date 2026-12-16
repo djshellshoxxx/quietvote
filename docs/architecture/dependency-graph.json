@@ -1,26 +1,41 @@
 {
-  "schema": "quietvote.dep-graph/1",
+  "schema": "quietvote.dep-graph/2",
   "tool": "protocol/tools/dep-graph.mjs",
+  "status": "complete",
+  "incompleteReasons": [],
   "scope": {
     "manifests": "packages/*/package.json",
-    "sources": "packages/*/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+    "areas": [
+      "packages/*/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+      "packages/*/bin/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+      "packages/*/scripts/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+    ],
     "notScanned": [
-      "packages/*/bin",
       "packages/*/test",
-      "packages/*/scripts",
+      "packages/*/e2e",
       "packages/*/bench",
-      "third-party specifiers"
+      "third-party specifiers",
+      "require()"
     ]
   },
   "summary": {
     "packages": 8,
-    "srcFiles": 255,
-    "workspaceImportSites": 226,
+    "files": 262,
+    "filesByArea": {
+      "src": 255,
+      "bin": 4,
+      "scripts": 3
+    },
+    "workspaceImportSites": 227,
+    "builtinImportSites": 139,
     "actualEdges": 19,
     "declaredEdges": 19,
     "undeclaredEdges": 0,
     "declaredUnused": 0,
-    "unreadable": 0
+    "unreadable": 0,
+    "parseErrors": 0,
+    "parseWarnings": 0,
+    "outsideWorkspace": 0
   },
   "packages": [
     {
@@ -33,7 +48,7 @@
       "id": "cli",
       "name": "@quietvote/cli",
       "manifest": "packages/cli/package.json",
-      "srcFiles": 38
+      "srcFiles": 39
     },
     {
       "id": "crypto",
@@ -51,7 +66,7 @@
       "id": "server",
       "name": "@quietvote/server",
       "manifest": "packages/server/package.json",
-      "srcFiles": 52
+      "srcFiles": 55
     },
     {
       "id": "trustee",
@@ -63,13 +78,13 @@
       "id": "verifier",
       "name": "@quietvote/verifier",
       "manifest": "packages/verifier/package.json",
-      "srcFiles": 8
+      "srcFiles": 10
     },
     {
       "id": "web",
       "name": "@quietvote/web",
       "manifest": "packages/web/package.json",
-      "srcFiles": 88
+      "srcFiles": 89
     }
   ],
   "declaredEdges": [
@@ -352,12 +367,12 @@
     {
       "from": "verifier",
       "to": "protocol",
-      "count": 3,
+      "count": 4,
       "kinds": [
         "static",
         "type"
       ],
-      "example": "packages/verifier/src/bundle.ts:4"
+      "example": "packages/verifier/scripts/board-canaries.ts:4"
     },
     {
       "from": "web",
@@ -397,6 +412,7 @@
   "imports": [
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/archive.ts",
@@ -407,6 +423,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/checkpoint.ts",
@@ -417,6 +434,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/entry.ts",
@@ -427,6 +445,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/equivocation.ts",
@@ -437,6 +456,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/merkle.ts",
@@ -447,6 +467,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/receipt.ts",
@@ -457,6 +478,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/request-auth.ts",
@@ -467,6 +489,7 @@
     },
     {
       "from": "board",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/board/src/tar.ts",
@@ -477,6 +500,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/checkpoint-pin.ts",
@@ -487,6 +511,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/checkpoint-pin.ts",
@@ -497,6 +522,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-ballot-status.ts",
@@ -507,6 +533,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-ballot-status.ts",
@@ -517,6 +544,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-ballot.ts",
@@ -524,10 +552,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-ballot.ts",
@@ -538,6 +568,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-ballot.ts",
@@ -548,6 +579,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-board.ts",
@@ -558,6 +590,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-board.ts",
@@ -568,6 +601,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-board.ts",
@@ -578,6 +612,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/verifier",
       "file": "packages/cli/src/cmd-board.ts",
@@ -588,6 +623,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-election.ts",
@@ -598,6 +634,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-election.ts",
@@ -608,6 +645,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-governance.ts",
@@ -615,10 +653,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-governance.ts",
@@ -629,6 +669,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-governance.ts",
@@ -639,6 +680,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-keygen.ts",
@@ -649,6 +691,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-lifecycle.ts",
@@ -659,6 +702,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-lifecycle.ts",
@@ -669,6 +713,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-online-exports.ts",
@@ -676,10 +721,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-online-exports.ts",
@@ -690,6 +737,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-online-exports.ts",
@@ -700,6 +748,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-online-exports.ts",
@@ -710,6 +759,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-online-org.ts",
@@ -720,6 +770,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-online-org.ts",
@@ -730,6 +781,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-online-spoil.ts",
@@ -737,10 +789,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/cmd-online-spoil.ts",
@@ -748,10 +802,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-online-spoil.ts",
@@ -762,6 +818,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-online-spoil.ts",
@@ -772,6 +829,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-online.ts",
@@ -779,10 +837,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-online.ts",
@@ -793,6 +853,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-online.ts",
@@ -803,6 +864,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-online.ts",
@@ -813,6 +875,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-packet.ts",
@@ -820,10 +883,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-packet.ts",
@@ -834,6 +899,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-packet.ts",
@@ -844,6 +910,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-packet.ts",
@@ -854,6 +921,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-policy-draft.ts",
@@ -861,10 +929,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-policy-draft.ts",
@@ -875,6 +945,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-policy-draft.ts",
@@ -885,6 +956,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-prepare.ts",
@@ -892,10 +964,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-prepare.ts",
@@ -906,6 +980,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-prepare.ts",
@@ -916,6 +991,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/verifier",
       "file": "packages/cli/src/cmd-prepare.ts",
@@ -926,6 +1002,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-prepare.ts",
@@ -936,6 +1013,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/cmd-receipt.ts",
@@ -946,6 +1024,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-receipt.ts",
@@ -956,6 +1035,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-spoil.ts",
@@ -963,10 +1043,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/cmd-spoil.ts",
@@ -974,10 +1056,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-spoil.ts",
@@ -988,6 +1072,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-spoil.ts",
@@ -998,6 +1083,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-tally-check.ts",
@@ -1005,10 +1091,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-tally-check.ts",
@@ -1019,6 +1107,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-tally-check.ts",
@@ -1029,6 +1118,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1036,10 +1126,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1047,10 +1139,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1058,10 +1152,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1072,6 +1168,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1082,6 +1179,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1092,6 +1190,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/verifier",
       "file": "packages/cli/src/cmd-vectors.ts",
@@ -1102,6 +1201,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/cmd-verify.ts",
@@ -1112,6 +1212,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/verifier",
       "file": "packages/cli/src/cmd-verify.ts",
@@ -1122,6 +1223,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/common.ts",
@@ -1129,10 +1231,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/common.ts",
@@ -1143,6 +1247,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/verifier",
       "file": "packages/cli/src/common.ts",
@@ -1153,6 +1258,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/common.ts",
@@ -1163,6 +1269,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/export-verification.ts",
@@ -1173,6 +1280,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/export-verification.ts",
@@ -1183,6 +1291,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/verifier",
       "file": "packages/cli/src/export-verification.ts",
@@ -1193,6 +1302,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:child_process",
       "file": "packages/cli/src/installed-command.ts",
@@ -1200,10 +1310,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:child_process"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/installed-command.ts",
@@ -1211,10 +1323,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:os",
       "file": "packages/cli/src/installed-command.ts",
@@ -1222,10 +1336,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:os"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/installed-command.ts",
@@ -1233,10 +1349,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/io.ts",
@@ -1247,6 +1365,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/keyfile.ts",
@@ -1257,6 +1376,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/keyfile.ts",
@@ -1267,6 +1387,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/posix-staging.ts",
@@ -1274,10 +1395,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/cli/src/posix-staging.ts",
@@ -1285,10 +1408,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/posix-staging.ts",
@@ -1296,10 +1421,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/cli/src/private-files.ts",
@@ -1307,10 +1434,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/private-files.ts",
@@ -1318,10 +1447,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/receipt-check.ts",
@@ -1332,6 +1463,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/receipt-check.ts",
@@ -1342,6 +1474,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/receipt-check.ts",
@@ -1352,6 +1485,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/receipt-proof.ts",
@@ -1362,6 +1496,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/receipt-proof.ts",
@@ -1372,6 +1507,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/cli/src/snapshot-evidence.ts",
@@ -1382,6 +1518,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/cli/src/snapshot-evidence.ts",
@@ -1392,6 +1529,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/cli/src/snapshot-evidence.ts",
@@ -1402,6 +1540,7 @@
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:child_process",
       "file": "packages/cli/src/windows-private-files.ts",
@@ -1409,10 +1548,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:child_process"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/cli/src/windows-private-files.ts",
@@ -1420,10 +1561,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "cli",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/cli/src/windows-private-files.ts",
@@ -1431,10 +1574,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/ballot.ts",
@@ -1445,6 +1590,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/ballotlog.ts",
@@ -1455,6 +1601,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/dkg.ts",
@@ -1465,6 +1612,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/governance.ts",
@@ -1475,6 +1623,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/logcheck.ts",
@@ -1485,6 +1634,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/protocol/src/logcheck.ts",
@@ -1495,6 +1645,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/manifest.ts",
@@ -1505,6 +1656,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/merkle.ts",
@@ -1515,6 +1667,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/records.ts",
@@ -1525,6 +1678,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/registration.ts",
@@ -1535,6 +1689,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/schema.ts",
@@ -1545,6 +1700,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/spoilshare.ts",
@@ -1555,6 +1711,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/tally.ts",
@@ -1565,6 +1722,7 @@
     },
     {
       "from": "protocol",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/protocol/src/verify.ts",
@@ -1575,6 +1733,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/admin.ts",
@@ -1582,10 +1741,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/admin.ts",
@@ -1593,10 +1754,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/admin.ts",
@@ -1604,10 +1767,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/admin.ts",
@@ -1615,10 +1780,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/admin.ts",
@@ -1629,6 +1796,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/admin.ts",
@@ -1639,6 +1807,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/app.ts",
@@ -1646,10 +1815,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/app.ts",
@@ -1660,6 +1831,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/app.ts",
@@ -1670,6 +1842,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/app.ts",
@@ -1680,6 +1853,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/app.ts",
@@ -1690,6 +1864,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/archive-migration.ts",
@@ -1697,10 +1872,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/archive-migration.ts",
@@ -1708,10 +1885,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/archive-migration.ts",
@@ -1719,10 +1898,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/archive-migration.ts",
@@ -1733,6 +1914,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/archive-preservation.ts",
@@ -1740,10 +1922,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "node:sqlite",
       "file": "packages/server/src/archive-preservation.ts",
@@ -1751,10 +1935,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/auth.ts",
@@ -1765,6 +1951,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/auth.ts",
@@ -1775,6 +1962,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "reexport",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/auth.ts",
@@ -1785,6 +1973,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "node:sqlite",
       "file": "packages/server/src/backup-security-floor.ts",
@@ -1792,10 +1981,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "node:sqlite",
       "file": "packages/server/src/controldb.ts",
@@ -1803,10 +1994,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/controldb.ts",
@@ -1814,10 +2007,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/data-lock.ts",
@@ -1825,10 +2020,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/data-lock.ts",
@@ -1836,10 +2033,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/db.ts",
@@ -1847,10 +2046,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/db.ts",
@@ -1858,10 +2059,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/election.ts",
@@ -1869,10 +2072,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/election.ts",
@@ -1880,10 +2085,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "node:sqlite",
       "file": "packages/server/src/election.ts",
@@ -1891,10 +2098,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/election.ts",
@@ -1905,6 +2114,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/election.ts",
@@ -1915,6 +2125,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/election.ts",
@@ -1925,6 +2136,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/election.ts",
@@ -1932,10 +2144,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/electiondb.ts",
@@ -1943,10 +2157,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/electiondb.ts",
@@ -1957,6 +2173,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/electiondb.ts",
@@ -1967,6 +2184,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/env.ts",
@@ -1977,6 +2195,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/export-routes.ts",
@@ -1987,6 +2206,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/export.ts",
@@ -1997,6 +2217,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/export.ts",
@@ -2007,6 +2228,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/export.ts",
@@ -2017,6 +2239,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/ext-routes.ts",
@@ -2024,10 +2247,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/ext-routes.ts",
@@ -2038,6 +2263,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/ext-routes.ts",
@@ -2048,6 +2274,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/gossip-health.ts",
@@ -2055,10 +2282,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/gossip.ts",
@@ -2066,10 +2295,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/gossip.ts",
@@ -2080,6 +2311,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/gossip.ts",
@@ -2090,6 +2322,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:http",
       "file": "packages/server/src/http.ts",
@@ -2097,10 +2330,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:http"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/http.ts",
@@ -2108,10 +2343,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/http.ts",
@@ -2122,6 +2359,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/imports.ts",
@@ -2129,10 +2367,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/imports.ts",
@@ -2140,10 +2380,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:worker_threads",
       "file": "packages/server/src/imports.ts",
@@ -2151,10 +2393,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:worker_threads"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/imports.ts",
@@ -2165,6 +2409,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/imports.ts",
@@ -2175,6 +2420,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/imports.ts",
@@ -2185,6 +2431,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/kek.ts",
@@ -2192,10 +2439,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/kek.ts",
@@ -2203,10 +2452,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/kek.ts",
@@ -2214,10 +2465,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/kek.ts",
@@ -2225,10 +2478,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/launcher-config.ts",
@@ -2236,10 +2491,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/launcher-config.ts",
@@ -2247,10 +2504,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/launcher-config.ts",
@@ -2261,6 +2520,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/lifecycle.ts",
@@ -2271,6 +2531,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/migration-backup-retention.ts",
@@ -2278,10 +2539,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/migration-backup-retention.ts",
@@ -2289,10 +2552,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/migration-backup-retention.ts",
@@ -2300,10 +2565,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/migration-backup-retention.ts",
@@ -2314,6 +2581,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/migration-backup-worker.mjs",
@@ -2321,10 +2589,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/migration-backup-worker.mjs",
@@ -2332,10 +2602,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/migration-backup-worker.mjs",
@@ -2343,10 +2615,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:child_process",
       "file": "packages/server/src/migration-backup.ts",
@@ -2354,10 +2628,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:child_process"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/migration-backup.ts",
@@ -2365,10 +2641,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/server/src/migration-backup.ts",
@@ -2376,10 +2654,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/migration-backup.ts",
@@ -2387,10 +2667,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/migration-invariants.ts",
@@ -2398,10 +2680,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "node:sqlite",
       "file": "packages/server/src/migration-invariants.ts",
@@ -2409,10 +2693,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/migration-policy.ts",
@@ -2420,10 +2706,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/migration-policy.ts",
@@ -2431,10 +2719,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/migration-policy.ts",
@@ -2442,10 +2732,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/offline-backup.ts",
@@ -2453,10 +2745,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/offline-backup.ts",
@@ -2464,10 +2758,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/offline-backup.ts",
@@ -2475,10 +2771,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:os",
       "file": "packages/server/src/offline-backup.ts",
@@ -2486,10 +2784,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:os"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:sqlite",
       "file": "packages/server/src/offline-backup.ts",
@@ -2497,10 +2797,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:sqlite"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/offline-backup.ts",
@@ -2511,6 +2813,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/offline-backup.ts",
@@ -2521,6 +2824,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/pinned-roll.ts",
@@ -2531,6 +2835,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/pinned-roll.ts",
@@ -2541,6 +2846,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/pool.ts",
@@ -2548,10 +2854,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/pool.ts",
@@ -2559,10 +2867,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/pool.ts",
@@ -2570,10 +2880,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/pool.ts",
@@ -2584,6 +2896,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/pool.ts",
@@ -2594,6 +2907,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/public-exports.ts",
@@ -2604,6 +2918,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/public-exports.ts",
@@ -2614,6 +2929,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/ratelimit.ts",
@@ -2621,10 +2937,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:net",
       "file": "packages/server/src/ratelimit.ts",
@@ -2632,10 +2950,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:net"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/records.ts",
@@ -2646,6 +2966,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "reexport",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/records.ts",
@@ -2656,6 +2977,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/records.ts",
@@ -2666,6 +2988,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/records.ts",
@@ -2676,6 +2999,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/registration.ts",
@@ -2686,6 +3010,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/registration.ts",
@@ -2696,6 +3021,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/retention.ts",
@@ -2703,10 +3029,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/retention.ts",
@@ -2714,10 +3042,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/runtime-anchor.ts",
@@ -2728,6 +3058,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "type",
       "specifier": "node:http",
       "file": "packages/server/src/sse.ts",
@@ -2735,10 +3066,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:http"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:dns/promises",
       "file": "packages/server/src/ssrf.ts",
@@ -2746,10 +3079,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:dns/promises"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:https",
       "file": "packages/server/src/ssrf.ts",
@@ -2757,10 +3092,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:https"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:net",
       "file": "packages/server/src/ssrf.ts",
@@ -2768,10 +3105,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:net"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/static.ts",
@@ -2779,10 +3118,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/static.ts",
@@ -2790,10 +3131,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/static.ts",
@@ -2804,6 +3147,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/static.ts",
@@ -2814,6 +3158,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "reexport",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/tar.ts",
@@ -2824,6 +3169,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/util.ts",
@@ -2831,10 +3177,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/util.ts",
@@ -2845,6 +3193,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:worker_threads",
       "file": "packages/server/src/verify-worker.ts",
@@ -2852,10 +3201,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:worker_threads"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/server/src/verify-worker.ts",
@@ -2866,6 +3217,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/server/src/verify-worker.ts",
@@ -2876,6 +3228,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/server/src/verify-worker.ts",
@@ -2886,6 +3239,7 @@
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/server/src/webhooks.ts",
@@ -2893,10 +3247,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/server/src/webhooks.ts",
@@ -2904,10 +3260,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "server",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/server/src/webhooks.ts",
@@ -2915,10 +3273,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/bundle.ts",
@@ -2929,6 +3289,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/protocol",
       "file": "packages/trustee/src/bundle.ts",
@@ -2939,6 +3300,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/ceremonylog.ts",
@@ -2949,6 +3311,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/trustee/src/ceremonylog.ts",
@@ -2959,6 +3322,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/trustee/src/cli.ts",
@@ -2966,10 +3330,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs/promises",
       "file": "packages/trustee/src/cli.ts",
@@ -2977,10 +3343,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs/promises"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:readline",
       "file": "packages/trustee/src/cli.ts",
@@ -2988,10 +3356,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:readline"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:stream",
       "file": "packages/trustee/src/cli.ts",
@@ -2999,10 +3369,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:stream"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/cli.ts",
@@ -3013,6 +3385,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/protocol",
       "file": "packages/trustee/src/cli.ts",
@@ -3023,6 +3396,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/entropy.ts",
@@ -3033,6 +3407,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/fingerprint.ts",
@@ -3043,6 +3418,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs/promises",
       "file": "packages/trustee/src/fsutil.ts",
@@ -3050,10 +3426,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs/promises"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/trustee/src/fsutil.ts",
@@ -3061,10 +3439,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/trustee/src/fsutil.ts",
@@ -3072,10 +3452,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/trustee/src/fsutil.ts",
@@ -3083,10 +3465,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/ledger.ts",
@@ -3097,6 +3481,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/passphrase.ts",
@@ -3107,6 +3492,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/trustee/src/posix-staging.ts",
@@ -3114,10 +3500,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/trustee/src/posix-staging.ts",
@@ -3125,10 +3513,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/trustee/src/posix-staging.ts",
@@ -3136,10 +3526,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/transcript.ts",
@@ -3150,6 +3542,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/trustee/src/transcript.ts",
@@ -3160,6 +3553,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/trustee/src/transcript.ts",
@@ -3170,6 +3564,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/trustee/src/trustee.ts",
@@ -3180,6 +3575,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/trustee/src/trustee.ts",
@@ -3190,6 +3586,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/trustee/src/trustee.ts",
@@ -3200,6 +3597,7 @@
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs/promises",
       "file": "packages/trustee/src/trustee.ts",
@@ -3207,10 +3605,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs/promises"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/trustee/src/trustee.ts",
@@ -3218,10 +3618,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:child_process",
       "file": "packages/trustee/src/windows-private-files.ts",
@@ -3229,10 +3631,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:child_process"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/trustee/src/windows-private-files.ts",
@@ -3240,10 +3644,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "trustee",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/trustee/src/windows-private-files.ts",
@@ -3251,10 +3657,75 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "verifier",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/verifier/scripts/board-canaries.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:fs"
+    },
+    {
+      "from": "verifier",
+      "area": "scripts",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/verifier/scripts/board-canaries.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/verifier/scripts/build-corpus.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:fs"
+    },
+    {
+      "from": "verifier",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/verifier/scripts/build-corpus.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:path"
+    },
+    {
+      "from": "verifier",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/verifier/scripts/build-corpus.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:url"
+    },
+    {
+      "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/verifier/src/bundle.ts",
@@ -3265,6 +3736,7 @@
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/verifier/src/bundle.ts",
@@ -3275,6 +3747,7 @@
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/protocol",
       "file": "packages/verifier/src/bundle.ts",
@@ -3285,6 +3758,7 @@
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/verifier/src/canary.ts",
@@ -3292,10 +3766,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/verifier/src/main.ts",
@@ -3306,6 +3782,7 @@
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/verifier/src/main.ts",
@@ -3313,10 +3790,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/verifier/src/verify.ts",
@@ -3327,6 +3806,7 @@
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/verifier/src/verify.ts",
@@ -3337,6 +3817,7 @@
     },
     {
       "from": "verifier",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/verifier/src/verify.ts",
@@ -3347,6 +3828,46 @@
     },
     {
       "from": "web",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/web/scripts/i18n-check.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:fs"
+    },
+    {
+      "from": "web",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/web/scripts/i18n-check.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:path"
+    },
+    {
+      "from": "web",
+      "area": "scripts",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/web/scripts/i18n-check.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true,
+      "canonical": "node:url"
+    },
+    {
+      "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/api/client.ts",
@@ -3357,6 +3878,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/api/client.ts",
@@ -3367,6 +3889,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/api/client.ts",
@@ -3377,6 +3900,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/api/pinned-roll.ts",
@@ -3387,6 +3911,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/api/pinned-roll.ts",
@@ -3397,6 +3922,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/api/signing.ts",
@@ -3407,6 +3933,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/api/signing.ts",
@@ -3417,6 +3944,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:zlib",
       "file": "packages/web/src/build/cli.ts",
@@ -3424,10 +3952,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:zlib"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/web/src/build/cli.ts",
@@ -3435,10 +3965,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/web/src/build/cli.ts",
@@ -3446,10 +3978,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs/promises",
       "file": "packages/web/src/build/precompile.ts",
@@ -3457,10 +3991,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs/promises"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/web/src/build/precompile.ts",
@@ -3468,10 +4004,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/web/src/build/precompile.ts",
@@ -3479,10 +4017,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/web/src/build/precompile.ts",
@@ -3490,10 +4030,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:crypto",
       "file": "packages/web/src/build/site.ts",
@@ -3501,10 +4043,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:crypto"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:child_process",
       "file": "packages/web/src/build/site.ts",
@@ -3512,10 +4056,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:child_process"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:fs",
       "file": "packages/web/src/build/site.ts",
@@ -3523,10 +4069,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:fs"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:path",
       "file": "packages/web/src/build/site.ts",
@@ -3534,10 +4082,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:path"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "node:url",
       "file": "packages/web/src/build/site.ts",
@@ -3545,10 +4095,12 @@
       "to": null,
       "relative": false,
       "deep": false,
-      "builtin": true
+      "builtin": true,
+      "canonical": "node:url"
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/flow/admin.ts",
@@ -3559,6 +4111,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/admin.ts",
@@ -3569,6 +4122,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/admin.ts",
@@ -3579,6 +4133,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/audit.ts",
@@ -3589,6 +4144,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/audit.ts",
@@ -3599,6 +4155,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/audit.ts",
@@ -3609,6 +4166,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/ballot-controller.ts",
@@ -3619,6 +4177,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/ballot-controller.ts",
@@ -3629,6 +4188,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/flow/ballot-controller.ts",
@@ -3639,6 +4199,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/ballot-review.ts",
@@ -3649,6 +4210,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/election.ts",
@@ -3659,6 +4221,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/election.ts",
@@ -3669,6 +4232,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/flow/entries.ts",
@@ -3679,6 +4243,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/entries.ts",
@@ -3689,6 +4254,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/invite.ts",
@@ -3699,6 +4265,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/key-backup.ts",
@@ -3709,6 +4276,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/onboarding.ts",
@@ -3719,6 +4287,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/onboarding.ts",
@@ -3729,6 +4298,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/organizer.ts",
@@ -3739,6 +4309,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/organizer.ts",
@@ -3749,6 +4320,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/publish-ui.ts",
@@ -3759,6 +4331,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/publish.ts",
@@ -3769,6 +4342,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/publish.ts",
@@ -3779,6 +4353,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/flow/receipt-code.ts",
@@ -3789,6 +4364,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/receipt-code.ts",
@@ -3799,6 +4375,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/receipt-code.ts",
@@ -3809,6 +4386,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/flow/receipt-standing.ts",
@@ -3819,6 +4397,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/receipt-standing.ts",
@@ -3829,6 +4408,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/receipt-standing.ts",
@@ -3839,6 +4419,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/board",
       "file": "packages/web/src/flow/receipt.ts",
@@ -3849,6 +4430,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/seal.ts",
@@ -3859,6 +4441,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/seal.ts",
@@ -3869,6 +4452,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/spoil-shares.ts",
@@ -3879,6 +4463,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/spoil-shares.ts",
@@ -3889,6 +4474,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/supersede.ts",
@@ -3899,6 +4485,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/supersede.ts",
@@ -3909,6 +4496,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/flow/verification.ts",
@@ -3919,6 +4507,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/flow/verification.ts",
@@ -3929,6 +4518,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/i18n/locales-core.ts",
@@ -3939,6 +4529,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/key/keystore.ts",
@@ -3949,6 +4540,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/key/keystore.ts",
@@ -3959,6 +4551,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "type",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/key/passphrase.ts",
@@ -3969,6 +4562,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/key/passphrase.ts",
@@ -3979,6 +4573,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "reexport",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/key/passphrase.ts",
@@ -3989,6 +4584,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/key/recovery.ts",
@@ -3999,6 +4595,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/key/signer.ts",
@@ -4009,6 +4606,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "reexport",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/key/wordlist.ts",
@@ -4019,6 +4617,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/ui/admin.ts",
@@ -4029,6 +4628,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/ui/app.ts",
@@ -4039,6 +4639,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/ui/app.ts",
@@ -4049,6 +4650,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/ui/app.ts",
@@ -4059,6 +4661,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/ui/organizer-key.ts",
@@ -4069,6 +4672,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/ui/spoil-shares.ts",
@@ -4079,6 +4683,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "reexport",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/util/hex.ts",
@@ -4089,6 +4694,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/crypto",
       "file": "packages/web/src/verifier/page.ts",
@@ -4099,6 +4705,7 @@
     },
     {
       "from": "web",
+      "area": "src",
       "kind": "static",
       "specifier": "@quietvote/protocol",
       "file": "packages/web/src/verifier/page.ts",
@@ -4111,11 +4718,14 @@
   "dynamicUnresolved": [
     {
       "from": "web",
+      "area": "src",
       "file": "packages/web/src/build/precompile.ts",
       "line": 18
     }
   ],
   "outsideWorkspace": [],
+  "parseErrors": [],
+  "parseWarnings": [],
   "unreadable": [],
   "rules": {
     "schema": "quietvote.dep-rules/1",
@@ -4152,18 +4762,13 @@
       },
       {
         "id": "D2-D3",
-        "type": "forbid-import",
-        "text": "docs/08 s5.1 D2/D3: crypto, protocol, board are Node-free (no node: built-in specifiers)."
+        "type": "builtin-allowlist",
+        "text": "docs/08 s5.1 D2/D3: crypto, protocol and board use no node: built-ins. Allow-list: every package not listed here is a violation (including packages added later). Web is allowed Node only in build and i18n tooling (src/build/, src/i18n/extract.ts, src/i18n/catalog-lint.ts, scripts/)."
       },
       {
         "id": "D4",
-        "type": "forbid-import",
-        "text": "docs/08 s5.1 D4 (literal): only server may import node:sqlite, node:http, node:https."
-      },
-      {
-        "id": "D4-WEB",
-        "type": "forbid-import",
-        "text": "docs/08 s5.1 D4: web browser code must not use Node built-ins; build tooling under src/build/ and the i18n source scanners are exempt (check-deps.mjs WEB_TOOLING)."
+        "type": "builtin-allowlist",
+        "text": "Subset of docs/08 s5.1 D4: only server may import node:sqlite, node:http, node:https. node:fs is not covered here (open, see DEPENDENCY-RULES.md section 4)."
       }
     ]
   },
@@ -4212,22 +4817,15 @@
     },
     {
       "id": "D2-D3",
-      "type": "forbid-import",
-      "text": "docs/08 s5.1 D2/D3: crypto, protocol, board are Node-free (no node: built-in specifiers).",
+      "type": "builtin-allowlist",
+      "text": "docs/08 s5.1 D2/D3: crypto, protocol and board use no node: built-ins. Allow-list: every package not listed here is a violation (including packages added later). Web is allowed Node only in build and i18n tooling (src/build/, src/i18n/extract.ts, src/i18n/catalog-lint.ts, scripts/).",
       "status": "CURRENTLY-HOLDS",
       "violations": 0
     },
     {
       "id": "D4",
-      "type": "forbid-import",
-      "text": "docs/08 s5.1 D4 (literal): only server may import node:sqlite, node:http, node:https.",
-      "status": "CURRENTLY-HOLDS",
-      "violations": 0
-    },
-    {
-      "id": "D4-WEB",
-      "type": "forbid-import",
-      "text": "docs/08 s5.1 D4: web browser code must not use Node built-ins; build tooling under src/build/ and the i18n source scanners are exempt (check-deps.mjs WEB_TOOLING).",
+      "type": "builtin-allowlist",
+      "text": "Subset of docs/08 s5.1 D4: only server may import node:sqlite, node:http, node:https. node:fs is not covered here (open, see DEPENDENCY-RULES.md section 4).",
       "status": "CURRENTLY-HOLDS",
       "violations": 0
     }
