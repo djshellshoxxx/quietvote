@@ -84,3 +84,24 @@ fn unsafe_manifest_exits_two_and_is_not_verified() {
     assert_eq!(out.status.code(), Some(2));
     assert!(out.stdout.is_empty());
 }
+
+#[test]
+fn oversized_manifest_is_refused_before_parsing() {
+    // A valid manifest larger than the configured manifest bound must be refused with exit 2.
+    let path = std::env::temp_dir().join(format!("qv-cli-bigmanifest-{}.json", std::process::id()));
+    std::fs::write(&path, std::fs::read(subset()).expect("subset")).expect("write");
+    let out = run(&[
+        "verify",
+        "--manifest",
+        &path.display().to_string(),
+        "--root",
+        &fixtures(),
+        "--max-manifest-bytes",
+        "64",
+    ]);
+    let _ = std::fs::remove_file(&path);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    assert!(stderr.contains("manifest too large"), "stderr: {stderr}");
+}
