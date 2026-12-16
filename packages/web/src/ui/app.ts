@@ -406,6 +406,7 @@ export function startApp(env: AppEnv): void {
   function render(title: string, ...kids: Child[]): void {
     const view = ++renderEpoch, epoch = routeEpoch;
     repaint = undefined;
+    clearTimeout(slowLoad);
     const current = parseRoute(location.pathname);
     const election = current.name === 'election' ? active?.ctx?.manifest.title : undefined;
     document.title = election === undefined ? t('qv.shell.titleNoElection', { step: title }) : t('qv.shell.title', { step: title, election });
@@ -471,6 +472,7 @@ export function startApp(env: AppEnv): void {
   }
 
   let routeEpoch = 0;
+  let slowLoad: ReturnType<typeof setTimeout> | undefined;
   let routeAddress = location.href;
   let resultsEpoch = 0;
   const currentRoute = (epoch: number): boolean => epoch === routeEpoch;
@@ -491,7 +493,12 @@ export function startApp(env: AppEnv): void {
     keyLock = undefined;
     // Retire invalidated controls synchronously; users may interact before the next route's reads finish.
     clear(main);
-    main.append(h('p', {}, t('qv.shell.loading')));
+    // A8-11: the loading text is announced in the shared polite region; after 8 seconds the text and the announcement say the work is still running.
+    const loading = h('p', {}, t('qv.shell.loading'));
+    main.append(loading);
+    say.say(t('qv.shell.loading'));
+    clearTimeout(slowLoad);
+    slowLoad = setTimeout(() => { loading.textContent = t('qv.shell.loadingSlow'); say.say(t('qv.shell.loadingSlow')); }, 8000);
     const r: Route = parseRoute(location.pathname);
     if (r.name !== 'election') stopLive();
     nav.replaceChildren(link('/', t('qv.nav.home'), '', r), link('/new', t('qv.nav.create'), '', r), link('/verify', t('qv.nav.verify'), '', r), link('/help', t('qv.shell.helpLink'), '', r));
