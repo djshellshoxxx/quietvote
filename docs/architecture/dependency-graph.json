@@ -1,0 +1,4258 @@
+{
+  "schema": "quietvote.dep-graph/1",
+  "tool": "protocol/tools/dep-graph.mjs",
+  "scope": {
+    "manifests": "packages/*/package.json",
+    "sources": "packages/*/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}",
+    "notScanned": [
+      "packages/*/bin",
+      "packages/*/test",
+      "packages/*/scripts",
+      "packages/*/bench",
+      "third-party specifiers"
+    ]
+  },
+  "summary": {
+    "packages": 8,
+    "srcFiles": 255,
+    "workspaceImportSites": 226,
+    "actualEdges": 19,
+    "declaredEdges": 19,
+    "undeclaredEdges": 0,
+    "declaredUnused": 0,
+    "unreadable": 0
+  },
+  "packages": [
+    {
+      "id": "board",
+      "name": "@quietvote/board",
+      "manifest": "packages/board/package.json",
+      "srcFiles": 14
+    },
+    {
+      "id": "cli",
+      "name": "@quietvote/cli",
+      "manifest": "packages/cli/package.json",
+      "srcFiles": 38
+    },
+    {
+      "id": "crypto",
+      "name": "@quietvote/crypto",
+      "manifest": "packages/crypto/package.json",
+      "srcFiles": 17
+    },
+    {
+      "id": "protocol",
+      "name": "@quietvote/protocol",
+      "manifest": "packages/protocol/package.json",
+      "srcFiles": 23
+    },
+    {
+      "id": "server",
+      "name": "@quietvote/server",
+      "manifest": "packages/server/package.json",
+      "srcFiles": 52
+    },
+    {
+      "id": "trustee",
+      "name": "@quietvote/trustee",
+      "manifest": "packages/trustee/package.json",
+      "srcFiles": 15
+    },
+    {
+      "id": "verifier",
+      "name": "@quietvote/verifier",
+      "manifest": "packages/verifier/package.json",
+      "srcFiles": 8
+    },
+    {
+      "id": "web",
+      "name": "@quietvote/web",
+      "manifest": "packages/web/package.json",
+      "srcFiles": 88
+    }
+  ],
+  "declaredEdges": [
+    {
+      "from": "board",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/board/package.json",
+      "line": 17
+    },
+    {
+      "from": "cli",
+      "to": "board",
+      "section": "dependencies",
+      "file": "packages/cli/package.json",
+      "line": 24
+    },
+    {
+      "from": "cli",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/cli/package.json",
+      "line": 25
+    },
+    {
+      "from": "cli",
+      "to": "protocol",
+      "section": "dependencies",
+      "file": "packages/cli/package.json",
+      "line": 26
+    },
+    {
+      "from": "cli",
+      "to": "verifier",
+      "section": "dependencies",
+      "file": "packages/cli/package.json",
+      "line": 27
+    },
+    {
+      "from": "protocol",
+      "to": "board",
+      "section": "dependencies",
+      "file": "packages/protocol/package.json",
+      "line": 18
+    },
+    {
+      "from": "protocol",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/protocol/package.json",
+      "line": 19
+    },
+    {
+      "from": "server",
+      "to": "board",
+      "section": "dependencies",
+      "file": "packages/server/package.json",
+      "line": 17
+    },
+    {
+      "from": "server",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/server/package.json",
+      "line": 18
+    },
+    {
+      "from": "server",
+      "to": "protocol",
+      "section": "dependencies",
+      "file": "packages/server/package.json",
+      "line": 19
+    },
+    {
+      "from": "trustee",
+      "to": "board",
+      "section": "dependencies",
+      "file": "packages/trustee/package.json",
+      "line": 20
+    },
+    {
+      "from": "trustee",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/trustee/package.json",
+      "line": 21
+    },
+    {
+      "from": "trustee",
+      "to": "protocol",
+      "section": "dependencies",
+      "file": "packages/trustee/package.json",
+      "line": 22
+    },
+    {
+      "from": "verifier",
+      "to": "board",
+      "section": "dependencies",
+      "file": "packages/verifier/package.json",
+      "line": 24
+    },
+    {
+      "from": "verifier",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/verifier/package.json",
+      "line": 25
+    },
+    {
+      "from": "verifier",
+      "to": "protocol",
+      "section": "dependencies",
+      "file": "packages/verifier/package.json",
+      "line": 26
+    },
+    {
+      "from": "web",
+      "to": "board",
+      "section": "dependencies",
+      "file": "packages/web/package.json",
+      "line": 26
+    },
+    {
+      "from": "web",
+      "to": "crypto",
+      "section": "dependencies",
+      "file": "packages/web/package.json",
+      "line": 27
+    },
+    {
+      "from": "web",
+      "to": "protocol",
+      "section": "dependencies",
+      "file": "packages/web/package.json",
+      "line": 28
+    }
+  ],
+  "actualEdges": [
+    {
+      "from": "board",
+      "to": "crypto",
+      "count": 8,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/board/src/archive.ts:2"
+    },
+    {
+      "from": "cli",
+      "to": "board",
+      "count": 12,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/cli/src/checkpoint-pin.ts:3"
+    },
+    {
+      "from": "cli",
+      "to": "crypto",
+      "count": 27,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/cli/src/checkpoint-pin.ts:4"
+    },
+    {
+      "from": "cli",
+      "to": "protocol",
+      "count": 20,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/cli/src/cmd-ballot-status.ts:4"
+    },
+    {
+      "from": "cli",
+      "to": "verifier",
+      "count": 6,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/cli/src/cmd-board.ts:4"
+    },
+    {
+      "from": "protocol",
+      "to": "board",
+      "count": 1,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/protocol/src/logcheck.ts:7"
+    },
+    {
+      "from": "protocol",
+      "to": "crypto",
+      "count": 13,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/protocol/src/ballot.ts:1"
+    },
+    {
+      "from": "server",
+      "to": "board",
+      "count": 22,
+      "kinds": [
+        "reexport",
+        "static",
+        "type"
+      ],
+      "example": "packages/server/src/admin.ts:7"
+    },
+    {
+      "from": "server",
+      "to": "crypto",
+      "count": 20,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/server/src/admin.ts:9"
+    },
+    {
+      "from": "server",
+      "to": "protocol",
+      "count": 11,
+      "kinds": [
+        "reexport",
+        "static",
+        "type"
+      ],
+      "example": "packages/server/src/app.ts:8"
+    },
+    {
+      "from": "trustee",
+      "to": "board",
+      "count": 1,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/trustee/src/trustee.ts:13"
+    },
+    {
+      "from": "trustee",
+      "to": "crypto",
+      "count": 9,
+      "kinds": [
+        "static",
+        "type"
+      ],
+      "example": "packages/trustee/src/bundle.ts:1"
+    },
+    {
+      "from": "trustee",
+      "to": "protocol",
+      "count": 6,
+      "kinds": [
+        "static",
+        "type"
+      ],
+      "example": "packages/trustee/src/bundle.ts:4"
+    },
+    {
+      "from": "verifier",
+      "to": "board",
+      "count": 2,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/verifier/src/bundle.ts:3"
+    },
+    {
+      "from": "verifier",
+      "to": "crypto",
+      "count": 2,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/verifier/src/bundle.ts:2"
+    },
+    {
+      "from": "verifier",
+      "to": "protocol",
+      "count": 3,
+      "kinds": [
+        "static",
+        "type"
+      ],
+      "example": "packages/verifier/src/bundle.ts:4"
+    },
+    {
+      "from": "web",
+      "to": "board",
+      "count": 8,
+      "kinds": [
+        "static"
+      ],
+      "example": "packages/web/src/api/client.ts:5"
+    },
+    {
+      "from": "web",
+      "to": "crypto",
+      "count": 33,
+      "kinds": [
+        "reexport",
+        "static",
+        "type"
+      ],
+      "example": "packages/web/src/api/client.ts:4"
+    },
+    {
+      "from": "web",
+      "to": "protocol",
+      "count": 22,
+      "kinds": [
+        "reexport",
+        "static",
+        "type"
+      ],
+      "example": "packages/web/src/api/client.ts:6"
+    }
+  ],
+  "undeclaredEdges": [],
+  "declaredUnused": [],
+  "unknownWorkspace": [],
+  "imports": [
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/archive.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/checkpoint.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/entry.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/equivocation.ts",
+      "line": 7,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/merkle.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/receipt.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/request-auth.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "board",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/board/src/tar.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/checkpoint-pin.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/checkpoint-pin.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-ballot-status.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-ballot-status.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-ballot.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-ballot.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-ballot.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-board.ts",
+      "line": 1,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-board.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-board.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/verifier",
+      "file": "packages/cli/src/cmd-board.ts",
+      "line": 4,
+      "to": "verifier",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-election.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-election.ts",
+      "line": 2,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-governance.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-governance.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-governance.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-keygen.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-lifecycle.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-lifecycle.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-online-exports.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-online-exports.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-online-exports.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-online-exports.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-online-org.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-online-org.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-online-spoil.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/cmd-online-spoil.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-online-spoil.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-online-spoil.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-online.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-online.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-online.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-online.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-packet.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-packet.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-packet.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-packet.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-policy-draft.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-policy-draft.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-policy-draft.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-prepare.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-prepare.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-prepare.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/verifier",
+      "file": "packages/cli/src/cmd-prepare.ts",
+      "line": 5,
+      "to": "verifier",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-prepare.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/cmd-receipt.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-receipt.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-spoil.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/cmd-spoil.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-spoil.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-spoil.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-tally-check.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-tally-check.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-tally-check.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 6,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 11,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 15,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/verifier",
+      "file": "packages/cli/src/cmd-vectors.ts",
+      "line": 16,
+      "to": "verifier",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/cmd-verify.ts",
+      "line": 1,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/verifier",
+      "file": "packages/cli/src/cmd-verify.ts",
+      "line": 2,
+      "to": "verifier",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/common.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/common.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/verifier",
+      "file": "packages/cli/src/common.ts",
+      "line": 3,
+      "to": "verifier",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/common.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/export-verification.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/export-verification.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/verifier",
+      "file": "packages/cli/src/export-verification.ts",
+      "line": 5,
+      "to": "verifier",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:child_process",
+      "file": "packages/cli/src/installed-command.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/installed-command.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:os",
+      "file": "packages/cli/src/installed-command.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/installed-command.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/io.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/keyfile.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/keyfile.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/posix-staging.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/cli/src/posix-staging.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/posix-staging.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/cli/src/private-files.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/private-files.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/receipt-check.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/receipt-check.ts",
+      "line": 7,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/receipt-check.ts",
+      "line": 8,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/receipt-proof.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/receipt-proof.ts",
+      "line": 6,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/cli/src/snapshot-evidence.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/cli/src/snapshot-evidence.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/cli/src/snapshot-evidence.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:child_process",
+      "file": "packages/cli/src/windows-private-files.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/cli/src/windows-private-files.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "cli",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/cli/src/windows-private-files.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/ballot.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/ballotlog.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/dkg.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/governance.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/logcheck.ts",
+      "line": 6,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/protocol/src/logcheck.ts",
+      "line": 7,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/manifest.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/merkle.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/records.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/registration.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/schema.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/spoilshare.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/tally.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "protocol",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/protocol/src/verify.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/admin.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/admin.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/admin.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/admin.ts",
+      "line": 6,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/admin.ts",
+      "line": 7,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/admin.ts",
+      "line": 9,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/app.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/app.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/app.ts",
+      "line": 7,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/app.ts",
+      "line": 8,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/app.ts",
+      "line": 36,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/archive-migration.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/archive-migration.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/archive-migration.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/archive-migration.ts",
+      "line": 6,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/archive-preservation.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/archive-preservation.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/auth.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/auth.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "reexport",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/auth.ts",
+      "line": 13,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/backup-security-floor.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/controldb.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/controldb.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/data-lock.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/data-lock.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/db.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/db.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/election.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/election.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/election.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/election.ts",
+      "line": 6,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/election.ts",
+      "line": 11,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/election.ts",
+      "line": 15,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/election.ts",
+      "line": 35,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/electiondb.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/electiondb.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/electiondb.ts",
+      "line": 5,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/env.ts",
+      "line": 1,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/export-routes.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/export.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/export.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/export.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/ext-routes.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/ext-routes.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/ext-routes.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/gossip-health.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/gossip.ts",
+      "line": 11,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/gossip.ts",
+      "line": 12,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/gossip.ts",
+      "line": 16,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:http",
+      "file": "packages/server/src/http.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/http.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/http.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/imports.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/imports.ts",
+      "line": 6,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:worker_threads",
+      "file": "packages/server/src/imports.ts",
+      "line": 7,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/imports.ts",
+      "line": 8,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/imports.ts",
+      "line": 12,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/imports.ts",
+      "line": 13,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/kek.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/kek.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/kek.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/kek.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/launcher-config.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/launcher-config.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/launcher-config.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/lifecycle.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/migration-backup-retention.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/migration-backup-retention.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/migration-backup-retention.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/migration-backup-retention.ts",
+      "line": 6,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/migration-backup-worker.mjs",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/migration-backup-worker.mjs",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/migration-backup-worker.mjs",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:child_process",
+      "file": "packages/server/src/migration-backup.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/migration-backup.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/server/src/migration-backup.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/migration-backup.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/migration-invariants.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/migration-invariants.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/migration-policy.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/migration-policy.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/migration-policy.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:os",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 6,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:sqlite",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 7,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 8,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/offline-backup.ts",
+      "line": 9,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/pinned-roll.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/pinned-roll.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/pool.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/pool.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/pool.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/pool.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/pool.ts",
+      "line": 11,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/public-exports.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/public-exports.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/ratelimit.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:net",
+      "file": "packages/server/src/ratelimit.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/records.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "reexport",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/records.ts",
+      "line": 9,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/records.ts",
+      "line": 10,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/records.ts",
+      "line": 11,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/registration.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/registration.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/retention.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/retention.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/runtime-anchor.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "type",
+      "specifier": "node:http",
+      "file": "packages/server/src/sse.ts",
+      "line": 7,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:dns/promises",
+      "file": "packages/server/src/ssrf.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:https",
+      "file": "packages/server/src/ssrf.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:net",
+      "file": "packages/server/src/ssrf.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/static.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/static.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/static.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/static.ts",
+      "line": 5,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "reexport",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/tar.ts",
+      "line": 2,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/util.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/util.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:worker_threads",
+      "file": "packages/server/src/verify-worker.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/server/src/verify-worker.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/server/src/verify-worker.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/server/src/verify-worker.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/server/src/webhooks.ts",
+      "line": 18,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/server/src/webhooks.ts",
+      "line": 19,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "server",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/server/src/webhooks.ts",
+      "line": 20,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/bundle.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/trustee/src/bundle.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/ceremonylog.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/trustee/src/ceremonylog.ts",
+      "line": 2,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/trustee/src/cli.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:fs/promises",
+      "file": "packages/trustee/src/cli.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:readline",
+      "file": "packages/trustee/src/cli.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:stream",
+      "file": "packages/trustee/src/cli.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/cli.ts",
+      "line": 6,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/trustee/src/cli.ts",
+      "line": 7,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/entropy.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/fingerprint.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:fs/promises",
+      "file": "packages/trustee/src/fsutil.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/trustee/src/fsutil.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/trustee/src/fsutil.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/trustee/src/fsutil.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/ledger.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "type",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/passphrase.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/trustee/src/posix-staging.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/trustee/src/posix-staging.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/trustee/src/posix-staging.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/transcript.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/trustee/src/transcript.ts",
+      "line": 2,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/trustee/src/transcript.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/trustee/src/trustee.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/trustee/src/trustee.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/trustee/src/trustee.ts",
+      "line": 13,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:fs/promises",
+      "file": "packages/trustee/src/trustee.ts",
+      "line": 22,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/trustee/src/trustee.ts",
+      "line": 23,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:child_process",
+      "file": "packages/trustee/src/windows-private-files.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/trustee/src/windows-private-files.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "trustee",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/trustee/src/windows-private-files.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/verifier/src/bundle.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/verifier/src/bundle.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/verifier/src/bundle.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/verifier/src/canary.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/verifier/src/main.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/verifier/src/main.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/verifier/src/verify.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/verifier/src/verify.ts",
+      "line": 5,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "verifier",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/verifier/src/verify.ts",
+      "line": 8,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/api/client.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/api/client.ts",
+      "line": 5,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/api/client.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/api/pinned-roll.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/api/pinned-roll.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/api/signing.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/api/signing.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:zlib",
+      "file": "packages/web/src/build/cli.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/web/src/build/cli.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/web/src/build/cli.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:fs/promises",
+      "file": "packages/web/src/build/precompile.ts",
+      "line": 1,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/web/src/build/precompile.ts",
+      "line": 2,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/web/src/build/precompile.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/web/src/build/precompile.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:crypto",
+      "file": "packages/web/src/build/site.ts",
+      "line": 3,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:child_process",
+      "file": "packages/web/src/build/site.ts",
+      "line": 4,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:fs",
+      "file": "packages/web/src/build/site.ts",
+      "line": 5,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:path",
+      "file": "packages/web/src/build/site.ts",
+      "line": 6,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "node:url",
+      "file": "packages/web/src/build/site.ts",
+      "line": 7,
+      "to": null,
+      "relative": false,
+      "deep": false,
+      "builtin": true
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/flow/admin.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/admin.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/admin.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/audit.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/audit.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/audit.ts",
+      "line": 7,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/ballot-controller.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/ballot-controller.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/flow/ballot-controller.ts",
+      "line": 17,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "type",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/ballot-review.ts",
+      "line": 2,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/election.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/election.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/flow/entries.ts",
+      "line": 4,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/entries.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/invite.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/key-backup.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/onboarding.ts",
+      "line": 2,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/onboarding.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/organizer.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/organizer.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "type",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/publish-ui.ts",
+      "line": 11,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/publish.ts",
+      "line": 11,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/publish.ts",
+      "line": 12,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/flow/receipt-code.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/receipt-code.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/receipt-code.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/flow/receipt-standing.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/receipt-standing.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/receipt-standing.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/board",
+      "file": "packages/web/src/flow/receipt.ts",
+      "line": 3,
+      "to": "board",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/seal.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/seal.ts",
+      "line": 5,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/spoil-shares.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/spoil-shares.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/supersede.ts",
+      "line": 5,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/supersede.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/flow/verification.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/flow/verification.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/i18n/locales-core.ts",
+      "line": 6,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/key/keystore.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/key/keystore.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "type",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/key/passphrase.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/key/passphrase.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "reexport",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/key/passphrase.ts",
+      "line": 6,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/key/recovery.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/key/signer.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "reexport",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/key/wordlist.ts",
+      "line": 2,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/ui/admin.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/ui/app.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/ui/app.ts",
+      "line": 3,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/ui/app.ts",
+      "line": 4,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/ui/organizer-key.ts",
+      "line": 2,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/ui/spoil-shares.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "reexport",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/util/hex.ts",
+      "line": 1,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/crypto",
+      "file": "packages/web/src/verifier/page.ts",
+      "line": 3,
+      "to": "crypto",
+      "relative": false,
+      "deep": false
+    },
+    {
+      "from": "web",
+      "kind": "static",
+      "specifier": "@quietvote/protocol",
+      "file": "packages/web/src/verifier/page.ts",
+      "line": 4,
+      "to": "protocol",
+      "relative": false,
+      "deep": false
+    }
+  ],
+  "dynamicUnresolved": [
+    {
+      "from": "web",
+      "file": "packages/web/src/build/precompile.ts",
+      "line": 18
+    }
+  ],
+  "outsideWorkspace": [],
+  "unreadable": [],
+  "rules": {
+    "schema": "quietvote.dep-rules/1",
+    "rules": [
+      {
+        "id": "L1",
+        "type": "layer",
+        "text": "docs/08 s5.1 D1: imports flow strictly downward crypto < protocol < board < {server,web,cli,trustee,verifier}; L3 packages never import each other. Approved exception: cli -> verifier (D-85 / QV-ADR-027)."
+      },
+      {
+        "id": "P1",
+        "type": "forbid-edge",
+        "text": "crypto and protocol and board must not import server, web, cli, trustee or verifier (protocol-core reuse)."
+      },
+      {
+        "id": "P2",
+        "type": "allow-only",
+        "text": "crypto has no workspace dependency (docs/08 s5.1 D2: crypto runtime deps are @noble/* only)."
+      },
+      {
+        "id": "P3",
+        "type": "forbid-edge",
+        "text": "server is a leaf: no other package may import server (web, cli, trustee, verifier must not depend on server internals)."
+      },
+      {
+        "id": "V1",
+        "type": "allow-only",
+        "text": "docs/08 s5.1 D5: verifier imports only board, crypto and protocol (never server, web, cli, trustee)."
+      },
+      {
+        "id": "V2",
+        "type": "forbid-edge",
+        "text": "docs/08 s5.1 D5 explicit: verifier never imports server, web, cli or trustee."
+      },
+      {
+        "id": "D2-D3",
+        "type": "forbid-import",
+        "text": "docs/08 s5.1 D2/D3: crypto, protocol, board are Node-free (no node: built-in specifiers)."
+      },
+      {
+        "id": "D4",
+        "type": "forbid-import",
+        "text": "docs/08 s5.1 D4 (literal): only server may import node:sqlite, node:http, node:https."
+      },
+      {
+        "id": "D4-WEB",
+        "type": "forbid-import",
+        "text": "docs/08 s5.1 D4: web browser code must not use Node built-ins; build tooling under src/build/ and the i18n source scanners are exempt (check-deps.mjs WEB_TOOLING)."
+      }
+    ]
+  },
+  "ruleResults": [
+    {
+      "id": "L1",
+      "type": "layer",
+      "text": "docs/08 s5.1 D1: imports flow strictly downward crypto < protocol < board < {server,web,cli,trustee,verifier}; L3 packages never import each other. Approved exception: cli -> verifier (D-85 / QV-ADR-027).",
+      "status": "CURRENTLY-VIOLATED",
+      "violations": 2
+    },
+    {
+      "id": "P1",
+      "type": "forbid-edge",
+      "text": "crypto and protocol and board must not import server, web, cli, trustee or verifier (protocol-core reuse).",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "P2",
+      "type": "allow-only",
+      "text": "crypto has no workspace dependency (docs/08 s5.1 D2: crypto runtime deps are @noble/* only).",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "P3",
+      "type": "forbid-edge",
+      "text": "server is a leaf: no other package may import server (web, cli, trustee, verifier must not depend on server internals).",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "V1",
+      "type": "allow-only",
+      "text": "docs/08 s5.1 D5: verifier imports only board, crypto and protocol (never server, web, cli, trustee).",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "V2",
+      "type": "forbid-edge",
+      "text": "docs/08 s5.1 D5 explicit: verifier never imports server, web, cli or trustee.",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "D2-D3",
+      "type": "forbid-import",
+      "text": "docs/08 s5.1 D2/D3: crypto, protocol, board are Node-free (no node: built-in specifiers).",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "D4",
+      "type": "forbid-import",
+      "text": "docs/08 s5.1 D4 (literal): only server may import node:sqlite, node:http, node:https.",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    },
+    {
+      "id": "D4-WEB",
+      "type": "forbid-import",
+      "text": "docs/08 s5.1 D4: web browser code must not use Node built-ins; build tooling under src/build/ and the i18n source scanners are exempt (check-deps.mjs WEB_TOOLING).",
+      "status": "CURRENTLY-HOLDS",
+      "violations": 0
+    }
+  ],
+  "violations": [
+    {
+      "rule": "L1",
+      "basis": "declared",
+      "from": "protocol",
+      "to": "board",
+      "file": "packages/protocol/package.json",
+      "line": 18,
+      "specifier": "@quietvote/board",
+      "reason": "edge is not strictly downward"
+    },
+    {
+      "rule": "L1",
+      "basis": "actual",
+      "from": "protocol",
+      "to": "board",
+      "file": "packages/protocol/src/logcheck.ts",
+      "line": 7,
+      "specifier": "@quietvote/board",
+      "reason": "edge is not strictly downward"
+    }
+  ],
+  "violationCount": 2
+}
