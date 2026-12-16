@@ -2,6 +2,7 @@
 name = "quietvote-crypto-mock-testonly"
 version = "0.0.0"
 edition.workspace = true
+build = "build.rs"
 publish.workspace = true
 rust-version.workspace = true
 
