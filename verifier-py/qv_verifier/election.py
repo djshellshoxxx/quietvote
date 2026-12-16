@@ -601,11 +601,12 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
 
     # Only envelope-valid casts can establish a ciphertext clash: junk signatures cannot plant an alpha.
     cast_codes = {code for _, _, code in casts}
-    cast_alphas = {s["a"] for _, en, _ in casts for c in en["body"]["contests"] for s in c["sel"]}
+    # S1-01: placeholder (ph) ciphertexts are alphas too (parity with ts collectAlphas); ph is optional per contest.
+    cast_alphas = {s["a"] for _, en, _ in casts for c in en["body"]["contests"] for s in c["sel"] + c.get("ph", [])}
     audit_codes = {code for _, _, code in spoils}
     reproduced: dict[str, dict] = {}
     for seq, en, code in signed_spoils:
-        if code not in cast_codes and any(s["a"] in cast_alphas for c in en["body"]["contests"] for s in c["sel"]):
+        if code not in cast_codes and any(s["a"] in cast_alphas for c in en["body"]["contests"] for s in c["sel"] + c.get("ph", [])):
             st.add("chk.benaloh.spoiled", "E_SPOILED_CODE_CAST", False, f"seq {seq}: re-wrapped spoil shares ciphertexts with a cast")
             continue
         if code not in audit_codes:
