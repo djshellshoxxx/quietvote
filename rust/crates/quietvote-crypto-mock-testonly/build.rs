@@ -9,8 +9,6 @@
 //! includes custom profiles that inherit release. Custom profiles that inherit dev (PROFILE=debug),
 //! even with optimisation, are NOT refused: keeping the mock out of them is the operator's job.
 
-
-
 fn main() {
     println!("cargo:rerun-if-env-changed=PROFILE");
     println!("cargo:rerun-if-changed=build.rs");
