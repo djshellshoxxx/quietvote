@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Dependency-direction graph for a QuietVote npm-workspaces tree (node >= 22, zero dependencies).
 //
 // Scope (areas per package): src/, bin/, scripts/ (actual import specifiers and package.json @quietvote/* declarations).

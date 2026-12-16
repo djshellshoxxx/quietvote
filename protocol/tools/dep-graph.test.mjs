@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
 // Tests for protocol/tools/dep-graph.mjs. Every fixture tree is created in a temp directory inside the test;
 // the PR #71 read-only copy is never touched.
 
