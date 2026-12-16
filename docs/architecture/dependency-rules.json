@@ -6,15 +6,48 @@
       "id": "L1",
       "type": "layer",
       "text": "docs/08 s5.1 D1: imports flow strictly downward crypto < protocol < board < {server,web,cli,trustee,verifier}; L3 packages never import each other. Approved exception: cli -> verifier (D-85 / QV-ADR-027).",
-      "order": [["crypto"], ["protocol"], ["board"], ["server", "web", "cli", "trustee", "verifier"]],
-      "exceptions": [{ "from": "cli", "to": "verifier", "ref": "D-85 / QV-ADR-027" }]
+      "order": [
+        [
+          "crypto"
+        ],
+        [
+          "protocol"
+        ],
+        [
+          "board"
+        ],
+        [
+          "server",
+          "web",
+          "cli",
+          "trustee",
+          "verifier"
+        ]
+      ],
+      "exceptions": [
+        {
+          "from": "cli",
+          "to": "verifier",
+          "ref": "D-85 / QV-ADR-027"
+        }
+      ]
     },
     {
       "id": "P1",
       "type": "forbid-edge",
       "text": "crypto and protocol and board must not import server, web, cli, trustee or verifier (protocol-core reuse).",
-      "from": ["crypto", "protocol", "board"],
-      "to": ["server", "web", "cli", "trustee", "verifier"]
+      "from": [
+        "crypto",
+        "protocol",
+        "board"
+      ],
+      "to": [
+        "server",
+        "web",
+        "cli",
+        "trustee",
+        "verifier"
+      ]
     },
     {
       "id": "P2",
@@ -27,44 +60,95 @@
       "id": "P3",
       "type": "forbid-edge",
       "text": "server is a leaf: no other package may import server (web, cli, trustee, verifier must not depend on server internals).",
-      "from": ["crypto", "protocol", "board", "web", "cli", "trustee", "verifier"],
-      "to": ["server"]
+      "from": [
+        "crypto",
+        "protocol",
+        "board",
+        "web",
+        "cli",
+        "trustee",
+        "verifier"
+      ],
+      "to": [
+        "server"
+      ]
     },
     {
       "id": "V1",
       "type": "allow-only",
       "text": "docs/08 s5.1 D5: verifier imports only board, crypto and protocol (never server, web, cli, trustee).",
       "from": "verifier",
-      "to": ["board", "crypto", "protocol"]
+      "to": [
+        "board",
+        "crypto",
+        "protocol"
+      ]
     },
     {
       "id": "V2",
       "type": "forbid-edge",
       "text": "docs/08 s5.1 D5 explicit: verifier never imports server, web, cli or trustee.",
-      "from": ["verifier"],
-      "to": ["server", "web", "cli", "trustee"]
+      "from": [
+        "verifier"
+      ],
+      "to": [
+        "server",
+        "web",
+        "cli",
+        "trustee"
+      ]
     },
     {
       "id": "D2-D3",
-      "type": "forbid-import",
-      "text": "docs/08 s5.1 D2/D3: crypto, protocol, board are Node-free (no node: built-in specifiers).",
-      "from": ["crypto", "protocol", "board"],
-      "specifiers": ["node:"]
+      "type": "builtin-allowlist",
+      "text": "docs/08 s5.1 D2/D3: crypto, protocol and board use no node: built-ins. Allow-list: every package not listed here is a violation (including packages added later). Web is allowed Node only in build and i18n tooling (src/build/, src/i18n/extract.ts, src/i18n/catalog-lint.ts, scripts/).",
+      "specifiers": [
+        "node:"
+      ],
+      "allowed": [
+        {
+          "from": "server",
+          "reason": "Node server process (docs/08 s5 server/ L3 HTTP service)"
+        },
+        {
+          "from": "cli",
+          "reason": "voter/organizer CLI does file and process I/O (host-bound L3)"
+        },
+        {
+          "from": "trustee",
+          "reason": "offline trustee CLI does file and terminal I/O (QV-ADR-024 offline tooling)"
+        },
+        {
+          "from": "verifier",
+          "reason": "verifier reads bundle files (node:fs in src/main.ts and src/canary.ts)"
+        },
+        {
+          "from": "web",
+          "reason": "build and i18n tooling only; browser code must not use Node built-ins",
+          "paths": [
+            "packages/web/src/build/",
+            "packages/web/src/i18n/extract.ts",
+            "packages/web/src/i18n/catalog-lint.ts",
+            "packages/web/scripts/"
+          ]
+        }
+      ]
     },
     {
       "id": "D4",
-      "type": "forbid-import",
-      "text": "docs/08 s5.1 D4 (literal): only server may import node:sqlite, node:http, node:https.",
-      "from": ["crypto", "protocol", "board", "web", "cli", "trustee", "verifier"],
-      "specifiers": ["node:sqlite", "node:http", "node:https"]
-    },
-    {
-      "id": "D4-WEB",
-      "type": "forbid-import",
-      "text": "docs/08 s5.1 D4: web browser code must not use Node built-ins; build tooling under src/build/ and the i18n source scanners are exempt (check-deps.mjs WEB_TOOLING).",
-      "from": ["web"],
-      "specifiers": ["node:"],
-      "excludePathPrefixes": ["packages/web/src/build/", "packages/web/src/i18n/extract.ts", "packages/web/src/i18n/catalog-lint.ts"]
+      "type": "builtin-allowlist",
+      "text": "Subset of docs/08 s5.1 D4: only server may import node:sqlite, node:http, node:https. node:fs is not covered here (open, see DEPENDENCY-RULES.md section 4).",
+      "specifiers": [
+        "node:sqlite",
+        "node:http",
+        "node:https"
+      ],
+      "allowed": [
+        {
+          "from": "server",
+          "reason": "docs/08 D4: server is the only package allowed node:sqlite/http/https"
+        }
+      ]
     }
   ]
 }
