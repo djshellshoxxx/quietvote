@@ -95,7 +95,11 @@ pub fn parse_manifest(bytes: &[u8]) -> Result<Manifest, ManifestError> {
 
 fn validate_rel_path(p: &str) -> Result<(), ManifestError> {
     let unsafe_path = || ManifestError::UnsafePath(p.to_owned());
-    if p.is_empty() || p.starts_with('/') || p.contains(['\\', '\0', ':']) {
+    if p.is_empty()
+        || p.starts_with('/')
+        || p.contains(['\\', '\0', ':'])
+        || p.chars().any(|c| c.is_control() || is_bidi_or_format(c))
+    {
         return Err(unsafe_path());
     }
     for component in p.split('/') {
@@ -104,6 +108,19 @@ fn validate_rel_path(p: &str) -> Result<(), ManifestError> {
         }
     }
     Ok(())
+}
+
+/// Bidi controls, zero-width and other format characters that can disguise a name.
+fn is_bidi_or_format(c: char) -> bool {
+    matches!(
+        c,
+        '\u{061C}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{2064}'
+            | '\u{2066}'..='\u{206F}'
+            | '\u{FEFF}'
+    )
 }
 
 fn is_lower_hex_64(s: &str) -> bool {
@@ -255,18 +272,18 @@ pub fn render(reports: &[FileReport]) -> String {
         match &r.outcome {
             Outcome::Pass => {
                 pass += 1;
-                out.push_str(&format!("PASS {}\n", r.path));
+                out.push_str(&format!("PASS {:?}\n", r.path));
             }
             Outcome::Mismatch { expected, actual } => out.push_str(&format!(
-                "FAIL {} mismatch expected={expected} actual={actual}\n",
+                "FAIL {:?} mismatch expected={expected} actual={actual}\n",
                 r.path
             )),
-            Outcome::Missing => out.push_str(&format!("FAIL {} missing\n", r.path)),
+            Outcome::Missing => out.push_str(&format!("FAIL {:?} missing\n", r.path)),
             Outcome::Oversized { size, limit } => out.push_str(&format!(
-                "FAIL {} oversized size={size} limit={limit}\n",
+                "FAIL {:?} oversized size={size} limit={limit}\n",
                 r.path
             )),
-            Outcome::IoError(m) => out.push_str(&format!("FAIL {} io-error {m:?}\n", r.path)),
+            Outcome::IoError(m) => out.push_str(&format!("FAIL {:?} io-error {m:?}\n", r.path)),
         }
     }
     out.push_str(&format!(

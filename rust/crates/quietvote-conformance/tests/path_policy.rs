@@ -21,7 +21,10 @@ fn control_characters_in_paths_are_rejected() {
         "a\u{202e}b.json",
     ];
     for p in cases {
-        assert!(parse_manifest(&manifest_with(p)).is_err(), "control char accepted in {p:?}");
+        assert!(
+            parse_manifest(&manifest_with(p)).is_err(),
+            "control char accepted in {p:?}"
+        );
     }
 }
 
@@ -33,6 +36,13 @@ fn rendered_output_cannot_be_forged_by_a_path() {
         outcome: Outcome::Pass,
     }];
     let text = render(&reports);
-    assert_eq!(text.lines().count(), 2, "path injected extra lines: {text:?}");
-    assert!(!text.contains("\nPASS forged"), "forged line present: {text:?}");
+    assert_eq!(
+        text.lines().count(),
+        2,
+        "path injected extra lines: {text:?}"
+    );
+    assert!(
+        !text.contains("\nPASS forged"),
+        "forged line present: {text:?}"
+    );
 }

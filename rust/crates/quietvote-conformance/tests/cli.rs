@@ -31,7 +31,7 @@ fn verify_fixtures_exits_zero_with_pass_lines() {
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert!(stdout.contains("PASS README.md\n"));
+    assert!(stdout.contains("PASS \"README.md\"\n"));
     assert!(stdout.ends_with("SUMMARY pass=5 fail=0\n"));
 }
 
@@ -55,7 +55,7 @@ fn missing_root_file_exits_one() {
     ]);
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&out.stdout).contains("FAIL README.md"));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("FAIL \"README.md\""));
 }
 
 #[test]
