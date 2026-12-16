@@ -286,7 +286,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.standing.excluded`: This ballot is recorded but is not counted or proved replaced in this snapshot.
 - `qv.receipt.standing.unknown`: Inclusion was checked. Replacement status has not been established.
 - `qv.receipt.standing.scope`: This result describes the checked snapshot. It does not establish that the record is up to date or that the result is final.
-- `qv.receipt.standing.pin`: Saved rules code (64 characters, using 0–9 and a–f)
+- `qv.receipt.standing.pin`: Saved rules code: 64 characters, using 0–9 and a–f. For example, 3fa9c2d8…e41b07.
 - `qv.receipt.standing.pinHint`: Optional for inclusion. Enter the code for the election rules from a separate trusted source to check replacement status.
 - `qv.receipt.standing.incomplete`: Replacement status requires a complete checked tally snapshot. It is not established while voting is open.
 - `qv.receipt.standing.refused`: The required snapshot checks did not pass. Replacement status remains unverified.

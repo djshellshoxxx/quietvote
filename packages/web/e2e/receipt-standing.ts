@@ -64,7 +64,7 @@ try {
   };
   const enter = async (code = fixture.old.code, pin = fixture.election.manifest_hash): Promise<void> => {
     await page.getByLabel('Ballot code', { exact: true }).fill(code);
-    await page.getByLabel('Saved rules code (64 characters, using 0–9 and a–f)', { exact: true }).fill(pin);
+    await page.getByLabel('Saved rules code: 64 characters, using 0–9 and a–f. For example, 3fa9c2d8…e41b07.', { exact: true }).fill(pin);
   };
   const included = async (): Promise<void> => { await page.getByText(`Included in the public record at entry #${fixture.old.seq} (record size ${selected.head.size}).`, { exact: true }).waitFor(); };
   const check = async (): Promise<void> => { await page.getByRole('button', { name: 'Check ballot code', exact: true }).click(); };
