@@ -54,7 +54,7 @@ Notes on RED evidence:
   `ballot.verify_envelope` for one synthetic spoil (fake `supersedes`). The overlap predicate under test is the real one. The control
   case (sel reuse) passes before the fix, which shows the harness reaches the predicate.
 
-Evidence dir: `/tmp/claude-0/s/533104602673/scratchpad/evidence/A5-S101-FIX/`
+Evidence dir: `<session-scratch>/evidence/A5-S101-FIX/`
 
 - `red-protocol.out` (exit 1; 1 pass, 2 fail), sha256 `4a8ca4557d32131c61f33ee074cdf39855d15126d8cb6296945e816b0e6b4a86`
 - `red-server.out` (exit 1; 0 pass, 2 fail at tests-only commit `61e8ea6`), sha256 `ca0f45d79d7c62bcf7fb8b6d9e164ea480e73b0f59871e5470b6518b9c52d67a`
@@ -75,7 +75,7 @@ test folders do not share helpers.
 
 ## Gates
 
-Final set run after the review follow-ups, sequentially under `/tmp/claude-0/s/533104602673/scratchpad/heavy.lock`. Driver:
+Final set run after the review follow-ups, sequentially under `<session-scratch>/heavy.lock`. Driver:
 `evidence/A5-S101-FIX/run-final-gates.sh`. Table: `evidence/A5-S101-FIX/gates-final.tsv` (sha256
 `5a823f64d0e8365a0735634542cc2037579af1819f0f7ad5dc8411ea9813f679`).
 

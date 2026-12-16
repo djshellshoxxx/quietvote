@@ -1,8 +1,8 @@
 # A8 lane A report: UX/accessibility on `packages/web/src/ui/app.ts`
 
 Task: A8-LANE-A. Base: `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (PR #71 head). Branch `qv/a8-lane-a`, not pushed.
-Source of missions: `docs/engineering/A8-ux-audit.md` section 5 (audit in `/tmp/claude-0/s/533104602673/scratchpad/wt/a8-ux-audit`).
-Evidence (outside repo): `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-LANE-A/` (logs, `SHA256SUMS.txt`).
+Source of missions: `docs/engineering/A8-ux-audit.md` section 5 (audit in `<session-scratch>/wt/a8-ux-audit`).
+Evidence (outside repo): `<session-scratch>/evidence/A8-LANE-A/` (logs, `SHA256SUMS.txt`).
 Synthetic elections only (`FakeBoard`, sim seeds). No real data.
 
 ## Summary

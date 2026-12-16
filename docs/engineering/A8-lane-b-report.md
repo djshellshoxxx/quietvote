@@ -1,6 +1,6 @@
 # A8 Lane B report: UX copy, readability and contrast
 
-Branch `qv/a8-lane-b`, base `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (PR #71 head). Source: `docs/engineering/A8-ux-audit.md` section 5 (Lane B). Evidence (outside repo): `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-LANE-B/`.
+Branch `qv/a8-lane-b`, base `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (PR #71 head). Source: `docs/engineering/A8-ux-audit.md` section 5 (Lane B). Evidence (outside repo): `<session-scratch>/evidence/A8-LANE-B/`.
 Not pushed. No guarantee (`g()`) string edited. `app.ts` not touched.
 
 ## Commits (TDD: red then green per mission)
@@ -82,7 +82,7 @@ Exit codes. Heavy commands run under `flock -w 7200 heavy.lock`.
 
 Gate-run note: the M5 full web-test run (`M5-webtest.log`, exit 1) included the M10a red test file, which was already on disk. Its two failures were the expected M10a reds, not an M5 regression. The full suite was re-run after M10a, M10b and M11 (final row above).
 
-Gate logs are in `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-LANE-B/` (`final-gates.txt`, `M*-gates.txt`, `M*-webtest.log`). Hashes: `final-e2e.log` `1f524134750639484aaa7e60000167f17ed59f4c8edfbdb8b8d3628ef611e248`; `final-a11y.log` `a890337d0728aa5b1786f20d5ca614ed09eb4703179f2ce9af33b0e7d6c2e569`.
+Gate logs are in `<session-scratch>/evidence/A8-LANE-B/` (`final-gates.txt`, `M*-gates.txt`, `M*-webtest.log`). Hashes: `final-e2e.log` `1f524134750639484aaa7e60000167f17ed59f4c8edfbdb8b8d3628ef611e248`; `final-a11y.log` `a890337d0728aa5b1786f20d5ca614ed09eb4703179f2ce9af33b0e7d6c2e569`.
 
 ## Skipped and blocked
 
@@ -142,7 +142,7 @@ Commits (red then green per fix). Subjects of three commits are over 72 characte
 
 ### Round 2 gate table
 
-Heavy commands under `flock -w 3600 heavy.lock`. Logs: `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-LANE-B/R2-*.log`.
+Heavy commands under `flock -w 3600 heavy.lock`. Logs: `<session-scratch>/evidence/A8-LANE-B/R2-*.log`.
 
 | Gate | Result |
 |---|---|
