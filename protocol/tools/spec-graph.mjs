@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+// PR #71 head, hard-coded so the default run is reproducible. Override with --pr71-ref.
 export const PR71_HEAD = '891092bf3f4d3443f6e97ef4cdfe022d3211876c';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -35,6 +36,10 @@ export function parseDeps(text) {
     if (range) {
       const lo = Number(range[1]);
       const hi = Number(range[2]);
+      if (lo > hi) {
+        out.unparsed.push(part);
+        continue;
+      }
       for (let i = lo; i <= hi; i++) out.ids.push(`QV-${pad(i)}`);
     } else if (single) {
       out.ids.push(`QV-${pad(Number(single[1]))}`);
@@ -45,17 +50,31 @@ export function parseDeps(text) {
   return out;
 }
 
-// Parse the rows of the "Specification map" table: | QV-NN | [Title](file) | scope | deps | status |
+// Parse the rows of the "## Specification map" table: | QV-NN | [Title](file) | scope | deps | status |.
+// Only that section is read. Duplicate ids and a missing section are errors, never silent.
 export function parseSpecIndex(markdown) {
   const rows = [];
+  let inMap = false;
+  let sawMap = false;
   for (const line of String(markdown).split('\n')) {
-    if (!/^\|\s*QV-\d+\s*\|/.test(line)) continue;
+    if (/^#{1,6}\s/.test(line)) {
+      inMap = /^#{1,6}\s+Specification map\s*$/.test(line);
+      if (inMap) sawMap = true;
+      continue;
+    }
+    if (!inMap || !/^\|\s*QV-\d+\s*\|/.test(line)) continue;
     const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
     if (cells.length < 5) continue;
     const [id, docCell, scope, depsRaw, status] = cells;
     const link = docCell.match(/\]\(([^)]+)\)/);
     const doc = link ? link[1].replace(/^\.\.?\//, '').split('#')[0] : docCell;
     rows.push({ id, doc, scope, depsRaw, status });
+  }
+  if (!sawMap) throw new Error('no "## Specification map" section found');
+  const seen = new Set();
+  for (const r of rows) {
+    if (seen.has(r.id)) throw new Error(`duplicate id ${r.id} in Specification map`);
+    seen.add(r.id);
   }
   return rows;
 }
@@ -176,39 +195,59 @@ function readMain(path) {
   return readFileSync(path, 'utf8');
 }
 
-function readPr71(file) {
+function readPr71(file, ref) {
   if (file) return readFileSync(file, 'utf8');
-  return execFileSync('git', ['show', `${PR71_HEAD}:docs/SPEC-INDEX.md`], {
+  return execFileSync('git', ['show', `${ref}:docs/SPEC-INDEX.md`], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
     maxBuffer: 8 * 1024 * 1024,
   });
 }
 
-function main(argv) {
-  const opt = { pr71File: null, mermaid: null, strict: false, mainFile: resolve(REPO_ROOT, 'docs', 'SPEC-INDEX.md') };
+// Flags that take a value must have one; unknown flags are errors.
+export function parseArgs(argv) {
+  const opt = {
+    pr71File: null,
+    pr71Ref: PR71_HEAD,
+    mainFile: resolve(REPO_ROOT, 'docs', 'SPEC-INDEX.md'),
+    mermaid: null,
+    strict: false,
+  };
+  const value = (flag, i) => {
+    const v = argv[i + 1];
+    if (v === undefined || v.startsWith('--')) throw new Error(`${flag} requires a value`);
+    return v;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--pr71-file') opt.pr71File = argv[++i];
-    else if (a === '--main-file') opt.mainFile = argv[++i];
-    else if (a === '--mermaid') opt.mermaid = argv[++i];
-    else if (a === '--strict') opt.strict = true;
+    if (a === '--pr71-file') opt.pr71File = value(a, i++);
+    else if (a === '--pr71-ref') opt.pr71Ref = value(a, i++);
+    else if (a === '--main-file') opt.mainFile = value(a, i++);
+    else if (a === '--mermaid') {
+      opt.mermaid = value(a, i++);
+      if (!['main', 'pr71'].includes(opt.mermaid)) throw new Error('--mermaid expects main or pr71');
+    } else if (a === '--strict') opt.strict = true;
     else throw new Error(`unknown argument: ${a}`);
   }
+  return opt;
+}
+
+function main(argv) {
+  const opt = parseArgs(argv);
   const trees = {
     main: analyzeTree(parseSpecIndex(readMain(opt.mainFile))),
-    pr71: analyzeTree(parseSpecIndex(readPr71(opt.pr71File))),
+    pr71: analyzeTree(parseSpecIndex(readPr71(opt.pr71File, opt.pr71Ref))),
   };
   if (opt.mermaid) {
-    if (!trees[opt.mermaid]) throw new Error('--mermaid expects main or pr71');
     process.stdout.write(toMermaid(trees[opt.mermaid], opt.mermaid));
     return 0;
   }
+  const rel = (p) => (p.startsWith(REPO_ROOT + '/') ? p.slice(REPO_ROOT.length + 1) : p);
   const report = {
     tool: 'protocol/tools/spec-graph.mjs',
     sources: {
-      main: opt.mainFile.startsWith(REPO_ROOT) ? opt.mainFile.slice(REPO_ROOT.length + 1) : opt.mainFile,
-      pr71: opt.pr71File ?? `git show ${PR71_HEAD}:docs/SPEC-INDEX.md`,
+      main: rel(opt.mainFile),
+      pr71: opt.pr71File ? rel(opt.pr71File) : `git show ${opt.pr71Ref}:docs/SPEC-INDEX.md`,
     },
     summary: Object.fromEntries(
       Object.entries(trees).map(([k, t]) => [

@@ -6,9 +6,8 @@
 // Counting rules (heuristic, stated so results can be reproduced):
 //  - upper: whole-word MUST, SHALL, SHOULD, MAY (RFC 2119 forms). "MUST NOT" counts as MUST.
 //  - lower: whole-word must, shall, should (lower-case, not normative under RFC 2119).
-//  - fenced ``` code blocks are skipped.
-//  - reqIds: distinct QV-nn-REQ-nnn identifiers defined in a table row's first cell;
-//    mentionedIds: every QV-nn-REQ-nnn string anywhere (cross-references included).
+//  - fenced code blocks (``` or ~~~) are skipped; a fence closes only with the same marker.
+//  - reqIds: distinct QV-nn-REQ-nnn identifiers defined in a table row's first cell.
 //  - keywordLinesWithoutId: table rows and list items containing a keyword but no
 //    QV-nn-REQ-nnn id on the same line (headings and plain prose are not counted).
 //
@@ -31,22 +30,24 @@ export function analyzeSpecText(text) {
   const upper = Object.fromEntries(UPPER.map((k) => [k, 0]));
   const lower = Object.fromEntries(LOWER.map((k) => [k, 0]));
   const reqIds = new Set();
-  const mentioned = new Set();
   const reqRows = [];
   const keywordLinesWithoutId = [];
   let reqRowCount = 0;
-  let inFence = false;
+  let fence = null;
   const lines = String(text).split('\n');
   lines.forEach((line, i) => {
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
+    const fenceMark = line.match(/^\s*(```|~~~)/);
+    if (fence) {
+      if (fenceMark && fenceMark[1] === fence) fence = null;
       return;
     }
-    if (inFence) return;
+    if (fenceMark) {
+      fence = fenceMark[1];
+      return;
+    }
     for (const k of UPPER) upper[k] += (line.match(new RegExp(`\\b${k}\\b`, 'g')) ?? []).length;
     for (const k of LOWER) lower[k] += (line.match(new RegExp(`\\b${k}\\b`, 'g')) ?? []).length;
     const ids = line.match(REQ_ID) ?? [];
-    for (const id of ids) mentioned.add(id);
     // A requirement definition is a table row whose first cell is the ID itself;
     // IDs cited inside other rows (traceability, cross-references) are not definitions.
     const cells = /^\|/.test(line) ? line.split('|').map((c) => c.trim()) : [];
@@ -66,7 +67,6 @@ export function analyzeSpecText(text) {
     upper,
     lower,
     reqIds: [...reqIds].sort(),
-    mentionedIds: [...mentioned].sort(),
     reqRowCount,
     reqRows,
     keywordLinesWithoutId,
@@ -163,6 +163,7 @@ function strip(perFile) {
 
 function main(argv) {
   const opt = { mainDir: resolve(REPO_ROOT, 'docs'), pr71Dir: null };
+  const rel = (p) => (p.startsWith(REPO_ROOT + '/') ? p.slice(REPO_ROOT.length + 1) : p);
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--main-dir') opt.mainDir = argv[++i];
     else if (argv[i] === '--pr71-dir') opt.pr71Dir = argv[++i];
@@ -174,7 +175,7 @@ function main(argv) {
   const pr71 = summarizeTree(pr71Files);
   const report = {
     tool: 'protocol/tools/normative-lint.mjs',
-    sources: { main: opt.mainDir, pr71: opt.pr71Dir ?? `git show ${PR71_HEAD}:docs/<file>` },
+    sources: { main: rel(opt.mainDir), pr71: opt.pr71Dir ? rel(opt.pr71Dir) : `git show ${PR71_HEAD}:docs/<file>` },
     totals: { main: main.totals, pr71: pr71.totals },
     duplicateIdsWithinTree: { main: main.duplicateIds, pr71: pr71.duplicateIds },
     idCollisionsAcrossTrees: reqIdCollisions(main.perFile, pr71.perFile),
