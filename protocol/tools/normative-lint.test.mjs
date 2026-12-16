@@ -62,3 +62,8 @@ test('reqIdCollisions finds shared ids with differing row text across trees', ()
   assert.deepEqual(c.shared, ['QV-17-REQ-001']);
   assert.deepEqual(c.differentText, ['QV-17-REQ-001']);
 });
+
+test('tilde fences (~~~) are skipped like backtick fences', () => {
+  const r = analyzeSpecText('~~~\nMUST inside tilde fence\n~~~\nThe system MUST log.');
+  assert.equal(r.upper.MUST, 1);
+});

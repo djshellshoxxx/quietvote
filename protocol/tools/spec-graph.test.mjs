@@ -98,3 +98,32 @@ test('toMermaid highlights members of a cycle', () => {
   const m = toMermaid(r, 'main');
   assert.match(m, /class QV_05,QV_16 cycle/);
 });
+
+test('parseDeps reports a reversed range as unparsed instead of dropping it', () => {
+  const r = parseDeps('QV-03–QV-01');
+  assert.deepEqual(r.ids, []);
+  assert.deepEqual(r.unparsed, ['QV-03–QV-01']);
+});
+
+test('parseArgs throws when a flag is missing its value or is unknown', async () => {
+  const { parseArgs } = await import('./spec-graph.mjs');
+  assert.throws(() => parseArgs(['--pr71-file']), /requires a value/);
+  assert.throws(() => parseArgs(['--mermaid']), /requires a value/);
+  assert.throws(() => parseArgs(['--bogus']), /unknown argument/);
+  assert.equal(parseArgs(['--strict']).strict, true);
+});
+
+test('parseSpecIndex reads only the Specification map section and rejects duplicate ids', () => {
+  const doc = [
+    '| QV-99 | [Other](x.md) | not a map row | — | Draft |',
+    '## Specification map',
+    '| ID | Document | Scope | Depends on | Status |',
+    '|---|---|---|---|---|',
+    '| QV-00 | [A](00.md) | a | — | Draft |',
+    '## Exploratory ideas',
+    '| QV-50 | [B](50.md) | outside | — | Draft |',
+  ].join('\n');
+  assert.deepEqual(parseSpecIndex(doc).map((r) => r.id), ['QV-00']);
+  const dup = doc.replace('## Exploratory ideas', '| QV-00 | [C](c.md) | dup | — | Draft |\n## Exploratory ideas');
+  assert.throws(() => parseSpecIndex(dup), /duplicate id QV-00/);
+});
