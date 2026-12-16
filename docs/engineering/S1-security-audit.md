@@ -2,7 +2,7 @@
 
 **Status:** AI-assisted static review, revision 2 (after two independent reviewer passes). Not a professional cryptographic or election-security assessment. Not a penetration test. Experimental prototype: do not use for real elections.
 **Base:** PR #71 head `891092bf3f4d3443f6e97ef4cdfe022d3211876c`. Review worktree `s1-security-audit` (branch `qv/s1-security-audit`).
-**Method:** read-only source review. **Nothing was executed** in this pass or in the reviewer passes: no builds, no `npm`, no tests, no exploit code, no network calls to real hosts. All regression tests below are unexecuted red sketches.
+**Method:** read-only source review. **No repository code was built, installed, tested or executed** in this pass or in the reviewer passes (no `npm`, no tests, no exploit code, no network calls to real hosts). The only execution was one standalone `python3 -I` arithmetic check by reviewer B, using no repository code (evidence `scratchpad/evidence/REVIEW-S1-SECURITY-B/notes.txt:2`). All regression tests below are unexecuted red sketches.
 **Actors:** all actors are synthetic (Voter V1, Coordinator C, Admin A, Attacker X, Trustee T).
 **Licence:** no code is copied from PR #71 into this document; paths and line numbers only. Licence remains unresolved (see the main README); nothing here selects one.
 **Reviewer evidence (outside the repo):** `scratchpad/evidence/REVIEW-S1-SECURITY-A/S1-01-test-sketch.ts.txt`, `scratchpad/evidence/REVIEW-S1-SECURITY-B/notes.txt`.
@@ -20,11 +20,11 @@ Checklist used:
 3. Persisted state: `electiondb.ts` (election, voter, voter_invite, ballot index), `controldb.ts` (account_key, nonce, idem), runtime state in `election.ts` (`castAlphas`, `spoilAlphas`, `spoiledCodes`, `controlSeq`).
 4. Invariant per surface, abuse case per invariant, checked at both admission (`election.ts`) and independent verification (`protocol/src/ballotlog.ts`, `imports.ts`).
 5. Insecure-defaults pass (`registrationMode`, `bucketHeader`, upload caps) and sharp-edges pass (pre-auth allocation, trusted headers, optional pins).
-6. Confidence: CONFIRMED only after a second, separate re-read of the cited lines. PLAUSIBLE otherwise. Reviewer A hand-traced S1-01 and reviewer B computed the invite-id entropy with a script; both results are reflected below.
+6. Confidence: CONFIRMED only after a second, separate re-read of the cited lines. PLAUSIBLE otherwise. Reviewer A hand-traced S1-01 (no execution). Reviewer B's invite-id entropy figure is a standalone `python3 -I` arithmetic check with no repository code (`notes.txt:2`); the derivation is reproduced in S2-04.
 
 ## 1. Results summary
 
-Severity totals (28 findings, §2; refuted candidates are listed separately in §4.2 and are not counted):
+Severity totals (28 findings, §3; refuted candidates are listed separately in §5.4 and are not counted):
 
 | Severity | Count | IDs |
 |---|---|---|
@@ -59,15 +59,15 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 
 - Evidence: `packages/protocol/src/ballotlog.ts:192-203` (`collectAlphas` reads only `contests[].sel`); `packages/server/src/election.ts:1360-1361` (cast branch vs `spoilAlphas`), `:1366-1367` (spoil branch vs `castAlphas`), `:763-768` (replay collection); `packages/protocol/src/ballot.ts:45` (`bits.push(k <= L - set.size ? 1 : 0)`), `:97` (`bc.ph = items.slice(N)`), `:195` (`all` includes `ph`), `:215-223` (CDS over `sel` and `ph`, binds `ctx`, binder, `cid`, `oid`, `K`, `ct`); `packages/protocol/src/schema.ts:134` (`ph` optional).
 - Narrative: S1-02 of the prior audit (spoil-then-cast) was fixed by overlap checks on `sel` alphas only. Each limited contest also has placeholder ciphertexts `~ph1..~phL` with valid CDS proofs. Synthetic Voter V1 can publish a spoil B whose reveal is public, then build a cast C with fresh `sel` ciphertexts, the `ph` entries of B copied verbatim (proofs still verify, since CDS binds only `ctx`/binder/`cid`/`oid`/`ct`), and a fresh limit proof over all slots. No overlap guard sees `ph`.
-- Impact (reviewer A, hand-traced): count-only. Placeholder bit k is 1 iff `k <= L - |selected|`, so the public spoil reveal fixes the count of C's limited contest. Options are not leaked; tally is unaffected. Reverse direction: a publish-mode spoil is refused by `verifySpoilReveal` (`ballot.ts:272-281`), but a trustee-mode spoil (`spoil_trustee_decrypt=true`, no reveal) is admitted because the spoil branch checks only `sel` against `castAlphas` (`election.ts:1367`). Trustees decrypt spoil `sel` (`spoilSetValid`, `election.ts:1537-1545`), which exposes the count and hence C's `ph` bits. Preconditions: limited contest, roll membership, spoil budget ≥ 1, supersedes chain, `minBallotIntervalSec` spacing. Breaks the CP-01/TR-01 invariant that a spoil never exposes a counted cast (QV-16 §5.13.2 item 4). Voter-initiated; no third-party selection leak.
+- Impact (reviewer A, hand-traced): count-only. Placeholder bit k is 1 iff `k <= L - |selected|`, so the public spoil reveal fixes the count of C's limited contest. Options are not leaked; tally is unaffected. Reverse direction: a publish-mode spoil is refused by `verifySpoilReveal` (`ballot.ts:272-281`). A trustee-mode spoil (`spoil_trustee_decrypt=true`, no reveal) that reuses cast C's `ph` is admitted by the server, because the spoil branch checks only `sel` against `castAlphas` (`election.ts:1367`). Trustee layer mitigation: `packages/trustee/src/trustee.ts:836-838` builds `castA` from both `sel` and `ph` A-components of cast ballots, and `:859-860` refuses any spoil whose `sel` or `ph` reuses one (`CIPHERTEXT_WAS_CAST`). So the trustees will not decrypt such a spoil, and the count-exposure path through trustees is blocked. The server-side gap remains: the server still admits the spoil (`election.ts:1367`, with trustee share checks at `:1537-1545` not reached until shares are posted). Count exposure via trustees is therefore blocked at the trustee layer only. Impact remains count-only. Preconditions: limited contest, roll membership, spoil budget ≥ 1, supersedes chain, `minBallotIntervalSec` spacing. Breaks the CP-01/TR-01 invariant that a spoil never exposes a counted cast (QV-16 §5.13.2 item 4). Voter-initiated; no third-party selection leak.
 - Severity justification: upper bound MED; LOW-MED defensible because the leak is a count and the author initiates it.
 - Remediation: include `c.ph` alphas in the single shared `collectAlphas` (used by admission, replay, analysis, CP-01). Do not change `castAlphas`/`spoilAlphas` semantics. Existing rewrap test is not affected.
-- Regression sketches (reviewer A, `scratchpad/evidence/REVIEW-S1-SECURITY-A/S1-01-test-sketch.ts.txt`):
+- Regression sketches (reviewer A, `scratchpad/evidence/REVIEW-S1-SECURITY-A/S1-01-test-sketch.ts.txt`). **Not runnable as written:** the sketch file cites `collectAlphas` at `ballotlog.ts:200` (the export is at `:192`, the add at `:200`), and its helpers `makeBallotWithLimit` and `buildPlaceholderRewrapCast` are undefined stubs. A limited-contest fixture must be added to `packages/server/test/helpers/world.ts` (test-only) before these can run. Labels below mean "red once a fixture exists", not "red today":
   - Test A (fastest, protocol): `packages/protocol/test/s1-placeholder-alphas.test.ts`: for a ballot with a limited contest, `collectAlphas(body, got)` must equal the set of `a` over `[...sel, ...ph]`. Expected RED today.
   - Test B (server): `packages/server/test/s1-placeholder-rewrap.test.ts`, following `s1-spoil-then-cast-rewrap.test.ts`: publish-mode spoil B, then cast C reusing `B.ph` with a fresh limit proof and matching selection count; assert `422` and `reason === 'E_SPOILED_CODE_CAST'`. Expected RED today (`201`).
   - Test D (reverse, trustee mode): trustee-mode spoil reusing cast C's `ph` must be refused with `422`. Expected RED today.
   - Analysis parity: `analyzeBallotLog` on the same entries must give `checkFailures.benaloh === false` with an `E_SPOILED_CODE_CAST` ALARM. Ballotlog.ts:147-152 currently misses `ph`.
-  - To execute (not done): `npm ci` in a writable copy (not in the RO worktree), using the heavy-lock wrapper; add a limited contest to the World fixture manifest (`packages/server/test/helpers/world.ts`) if none exists. Test-only change.
+  - To execute (not done): `npm ci` in a writable copy (not in the RO worktree), using the heavy-lock wrapper; add a limited contest to the World fixture manifest (`packages/server/test/helpers/world.ts`) if none exists. Test-only change. Also add a trustee-layer check to confirm the `trustee.ts:859-860` refusal, which the server-side test D does not exercise.
 
 ### S1-02 | LOW | Spoil branch lacks duplicate-ciphertext and chain checks (budget consumption) | CONFIRMED
 
@@ -92,7 +92,7 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 ### S2-01 | INFO | Invite-token width and encoding: spec conflict, not a code defect (replaces earlier "hashed-pop mismatch") | CONFIRMED (spec conflict); earlier defect claim REFUTED
 
 - Evidence: clients hash before redemption: `web/src/flow/invite.ts:37-38`, `web/src/flow/onboarding.ts:137-144`, `cli/src/cmd-online.ts:225-232`, `server/test/helpers/world.ts:228-231`. Spec: `docs/09-api-data-contracts.md:63` (QV-ADR-028: raw token omitted; redemption sends `b64u(SHA-256(T))`; fresh elections advertise `hashed-pop-v1`). Server: issuance `app.ts:591-595` (16-byte code, stored `storedInviteHash(sha256(code))`), redemption `app.ts:668-672` (32-byte bearer = `sha256(code)`). The server matches the ADR. Pool sets `hashed-pop-v1` for new elections (`pool.ts:158`).
-- Conflict to resolve (O-2): `docs/04-identity-eligibility.md:93` says 128-bit, base32, 26 characters. `docs/29-abuse-dos-prevention.md:136` and `:240` say 160-bit. Code: 16 random bytes, base64url, 22 characters.
+- Conflict to resolve (O-2): `docs/04-identity-eligibility.md:93` says 128-bit, base32, 26 characters. `docs/29-abuse-dos-prevention.md:134` (`qvi1-` + Crockford base32 of 20 random bytes, 32 characters) and `:240` (REQ-008, 160-bit) say 160-bit. Code: 16 random bytes, base64url, 22 characters.
 - Narrative: the earlier draft said hashed-pop elections cannot register anyone. That is wrong: clients send the hash. A redemption that sends the raw 22-character code returns `400` by design. The regression test in revision 1 (redeem the raw code expecting `201`) is withdrawn because it encodes the wrong contract.
 - Remediation: owner picks the width and encoding (O-2) and the spec set is made consistent. No code change is required for the ADR path.
 
@@ -109,11 +109,13 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 - Narrative: timestamps match at hour granularity. An operator with database access can match invite labels to voter keys within the same hour when few registrations occur. The code and the spec's unlinkability note disagree on what is stored. Whether the DEK is co-located is QV2P-07 (not re-verified).
 - Remediation (owner O-3): batch or delay `registered_at`/`closed_at`, or move labels outside the election DB.
 
-### S2-04 | INFO | Invite identifier derivation discards some alphabet (entropy ~106.6 bits) | CONFIRMED (script-verified by reviewer B)
+### S2-04 | INFO | Invite identifier mapping reduces entropy (measured ≈106.56 bits) | CONFIRMED (standalone arithmetic only; reviewer B `notes.txt:2`)
 
 - Evidence: `app.ts:592` (`b64u(randomBytes(16)).slice(0, 26).toLowerCase().replace(/[^a-z2-7]/g, 'a').padEnd(26, 'a')`); `electiondb.ts:48` (`invite_id TEXT PRIMARY KEY`).
-- Narrative: 32 symbols at 4.844 bits each over 22 characters ≈ 106.6 bits; the four trailing `a` pads add 0 bits. IDs are not secrets (revocation is signed), so impact is collision-driven PRIMARY KEY errors during a batch.
-- Remediation: base32 of the full random bytes or a random UUID. Regression: 10^4 generated ids are unique and match `^[a-z2-7]{26}$`; add a test that the mapped id carries at least 128 bits (currently ~106.6, so that test is RED by design).
+- Derivation: base64url alphabet is 64 symbols; after lowercasing and mapping, `a` receives 2 preimages (`A`, `a`) plus 6 unallowed symbols (`0,1,8,9,-,_`) = 8/64; `b`–`z` 2/64 each; `2`–`7` 1/64 each. Shannon entropy per character H = 3×(1/8) + 25×(1/32)×5 + 6×(1/64)×6 = 4.84375 bits. Over 22 sampled characters, H_total = 22 × 4.84375 = 106.5625 bits. The four trailing `padEnd` characters are fixed `a` and add 0 bits. The mapping is non-uniform, so the figure is entropy, not a uniform-alphabet count.
+- Narrative: IDs are not secrets (revocation is signed). Impact is collision-driven PRIMARY KEY errors during a batch, and a weaker-than-stated identifier.
+- Remediation: map the full random bytes to the target alphabet without discarding symbols (for example RFC 4648 base32 of the full bytes), or use a random UUID.
+- Regression sketch: measure the empirical or analytic entropy of the generated id and assert 10^4 ids are unique and match `^[a-z2-7]{26}$`. The required entropy width is owner-gated (O-2: 128 vs 160 bits per `docs/04:93`, `docs/29:134,240`); do not hard-code a width here.
 
 ### S2-05 | INFO | No lower bound on invite `expires_at` | CONFIRMED
 
@@ -155,7 +157,7 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 
 ### S3-03 | INFO | Control-record sequencing enforced at admission (B2-05 mitigated server-side)
 
-- Evidence: `packages/protocol/src/records.ts:36` (`controlSchema = controlAdmissionSchema`), `packages/protocol/src/controls.ts:18-20` (`control_seq` required), `controls.ts:36-43` (`advanceControlSeq`: exactly `current + 1`), `packages/server/src/election.ts:1202`, `:1206-1210` (admission returns 409 `CONTROL_SEQUENCE`).
+- Evidence: `packages/server/src/records.ts:36` (`controlSchema = controlAdmissionSchema`), `packages/protocol/src/controls.ts:18-20` (`control_seq` required), `controls.ts:36-43` (`advanceControlSeq`: exactly `current + 1`), `packages/server/src/election.ts:1202`, `:1206-1210` (admission returns 409 `CONTROL_SEQUENCE`).
 - Residual (verifier only, O-1): `controls.ts:38` (`current === 0` accepts an unsequenced control, with no limit) and `packages/server/src/imports.ts:332-337`.
 
 ### S3-04 | INFO | Admin gate depends on a pending owner decision
@@ -170,7 +172,7 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 
 ### S3-06 | LOW (policy; owner O-4) | Instance administrator can read any organization's webhook list and target URLs
 
-- Evidence: `app.ts:961-963` (`GET /api/v1/orgs/:org/webhooks`, `orgOf(c, 'read')`, `ownerOnly(c, 'read')`), `app.ts:923` (`ownerOnly` admits `instance_admin` only for `read`), `webhooks.ts:106-111` (`view` returns `url`). Spec matrix `docs/09-api-data-contracts.md:83-85` does not list webhooks.
+- Evidence: `app.ts:961-964` (`GET /api/v1/orgs/:org/webhooks`; `orgOf(c, 'read')` at `:963`; `ownerOnly(c, 'read')` at `:964`), `app.ts:922-923` (definition: `ownerOnly` admits `instance_admin` only for `read`), `webhooks.ts:106-111` (`view` returns `url`). Spec matrix `docs/09-api-data-contracts.md:83-85` does not list webhooks.
 - Narrative: target URLs may embed credentials; an admin reads them. Read-only; not in the spec matrix.
 - Remediation: owner decides (O-4); add the row to the spec matrix or restrict to owner.
 
@@ -222,18 +224,18 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 
 ### S5-07 | INFO | Key-existence timing oracle on signed routes (not measured)
 
-- Evidence: `auth.ts:90-94` (`preflightAuth` throws immediately for unknown keyid), `http.ts:200`; for a known keyid the body is read (`readUpload` up to the route cap, or `readBody` for JSON routes) before `authenticate` at `auth.ts:66-79`. Comment `auth.ts:73` claims uniform failure, and the error text is the same, but the timing is not.
+- Evidence: `auth.ts:90-94` (`preflightAuth` throws immediately for unknown keyid), `http.ts:200`; for a known keyid the body is read (`readUpload` up to the route cap, or `readBody` for JSON routes) before `authenticate` at `auth.ts:66-79`. Comment `auth.ts:72` claims uniform failure, and the error text is the same, but the timing is not.
 - Narrative: response latency reveals whether a keyid exists. Confidence MED; not measured.
 - Remediation: run a dummy verification and read-or-discard budget on the unknown path, or accept and document.
 
 ### S5-05 | REFUTED as DoS amplifier (kept for coverage; not counted)
 
-`POST /elections/:id/spoil-shares` (`app.ts:506`, cls W, no auth): the trustee signature is checked before any proof work (`election.ts:1572` plus the signature check; `spoilSetValid` is queued after it at `:1591-1592`). Remaining unauthenticated cost is a 1 MiB JSON parse (`election.ts:1556`) and one Ed25519 verification, both rate-limited per bucket.
+`POST /elections/:id/spoil-shares` (`app.ts:506`, cls W, no auth): the trustee signature is checked before any proof work (ctx check `election.ts:1569`, signature `:1571`; key-confirmation gate `:1572`; `spoilSetValid` is queued after them at `:1591-1592`). The body cap is `app.ts:506` (`maxBody: 1_048_576`); the schema check is `election.ts:1556`. Remaining unauthenticated cost is that 1 MiB JSON parse and one Ed25519 verification, both rate-limited per bucket.
 
 ## 4. Owner-gated decisions (not resolved here)
 
 - **O-1 Verifier control cutoff.** Unsequenced controls are accepted while `controlSeq === 0` (`controls.ts:38`, `imports.ts:332-337`). Make the historical cutoff explicit or drop it. Owner decides (B2-05 residual).
-- **O-2 Invite-token width and encoding.** Conflict among `docs/04:93` (128-bit, base32-26), `docs/29:136,240` (160-bit), `docs/09:63` (hash-on-wire), code (16 bytes, base64url-22). Owner picks one. Gates S2-01 and S2-04.
+- **O-2 Invite-token width and encoding.** Conflict among `docs/04:93` (128-bit, base32-26), `docs/29:134,240` (160-bit), `docs/09:63` (hash-on-wire), code (16 bytes, base64url-22). Owner picks one. Gates S2-01 and S2-04.
 - **O-3 Timestamps and co-located labels.** `docs/28:404` says invite→voter is not stored; code stores hour-rounded linkage and sealed labels in the same DB (S2-03). Privacy/logging bucket (QV-09/QV-29).
 - **O-4 Instance-admin authority.** Delete (S3-01), import into any org (S3-05), webhook read (S3-06), and the spec-versus-code matrix (S3-07). Also D-84 (S3-04).
 - **O-5 Registration scheme and open registration.** Open org registration default (S3-02); legacy PoP binding (S2-02). New elections are `hashed-pop-v1` (`pool.ts:158`); legacy default `electiondb.ts:170` affects migrated/imported rows only.
@@ -248,7 +250,7 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 - Redeem `app.ts:646-692`: rate-limit failures `:657`; mutex `:655`; closed if state or roll committed `:658`; strict pk and PoP point check `:665-667`; PoP verified before lookup `:670-671`; lookup `:672`; revoked `:675`, expired state and time `:676-677`; pinned roll membership `:678`; registered-idempotent `:679-681`; duplicate key `:683`; roll cap `:684`; conditional consume `:686` with `electiondb.ts:685-688`; voter insert `:687`, `voter.pk UNIQUE` `electiondb.ts:53`.
 - Roll binding: `election.ts:402-428` (canonical roll keys, `requireRegistrationMember` around `:420`); pinned roll `election.ts:431-447`; roll commit `election.ts:1313-1326` and replay `:738-751`; roll persistence `electiondb.ts:709-720`.
 - Ballot: `vBallot` `election.ts:1336-1349` (author is roll voter, `ctx` match), supersedes `:1352-1354`, per-voter cap `:1355`, code cross-voter duplicate `:1356-1357`.
-- Refuted in this chain: invite reuse after expiry (expiry precedes consume); double redemption race (mutex and conditional UPDATE); cross-election replay (ctx binds manifest hash, `dkg.ts:175`; signatures bind ctx, `ballot.ts:150-160`); post-open voter addition (`app.ts:658`, `:684`); "revoked member ballots" not applicable (no voter revocation; roll fixed at commit).
+- Refuted in this chain: invite reuse after expiry (expiry precedes consume); double redemption race (mutex and conditional UPDATE); cross-election replay (election ctx hashes the manifest hash, `packages/protocol/src/dkg.ts:175`; ballot signatures are over `castDigest`/`spoilDigest` which include ctx, `ballot.ts:136-141`, verified at `ballot.ts:259-262`); post-open voter addition (`app.ts:658`, `:684`); "revoked member ballots" not applicable (no voter revocation; roll fixed at commit).
 
 ### 5.2 Authorization table (route | method | gate | location)
 
@@ -282,7 +284,7 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 - Import pipeline: entry cap `imports.ts:196`, worker verification `imports.ts:36-85`.
 - Pinned roll parser: `pinned-roll.ts:14-23` (1..maximum keys, canonical lowercase 32-byte hex; maximum `maxVotersPerElection` default 10 000, HARD 100 000 `config.ts:241`; request body cap `MAX_ENTRY_REQ` 1 153 434 at `app.ts:52` limits practical size to about 17 000 keys).
 - Gossip note text: `gossip.ts:28` (printable ASCII and LF), `:50-56`; unauthenticated route capped at 16 KiB (`ext-routes.ts:42`).
-- Webhook URL policy: `ssrf.ts:140-160` (parse and literal IP), `:177-187` (resolved address pinning), `:233-237` (connect to pinned address). Reviewer B confirmed HTTPS-only and address pinning.
+- Webhook URL policy (own re-read): `ssrf.ts:149` (https only), `:150` (credentials in URL refused), `:177-187` (resolved address selected, literal IPs handled), `:233-237` (connection uses the checked address `cb(null, r.ip, r.family)`). Redirect and DNS rebinding behaviour beyond these lines not traced.
 - Static serving: `static.ts:64-72` (map lookup, SPA fallback only for extensionless paths).
 - Route body caps and content type: `http.ts:180-191`, `:364-366`, `:201-206`. Pre-body rate limit: `http.ts:330-337`.
 - Request authentication: `auth.ts:35-58` (header shape, duplicate parameter refusal), `:66` (±120 s window), `:73` (uniform failure path), `:79` (nonce recorded after signature), `controldb.ts:305` (revoked keys excluded).
@@ -299,6 +301,16 @@ Format per finding: severity | class | evidence (file:line, re-read) | narrative
 ### 5.4 Reviewer-A refuted-as-new-issue list
 
 Cross-election replay (ctx binds manifest hash); unknown fields rejected (closed schema `schema.ts` `obj`); revote counts consistent; integer overflow not reachable from the parsers read; spoil-shares cost (S5-05). Each is listed so coverage is visible; none is an issue on this head.
+
+### 5.5 Candidate gaps not traced (UNVERIFIED)
+
+Raised by the rev-2 reviewer. Each cited line was opened; none was traced to a conclusion. Do not treat as findings. Owner items are not decided here.
+
+1. **Per-voter cast timing may be public.** Log entries are stamped with the server clock `at = this.env.nowSec()` (`packages/server/src/election.ts:951`). Spacing is limited by `minBallotIntervalSec` default 10 (`packages/server/src/config.ts:234`). If entry times are exposed in public reads, per-voter cast timing is observable. Not traced: whether `at` appears in public log or SSE output.
+2. **Ballot-to-voter linkage and ph count.** The cast body carries the voter key (`packages/protocol/src/schema.ts:131`, `voter: hex(32)`). Public reads apply when `access` is public (`packages/server/src/app.ts:116-127`, `readable`). Linkage of ballot to voter is by design for verification; whether the placeholder count (S1-01) is then public, and what privacy intent is stated, is not traced.
+3. **Ballot code as receipt.** `ballotCode = H(jcs(body))` (`packages/protocol/src/ballot.ts:65-67`) is public and computable by the voter. Coercion and receipt-freeness were not assessed; the voter can prove a code to a coercer.
+4. **Spoil-share storage before publication.** `spoil_share` stores the trustee-signed `record` as plain text (`packages/server/src/electiondb.ts:111-117`, `record TEXT`), inserted at `electiondb.ts:727` (`insertSpoilShare`). Whether the record is sealed before insert, or only published after threshold, was not traced. QV2P-07 (KEK/DEK custody) is also not re-verified.
+5. **Clock trust.** Voting window and phase checks use the server clock (`packages/server/src/election.ts:1330-1334`, `:951`). Invite expiry uses the same clock (`packages/server/src/app.ts:677`). Clock skew, operator clock control and `clock_skew_s` handling were not traced.
 
 ## 6. Prior findings: status on this head
 
