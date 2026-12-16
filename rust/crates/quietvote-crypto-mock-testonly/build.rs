@@ -4,6 +4,10 @@
 //!
 //! This is accidental-use protection, not a security boundary: whoever controls the
 //! build environment can still build the code. See rust/README.md.
+//!
+//! Scope: refuses exactly PROFILE=release with the feature on. Custom profiles (even ones
+//! that optimise, such as a profile inheriting dev with opt-level set) are not refused; keeping
+//! the mock out of them is the operator's responsibility. No heuristic is implemented.
 
 fn main() {
     println!("cargo:rerun-if-env-changed=PROFILE");
