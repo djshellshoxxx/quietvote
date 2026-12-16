@@ -1,7 +1,7 @@
 # SDK layers L0-L5 (portable contract, draft)
 
 Status of this document: DRAFT, experimental, not reviewed. QuietVote is not for real or binding elections.
-No licence is selected; nothing here adds a licence field (see `main:README.md:91`).
+No licence is selected; nothing here adds a licence field (see `README.md:164-166`) [STALE-CITE].
 Citation rules and branch pins: see `INDEX.md`. Bare `path:line` = PR #71 head 891092b.
 
 Status values: EXISTS-IN-TS, EXISTS-IN-RUST, EXISTS-IN-PY, SPEC-ONLY, MISSING.
@@ -20,8 +20,8 @@ Dependency rule: a layer may call only layers below it. L3 must not call L5.
 | `VERIFIER_ID` | `packages/protocol/src/verify.ts:54` | Report producer string. |
 | `CryptoErrorCode` (8), `QvCryptoError` | `packages/crypto/src/errors.ts:1-9`, `:12-19` | Crypto-package errors; include `E_LENGTH`, `E_DOMAIN_UNKNOWN`, which are not `ErrorCode` members. |
 | `GovernanceErrorCode` (5) | `packages/protocol/src/governance.ts:38` | `E_RULES_*`, separate family. |
-| Rust `ErrorCode` (24, `ERR_*`), `CheckId` (14) | `b5:rust/crates/quietvote-types/src/lib.rs:82-110`, `:112-130` | QV-34 s9.2 registry names. Closed enums. |
-| Rust `ParseEnumError` | `b5:rust/crates/quietvote-types/src/lib.rs:12-15` | Error for unknown wire strings; `FromStr` at `:63-72`. |
+| Rust `ErrorCode` (24, `ERR_*`), `CheckId` (14) | `rust/crates/quietvote-types/src/lib.rs:87-114`, `rust/crates/quietvote-types/src/lib.rs:117-134` | QV-34 s9.2 registry names. Closed enums. |
+| Rust `ParseEnumError` | `rust/crates/quietvote-types/src/lib.rs:15-20` | Error for unknown wire strings; `FromStr` at `rust/crates/quietvote-types/src/lib.rs:68-76`. |
 | Python `QVError(code)` | `verifier-py/qv_verifier/errors.py:4-10` | Exception carrying a QV-16 code string. |
 
 Inputs/outputs: wire strings in, enum values out. No I/O.
@@ -65,9 +65,9 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY; MISSING in Rust.
 | `checkControlRecord(record)` | `packages/protocol/src/controls.ts:26` | Control record shape. |
 | Python manifest / record checks | `verifier-py/qv_verifier/manifest.py`, `verifier-py/qv_verifier/election.py:103` (`_record_schema_ok`), `:155` (`record_msg`) | Python equivalents. |
 
-JSON Schema files exist only on branch `b2a:protocol/schemas/` (`manifest`, `group-policy-draft`, `governance-rules`, `check-ids`, `error-codes`). They are not on PR #71 or main. Their status is `draft` per status line `b2a:protocol/schemas/GAPS.md:9` (`x-qv-status: draft`; ODR-01 heading at `:7`).
-Schema cross-check: 44 manifest fixtures, 29 agree, 15 documented gaps, 0 unexpected (`b2a:protocol/schemas/DISAGREEMENTS.md:10`). The 15 gaps are cross-field rules that JSON Schema cannot express (`b2a:protocol/schemas/DISAGREEMENTS.md:41`).
-Unit mismatch: TS counts UTF-16 code units, the schema counts code points (`b2a:protocol/schemas/DISAGREEMENTS.md:89-97`, D-05). Left open.
+JSON Schema files exist only on branch `protocol/schemas/` (`manifest`, `group-policy-draft`, `governance-rules`, `check-ids`, `error-codes`). They are not on PR #71 or main. [STALE-CITE: the files are in this tree at `protocol/schemas/`.] Their status is `draft` per status line `protocol/schemas/GAPS.md:9` (`x-qv-status: draft`; ODR-01 heading at `protocol/schemas/GAPS.md:7`).
+Schema cross-check: 44 manifest fixtures, 29 agree, 15 documented gaps, 0 unexpected (`protocol/schemas/DISAGREEMENTS.md:10`). The 15 gaps are cross-field rules that JSON Schema cannot express (`protocol/schemas/DISAGREEMENTS.md:41`).
+Unit mismatch: TS counts UTF-16 code units, the schema counts code points (`protocol/schemas/DISAGREEMENTS.md:91-97`, D-05). Left open.
 
 Vectors: `test-vectors/v1/protocol/manifest/` (op `manifest.validate_hash`, 12 vectors); `test-vectors/v1/protocol/ballot/` (`ballot.verify` 13, `ballot.encrypt` 2).
 
@@ -91,7 +91,7 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (partial); MISSING in Rust; JSON Schema files
 | `completeSteps`, `VerificationSchedulingError` | `packages/protocol/src/cooperative.ts:34`, `:16` | Cooperative scheduling for browser callers. Cancellation rejects; never a partial report (`packages/protocol/src/verify.ts:71`). |
 
 Python: `verify_bundle(bundle, *, log, allow_no_log)` at `verifier-py/qv_verifier/election.py:206`; `run_tree` at `verifier-py/qv_verifier/runner.py:216`; op table `OPS` at `verifier-py/qv_verifier/ops.py:233-256`; `run_op` at `verifier-py/qv_verifier/ops.py:259`. The Python package calls itself a skeleton and "unaudited, NOT for real elections" (`verifier-py/qv_verifier/__init__.py:3`).
-Rust: no verifier core. `b5:rust/crates/quietvote-conformance/src/lib.rs:145` (`verify`) checks file SHA-256 digests only; the crate header says it "does not verify signatures, Merkle roots, or protocol semantics" (`b5:rust/crates/quietvote-conformance/src/lib.rs:3-4`).
+Rust: no verifier core. `rust/crates/quietvote-conformance/src/lib.rs:177` (`verify`) checks file SHA-256 digests only; the crate header says it "does not verify signatures, Merkle roots, or protocol semantics" (`rust/crates/quietvote-conformance/src/lib.rs:3-4`).
 
 Vectors exercising L3: 48 `log.verify_election` vectors in `test-vectors/v1/elections/log-layer-4v/vectors.json`; election bundles in `test-vectors/v1/elections/small-approval-20v/` and `tiny-yesno-3v/`; 28 mutation files in `test-vectors/v1/mutations/` (each pins the failing check set); 2 canary files in `test-vectors/v1/canary/`; and the protocol-op vectors listed under L1 to L2.
 
@@ -101,10 +101,10 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust.
 
 | Name | Where | Semantics |
 |---|---|---|
-| Rust `CryptoError` {Malformed, Invalid, Unsupported} | `b5:rust/crates/quietvote-crypto-api/src/lib.rs:10-17` | Typed crypto failure. |
-| Rust `HashFunction` {`output_len`, `hash`} | `b5:rust/crates/quietvote-crypto-api/src/lib.rs:32-38` | Fixed-length hash trait. |
-| Rust `SignatureScheme` {`verify`} | `b5:rust/crates/quietvote-crypto-api/src/lib.rs:41-52` | Verification side only. No providers in the crate (`:1-2`). |
-| Rust test mock | `b5:rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:6-9`, `:17-18` | Feature `test-only-mock`; `compile_error!` in release; named insecure FNV-1a. Test-only, not an SDK provider. |
+| Rust `CryptoError` {Malformed, Invalid, Unsupported} | `rust/crates/quietvote-crypto-api/src/lib.rs:10-17` | Typed crypto failure. |
+| Rust `HashFunction` {`output_len`, `hash`} | `rust/crates/quietvote-crypto-api/src/lib.rs:32-38` | Fixed-length hash trait. |
+| Rust `SignatureScheme` {`verify`} | `rust/crates/quietvote-crypto-api/src/lib.rs:41-52` | Verification side only. No providers in the crate (`rust/crates/quietvote-crypto-api/src/lib.rs:1-2`). |
+| Rust test mock | `rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:6-9`, `rust/crates/quietvote-crypto-mock-testonly/src/lib.rs:17-18` | Feature `test-only-mock`; `compile_error!` in release; named insecure FNV-1a [STALE-CITE: lines 17-18 now say SHA-256 via `sha2`]. Test-only, not an SDK provider. |
 | TS `sha256`, `sha512` | `packages/crypto/src/hash.ts:1-9` | Wrap `@noble/hashes` (`packages/crypto/src/hash.ts:1`). |
 | TS Ed25519 | `packages/crypto/src/ed25519.ts:1`, `:8-37` | Wrap `@noble/curves` (`packages/crypto/src/ed25519.ts:1`). |
 | TS ristretto255 | `packages/crypto/src/ristretto.ts:1` | Wrap `@noble/curves` (`packages/crypto/src/ristretto.ts:1`). |
@@ -114,7 +114,7 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust.
 | Python primitives | `verifier-py/qv_verifier/ed25519.py:1-12`, `verifier-py/qv_verifier/ristretto.py:1-3`, `verifier-py/qv_verifier/aead.py:1-4` | Hand-written pure-Python Ed25519, ristretto255, HKDF and AES-GCM. Timing: `verifier-py/qv_verifier/__init__.py:10` says the arithmetic is not constant-time (package-wide); `verifier-py/qv_verifier/aead.py:3-4` says "variable time"; `ed25519.py` and `ristretto.py` do not say so [UNVERIFIED for their timing behaviour]. |
 
 Rule (proposed for the SDK): implementations come from audited libraries only. No custom primitives. The Python primitives above break this rule for the SDK; they stay conformance-only. The audit status of `@noble/*` is [UNVERIFIED].
-Group, encryption and threshold traits: SPEC-ONLY. The crypto base is OPEN: `b6:docs/decisions/DR-CRYPTO-001.md:3` says PROPOSED, owner decision required, no suite selected.
+Group, encryption and threshold traits: SPEC-ONLY. The crypto base is OPEN: `docs/decisions/DR-CRYPTO-001.md:3` says PROPOSED, owner decision required, no suite selected.
 
 Vectors: `test-vectors/v1/primitives/ed25519/`, `ristretto/` (`ristretto.decode` 26, `ristretto.encode_base_mul` 17, `scalar.decode` 6 in `ristretto/scalars.json`), `hash/` (`hash.tagged` 34), and `ed25519/` (`ed25519.verify` 5, `ed25519.sign` 2).
 
@@ -126,7 +126,7 @@ Status: EXISTS-IN-TS (noble-backed); EXISTS-IN-RUST (traits only); Python primit
 |---|---|---|
 | TS file reads | `packages/verifier/src/main.ts:4`, `packages/verifier/src/canary.ts:4` | `node:fs` imports. Adapters, not core. |
 | TS core has no I/O | `packages/protocol/src/verify.ts:109` | Comment says "No I/O, clock or randomness by default." No `node:fs` import in `packages/protocol/src` (grep). |
-| Rust file reads | `b5:rust/crates/quietvote-conformance/src/lib.rs:145`, `:194` (`hash_bounded`) | Reads under a root with a size cap. |
+| Rust file reads | `rust/crates/quietvote-conformance/src/lib.rs:177`, `rust/crates/quietvote-conformance/src/lib.rs:245` (`hash_bounded`) | Reads under a root with a size cap. |
 | Python JSON Lines adapter | `verifier-py/qv_verifier/adapter.py`; dispatched from `verifier-py/qv_verifier/cli.py:50` (subcommand `adapter`) | Protocol in `docs/34-test-vectors-conformance.md:398-405`. |
 | Network | `docs/34-test-vectors-conformance.md:410` | Runner has no network access. Core must not either. |
 

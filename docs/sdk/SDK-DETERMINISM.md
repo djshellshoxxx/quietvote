@@ -1,6 +1,6 @@
 # SDK determinism rules
 
-Bare `path:line` = PR #71 head 891092b; `b3:` = qv/b3-verifier-diff @55984fc (see `INDEX.md`).
+Citations are in-repo `path:line` and are checked by `protocol/tools/sdk-doc-check.mjs` (see `INDEX.md`).
 Scope: L1 (codec), L2 (validation) and L3 (verifier core) in `SDK-LAYERS.md`.
 
 ## 1. What "deterministic" means here
@@ -43,9 +43,9 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 
 ## 5. Evidence that exists
 
-- Python differential run: `b3:protocol/differential/run.sh:11-12` runs `run.py` twice and compares the two outputs byte for byte (`cmp -s`). Result recorded: `run1 exit=0 run2 exit=0 outputs=IDENTICAL` (session-local evidence, not durable; regenerate with `sh protocol/differential/run.sh` from the B3 branch, see `INDEX.md`). Both `run1.json` and `run2.json` have sha256 `c77269c461b3207de988a27f171d1e656ac86f6d9be697d2194fb430e2fb04ba` (same evidence directory).
-- Scope of that evidence: Python only, two runs on one machine. The TypeScript side is NOT-EXECUTED: it needs `npm ci` (`b3:protocol/differential/README.md:24`). Cross-implementation parity is therefore NOT ESTABLISHED.
-- The B3 index records that the TS and Python verifiers differ on several items (`b3:docs/decisions/INDEX.md:50-62`). These are semantic differences, not nondeterminism within one implementation.
+- Python differential run: `protocol/differential/run.sh:13-15` runs `run.py` twice and compares the two outputs byte for byte (`cmp -s`). Result recorded: `run1 exit=0 run2 exit=0 outputs=IDENTICAL` (session-local evidence, not durable; regenerate with `sh protocol/differential/run.sh` from the B3 branch, see `INDEX.md`). Both `run1.json` and `run2.json` have sha256 `c77269c461b3207de988a27f171d1e656ac86f6d9be697d2194fb430e2fb04ba` (same evidence directory).
+- Scope of that evidence: Python only, two runs on one machine. The TypeScript side is NOT-EXECUTED: it needs `npm ci` (`protocol/differential/README.md:24` [STALE-CITE]). Cross-implementation parity is therefore NOT ESTABLISHED.
+- The B3 index records that the TS and Python verifiers differ on several items (`docs/decisions/INDEX.md:50-62` [STALE-CITE]). These are semantic differences, not nondeterminism within one implementation.
 - Vector set: 258 vector objects in `vectors[]` across `test-vectors/v1` have unique `id` values (measured by this run, no duplicates). A vector run compares exact outputs (docs/34 s10.3).
 
 ## 6. Deterministic report: what a conforming SDK must reproduce
