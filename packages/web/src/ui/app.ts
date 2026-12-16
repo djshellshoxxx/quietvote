@@ -115,15 +115,32 @@ export function startApp(env: AppEnv): void {
   let keyGeneration = 0;
   let stopBallotView: (() => void) | undefined;
   let closingTimers: ReturnType<typeof setTimeout>[] = [];
+  /** Closing notices already given in this page session, keyed by election and threshold: each threshold fires at most once. */
+  const closingGiven = new Set<string>();
   const clearClosingNotices = (): void => { for (const timer of closingTimers) clearTimeout(timer); closingTimers = []; };
-  /** QV-13-REQ-094: in the final minute, polite 60 s before the close and assertive 10 s before it. Never silent. */
-  const scheduleClosingNotices = (closesAt: number): void => {
+  /**
+   * QV-13-REQ-094 closing notices (polite 60 s before the close, assertive 10 s before it).
+   * CLIENT-CLOCK ADVISORY ONLY: board time decides eligibility (QV-13-REQ-093; the log close bound is voting_close +/- clock_skew_s,
+   * docs/16:238, logcheck.ts:476). On a fast clock the notice can come early; on a slow clock it comes late or never; the
+   * "won't count" text is not checked against board time. Past thresholds are not scheduled. An unparseable close time is a
+   * silent no-op (the board's answer is still authoritative). Notices stop when the ballot is locked, when a submission starts,
+   * and when the route changes.
+   */
+  const scheduleClosingNotices = (key: string, closesAt: number): void => {
     clearClosingNotices();
-    if (!Number.isFinite(closesAt) || Date.now() >= closesAt) return;
-    const at = (secondsBefore: number, urgent: boolean): void => {
-      closingTimers.push(setTimeout(() => say.say(t('qv.ballot.closingSoon'), urgent), Math.max(0, closesAt - secondsBefore * 1000 - Date.now())));
-    };
-    at(60, false); at(10, true);
+    if (!Number.isFinite(closesAt)) return;
+    const now = Date.now();
+    if (now >= closesAt) return;
+    for (const [secondsBefore, urgent] of [[60, false], [10, true]] as const) {
+      const id = `${key}:${secondsBefore}`, at = closesAt - secondsBefore * 1000;
+      if (closingGiven.has(id) || at <= now) continue;
+      closingTimers.push(setTimeout(() => {
+        // The client's own reading of the close time has passed: say nothing more.
+        if (Date.now() >= closesAt) return;
+        closingGiven.add(id);
+        say.say(t('qv.ballot.closingSoon'), urgent);
+      }, at - now));
+    }
   };
   let active: Loaded | undefined;
   const timer = new LockTimer(Date.now());
@@ -133,6 +150,7 @@ export function startApp(env: AppEnv): void {
   let keyLock: (() => void) | undefined;
   const lockAll = (): void => {
     keyGeneration++;
+    clearClosingNotices();
     storage.lockSigners();
     for (const s of signers.values()) s.lock();
     signers.clear();
@@ -512,7 +530,11 @@ export function startApp(env: AppEnv): void {
     main.append(loading);
     say.say(t('qv.shell.loading'));
     clearTimeout(slowLoad);
-    slowLoad = setTimeout(() => { loading.textContent = t('qv.shell.loadingSlow'); say.say(t('qv.shell.loadingSlow')); }, 8000);
+    slowLoad = setTimeout(() => {
+      if (!currentRoute(epoch)) return;
+      loading.textContent = t('qv.shell.loadingSlow');
+      say.say(t('qv.shell.loadingSlow'), false, () => currentRoute(epoch));
+    }, 8000);
     const r: Route = parseRoute(location.pathname);
     if (r.name !== 'election') stopLive();
     nav.replaceChildren(link('/', t('qv.nav.home'), '', r), link('/new', t('qv.nav.create'), '', r), link('/verify', t('qv.nav.verify'), '', r), link('/help', t('qv.shell.helpLink'), '', r));
@@ -994,7 +1016,6 @@ export function startApp(env: AppEnv): void {
     const signer = signers.get(L.keyContext);
     if (!signer) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
     if (ctx.phase !== 'open') return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, ctx.phase === 'ready' ? 'E-VOT-NOTOPEN' : 'E-VOT-CLOSED'));
-    scheduleClosingNotices(Date.parse(ctx.manifest.voting_close));
     const pkHex = bytesToHex(signer.publicKey);
     if (storage.isSession && !backedUp.has(`${L.keyContext}:${pkHex}`)) return render(t('qv.nav.vote'), ...head,
       h('p', {}, t('qv.storage.backup')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.download')));
@@ -1008,6 +1029,7 @@ export function startApp(env: AppEnv): void {
     // docs/10:208: an unconfirmed Election ID gets one reminder at V6. A failed settings read reminds nobody.
     const confirmedHere = await storage.current.getSettings().then((settings) => settings.confirmed[ctx.manifestHashHex] === true, () => true);
     if (!currentRoute(epoch)) return;
+    scheduleClosingNotices(L.cacheKey, Date.parse(ctx.manifest.voting_close));
     const ctl = new BallotController({ ctx, apiElectionId: L.apiId, origin: L.origin, signer, api: L.api, sealer, storage: L.storage, rng: systemRng, logPk: L.logPk, supersedes: supersedes || NO_SUPERSEDES, clientBuild: env.build.id });
     storage.beginBallot();
     if (container) {
@@ -1016,6 +1038,7 @@ export function startApp(env: AppEnv): void {
     const stop = ctl.subscribe((state) => {
       const receiptEvidence = state.kind === 'failed' && !state.retryCast && ctl.lastCast?.receipt !== undefined;
       if (state.kind !== 'cast' && !receiptEvidence) return;
+      clearClosingNotices(); // a submission has been decided: no more "submit now"
       ctl.discardSecrets();
       if (retrySessions.get(L.cacheKey)?.ctl === ctl) retrySessions.delete(L.cacheKey);
       stop();
@@ -1028,6 +1051,8 @@ export function startApp(env: AppEnv): void {
     const draw = (): void => {
       if (!currentRoute(epoch)) return;
       const s = ctl.state;
+      // A submission is in flight or has been decided (cast, or a failed cast that may be retried from its own view): no closing notices.
+      if (s.kind === 'casting' || s.kind === 'cast' || s.kind === 'failed') clearClosingNotices();
       if (signer.locked && s.kind !== 'casting' && s.kind !== 'cast' && !(s.kind === 'failed' && s.retryCast)) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
       ballotLock = (): void => { ctl.lockSession(); draw(); };
       const area = h('div', {});
