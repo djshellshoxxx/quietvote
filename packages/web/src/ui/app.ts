@@ -109,6 +109,8 @@ export function startApp(env: AppEnv): void {
   const retrySessions = new Map<string, { manifestHash: string; voterPk: string; keyId: string; ctl: BallotController }>();
   // A response received after its view was left must still be offered once, even when receipt saving is off.
   // This holds only the public result in this document; signed retry bytes remain in the separate session controller.
+  /** The ballot code on whose sealed step the Election ID reminder was shown, per election, for this page session. */
+  const reminderShown = new Map<string, string>();
   const unseenCastReports = new Map<string, { manifestHash: string; keyId: string; report: CastReport }>();
   let keyGeneration = 0;
   let stopBallotView: (() => void) | undefined;
@@ -1003,6 +1005,9 @@ export function startApp(env: AppEnv): void {
       return render(t('qv.nav.vote'), ...head, h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock')));
     }
     const supersedes = lastOwnBallotCode(L.records, pkHex, bytesToHex(ctx.params.ctx), (env) => ed25519Verify(signer.publicKey, hexToBytes(env.sig, 64), castDigest(ctx.params.ctx, ballotCode(ctx.params.ctx, env.body))));
+    // docs/10:208: an unconfirmed Election ID gets one reminder at V6. A failed settings read reminds nobody.
+    const confirmedHere = await storage.current.getSettings().then((settings) => settings.confirmed[ctx.manifestHashHex] === true, () => true);
+    if (!currentRoute(epoch)) return;
     const ctl = new BallotController({ ctx, apiElectionId: L.apiId, origin: L.origin, signer, api: L.api, sealer, storage: L.storage, rng: systemRng, logPk: L.logPk, supersedes: supersedes || NO_SUPERSEDES, clientBuild: env.build.id });
     storage.beginBallot();
     if (container) {
@@ -1079,9 +1084,12 @@ export function startApp(env: AppEnv): void {
       } else if (s.kind === 'sealing') add(area, [h('p', {}, t('qv.ballot.sealing')), h('progress', { 'aria-label': t('qv.a11y.working') })]);
       else if (s.kind === 'sealed') {
         const disp = ctl.codeDisplay ?? '';
+        let reminderFor = reminderShown.get(L.cacheKey);
+        if (reminderFor === undefined && !confirmedHere) { reminderFor = disp; reminderShown.set(L.cacheKey, disp); }
+        const showReminder = !confirmedHere && reminderFor === disp;
         const castB = btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true, disabled: !canCast(s), id: 'cast-btn' });
         const testB = btn(t('qv.ballot.test'), async () => { const p = ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false }); draw(); await p; draw(); }, { primary: true, disabled: !canAudit(s), id: 'test-btn' });
-        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), saveCode(L, ctl.codeHex ?? ''),
+        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), saveCode(L, ctl.codeHex ?? ''),
           h('details', {}, h('summary', {}, t('qv.ballot.readSlowly')), h('p', {}, spokenForm(disp))),
           h('h2', {}, t('qv.ballot.choose')), h('p', {}, t('qv.vote.codeWhat')),
           h('div', { class: 'row equal' }, h('div', {}, castB, h('p', { class: 'hint' }, t('qv.ballot.castHelp'))), h('div', {}, testB, h('p', { class: 'hint' }, t('qv.ballot.testHelp')))),
