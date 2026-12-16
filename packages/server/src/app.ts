@@ -581,7 +581,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       }
       const n = b.count ?? b.items!.length;
       return idem(c, c.auth!.keyId, async (_save, journal) => {
-        if (['READY', 'OPEN'].includes(rt.state) || rt.terminal) throw new ApiError(403, 'REGISTRATION_CLOSED', 'roll is committed');
+        if (['READY', 'OPEN'].includes(rt.state) || rt.terminal || rt.st.rollSet !== undefined) throw new ApiError(403, 'REGISTRATION_CLOSED', 'roll is committed');
         const dek = unlockDek(rt);
         purgeInvites(rt);
         if (rt.edb.inviteCount() + n > cfg.maxVotersPerElection * 2) throw new ApiError(429, 'RATE_LIMITED', 'too many invites', { retryable: false });
