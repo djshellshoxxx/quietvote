@@ -56,7 +56,7 @@ Workspace list: `package.json:6-8` (`packages/*`). Engines `node >=22.18` (`pack
 - Secrets: generates log keys (`packages/server/src/pool.ts:138` `ed25519Keypair()`); verifies client signatures (`packages/server/src/auth.ts:5`). Key persistence path [UNVERIFIED].
 - Trust boundary: operator host, TB4. The operator can drop, delay, reorder, equivocate, and serve altered code (`docs/07-threat-model-security.md:148`, TB4; `docs/08:151-180`). The verifier must not depend on it.
 - Allowed deps: none of the workspace L3 peers. Actual: server>board 22, server>crypto 20, server>protocol 11 sites (rule P3 holds: nothing imports server).
-- Node built-ins: `node:sqlite` used as a type-only import (`packages/server/src/controldb.ts:3`, `packages/server/src/election.ts:5`); D4 holds because only server may use node:sqlite/http/https.
+- Node built-ins: `node:sqlite` is used at runtime as a value import, not only as a type (`packages/server/src/db.ts:2`, `electiondb.ts:2`, `admin.ts:6` for `backup`, `archive-migration.ts:5`); type-only uses also exist (`packages/server/src/controldb.ts:3`, `election.ts:5`). D4 (literal) holds because only server may use node:sqlite/http/https.
 - Entry: `src/index.ts`; bins `bin/qv-server.ts`, `bin/qv-backup.ts`, `bin/qv-migrate-archive.ts` (`packages/server/package.json` bin).
 - Reuse: host-bound. Its verify worker uses protocol verification (`packages/server/src/verify-worker.ts:6`), i.e. the producer runs the same verifier code.
 
@@ -72,15 +72,15 @@ Workspace list: `package.json:6-8` (`packages/*`). Engines `node >=22.18` (`pack
 ### verifier (L3) `packages/verifier`
 - Responsibility: reference independent verifier for a bundle; wraps protocol and board verification into one report (`packages/verifier/src/verify.ts:1-2` comment: "Thin composition").
 - Secrets: none. Public inputs only.
-- Allowed deps (D5): verify entry points only, never server, web, cli, trustee. Actual: verifier>board 2, verifier>crypto 2, verifier>protocol 3 sites. Rules V1 and V2 hold.
-- Node built-ins: `node:fs` (`packages/verifier/src/main.ts:4`, `packages/verifier/src/canary.ts:4`).
+- Allowed deps (D5): verify entry points only, never server, web, cli, trustee. Actual: verifier>board 2, verifier>crypto 2, verifier>protocol 4 sites (3 in src, 1 type import in `packages/verifier/scripts/board-canaries.ts:4`). Rules V1 and V2 hold.
+- Node built-ins: `node:fs` (`packages/verifier/src/main.ts:4`, `packages/verifier/src/canary.ts:4`), and in `scripts/` (`build-corpus.ts`, `board-canaries.ts`: fs, path, url). Allowed by the D2-D3 allow-list.
 - Entry: `src/index.ts`; bin `qv-verify` -> `src/bin.ts`.
 - Independence (see section 4): the verifier composes the same protocol and board code the producer uses (`packages/verifier/src/verify.ts:4-10`, `packages/verifier/src/bundle.ts:2-4`). It is not an independent implementation of the protocol logic. QV-35 says the independent check is `verifier-py` (`docs/35-second-verifier.md:14`).
 
 ### cli (L3) `packages/cli`
 - Responsibility: voter and organizer command line `qv` (`packages/cli/package.json` bin `./bin/qv.ts`).
 - Secrets: reads and writes passphrase-wrapped key files (`packages/cli/src/keyfile.ts:2-4`, Argon2id and wipe). Voter device, TB1 (`docs/07` s3.4).
-- Allowed deps (D1): board, crypto, protocol (lower), and verifier only by the approved exception (D-85 / QV-ADR-027, `docs/decision-log.md:334`; `scripts/check-deps.mjs` APPROVED_EXCEPTIONS). Actual: cli>board 12, cli>crypto 27, cli>protocol 20, cli>verifier 6.
+- Allowed deps (D1): board, crypto, protocol (lower), and verifier only by the approved exception (D-85 in `docs/plan/OPEN-DECISIONS.md:138`, approved by QV-ADR-027 at `docs/decision-log.md:334`; encoded in `scripts/check-deps.mjs:75`). Actual: cli>board 12, cli>crypto 27, cli>protocol 20, cli>verifier 6.
 - Entry: `src/index.ts`; bin `bin/qv.ts`.
 - Reuse: host-bound (fs, child_process, readline-like I/O).
 
@@ -88,13 +88,13 @@ Workspace list: `package.json:6-8` (`packages/*`). Engines `node >=22.18` (`pack
 - Responsibility: browser client: ballot flow, key handling, verifier page, admin UI (`packages/web/src/flow/*.ts`, `packages/web/src/ui/*.ts`).
 - Secrets: voter key is held in the browser as a wrapped seed (`packages/web/src/key/keystore.ts:1`, QVKEY1; QV-ADR-P19-1). Trustee shares are not handled here [UNVERIFIED: grep for trustee share handling in web returned only the public packet parser at `packages/web/src/flow/admin.ts:268`].
 - Allowed deps (D1): board, crypto, protocol. Actual: web>board 8, web>crypto 33, web>protocol 22. No web>server edge (rule P3 holds).
-- Node built-ins: only in `packages/web/src/build/*.ts` (zlib, fs, child_process, crypto). Rule D4-WEB holds with that exclusion.
+- Node built-ins: only in `packages/web/src/build/*.ts` (zlib, fs, child_process, crypto) and `packages/web/scripts/i18n-check.ts` (fs, path, url). The D2-D3 allow-list permits web only under those tooling paths, and it holds.
 - Entry: `src/index.ts`; build `src/build/cli.ts`; e2e `e2e/run.ts` (not scanned).
 - Reuse: host-bound (DOM). Web-side protocol use is the same core as section 3.
 
 ## 3. Portable protocol core (SDK reuse candidate)
 
-- Candidate set: crypto, board, protocol. All three have no DOM or host I/O by rule D2-D3 (`D2-D3` rule holds, no `node:` built-ins in their `src`).
+- Candidate set: crypto, board, protocol. The D2-D3 allow-list rule shows no `node:` built-in in these three packages. Nothing in the tooling checks for DOM or other host APIs, so "pure" is verified only for `node:` imports.
 - Blocker: protocol>board edge (`packages/protocol/src/logcheck.ts:7`). An SDK that takes protocol alone would pull board's Merkle code. Either move logcheck out of protocol or accept board in the core. OPEN.
 - Host-bound: server, web, cli, trustee, verifier (verifier also uses node:fs).
 - Not read: `qv/b8-sdk-contracts` (commit 0a99dcd) and `qv/b2a-schemas` (4b1a8c2). [UNVERIFIED: whether they define the SDK boundary differently.]
@@ -102,7 +102,7 @@ Workspace list: `package.json:6-8` (`packages/*`). Engines `node >=22.18` (`pack
 ## 4. Verifier independence
 
 - Reference verifier (TS): same code path as producer. `packages/verifier/src/verify.ts:4-10` imports `verifyElection`, `verifyLog` and crypto. `packages/server/src/verify-worker.ts:4-6` runs the same `verifyLog`/`verifyElection`. `packages/web/src/verifier/page.ts:3-4` runs `verifyElectionText`. A shared bug in `packages/protocol` would appear in all three.
-- Independent verifier: `verifier-py/` is Python stdlib only (`verifier-py/requirements.txt:1-3`). It has no import of any TS package (grep of `verifier-py/qv_verifier` for `@quietvote` and TS names gave none). Its static boundary check is `verifier-py/check_imports.py` (`@verifies QV-35-REQ-001 QV-35-REQ-009` at line 2; docstring lines 5-7: static check, never executes verifier code).
+- Independent verifier: `verifier-py/` is Python stdlib only (`verifier-py/requirements.txt:1-3`). It has no import of any TS package (grep of `verifier-py/qv_verifier` for `@quietvote` and TS names gave none). Its static boundary check is `verifier-py/check_imports.py` (`@verifies QV-35-REQ-001 QV-35-REQ-009` at line 3; docstring lines 4-7: static check, never executes verifier code).
 - QV-35 status (`docs/35-second-verifier.md`): REQ-001 "Partly met" (line 45 and status column; no automated scan); REQ-009 "Met" (line 53); REQ-010 "Not met" (line 54); REQ-014, human review and recorded independence, "Not met" (line 58). "Independent review or audit: none recorded" (line 128). Pending owner review of QV-ADR-P35-1 (line 161).
 - So: the reference verifier is not independent of the producer code; independence rests on verifier-py, which has no recorded independent review. Assurance stays "candidate" (`docs/35:100`).
 
@@ -110,7 +110,7 @@ Workspace list: `package.json:6-8` (`packages/*`). Engines `node >=22.18` (`pack
 
 - test-vectors (`test-vectors/`): `MANIFEST.json`, `README.md`, `schema/`, `v1/` (primitives and protocol cases; `test-vectors/README.md:5-6`). Public known-answer data, shared by TS and Python. Licence text: `test-vectors/README.md:3` says CC0-1.0. Not adopted here (licence unresolved). Consumed by `packages/cli/src/cmd-vectors.ts:10-16` (imports crypto, protocol, verifier).
 - conformance (`conformance/governance/v1/cases.json`): one governance case file. Consumers: `packages/protocol/test/governance.test.ts` and `verifier-py/tests/test_governance.py`. Other consumers [UNVERIFIED].
-- rust/* (branch `qv/b5-rust-core` @ 0333a52, not on PR #71): crates `quietvote-types`, `quietvote-crypto-api`, `quietvote-crypto-mock-testonly` (test-only mock, depends on crypto-api, `rust/crates/quietvote-crypto-mock-testonly/Cargo.toml:15`), `quietvote-conformance` (bin `qv-conformance`, depends on types, `rust/crates/quietvote-conformance/Cargo.toml:10`). `rust/README.md:4`: "No cryptographic primitives are implemented in this workspace." Crates are `publish = false`; licence unresolved (`rust/README.md:43`). Not in the npm graph, so dep-graph does not check Rust edges. OPEN: a Cargo path-dependency check.
+- rust/* (branch `qv/b5-rust-core` @ 0333a52, not on PR #71): crates `quietvote-types`, `quietvote-crypto-api`, `quietvote-crypto-mock-testonly` (test-only mock; its `[dependencies]` lists `quietvote-crypto-api` by path, in `quietvote-crypto-mock-testonly/Cargo.toml`), `quietvote-conformance` (bin `qv-conformance`, depends on types by path, in `quietvote-conformance/Cargo.toml`). `rust/README.md:4`: "No cryptographic primitives are implemented in this workspace." Crates are `publish = false`; licence unresolved (`rust/README.md:43`). Not in the npm graph, so dep-graph does not check Rust edges. OPEN: a Cargo path-dependency check.
 
 ## 6. OPEN items (owner-gated, not decided)
 
