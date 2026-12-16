@@ -112,6 +112,17 @@ export function startApp(env: AppEnv): void {
   const unseenCastReports = new Map<string, { manifestHash: string; keyId: string; report: CastReport }>();
   let keyGeneration = 0;
   let stopBallotView: (() => void) | undefined;
+  let closingTimers: ReturnType<typeof setTimeout>[] = [];
+  const clearClosingNotices = (): void => { for (const timer of closingTimers) clearTimeout(timer); closingTimers = []; };
+  /** QV-13-REQ-094: in the final minute, polite 60 s before the close and assertive 10 s before it. Never silent. */
+  const scheduleClosingNotices = (closesAt: number): void => {
+    clearClosingNotices();
+    if (!Number.isFinite(closesAt) || Date.now() >= closesAt) return;
+    const at = (secondsBefore: number, urgent: boolean): void => {
+      closingTimers.push(setTimeout(() => say.say(t('qv.ballot.closingSoon'), urgent), Math.max(0, closesAt - secondsBefore * 1000 - Date.now())));
+    };
+    at(60, false); at(10, true);
+  };
   let active: Loaded | undefined;
   const timer = new LockTimer(Date.now());
 
@@ -480,6 +491,7 @@ export function startApp(env: AppEnv): void {
     stopVerification?.();
     stopVerification = undefined;
     stopBallotView?.(); stopBallotView = undefined;
+    clearClosingNotices();
     for (const [key, value] of retrySessions) {
       if (!value.ctl.retainPendingRetry()) retrySessions.delete(key);
     }
@@ -980,6 +992,7 @@ export function startApp(env: AppEnv): void {
     const signer = signers.get(L.keyContext);
     if (!signer) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
     if (ctx.phase !== 'open') return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, ctx.phase === 'ready' ? 'E-VOT-NOTOPEN' : 'E-VOT-CLOSED'));
+    scheduleClosingNotices(Date.parse(ctx.manifest.voting_close));
     const pkHex = bytesToHex(signer.publicKey);
     if (storage.isSession && !backedUp.has(`${L.keyContext}:${pkHex}`)) return render(t('qv.nav.vote'), ...head,
       h('p', {}, t('qv.storage.backup')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.download')));
