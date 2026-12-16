@@ -1052,11 +1052,13 @@ export function startApp(env: AppEnv): void {
         });
         add(area, [...groups, btn(t('qv.ballot.review'), () => { ctl.select(sel); ctl.review(); draw(); }, { primary: true })]);
       } else if (s.kind === 'reviewing') {
-        const tbl = h('table', {}, h('caption', {}, t('qv.ballot.reviewTitle')), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.audit.contest')), h('th', { scope: 'col' }, t('qv.audit.choice')))),
+        // A8-09: the review heading is an h2 that takes focus on entry. A8-06: each contest has its own Change control; it keeps the choices.
+        const tbl = h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.audit.contest')), h('th', { scope: 'col' }, t('qv.audit.choice')), h('th', { scope: 'col' }, t('qv.ballot.changeShort')))),
           h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.title), h('td', {}, (s.selections[c.id] ?? []).map((id) => c.options.find((o) => o.id === id)?.label ?? id).join(', ') || t('qv.ballot.noChoice'),
-            (s.selections[c.id] ?? []).length < maximumSelections(c) ? h('p', { class: 'hint' }, t('qv.ballot.undervote')) : null)))));
+            (s.selections[c.id] ?? []).length < maximumSelections(c) ? h('p', { class: 'hint' }, t('qv.ballot.undervote')) : null),
+          h('td', {}, h('button', { type: 'button', class: 'btn', 'aria-label': t('qv.ballot.change', { contest: c.title }), onclick: () => { ctl.edit(); draw(); } }, t('qv.ballot.changeShort')))))));
         tbl.setAttribute('translate', 'no');
-        add(area, [h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), async () => { const p = ctl.seal(); draw(); await p; draw(); }, { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
+        add(area, [heading(t('qv.ballot.reviewTitle'), 2), h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), async () => { const p = ctl.seal(); draw(); await p; draw(); }, { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
       } else if (s.kind === 'sealing') add(area, [h('p', {}, t('qv.ballot.sealing')), h('progress', { 'aria-label': t('qv.a11y.working') })]);
       else if (s.kind === 'sealed') {
         const disp = ctl.codeDisplay ?? '';
