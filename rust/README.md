@@ -25,22 +25,25 @@ Crates are added under `crates/*` (workspace glob). Parallel work adds crates wi
 - Manifest and vector inputs are untrusted until their digests match. Paths are validated before any filesystem access.
 - The verifier checks SHA-256 digests only. It does not check signatures, Merkle roots, or protocol semantics. 5 of 87 upstream manifest entries are present in the fixtures (full set is 2.84 MB).
 - The mock is a test double. Its guard is accidental-use protection, not a security boundary: anyone who controls the build environment can still build it. Guards: feature off by default; `compile_error!` and a `build.rs` refusal for `PROFILE=release` with the feature on; `scripts/test-mock-guard.sh` covers the env-var bypasses; `scripts/check-no-mock-in-graph.sh` asserts no workspace package depends on the mock.
+- Scope of the `build.rs` refusal: it refuses exactly when cargo reports `PROFILE=release` and the feature is on. Custom profiles (for example a `perf` profile that inherits `dev` with optimisation) are NOT refused. Keeping the mock out of such builds is the operator's responsibility. No optimisation-level heuristic is implemented.
 
 ## Verifier behaviour (`qv-conformance`)
 
 - Manifest paths: ASCII letters, digits, `.`, `_`, `-`, `/` only. Max 255 bytes per component, 1024 bytes total. No `.`, `..`, empty components, or absolute paths. Duplicates are detected on the ASCII-lowercase key. Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`) are rejected per component in any case and with any extension.
 - Symlinks are not followed: every component under the root is checked with lstat. A symlink or a non-directory intermediate component gives `FAIL ... io-error "symlink not followed: ..."`.
-- Files are opened with `O_NOFOLLOW` and `O_NONBLOCK` on Linux. The type and length are then checked on the open handle (fstat). FIFOs and devices are rejected without blocking.
+- Files are opened with `O_NOFOLLOW | O_NONBLOCK` (libc constants, every unix target). The type and length are then checked on the open handle (fstat). FIFOs and devices are rejected without blocking.
+- The manifest itself is opened the same way and must be a regular file; a symlink or FIFO manifest exits 2.
 - Bounds: manifest read limit `--max-manifest-bytes` (default 16 MiB, refused with exit 2); per-file limit `--max-file-bytes` (default 16 MiB, reported as `oversized`).
 - Output quotes every path (Debug formatting), so a path cannot inject report lines.
 - Exit codes: 0 all pass; 1 any file failed; 2 usage or manifest error.
 
-### Platform limits
+### Platform limits (what is guaranteed where)
 
-- Linux: full no-follow open as described above.
-- Other Unix: `O_NOFOLLOW`/`O_NONBLOCK` values are not used (macOS values not verified on this machine). The lstat walk still runs, but a local writer could race between lstat and open.
-- Residual race everywhere: an intermediate directory can be swapped between the lstat walk and the open. Acceptable for read-only static vectors, not for hostile concurrent writers.
-- Windows is not supported.
+- **Unix (all targets):** the open uses the libc `O_NOFOLLOW | O_NONBLOCK` constants (libc 0.2.191 supplies the per-target value). The final component is not followed, FIFOs do not block, and the type and length are checked on the open handle. The lstat walk runs too.
+- **Linux, macOS, BSD:** same as Unix. These targets were not built or run on this machine apart from the host, so the libc values are trusted, not tested here.
+- **Windows:** not supported. No open flags are applied; the lstat walk and handle checks still run, but no no-follow guarantee is claimed.
+- **Accepted residual (all platforms):** an intermediate directory can be swapped for a symlink between the lstat walk and the open. The open follows intermediate components. Acceptable for read-only static vectors; not safe against a hostile concurrent local writer.
+  - Remediation, not implemented: Linux `openat2(RESOLVE_NO_SYMLINKS | RESOLVE_BENEATH)`, or a per-component `openat(dirfd, name, O_DIRECTORY | O_NOFOLLOW)` walk. Either needs a libc-level change and its own review.
 
 ## Error-code families (do not conflate)
 
@@ -83,7 +86,9 @@ All versions are exact pins (`=`). Resolved from crates.io; the full resolution 
 | `sha2` | =0.11.3 | `quietvote-conformance`, `quietvote-crypto-mock-testonly` | SHA-256 for digest checks; backing hash of the insecure test double | Context7 `/websites/rs_sha2_sha2` (ID from `resolve-library-id`, 2026-12-16) |
 | `hex` | =0.4.3 | `quietvote-conformance` | Lower-case hex encoding of digests | Context7 `/kokakiwi/rust-hex` (ID from `resolve-library-id`, 2026-12-16) |
 | `serde_json` | =1.0.157 | `quietvote-conformance` | Parse manifest and fixture JSON | Context7 `/serde-rs/json` (ID from `resolve-library-id`, 2026-12-16) |
+| `libc` | =0.2.191 | `quietvote-conformance` | Per-target `O_NOFOLLOW` and `O_NONBLOCK` constants for the unix open paths | Context7 `/rust-lang/libc` (ID from `resolve-library-id`; query-docs on 0.2.191: constants exported at crate root per target). Lock checksum `65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a` (crates.io) |
 
 - The Context7 IDs were returned by `resolve-library-id` in this session. The API shapes were taken from `query-docs` results. Version-specific behaviour is not separately re-verified. `[UNVERIFIED]` for anything beyond those shapes.
 - No custom cryptography. `sha2` is not used for any protocol primitive.
+- Known limit (Windows aliasing, N5): a component such as `...` passes the allowlist (it is neither `.` nor `..`), and Windows may alias trailing-dot or trailing-space names and 8.3 short names. The reserved-name check does not cover these. Windows is not a supported target.
 - Not audited.

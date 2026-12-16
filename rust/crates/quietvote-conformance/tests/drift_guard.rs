@@ -47,6 +47,9 @@ fn enum_error_codes() -> Vec<String> {
         .collect()
 }
 
+/// Test-only helper. Production code does not call this: it guards agreement between the
+/// copied fixture and the `CheckId` enum, nothing more.
+///
 /// The guard used by the bijection test. Returns (in fixture but not enum, in enum but not fixture).
 fn check_id_drift(json_checks: &[String]) -> (BTreeSet<String>, BTreeSet<String>) {
     let json_set: BTreeSet<String> = json_checks.iter().cloned().collect();
