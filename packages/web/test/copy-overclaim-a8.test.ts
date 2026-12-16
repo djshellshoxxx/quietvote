@@ -21,3 +21,11 @@ test('review privacy copy does not promise the choices are hidden from this devi
   assert.ok(!/hidden .*from this device after you leave/i.test(message), message);
   assert.ok(/may stay|until you clear/i.test(message), message);
 });
+
+// Round 2 MAJOR-2: no touched normal string implies a licence ("free software").
+test('touched normal strings do not say "free software" (round 2 MAJOR-2)', () => {
+  for (const key of ['qv.how.s2', 'qv.how.s3', 'qv.home.title', 'qv.ballot.reviewPrivate', 'qv.err.E-VOT-DUP.body', 'qv.receipt.standing.pin', 'qv.receipt.standing.pinHint'] as const) {
+    assert.ok(!/free software/i.test(EN[key].message), `${key}: ${EN[key].message}`);
+  }
+  assert.match(EN['qv.how.s3'].message, /verifier/i);
+});
