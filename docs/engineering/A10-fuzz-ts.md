@@ -31,8 +31,12 @@ QV_FUZZ_SEED=<decimal or 0x-hex> QV_FUZZ_CASES=<1..1000000> npm test -w @quietvo
   `verifyElection` run, about 70 ms each. Each test has a 15 s `timeout` option, which is the budget.
   Large `QV_FUZZ_CASES` values (up to 1000000) can exceed the 15 s per-test budget. This is an inference from the
   per-case cost and was not measured.
-- Each target prints one line: `fuzz <target> seed=<s> cases=<n> ok=<a> typed_errors=<b>`. The verify line also
-  appends `digest=<hex>`, the FNV-1a digest of the verdicts of the full run.
+- Each target prints one line: `fuzz <target> seed=<s> cases=<n> ok=<a> typed_errors=<b>`. Under the TAP reporter
+  (used for the repeat diff in Gates) the line is prefixed `# `. The verify line also appends `digest=<hex>`, the
+  FNV-1a digest of the verdicts of the full run.
+- `QV_FUZZ_SEED` decimal values are masked with `& MASK64` (`helpers/fuzz.ts`, `fuzzConfig`). The decimal form accepts up
+  to 20 digits, but 2^64 is about 1.8e19, so decimal seeds at or above 2^64 alias to a smaller seed. This is not covered
+  by `fuzz-config.test.ts` (R3-3, doc only; the code is unchanged).
   `ok` counts accepted or well-formed results. `typed_errors` counts structured refusals: `QvCryptoError` codes for
   crypto targets, `Result` errors for `validateManifest`, and FAIL verdicts with an `E_*` finding for the verifier.
 - A failing case throws with the target, seed, case index and per-case sub-seed. Replay with the same `QV_FUZZ_SEED`
@@ -40,21 +44,24 @@ QV_FUZZ_SEED=<decimal or 0x-hex> QV_FUZZ_CASES=<1..1000000> npm test -w @quietvo
 
 ## Determinism (what is actually checked)
 
-- Parser, hex, u64 and manifest targets: a `determinism` test runs the same seed twice and asserts identical summaries
-  and digests, and asserts that a different seed gives a different digest. The digest is FNV-1a over the per-case
-  outcome labels, so it is not printed on the summary line.
-- Verifier target: the in-process determinism test checks only the mutation generation phase (same seed gives the same
-  mutation labels and canonical lengths). The full verifier run is not repeated in-process because it does not fit the
-  budget. Its verdict digest is printed on the summary line. Reproducibility of the full run was checked by running the
-  fuzz suite twice and comparing the `^fuzz` lines (see Gates).
+- Exactly these targets have an in-process determinism test (same seed twice gives identical summary and digest, a
+  different seed gives a different digest): `hex-det` (`fuzz-bytes.test.ts`), `json-det` (`fuzz-json.test.ts`, parse path
+  only), `manifest-det` (`fuzz-manifest.test.ts`).
+- `verify` (`fuzz-verify.test.ts`): the in-process test checks only the mutation generation phase (same seed gives the
+  same mutation labels and canonical lengths). The full verifier run is not repeated in-process because it does not fit
+  the budget. Its verdict digest is printed on the summary line. Reproducibility of the full run was checked by running
+  the fuzz suite twice and comparing the `^# fuzz` lines (see Gates).
+- No determinism test exists for `json-parse`, `json-bytes`, `json-shape`, `json-ser`, `u64-range`, `hex-roundtrip`,
+  `schema`, `manifest-cross`, or the environment-config tests. Their reproducibility rests on the fixed seeds and on the
+  repeat diff in Gates, not on an in-process assertion.
 
-## Targets and results (default budget, round-2 HEAD)
+## Targets and results (default budget, round-3 HEAD)
 
 | Target | Entry point (file:line) | Cases | ok | typed errors | Defects found |
 |---|---|---|---|---|---|
-| json-parse (mutated canonical text) | `packages/crypto/src/json.ts:47` `parseQvJson` | 3000 | 295 | 2705 | none |
-| json-bytes (invalid UTF-8, BOM, overlong) | `json.ts:47` (Uint8Array path) | 3000 | 524 | 2476 | none |
-| json-shape (depth 30..500, huge strings, number forms) | `json.ts:47` | 400 | 181 | 219 | none |
+| json-parse (mutated canonical text) | `packages/crypto/src/json.ts:47` `parseQvJson` | 3000 | 297 | 2703 | none |
+| json-bytes (invalid UTF-8, BOM, overlong) | `json.ts:47` (Uint8Array path) | 3000 | 515 | 2485 | none |
+| json-shape (depth 30..500, huge strings, number forms) | `json.ts:47` | 400 | 180 | 220 | none |
 | json-ser (in- and out-of-profile values) | `json.ts:207` `canonicalize`, sort at `:226` | 3000 | 1324 | 1676 | F1 (fixed) |
 | hex-decode (strict lowercase even length) | `packages/crypto/src/bytes.ts:31` `hexToBytes`, `:39` `isHex` | 3000 | 1241 | 1759 | none |
 | hex-roundtrip | `bytes.ts:31` with `bytesToHex` | 3000 | 3000 | 0 | none |
@@ -108,6 +115,15 @@ limits new tests to those packages. It is a candidate for a follow-up.
     non-safe-integer number or a string. `board/src/entry.ts` and `board/src/receipt.ts` use the board's own `Writer.u64`
     (`board/src/bytes.ts:110`, `u64be`), not the crypto `u64`, so they are not affected by this change.
 - **F5 (fixed earlier)**: see the disclosure notes under F1 and F3 for the seed and oracle changes inside green commits.
+- **Python u64 divergence (not changed, R3-2)**: `verifier-py/qv_verifier/framed_hash.py:62` is `x.to_bytes(8, "big")`
+  with no range or type check. Checked on this machine with `python3 -I -B`:
+  - `True` encodes as `0000000000000001`, `False` as `0000000000000000`.
+  - `2**53+1` encodes exactly as `0020000000000001`.
+  - `None`, `str`, `float`, `dict`, `list` raise `AttributeError`.
+  - `-1` and `2**64` raise `OverflowError`.
+  - No QV error type is raised. The TS `u64` now refuses `bool` with `E_ARG` (its domain is bigint or safe non-negative
+    number), so the two implementations diverge on `bool` input and on error type. Callers pass ints, so no wrong
+    result is produced today. Python was not re-run in round 3.
 - **B1 (open BLOCKER, owner decision, NOT fixed)**: `verifyElection(bundle, { allowNoLog: true })` returns PASS when an
   extra top-level key is added to the untouched bundle.
   - Minimal reproducer (TS library): `doc = {...bundle, manifest_x: bundle.manifest}`, then
@@ -151,6 +167,14 @@ limits new tests to those packages. It is a candidate for a follow-up.
   every depth each object's member names must equal the same names sorted with an explicit UTF-16 comparator. Nested
   arrays are compared positionally by the round-trip check. The oracle is valid only because the KEYS pool contains no
   array-index-like names, since JS orders those first regardless of text order.
+  - Round 3 (R3-1): the KEYS pool now includes `\u{10000}` (a surrogate pair, U+D800 U+DC00) and `\uffff`. In UTF-16
+    code-unit order the surrogate pair sorts before `\uffff`; in code-point order it sorts after. Before this change the
+    pool had only BMP names below U+E000, so a code-point comparator survived.
+  - Mutant proof (R3-1): a code-point comparator replacing the `.sort()` at `json.ts:226` in a scratch edit gives
+    `node --test test/fuzz-json.test.ts` exit 1 (`json-parse` case 106, `json-ser` case 87, both "RFC 8785 member
+    order violated"). The file was restored by `git checkout`. Log: `evidence/A10-FUZZ-TS/r3-mutant-codepoint.log`.
+  - The key pool only changes which inputs are drawn. Counts for the parse targets changed in round 3 (see table);
+    `json-ser` counts did not change.
   - Mutation proof (F1): removing the `.sort()` at `packages/crypto/src/json.ts:226` in a scratch edit and running
     `test/fuzz-json.test.ts` alone gives exit 1 (`json-parse` case 1 and `json-ser` case 8, both "RFC 8785 member order
     violated"). The file was then restored from git (`git checkout`). Log:
@@ -172,24 +196,35 @@ limits new tests to those packages. It is a candidate for a follow-up.
 - Verifier: never rejects, verdict is in {PASS, INCOMPLETE, FAIL}, default options never PASS a content change, and
   content-only PASS never follows a non-log content change (B1 excluded).
 - Environment: `QV_FUZZ_CASES` must be an integer in 1..1000000 and `QV_FUZZ_SEED` decimal or 0x-hex (pinned by
-  `fuzz-config.test.ts`).
+  `fuzz-config.test.ts`). Decimal seeds at or above 2^64 alias (see Running).
 
-## Gates (round 2, all under `flock -w 3600 heavy.lock`, `NODE_OPTIONS=--max-old-space-size=3072`)
+## Gates
 
-Runner script: `evidence/A10-FUZZ-TS/gate-summary.txt` (exit codes), per-gate logs `gate-*.log`.
+Round 3 (HEAD `e890f3e` plus this doc commit; tests and docs only, no production change), all under
+`flock -w 3600 heavy.lock`, `NODE_OPTIONS=--max-old-space-size=3072`. Logs: `evidence/A10-FUZZ-TS/r3-gate-*.log`,
+summary `r3-gate-summary.txt`.
 
 - `npm run typecheck`: exit 0
 - `npm test -w @quietvote/crypto`: exit 0, 130 tests, 130 pass, 0 fail
 - `npm test -w @quietvote/protocol`: exit 0, 449 tests, 448 pass, 0 fail, 1 todo (B1)
-- `npm test -w @quietvote/board`: exit 0, 90 tests, 90 pass
-- `npm test -w @quietvote/web`: exit 0, 558 tests, 558 pass
-- `npm test -w @quietvote/server`: exit 0, 727 tests, 726 pass, 0 fail, 1 skipped (pre-existing skip, not introduced here)
+- `npm run vectors:check`: exit 0, 438/438 passed
+- Fuzz repeat, crypto: `node --test --test-reporter=tap test/fuzz-*.test.ts` run twice; the `^# fuzz` lines are identical
+  (`diff` empty)
+- Fuzz repeat, protocol: same, identical
+- `QV_FUZZ_CASES=0`: exit 1 with `QV_FUZZ_CASES out of range 1..1000000: 0` (expected refusal)
+
+Re-run independently by the reviewer in round 2 (per the coordinator): typecheck, crypto, protocol, `vectors:check`
+438/438, and Python `vectors` 290/290. Python was not re-run in round 3, since round 3 touched no Python code.
+
+Author-run only, NOT independently re-run by the reviewer (round 2, exit 0 at `182362f`, logs `gate-*.log`):
+- `npm test -w @quietvote/board`: 90 tests, 90 pass
+- `npm test -w @quietvote/web`: 558 tests, 558 pass
+- `npm test -w @quietvote/server`: 727 tests, 726 pass, 0 fail, 1 skipped (pre-existing skip, not introduced here)
 - `npm run trace:check`: exit 0
 - `npm run tools:test`: exit 0, 176 pass
-- `npm run vectors:check`: exit 0, 438/438 passed
-- `python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1`: exit 0, SUMMARY total=290 pass=290 fail=0
-- Fuzz repeat: `^fuzz` lines of two consecutive runs are identical for crypto and protocol (`diff` empty)
-- `QV_FUZZ_CASES=0`: exit 1 with `QV_FUZZ_CASES out of range 1..1000000: 0` (expected refusal)
+
+The board, web, server, trace and tools:test suites were last run in round 2 (HEAD `182362f`). Round 3 changed only
+`packages/crypto/test/fuzz-json.test.ts`, which those suites do not import, but they were not re-run in round 3.
 
 ## Not covered
 
