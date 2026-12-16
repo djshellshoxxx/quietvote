@@ -54,6 +54,8 @@ export function u32(n: number): Uint8Array {
   return Uint8Array.of((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
 }
 export function u64(n: number | bigint): Uint8Array {
+  // BigInt(1.5) or BigInt(NaN) would throw a non-QV RangeError; refuse with the same E_ARG as u8/u16/u32.
+  if (typeof n === 'number' && !Number.isInteger(n)) throw new QvCryptoError('E_ARG', 'u64 range');
   const v = BigInt(n);
   if (v < 0n || v >= 1n << 64n) throw new QvCryptoError('E_ARG', 'u64 range');
   const out = new Uint8Array(8);
