@@ -13,8 +13,10 @@ pub mod insecure_test_only {
     //! NAMED INSECURE ON PURPOSE. Do not reuse outside tests.
 
     use quietvote_crypto_api::{CryptoError, HashFunction, SignatureScheme};
+    use sha2::{Digest, Sha256};
 
-    /// NOT A HASH FUNCTION. Deterministic FNV-1a lanes for test fixtures only.
+    /// INSECURE TEST-ONLY. SHA-256 from the pinned `sha2` crate; not a custom primitive.
+    /// Use only as a test double for deterministic fixtures.
     #[derive(Debug, Default, Clone, Copy)]
     pub struct InsecureTestOnlyMockHash;
 
@@ -24,20 +26,12 @@ pub mod insecure_test_only {
         }
 
         fn hash(&self, data: &[u8]) -> Vec<u8> {
-            let mut out = [0u8; 32];
-            for (lane_index, lane) in out.chunks_mut(8).enumerate() {
-                let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ (lane_index as u64);
-                for b in data {
-                    h ^= u64::from(*b);
-                    h = h.wrapping_mul(0x0000_0100_0000_01b3);
-                }
-                lane.copy_from_slice(&h.to_le_bytes());
-            }
-            out.to_vec()
+            Sha256::digest(data).to_vec()
         }
     }
 
-    /// NOT A SIGNATURE SCHEME. Tag = mock hash of (key || message), for test fixtures only.
+    /// INSECURE TEST-ONLY, NOT A SIGNATURE SCHEME. Tag = SHA-256(key || message), a plain
+    /// concatenation construction that is length-extendable. Test fixtures only.
     #[derive(Debug, Default, Clone, Copy)]
     pub struct InsecureTestOnlyMockScheme;
 

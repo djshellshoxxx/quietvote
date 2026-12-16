@@ -113,6 +113,7 @@ name = "quietvote-crypto-mock-testonly"
 version = "0.0.0"
 dependencies = [
  "quietvote-crypto-api",
+ "sha2",
 ]
 
 [[package]]
