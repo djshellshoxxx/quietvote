@@ -48,3 +48,16 @@ fn mock_verifier_rejects_tampered_message_wrong_key_and_bad_signature() {
         Err(CryptoError::Invalid)
     );
 }
+
+#[test]
+fn mock_hash_is_sha256_known_answer() {
+    // FIPS 180-2 Appendix B.1 test vector for "abc". The mock is sha2-backed; it is still
+    // labelled insecure because keyed use and tag construction are test-only.
+    let expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    let got: String = InsecureTestOnlyMockHash
+        .hash(b"abc")
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    assert_eq!(got, expected);
+}

@@ -14,6 +14,7 @@ test-only-mock = []
 
 [dependencies]
 quietvote-crypto-api = { path = "../quietvote-crypto-api" }
+sha2 = "=0.11.3"
 
 [lints]
 workspace = true
