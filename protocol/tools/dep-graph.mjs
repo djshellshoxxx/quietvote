@@ -434,7 +434,9 @@ export function buildGraph(root) {
 //   allow-only     { from: pkg, to: [pkg] }                   workspace targets of `from` must be in `to` (self excluded)
 //   layer          { order: [[pkg..], [pkg..]], exceptions: [{from,to,ref}] }
 //                                                             an edge must go to a strictly lower layer (index) unless excepted
-//   forbid-import  { from: [pkg], specifiers: [prefix] }      actual specifier equal to, or under, a listed prefix
+//   forbid-import  { from: [pkg], specifiers: [prefix], excludePathPrefixes?: [path] }
+//                                                             actual specifier equal to, or under, a listed prefix; sites under
+//                                                             an excluded repo-relative path prefix are skipped
 // ---------------------------------------------------------------------------------------------------------------------
 
 function specMatches(spec, prefix) {
@@ -472,8 +474,10 @@ export function evaluateRules(graph, rules) {
         }
       }
     } else if (rule.type === 'forbid-import') {
+      const excluded = rule.excludePathPrefixes ?? [];
       for (const i of graph.imports) {
         if (!rule.from.includes(i.from)) continue;
+        if (excluded.some((p) => i.file.startsWith(p))) continue;
         if (rule.specifiers.some((p) => specMatches(i.specifier, p))) {
           violations.push({ rule: rule.id, basis: 'actual', from: i.from, to: i.to, file: i.file, line: i.line, specifier: i.specifier });
         }
