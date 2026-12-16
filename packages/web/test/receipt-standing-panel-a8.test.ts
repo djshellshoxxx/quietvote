@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CheckedReceiptStanding } from '../src/flow/receipt-standing.ts';
-import { EN } from '../src/i18n/en.ts';
 import { createTranslator } from '../src/i18n/index.ts';
 import { receiptStandingPanel } from '../src/ui/receipt-standing.ts';
 
