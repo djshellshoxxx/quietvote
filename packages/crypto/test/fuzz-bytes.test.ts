@@ -92,19 +92,37 @@ test('fuzz hex: random bytes round-trip through bytesToHex and hexToBytes', { ti
   assert.ok(summary.ok === cfg.cases);
 });
 
-test('fuzz hex: encoders refuse out-of-range numbers with a typed error (u64)', { timeout: BUDGET_MS }, () => {
+/** Reference for u64: bigint in [0, 2^64), or a safe integer number that is not -0. Anything else is E_ARG. */
+function refU64(n: unknown): boolean {
+  if (typeof n === 'bigint') return n >= 0n && n < 1n << 64n;
+  if (typeof n === 'number') return Number.isSafeInteger(n) && !Object.is(n, -0);
+  return false;
+}
+
+test('fuzz hex: u64 accepts exactly the reference domain and refuses everything else with E_ARG', { timeout: BUDGET_MS }, () => {
   const cfg = fuzzConfig(SEED + 2n, 1000);
+  const weird: unknown[] = [null, undefined, '5', '', true, false, -0, 2 ** 53 + 1, 2 ** 53, -(2 ** 53), 2 ** 64, -1n, 1n << 64n, { valueOf: () => 1 }, [7]];
   const summary = runSeeded('u64-range', cfg, (rng) => {
-    const pick = rng.int(5);
-    const n = pick === 0 ? rng.pick([1.5, Number.NaN, Number.POSITIVE_INFINITY, -1, -0.5]) : pick === 1 ? 2 ** rng.int(70) : rng.int(1000);
+    const pick = rng.int(6);
+    const n: unknown =
+      pick === 0 ? rng.pick(weird)
+      : pick === 1 ? rng.pick([1.5, Number.NaN, Number.POSITIVE_INFINITY, -1, -0.5])
+      : pick === 2 ? BigInt(rng.int(1 << 30)) << BigInt(rng.int(40))
+      : pick === 3 ? rng.next() & ((1n << 64n) - 1n)
+      : pick === 4 ? 2 ** rng.int(70)
+      : rng.int(1000);
+    const expected = refU64(n);
     try {
-      const out = u64(n);
+      const out = u64(n as number);
+      assert.ok(expected, `u64 accepted ${String(n)} outside the reference domain`);
       assert.equal(out.length, 8);
-      assert.ok(Number.isInteger(n) && n >= 0 && n < 2 ** 64, `u64 accepted ${n}`);
+      // Exact encoding: bigint(n) as 8 big-endian bytes. A precision-losing path would differ here.
+      assert.equal(bytesToHex(out), (typeof n === 'bigint' ? n : BigInt(n as number)).toString(16).padStart(16, '0'));
       return { kind: 'ok', label: 'u64' };
     } catch (e) {
-      const got = outcomeFor(e, `u64(${n})`);
-      assert.ok(!(Number.isInteger(n) && n >= 0 && n < 2 ** 64), `u64 refused in-range ${n}`);
+      const got = outcomeFor(e, `u64(${String(n)})`);
+      assert.ok(!expected, `u64 refused in-domain ${String(n)}`);
+      assert.equal(got.kind === 'typed' && got.code, 'E_ARG', `u64(${String(n)}) must refuse with E_ARG`);
       return got;
     }
   });
