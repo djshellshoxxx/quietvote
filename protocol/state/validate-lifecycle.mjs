@@ -1,6 +1,9 @@
-// Structural validator for protocol/state/election-lifecycle.json.
+// Validator for protocol/state/election-lifecycle.json.
 // Usage: node protocol/state/validate-lifecycle.mjs [path]   (exit 0 = ok, 1 = failures, 2 = usage/read error)
-// Pure node stdlib. Does not read PR #71 sources; citations are checked for presence only.
+//   Structural checks always run (pure node stdlib). Citations are checked for presence only.
+//   When QV_PR71_ROOT is set, the transitions are also compared with PR #71 lifecycle.ts STEPS
+//   (compareWithStateMachine). WITHOUT QV_PR71_ROOT THE VALIDATOR IS STRUCTURAL-ONLY: a wrong
+//   target state that is still a defined state passes (review item 4; see protocol/NOTICE.md).
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -86,6 +89,23 @@ export function validateLifecycle(doc) {
     if (!allowed.includes(et)) err(`${t.id}: entry_type ${et} not allowed in ${t.from} (entry_type_gates)`);
   }
 
+  // control notes: non-transitioning entries (review item 11). They must not appear as transitions.
+  const notes = Array.isArray(doc.control_notes) ? doc.control_notes : [];
+  const noteIds = new Set();
+  for (const n of notes) {
+    if (!n || typeof n.id !== "string") { err("control note without id"); continue; }
+    if (noteIds.has(n.id)) err(`duplicate control note ${n.id}`);
+    noteIds.add(n.id);
+    if (n.transitions !== false) err(`${n.id}: control note must declare transitions:false`);
+    if (!Array.isArray(n.spec) || n.spec.length === 0) err(`${n.id}: control note has no spec citation`);
+    if (!Array.isArray(n.code)) err(`${n.id}: control note code must be an array (may be empty)`);
+  }
+  for (const t of trs) {
+    if (noteIds.has(t.id) || (t.event && notes.some((n) => n.type === t.event && t.kind !== "external"))) {
+      err(`${t.id}: control note type ${t.event} must not be a state transition`);
+    }
+  }
+
   // terminal states have no outgoing graph transitions
   for (const name of terminal) {
     const o = out.get(name) ?? [];
@@ -126,6 +146,29 @@ export function validateLifecycle(doc) {
   return errs;
 }
 
+// Compares entry transitions with PR #71 lifecycle.ts STEPS (review item 4).
+// tsText is the source text of packages/server/src/lifecycle.ts. Returns problem strings.
+export function compareWithStateMachine(doc, tsText) {
+  const m = /const STEPS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(tsText);
+  if (!m) return ["lifecycle.ts: STEPS block not found"];
+  const tsTriples = new Set();
+  for (const line of m[1].split("\n")) {
+    const row = /^\s*([A-Z_]+):\s*\{(.*)\},?\s*$/.exec(line);
+    if (!row) continue;
+    for (const pair of row[2].matchAll(/(\w+):\s*'([A-Z_]+)'/g)) {
+      tsTriples.add(`${row[1]}|${pair[1]}|${pair[2]}`);
+    }
+  }
+  const jsonTriples = new Set(
+    (doc.transitions ?? []).filter((t) => t.kind === "entry").map((t) => `${t.from}|${t.event}|${t.to}`),
+  );
+  const errs = [];
+  if (tsTriples.size === 0) errs.push("lifecycle.ts: no STEPS entries parsed");
+  for (const k of tsTriples) if (!jsonTriples.has(k)) errs.push(`lifecycle.ts STEPS has ${k}; no matching entry transition`);
+  for (const k of jsonTriples) if (!tsTriples.has(k)) errs.push(`entry transition ${k} is not in lifecycle.ts STEPS`);
+  return errs;
+}
+
 function main(argv) {
   const path = argv[2] ? argv[2] : fileURLToPath(DEFAULT_PATH);
   let doc;
@@ -136,6 +179,16 @@ function main(argv) {
     return 2;
   }
   const errs = validateLifecycle(doc);
+  const pr71 = process.env.QV_PR71_ROOT;
+  if (pr71) {
+    try {
+      errs.push(...compareWithStateMachine(doc, readFileSync(`${pr71}/packages/server/src/lifecycle.ts`, "utf8")));
+    } catch (e) {
+      errs.push(`cannot read PR #71 lifecycle.ts: ${e.message}`);
+    }
+  } else {
+    process.stdout.write("note: QV_PR71_ROOT unset; STEPS comparison skipped (structural-only)\n");
+  }
   if (errs.length) {
     for (const e of errs) process.stdout.write(`FAIL ${e}\n`);
     process.stdout.write(`lifecycle: ${errs.length} problem(s)\n`);

@@ -21,230 +21,1114 @@
     "docs/18-bulletin-board-transparency.md:178 (control entries: OPEN and PAUSED, STALLED, INVALIDATED, CHALLENGED)",
     "docs/18-bulletin-board-transparency.md:263 (step 5 phase grammar), docs/18-bulletin-board-transparency.md:266 (step 8 time sanity: ballot window)",
     "docs/decision-log.md:298 (QV-ADR-022: PAUSED, INVALIDATED, STALLED; stalledMax default 30 days; steward INVALIDATE)",
-    "docs/07-threat-model-security.md:168 (TALLYING --> STALLED: fewer than t trustees available)", "docs/03-governance-and-policy.md:170 (conformance note: STALLED from TALLYING, fewer than t trustees)",
+    "docs/07-threat-model-security.md:168 (TALLYING --> STALLED: fewer than t trustees available)",
+    "docs/03-governance-and-policy.md:170 (conformance note: STALLED from TALLYING, fewer than t trustees)",
     "docs/07-threat-model-security.md:538 (QV-07-REQ-016: STALLED when fewer than t trustees produce partial decryptions)",
     "docs/09-api-data-contracts.md:649 (phase enum)",
     "docs/28-data-model-storage.md:190 (state CHECK list)"
   ],
   "states": [
-    { "name": "DRAFT", "terminal": false, "initial": true, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/controldb.ts:335"], "note": "Server-only; no log yet (docs/18:275)." },
-    { "name": "SETUP", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:13"] },
-    { "name": "CEREMONY", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:14"] },
-    { "name": "SETUP_KEYED", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:15"], "note": "Log-phase detail inside QV-03 CEREMONY (docs/decision-log.md:298)." },
-    { "name": "READY", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:16"] },
-    { "name": "OPEN", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:17"] },
-    { "name": "PAUSED", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:18"] },
-    { "name": "CLOSED", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:18"] },
-    { "name": "TALLYING", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:20"] },
-    { "name": "STALLED", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:22-23", "packages/server/src/lifecycle.ts:76-78"], "note": "Derived view of TALLYING by elapsed time (see D01); also has its own step entries." },
-    { "name": "TALLIED", "terminal": false, "source": ["packages/server/src/controldb.ts:9", "packages/server/src/lifecycle.ts:24"], "note": "Has an invalidate step but no step targets it. See F01." },
-    { "name": "CHALLENGED", "terminal": false, "source": ["packages/server/src/controldb.ts:9"], "note": "Listed in ELECTION_STATES and docs only. No step in lifecycle.ts. See F08." },
-    { "name": "AUDIT", "terminal": false, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/lifecycle.ts:25"] },
-    { "name": "ARCHIVED", "terminal": true, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/lifecycle.ts:25", "packages/server/src/lifecycle.ts:51"] },
-    { "name": "INVALIDATED", "terminal": true, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/lifecycle.ts:51"] },
-    { "name": "CANCELLED", "terminal": true, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/lifecycle.ts:51"] },
-    { "name": "ABORTED", "terminal": true, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/lifecycle.ts:51"] },
-    { "name": "DELETED", "terminal": true, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/controldb.ts:391", "packages/server/src/lifecycle.ts:51"], "note": "Registry state set by a deletion operation, not by the log (external transition X01)." },
-    { "name": "IMPORTED", "terminal": true, "source": ["packages/server/src/controldb.ts:10", "packages/server/src/controldb.ts:413", "packages/server/src/lifecycle.ts:51"], "note": "Registry state set by import, not by the log (external transition X02)." }
+    {
+      "name": "DRAFT",
+      "terminal": false,
+      "initial": true,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/controldb.ts:335"
+      ],
+      "note": "Server-only; no log yet (docs/18:275)."
+    },
+    {
+      "name": "SETUP",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:13"
+      ]
+    },
+    {
+      "name": "CEREMONY",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:14"
+      ]
+    },
+    {
+      "name": "SETUP_KEYED",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:15"
+      ],
+      "note": "Log-phase detail inside QV-03 CEREMONY (docs/decision-log.md:298)."
+    },
+    {
+      "name": "READY",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:16"
+      ]
+    },
+    {
+      "name": "OPEN",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:17"
+      ]
+    },
+    {
+      "name": "PAUSED",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:18"
+      ]
+    },
+    {
+      "name": "CLOSED",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:18"
+      ]
+    },
+    {
+      "name": "TALLYING",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:20"
+      ]
+    },
+    {
+      "name": "STALLED",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:22-23",
+        "packages/server/src/lifecycle.ts:76-78"
+      ],
+      "note": "Derived view of TALLYING by elapsed time (see D01); also has its own step entries."
+    },
+    {
+      "name": "TALLIED",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9",
+        "packages/server/src/lifecycle.ts:24"
+      ],
+      "note": "Has an invalidate step but no step targets it. See F01."
+    },
+    {
+      "name": "CHALLENGED",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:9"
+      ],
+      "note": "Listed in ELECTION_STATES and docs only. No step in lifecycle.ts. See F08."
+    },
+    {
+      "name": "AUDIT",
+      "terminal": false,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/lifecycle.ts:25"
+      ]
+    },
+    {
+      "name": "ARCHIVED",
+      "terminal": true,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/lifecycle.ts:25",
+        "packages/server/src/lifecycle.ts:51"
+      ]
+    },
+    {
+      "name": "INVALIDATED",
+      "terminal": true,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/lifecycle.ts:51"
+      ]
+    },
+    {
+      "name": "CANCELLED",
+      "terminal": true,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/lifecycle.ts:51"
+      ]
+    },
+    {
+      "name": "ABORTED",
+      "terminal": true,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/lifecycle.ts:51"
+      ]
+    },
+    {
+      "name": "DELETED",
+      "terminal": true,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/controldb.ts:391",
+        "packages/server/src/lifecycle.ts:51"
+      ],
+      "note": "Registry state set by a deletion operation, not by the log (external transition X01)."
+    },
+    {
+      "name": "IMPORTED",
+      "terminal": true,
+      "source": [
+        "packages/server/src/controldb.ts:10",
+        "packages/server/src/controldb.ts:413",
+        "packages/server/src/lifecycle.ts:51"
+      ],
+      "note": "Registry state set by import, not by the log (external transition X02)."
+    }
   ],
   "transitions": [
     {
-      "id": "L01", "kind": "entry", "from": "DRAFT", "event": "manifest", "entry_type": "manifest", "to": "SETUP",
-      "guard": ["first entry of the log is the manifest at seq 0 (board entry.ts grammarStep: manifest only at seq 0)"],
-      "code": ["packages/server/src/lifecycle.ts:13", "packages/server/src/lifecycle.ts:58"],
-      "spec": ["docs/18-bulletin-board-transparency.md:276"], "spec_status": "specified"
+      "id": "L01",
+      "kind": "entry",
+      "from": "DRAFT",
+      "event": "manifest",
+      "entry_type": "manifest",
+      "to": "SETUP",
+      "guard": [
+        "first entry of the log is the manifest at seq 0 (board entry.ts grammarStep: manifest only at seq 0)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:13",
+        "packages/server/src/lifecycle.ts:58"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:276"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L02", "kind": "entry", "from": "SETUP", "event": "ceremony_start", "entry_type": "ceremony_start", "to": "CEREMONY",
-      "guard": ["board grammar: ceremony_start after manifest (entry.ts grammarStep)"],
-      "code": ["packages/server/src/lifecycle.ts:14"], "spec": ["docs/18-bulletin-board-transparency.md:277"], "spec_status": "specified"
+      "id": "L02",
+      "kind": "entry",
+      "from": "SETUP",
+      "event": "ceremony_start",
+      "entry_type": "ceremony_start",
+      "to": "CEREMONY",
+      "guard": [
+        "board grammar: ceremony_start after manifest (entry.ts grammarStep)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:14"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:277"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L03", "kind": "entry", "from": "SETUP", "event": "election_cancel", "entry_type": "election_cancel", "to": "CANCELLED",
-      "guard": ["election_cancel not after election_close (entry.ts:233)"],
-      "code": ["packages/server/src/lifecycle.ts:14"], "spec": ["docs/18-bulletin-board-transparency.md:286"], "spec_status": "specified"
+      "id": "L03",
+      "kind": "entry",
+      "from": "SETUP",
+      "event": "election_cancel",
+      "entry_type": "election_cancel",
+      "to": "CANCELLED",
+      "guard": [
+        "election_cancel not after election_close (entry.ts:233)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:14"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:286"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L04", "kind": "entry", "from": "CEREMONY", "event": "joint_key", "entry_type": "joint_key", "to": "SETUP_KEYED",
-      "guard": ["joint_key is the DKG final marker (QV-16 dkg-final)"],
-      "code": ["packages/server/src/lifecycle.ts:15"], "spec": ["docs/18-bulletin-board-transparency.md:278"], "spec_status": "specified"
+      "id": "L04",
+      "kind": "entry",
+      "from": "CEREMONY",
+      "event": "joint_key",
+      "entry_type": "joint_key",
+      "to": "SETUP_KEYED",
+      "guard": [
+        "joint_key is the DKG final marker (QV-16 dkg-final)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:15"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:278"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L05", "kind": "entry", "from": "CEREMONY", "event": "ceremony_abort", "entry_type": "ceremony_abort", "to": "ABORTED",
-      "guard": ["ceremony_abort only during the key ceremony: ceremony_start seen and no joint_key yet (entry.ts:232)"],
-      "code": ["packages/server/src/lifecycle.ts:15"], "spec": ["docs/18-bulletin-board-transparency.md:279", "docs/17-key-ceremony-trustees.md:229"], "spec_status": "specified"
+      "id": "L05",
+      "kind": "entry",
+      "from": "CEREMONY",
+      "event": "ceremony_abort",
+      "entry_type": "ceremony_abort",
+      "to": "ABORTED",
+      "guard": [
+        "ceremony_abort only during the key ceremony: ceremony_start seen and no joint_key yet (entry.ts:232). docs/17:229 allows abort anytime before election_open; see F10"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:15"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:279",
+        "docs/17-key-ceremony-trustees.md:229"
+      ],
+      "spec_status": "conflict",
+      "finding": "F10",
+      "unspecified": "U10"
     },
     {
-      "id": "L06", "kind": "entry", "from": "SETUP_KEYED", "event": "roll_commit", "entry_type": "roll_commit", "to": "READY",
-      "guard": ["roll_commit requires joint_key (board NEEDS table, entry.ts grammarStep)"],
-      "code": ["packages/server/src/lifecycle.ts:16"], "spec": ["docs/18-bulletin-board-transparency.md:280", "docs/18-bulletin-board-transparency.md:287"], "spec_status": "specified"
+      "id": "L06",
+      "kind": "entry",
+      "from": "SETUP_KEYED",
+      "event": "roll_commit",
+      "entry_type": "roll_commit",
+      "to": "READY",
+      "guard": [
+        "roll_commit requires joint_key (board NEEDS table, entry.ts grammarStep)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:16"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:280"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L07", "kind": "entry", "from": "SETUP_KEYED", "event": "election_cancel", "entry_type": "election_cancel", "to": "CANCELLED",
-      "guard": ["server allows; board allows any time before election_close (entry.ts:233)"],
-      "code": ["packages/server/src/lifecycle.ts:16"], "spec": [], "spec_status": "code-only", "finding": "F04"
+      "id": "L07",
+      "kind": "entry",
+      "from": "SETUP_KEYED",
+      "event": "election_cancel",
+      "entry_type": "election_cancel",
+      "to": "CANCELLED",
+      "guard": [
+        "server allows; board allows any time before election_close (entry.ts:233)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:16"
+      ],
+      "spec": [],
+      "spec_status": "code-only",
+      "finding": "F04"
     },
     {
-      "id": "L08", "kind": "entry", "from": "READY", "event": "election_open", "entry_type": "election_open", "to": "OPEN",
-      "guard": ["election_open requires joint_key; roll_commit or manifest roll.root (QV-ADR-015; entry.ts grammarStep waived case)", "commits to (manifest_hash, joint_key_seq, roll_commit_seq) (docs/18:291-293)"],
-      "code": ["packages/server/src/lifecycle.ts:17"], "spec": ["docs/18-bulletin-board-transparency.md:281"], "spec_status": "specified"
+      "id": "L08",
+      "kind": "entry",
+      "from": "READY",
+      "event": "election_open",
+      "entry_type": "election_open",
+      "to": "OPEN",
+      "guard": [
+        "election_open requires joint_key; roll_commit or manifest roll.root (QV-ADR-015; entry.ts grammarStep waived case)",
+        "commits to (manifest_hash, joint_key_seq, roll_commit_seq) (docs/18:291-293)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:17"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:281"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L09", "kind": "entry", "from": "READY", "event": "election_cancel", "entry_type": "election_cancel", "to": "CANCELLED",
-      "guard": ["election_cancel not after election_close (entry.ts:233)"],
-      "code": ["packages/server/src/lifecycle.ts:17"], "spec": ["docs/18-bulletin-board-transparency.md:287"], "spec_status": "specified"
+      "id": "L09",
+      "kind": "entry",
+      "from": "READY",
+      "event": "election_cancel",
+      "entry_type": "election_cancel",
+      "to": "CANCELLED",
+      "guard": [
+        "election_cancel not after election_close (entry.ts:233)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:17"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:287"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L10", "kind": "entry", "from": "OPEN", "event": "pause", "entry_type": "notice", "to": "PAUSED",
-      "guard": ["notice entry with body.type control and action pause (lifecycle.ts:38-43)", "author is steward or trustee per manifest delegation; operator may not pause (QV-ADR-022)"],
-      "code": ["packages/server/src/lifecycle.ts:18", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178", "docs/decision-log.md:298"], "spec_status": "specified-owner-gated-shape", "finding": "F09"
+      "id": "L10",
+      "kind": "entry",
+      "from": "OPEN",
+      "event": "pause",
+      "entry_type": "notice",
+      "to": "PAUSED",
+      "guard": [
+        "notice entry with body.type control and action pause (lifecycle.ts:38-43)",
+        "author is steward or trustee per manifest delegation; operator may not pause (QV-ADR-022)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:18",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178",
+        "docs/decision-log.md:298-300"
+      ],
+      "spec_status": "specified-owner-gated-shape",
+      "finding": "F09"
     },
     {
-      "id": "L11", "kind": "entry", "from": "OPEN", "event": "election_close", "entry_type": "election_close", "to": "CLOSED",
-      "guard": ["ballot counted iff seq < seq(election_close) (docs/18:265)"],
-      "code": ["packages/server/src/lifecycle.ts:18"], "spec": ["docs/18-bulletin-board-transparency.md:282"], "spec_status": "specified"
+      "id": "L11",
+      "kind": "entry",
+      "from": "OPEN",
+      "event": "election_close",
+      "entry_type": "election_close",
+      "to": "CLOSED",
+      "guard": [
+        "ballot counted iff seq < seq(election_close) (docs/18:269)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:18"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:282"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L12", "kind": "entry", "from": "OPEN", "event": "election_cancel", "entry_type": "election_cancel", "to": "CANCELLED",
-      "guard": ["election_cancel not after election_close (entry.ts:233)"],
-      "code": ["packages/server/src/lifecycle.ts:18"], "spec": ["docs/18-bulletin-board-transparency.md:288"], "spec_status": "specified"
+      "id": "L12",
+      "kind": "entry",
+      "from": "OPEN",
+      "event": "election_cancel",
+      "entry_type": "election_cancel",
+      "to": "CANCELLED",
+      "guard": [
+        "election_cancel not after election_close (entry.ts:233)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:18"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:288"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "L13", "kind": "entry", "from": "OPEN", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["notice action invalidate (lifecycle.ts:42)", "steward k-of-m authority (QV-ADR-022)"],
-      "code": ["packages/server/src/lifecycle.ts:18", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178", "docs/decision-log.md:298"], "spec_status": "specified", "finding": "F09"
+      "id": "L13",
+      "kind": "entry",
+      "from": "OPEN",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "notice action invalidate (lifecycle.ts:42)",
+        "steward k-of-m authority (QV-ADR-022)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:18",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178",
+        "docs/decision-log.md:298-300"
+      ],
+      "spec_status": "specified",
+      "finding": "F09"
     },
     {
-      "id": "L14", "kind": "entry", "from": "PAUSED", "event": "resume", "entry_type": "notice", "to": "OPEN",
-      "guard": ["notice action resume (lifecycle.ts:42)", "steward authority (QV-ADR-022); QV-03 max_halts and max_total_hours cap PAUSED (decision-log.md:298)"],
-      "code": ["packages/server/src/lifecycle.ts:19", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "spec_status": "specified", "finding": "F09"
+      "id": "L14",
+      "kind": "entry",
+      "from": "PAUSED",
+      "event": "resume",
+      "entry_type": "notice",
+      "to": "OPEN",
+      "guard": [
+        "notice action resume (lifecycle.ts:42)",
+        "steward authority (QV-ADR-022); QV-03 max_halts and max_total_hours cap PAUSED (docs/03-governance-and-policy.md:290)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:19",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178",
+        "docs/03-governance-and-policy.md:290"
+      ],
+      "spec_status": "specified",
+      "finding": "F09"
     },
     {
-      "id": "L15", "kind": "entry", "from": "PAUSED", "event": "election_close", "entry_type": "election_close", "to": "CLOSED",
-      "guard": ["none in code beyond ALLOWED gate (lifecycle.ts:64)"],
-      "code": ["packages/server/src/lifecycle.ts:19", "packages/server/src/lifecycle.ts:64"], "spec": [], "spec_status": "code-only", "unspecified": "U01"
+      "id": "L15",
+      "kind": "entry",
+      "from": "PAUSED",
+      "event": "election_close",
+      "entry_type": "election_close",
+      "to": "CLOSED",
+      "guard": [
+        "none in code beyond ALLOWED gate (lifecycle.ts:64)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:19",
+        "packages/server/src/lifecycle.ts:64"
+      ],
+      "spec": [],
+      "spec_status": "code-only",
+      "unspecified": "U01"
     },
     {
-      "id": "L16", "kind": "entry", "from": "PAUSED", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["notice action invalidate (lifecycle.ts:42)"],
-      "code": ["packages/server/src/lifecycle.ts:19", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "spec_status": "specified", "unspecified": "U02"
+      "id": "L16",
+      "kind": "entry",
+      "from": "PAUSED",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "notice action invalidate (lifecycle.ts:42)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:19",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178"
+      ],
+      "spec_status": "specified",
+      "unspecified": "U02"
     },
     {
-      "id": "L17", "kind": "entry", "from": "CLOSED", "event": "tally_aggregate", "entry_type": "tally_aggregate", "to": "TALLYING",
-      "guard": ["tally_aggregate after tally_result is rejected (entry.ts grammarStep: 'tally_aggregate after tally_result')"],
-      "code": ["packages/server/src/lifecycle.ts:20"], "spec": ["docs/18-bulletin-board-transparency.md:167"], "spec_status": "conflict", "finding": "F02"
+      "id": "L17",
+      "kind": "entry",
+      "from": "CLOSED",
+      "event": "tally_aggregate",
+      "entry_type": "tally_aggregate",
+      "to": "TALLYING",
+      "guard": [
+        "tally_aggregate after tally_result is rejected (entry.ts grammarStep: 'tally_aggregate after tally_result')"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:20"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:167"
+      ],
+      "spec_status": "conflict",
+      "finding": "F02"
     },
     {
-      "id": "L18", "kind": "entry", "from": "CLOSED", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["notice action invalidate (lifecycle.ts:42)"],
-      "code": ["packages/server/src/lifecycle.ts:20", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "spec_status": "specified", "unspecified": "U02"
+      "id": "L18",
+      "kind": "entry",
+      "from": "CLOSED",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "notice action invalidate (lifecycle.ts:42)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:20",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178"
+      ],
+      "spec_status": "specified",
+      "unspecified": "U02"
     },
     {
-      "id": "L19", "kind": "entry", "from": "TALLYING", "event": "tally_result", "entry_type": "tally_result", "to": "AUDIT",
-      "guard": ["tally_result counts verified against tally_aggregate (docs/18:498 recompute)"],
-      "code": ["packages/server/src/lifecycle.ts:21"], "spec": ["docs/18-bulletin-board-transparency.md:283", "docs/18-bulletin-board-transparency.md:284"], "spec_status": "conflict", "finding": "F02"
+      "id": "L19",
+      "kind": "entry",
+      "from": "TALLYING",
+      "event": "tally_result",
+      "entry_type": "tally_result",
+      "to": "AUDIT",
+      "guard": [
+        "tally_result counts verified against tally_aggregate (docs/18:498 recompute)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:21"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:283",
+        "docs/18-bulletin-board-transparency.md:284"
+      ],
+      "spec_status": "conflict",
+      "finding": "F02"
     },
     {
-      "id": "L20", "kind": "entry", "from": "TALLYING", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["notice action invalidate (lifecycle.ts:42)"],
-      "code": ["packages/server/src/lifecycle.ts:21", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "spec_status": "specified", "unspecified": "U02"
+      "id": "L20",
+      "kind": "entry",
+      "from": "TALLYING",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "notice action invalidate (lifecycle.ts:42)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:21",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178"
+      ],
+      "spec_status": "specified",
+      "unspecified": "U02"
     },
     {
-      "id": "L21", "kind": "entry", "from": "STALLED", "event": "tally_result", "entry_type": "tally_result", "to": "AUDIT",
-      "guard": ["same as L19; STALLED accepts the same events (lifecycle.ts:22)"],
-      "code": ["packages/server/src/lifecycle.ts:23"], "spec": ["docs/decision-log.md:298"], "spec_status": "specified", "finding": "F03"
+      "id": "L21",
+      "kind": "entry",
+      "from": "STALLED",
+      "event": "tally_result",
+      "entry_type": "tally_result",
+      "to": "AUDIT",
+      "guard": [
+        "same as L19; STALLED accepts the same events (lifecycle.ts:22). No docs line shows STALLED --tally_result--> AUDIT (docs/18:284 is TALLIED --> AUDIT); see F03"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:23"
+      ],
+      "spec": [],
+      "spec_status": "code-only",
+      "finding": "F03"
     },
     {
-      "id": "L22", "kind": "entry", "from": "STALLED", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["steward INVALIDATE after stall, enables rerun (docs/decision-log.md:298)"],
-      "code": ["packages/server/src/lifecycle.ts:23", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/decision-log.md:298"], "spec_status": "specified", "unspecified": "U02"
+      "id": "L22",
+      "kind": "entry",
+      "from": "STALLED",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "steward INVALIDATE after stall, enables rerun (docs/decision-log.md:298)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:23",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/decision-log.md:298-300"
+      ],
+      "spec_status": "specified",
+      "unspecified": "U02"
     },
     {
-      "id": "L23", "kind": "entry", "from": "TALLIED", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["notice action invalidate (lifecycle.ts:42)"],
-      "code": ["packages/server/src/lifecycle.ts:24", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "spec_status": "specified", "finding": "F01"
+      "id": "L23",
+      "kind": "entry",
+      "from": "TALLIED",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "notice action invalidate (lifecycle.ts:42)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:24",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178"
+      ],
+      "spec_status": "specified",
+      "finding": "F01"
     },
     {
-      "id": "L24", "kind": "entry", "from": "AUDIT", "event": "audit_close", "entry_type": "audit_close", "to": "ARCHIVED",
-      "guard": ["audit_close signals end of challenge window (docs/18 audit_close row)", "docs/18:285 adds 'and window elapsed'; not checked in lifecycle.ts"],
-      "code": ["packages/server/src/lifecycle.ts:25"], "spec": ["docs/18-bulletin-board-transparency.md:285"], "spec_status": "conflict", "unspecified": "U04", "finding": "F06"
+      "id": "L24",
+      "kind": "entry",
+      "from": "AUDIT",
+      "event": "audit_close",
+      "entry_type": "audit_close",
+      "to": "ARCHIVED",
+      "guard": [
+        "audit_close signals end of challenge window (docs/18 audit_close row)",
+        "docs/18:285 adds 'and window elapsed'; not checked in lifecycle.ts"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:25"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:285"
+      ],
+      "spec_status": "conflict",
+      "unspecified": "U04",
+      "finding": "F06"
     },
     {
-      "id": "L25", "kind": "entry", "from": "AUDIT", "event": "invalidate", "entry_type": "notice", "to": "INVALIDATED",
-      "guard": ["notice action invalidate (lifecycle.ts:42)"],
-      "code": ["packages/server/src/lifecycle.ts:25", "packages/server/src/lifecycle.ts:42"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "spec_status": "specified", "unspecified": "U02"
+      "id": "L25",
+      "kind": "entry",
+      "from": "AUDIT",
+      "event": "invalidate",
+      "entry_type": "notice",
+      "to": "INVALIDATED",
+      "guard": [
+        "notice action invalidate (lifecycle.ts:42)"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:25",
+        "packages/server/src/lifecycle.ts:42"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178"
+      ],
+      "spec_status": "specified",
+      "unspecified": "U02"
     },
     {
-      "id": "D01", "kind": "derived", "from": "TALLYING", "event": "elapsed > stalledMaxSec", "to": "STALLED",
-      "guard": ["now - tallying_since > stalledMaxSec (lifecycle.ts:77)", "stalledMaxSec from configuration (election.ts:451); docs/decision-log.md:298 default 30 days"],
-      "code": ["packages/server/src/lifecycle.ts:76-78", "packages/server/src/election.ts:451"],
-      "spec": ["docs/decision-log.md:298", "docs/03-governance-and-policy.md:170", "docs/07-threat-model-security.md:168", "docs/07-threat-model-security.md:538"],
-      "spec_status": "conflict", "finding": "F03", "unspecified": "U05"
+      "id": "D01",
+      "kind": "derived",
+      "from": "TALLYING",
+      "event": "elapsed > stalledMaxSec",
+      "to": "STALLED",
+      "guard": [
+        "now - tallying_since > stalledMaxSec (lifecycle.ts:77)",
+        "stalledMaxSec from configuration (election.ts:451); docs/decision-log.md:298 default 30 days"
+      ],
+      "code": [
+        "packages/server/src/lifecycle.ts:76-78",
+        "packages/server/src/election.ts:451"
+      ],
+      "spec": [
+        "docs/decision-log.md:298-300",
+        "docs/03-governance-and-policy.md:170",
+        "docs/07-threat-model-security.md:168",
+        "docs/07-threat-model-security.md:538"
+      ],
+      "spec_status": "conflict",
+      "finding": "F03",
+      "unspecified": "U05"
     },
     {
-      "id": "X00", "kind": "external", "from": null, "event": "create", "to": "DRAFT",
-      "guard": ["registry row created by the server (controldb.ts:335)"],
-      "code": ["packages/server/src/controldb.ts:335"], "spec": ["docs/18-bulletin-board-transparency.md:275"], "spec_status": "specified"
+      "id": "X00",
+      "kind": "external",
+      "from": null,
+      "event": "create",
+      "to": "DRAFT",
+      "guard": [
+        "registry row created by the server (controldb.ts:335)"
+      ],
+      "code": [
+        "packages/server/src/controldb.ts:335"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:275"
+      ],
+      "spec_status": "specified"
     },
     {
-      "id": "X01", "kind": "external", "from": "*", "event": "delete", "to": "DELETED",
-      "guard": ["registry operation; not a log entry (controldb.ts:391); no state precondition in code"],
-      "code": ["packages/server/src/controldb.ts:391"], "spec": ["docs/28-data-model-storage.md:190"], "spec_status": "specified-in-storage-only", "unspecified": "U08"
+      "id": "X01",
+      "kind": "external",
+      "from": "*",
+      "event": "delete",
+      "to": "DELETED",
+      "guard": [
+        "registry operation; not a log entry (controldb.ts:391); no state precondition in code"
+      ],
+      "code": [
+        "packages/server/src/controldb.ts:391"
+      ],
+      "spec": [
+        "docs/28-data-model-storage.md:190"
+      ],
+      "spec_status": "specified-in-storage-only",
+      "unspecified": "U08"
     },
     {
-      "id": "X02", "kind": "external", "from": null, "event": "import", "to": "IMPORTED",
-      "guard": ["registry row inserted with imported=1 (controldb.ts:413)"],
-      "code": ["packages/server/src/controldb.ts:413"], "spec": ["docs/28-data-model-storage.md:190"], "spec_status": "specified-in-storage-only", "unspecified": "U08"
+      "id": "X02",
+      "kind": "external",
+      "from": null,
+      "event": "import",
+      "to": "IMPORTED",
+      "guard": [
+        "registry row inserted with imported=1 (controldb.ts:413)"
+      ],
+      "code": [
+        "packages/server/src/controldb.ts:413"
+      ],
+      "spec": [
+        "docs/28-data-model-storage.md:190"
+      ],
+      "spec_status": "specified-in-storage-only",
+      "unspecified": "U08"
     }
   ],
   "entry_type_gates": {
     "_source": "packages/server/src/lifecycle.ts:57-69 (ALLOWED). typeAllowed() at lifecycle.ts:71-73 rejects anything not listed.",
-    "DRAFT": ["manifest"],
-    "SETUP": ["ceremony_start", "election_cancel"],
-    "CEREMONY": ["dkg_round1", "dkg_round2", "dkg_complaint", "key_confirm", "notice", "joint_key", "ceremony_abort"],
-    "SETUP_KEYED": ["roll_commit", "election_cancel"],
-    "READY": ["election_open", "election_cancel"],
-    "OPEN": ["ballot", "ballot_audit", "notice", "election_close", "election_cancel"],
-    "PAUSED": ["notice", "election_close"],
-    "CLOSED": ["tally_aggregate", "notice"],
-    "TALLYING": ["decryption_share", "tally_result", "notice"],
-    "STALLED": ["decryption_share", "tally_result", "notice"],
-    "AUDIT": ["audit_close", "notice"]
+    "DRAFT": [
+      "manifest"
+    ],
+    "SETUP": [
+      "ceremony_start",
+      "election_cancel"
+    ],
+    "CEREMONY": [
+      "dkg_round1",
+      "dkg_round2",
+      "dkg_complaint",
+      "key_confirm",
+      "notice",
+      "joint_key",
+      "ceremony_abort"
+    ],
+    "SETUP_KEYED": [
+      "roll_commit",
+      "election_cancel"
+    ],
+    "READY": [
+      "election_open",
+      "election_cancel"
+    ],
+    "OPEN": [
+      "ballot",
+      "ballot_audit",
+      "notice",
+      "election_close",
+      "election_cancel"
+    ],
+    "PAUSED": [
+      "notice",
+      "election_close"
+    ],
+    "CLOSED": [
+      "tally_aggregate",
+      "notice"
+    ],
+    "TALLYING": [
+      "decryption_share",
+      "tally_result",
+      "notice"
+    ],
+    "STALLED": [
+      "decryption_share",
+      "tally_result",
+      "notice"
+    ],
+    "AUDIT": [
+      "audit_close",
+      "notice"
+    ]
   },
   "prohibited": [
-    { "id": "P01", "rule": "Entry types not listed in entry_type_gates for the current state are rejected.", "code": ["packages/server/src/lifecycle.ts:71-73"], "spec": ["docs/18-bulletin-board-transparency.md:263"] },
-    { "id": "P02", "rule": "Terminal states (ARCHIVED, INVALIDATED, CANCELLED, ABORTED, DELETED, IMPORTED) have no outgoing log or derived transition.", "code": ["packages/server/src/lifecycle.ts:51"], "spec": [] },
-    { "id": "P03", "rule": "No endpoint sets the state; the state is a pure function of the log.", "code": ["packages/server/src/lifecycle.ts:2-3"], "spec": ["docs/09-api-data-contracts.md:649"] },
-    { "id": "P04", "rule": "ballot and ballot_audit are accepted only while OPEN and not closed.", "code": ["packages/server/src/lifecycle.ts:63", "packages/board/src/entry.ts:239"], "spec": ["docs/18-bulletin-board-transparency.md:266"] },
-    { "id": "P05", "rule": "election_cancel is not accepted after election_close (board grammar).", "code": ["packages/board/src/entry.ts:233"], "spec": ["docs/18-bulletin-board-transparency.md:288"] },
-    { "id": "P06", "rule": "ceremony_abort is accepted only during the key ceremony (CEREMONY, no joint_key).", "code": ["packages/server/src/lifecycle.ts:15", "packages/board/src/entry.ts:232"], "spec": ["docs/18-bulletin-board-transparency.md:279", "docs/17-key-ceremony-trustees.md:229"] },
-    { "id": "P07", "rule": "The operator may only hold or notify; it may not pause, extend or invalidate.", "code": [], "spec": ["docs/decision-log.md:298"], "note": "Authorization is not in the state machine; recorded here as a constraint on L10, L13, L14." }
+    {
+      "id": "P01",
+      "rule": "Entry types not listed in entry_type_gates for the current state are rejected.",
+      "code": [
+        "packages/server/src/lifecycle.ts:71-73"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:263"
+      ]
+    },
+    {
+      "id": "P02",
+      "rule": "Terminal states (ARCHIVED, INVALIDATED, CANCELLED, ABORTED, DELETED, IMPORTED) have no outgoing log or derived transition.",
+      "code": [
+        "packages/server/src/lifecycle.ts:51"
+      ],
+      "spec": []
+    },
+    {
+      "id": "P03",
+      "rule": "No endpoint sets the state; the state is a pure function of the log.",
+      "code": [
+        "packages/server/src/lifecycle.ts:2-3"
+      ],
+      "spec": [
+        "docs/09-api-data-contracts.md:649"
+      ]
+    },
+    {
+      "id": "P04",
+      "rule": "ballot and ballot_audit are accepted only while OPEN and not closed.",
+      "code": [
+        "packages/server/src/lifecycle.ts:63",
+        "packages/board/src/entry.ts:239"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:266"
+      ]
+    },
+    {
+      "id": "P05",
+      "rule": "election_cancel is not accepted after election_close (board grammar).",
+      "code": [
+        "packages/board/src/entry.ts:233"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:288"
+      ]
+    },
+    {
+      "id": "P06",
+      "rule": "ceremony_abort is accepted only during the key ceremony (CEREMONY, no joint_key). Conflicts with docs/17:229 (F10).",
+      "code": [
+        "packages/server/src/lifecycle.ts:15",
+        "packages/board/src/entry.ts:232"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:279",
+        "docs/17-key-ceremony-trustees.md:229"
+      ]
+    },
+    {
+      "id": "P07",
+      "rule": "The operator may only hold or notify; it may not pause, extend or invalidate.",
+      "code": [],
+      "spec": [
+        "docs/decision-log.md:298-300"
+      ],
+      "note": "Authorization is not in the state machine; recorded here as a constraint on L10, L13, L14."
+    }
   ],
   "known_unreachable": [
-    { "state": "TALLIED", "finding": "F01", "reason": "No step or derived transition targets TALLIED (lifecycle.ts:12-26). Only L23 leaves it." },
-    { "state": "CHALLENGED", "finding": "F08", "reason": "No step or derived transition in lifecycle.ts. Named in docs and ELECTION_STATES only." }
+    {
+      "state": "TALLIED",
+      "finding": "F01",
+      "reason": "No step or derived transition targets TALLIED (lifecycle.ts:12-26). Only L23 leaves it."
+    },
+    {
+      "state": "CHALLENGED",
+      "finding": "F08",
+      "reason": "No step or derived transition in lifecycle.ts. Named in docs and ELECTION_STATES only."
+    }
   ],
   "unspecified": [
-    { "id": "U01", "about": "L15 PAUSED --election_close--> CLOSED", "code": ["packages/server/src/lifecycle.ts:19"], "spec_says": "docs/18:178 lists OPEN<->PAUSED only; no PAUSED->CLOSED step in any diagram or table." },
-    { "id": "U02", "about": "Source states of invalidate (INVALIDATED is terminal)", "code": ["packages/server/src/lifecycle.ts:18-25"], "spec_says": "docs/18:178 says 'INVALIDATED (terminal)' without listing source states. Code allows OPEN, PAUSED, CLOSED, TALLYING, STALLED, TALLIED, AUDIT." },
-    { "id": "U03", "about": "election_cancel from CEREMONY (before joint_key)", "code": ["packages/board/src/entry.ts:233"], "spec_says": "Not in docs/18 or docs/17. Board grammar allows it (only 'not after close'); server does not (no CEREMONY step; lifecycle.ts:15). Implementations disagree." },
-    { "id": "U04", "about": "Challenge window length for AUDIT -> ARCHIVED", "code": ["packages/server/src/lifecycle.ts:25"], "spec_says": "docs/18:285 'window elapsed'; window length not stated in this section; no time check in lifecycle.ts." },
-    { "id": "U05", "about": "stalledMaxSec value", "code": ["packages/server/src/election.ts:451"], "spec_says": "docs/decision-log.md:298 default 30 days. Configuration value, not in the state machine." },
-    { "id": "U06", "about": "CHALLENGED entry and exit", "code": [], "spec_says": "docs/03:159-161 uses governance states (PUBLISHED->CHALLENGED->RESOLVED); docs/18 mentions CHALLENGED without transitions. No code path." },
-    { "id": "U07", "about": "TALLIED entry: 'automatic' step to AUDIT", "code": ["packages/server/src/lifecycle.ts:21"], "spec_says": "docs/18:284 TALLIED --> AUDIT (automatic) has no code counterpart; code goes TALLYING -> AUDIT on tally_result." },
-    { "id": "U08", "about": "DELETED and IMPORTED are registry operations", "code": ["packages/server/src/controldb.ts:391", "packages/server/src/controldb.ts:413"], "spec_says": "docs/28:190 CHECK includes them; docs/09:649 phase enum omits DELETED and IMPORTED and DRAFT. Their preconditions are not specified." },
-    { "id": "U09", "about": "Ballot time window (opens_at <= server_time < closes_at)", "code": [], "spec_says": "docs/18:266 step 8 requires it. Not in lifecycle.ts; enforcement location not verified in this lane." }
+    {
+      "id": "U01",
+      "about": "L15 PAUSED --election_close--> CLOSED",
+      "code": [
+        "packages/server/src/lifecycle.ts:19"
+      ],
+      "spec_says": "docs/18:178 lists OPEN<->PAUSED only; no PAUSED->CLOSED step in any diagram or table."
+    },
+    {
+      "id": "U02",
+      "about": "Source states of invalidate (INVALIDATED is terminal)",
+      "code": [
+        "packages/server/src/lifecycle.ts:18-25"
+      ],
+      "spec_says": "docs/18:178 says 'INVALIDATED (terminal)' without listing source states. Code allows OPEN, PAUSED, CLOSED, TALLYING, STALLED, TALLIED, AUDIT."
+    },
+    {
+      "id": "U03",
+      "about": "election_cancel from CEREMONY (before joint_key)",
+      "code": [
+        "packages/board/src/entry.ts:233"
+      ],
+      "spec_says": "Not in docs/18 or docs/17. Board grammar allows it (only 'not after close'); server does not (no CEREMONY step; lifecycle.ts:15). Implementations disagree."
+    },
+    {
+      "id": "U04",
+      "about": "Challenge window length for AUDIT -> ARCHIVED",
+      "code": [
+        "packages/server/src/lifecycle.ts:25"
+      ],
+      "spec_says": "docs/18:285 'window elapsed'; window length not stated in this section; no time check in lifecycle.ts."
+    },
+    {
+      "id": "U05",
+      "about": "stalledMaxSec value",
+      "code": [
+        "packages/server/src/election.ts:451"
+      ],
+      "spec_says": "docs/decision-log.md:298 default 30 days. Configuration value, not in the state machine."
+    },
+    {
+      "id": "U06",
+      "about": "CHALLENGED entry and exit",
+      "code": [],
+      "spec_says": "docs/03:159-161 uses governance states (PUBLISHED->CHALLENGED->RESOLVED); docs/18 mentions CHALLENGED without transitions. No code path."
+    },
+    {
+      "id": "U07",
+      "about": "TALLIED entry: 'automatic' step to AUDIT",
+      "code": [
+        "packages/server/src/lifecycle.ts:21"
+      ],
+      "spec_says": "docs/18:284 TALLIED --> AUDIT (automatic) has no code counterpart; code goes TALLYING -> AUDIT on tally_result."
+    },
+    {
+      "id": "U08",
+      "about": "DELETED and IMPORTED are registry operations",
+      "code": [
+        "packages/server/src/controldb.ts:391",
+        "packages/server/src/controldb.ts:413"
+      ],
+      "spec_says": "docs/28:190 CHECK includes them; docs/09:649 phase enum omits DELETED and IMPORTED and DRAFT. Their preconditions are not specified."
+    },
+    {
+      "id": "U09",
+      "about": "Ballot time window (opens_at <= server_time < closes_at)",
+      "code": [],
+      "spec_says": "docs/18:266 step 8 requires it. Not in lifecycle.ts; enforcement location not verified in this lane."
+    },
+    {
+      "id": "U10",
+      "about": "ceremony_abort window (L05): before joint_key only (code) or anytime before election_open (docs/17:229)",
+      "code": [
+        "packages/server/src/lifecycle.ts:15",
+        "packages/board/src/entry.ts:232"
+      ],
+      "spec_says": "docs/17:229 says anytime before election_open",
+      "owner": "not decided"
+    }
   ],
   "findings": [
-    { "id": "F01", "summary": "TALLIED is unreachable in code, but docs/18 uses it as the post-tally state.", "code": ["packages/server/src/lifecycle.ts:12-26"], "spec": ["docs/18-bulletin-board-transparency.md:283-284", "docs/decision-log.md:298 (TALLIED = PUBLISHED)"], "resolution": "Not picked. Listed in known_unreachable." },
-    { "id": "F02", "summary": "Tally path differs: docs/18 has CLOSED --tally_result--> TALLIED --> AUDIT; code has CLOSED --tally_aggregate--> TALLYING --tally_result--> AUDIT.", "code": ["packages/server/src/lifecycle.ts:20-21"], "spec": ["docs/18-bulletin-board-transparency.md:283-284", "docs/18-bulletin-board-transparency.md:167 (tally_aggregate is an entry type)"], "resolution": "Not picked. The code path is what the verifier and server execute; B2b must choose." },
-    { "id": "F03", "summary": "STALLED guard: code and QV-ADR-022 use elapsed time since tallying (stalledMax); docs/03:170, docs/07:168 and QV-07-REQ-016 use fewer than t trustees.", "code": ["packages/server/src/lifecycle.ts:76-78"], "spec": ["docs/decision-log.md:298", "docs/03-governance-and-policy.md:170", "docs/07-threat-model-security.md:168", "docs/07-threat-model-security.md:538"], "resolution": "Not picked. QV-ADR-022 is accepted (provisional) and matches code; the trustee-count rule is in QV-07 and is not implemented." },
-    { "id": "F04", "summary": "election_cancel from SETUP_KEYED is implemented (server) but absent from the docs/18 diagram (SETUP, READY, OPEN only).", "code": ["packages/server/src/lifecycle.ts:16"], "spec": ["docs/18-bulletin-board-transparency.md:286-288"], "resolution": "Not picked. Marked spec_status code-only." },
-    { "id": "F05", "summary": "Board grammar and server disagree on election_cancel from CEREMONY (board allows; server does not). Board comment (entry.ts:232 region) states 'only SETUP/READY/OPEN' but the code checks only 'not after close'.", "code": ["packages/board/src/entry.ts:232-232", "packages/server/src/lifecycle.ts:12-26"], "spec": [], "resolution": "Recorded as U03. Not picked." },
-    { "id": "F06", "summary": "AUDIT -> ARCHIVED has a 'window elapsed' guard in the spec but no time check in code.", "code": ["packages/server/src/lifecycle.ts:25"], "spec": ["docs/18-bulletin-board-transparency.md:285"], "resolution": "Recorded as U04." },
-    { "id": "F07", "summary": "PAUSED -> CLOSED (election_close while paused) is implemented but not specified in any table.", "code": ["packages/server/src/lifecycle.ts:19"], "spec": ["docs/18-bulletin-board-transparency.md:178"], "resolution": "Recorded as U01 (code-only)." },
-    { "id": "F08", "summary": "CHALLENGED is a stored state with no code transition and no spec transition in this section.", "code": ["packages/server/src/controldb.ts:9"], "spec": ["docs/18-bulletin-board-transparency.md:178", "docs/03-governance-and-policy.md:159-161"], "resolution": "Recorded as U06 and known_unreachable." },
-    { "id": "F09", "summary": "Control-entry shape and signature scope for pause/resume/invalidate are undecided (N-12, D-87). The state machine only consumes the action name.", "code": ["packages/server/src/lifecycle.ts:33-44"], "spec": ["docs/plan/OPEN-DECISIONS.md:140 (D-87)", "docs/plan/TODO.md:61 (N-12)"], "resolution": "Owner-gated. Not decided here; see protocol/schemas/GAPS.md." }
+    {
+      "id": "F01",
+      "summary": "TALLIED is unreachable in code, but docs/18 uses it as the post-tally state.",
+      "code": [
+        "packages/server/src/lifecycle.ts:12-26",
+        "packages/server/NOTES.md:222"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:283-284",
+        "docs/decision-log.md:298 (TALLIED = PUBLISHED)"
+      ],
+      "resolution": "Not picked. Listed in known_unreachable. packages/server/NOTES.md:222 says TALLIED is folded into AUDIT immediately (checkpoint exists at once)."
+    },
+    {
+      "id": "F02",
+      "summary": "Tally path differs: docs/18 has CLOSED --tally_result--> TALLIED --> AUDIT; code has CLOSED --tally_aggregate--> TALLYING --tally_result--> AUDIT.",
+      "code": [
+        "packages/server/src/lifecycle.ts:20-21"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:283-284",
+        "docs/18-bulletin-board-transparency.md:167 (tally_aggregate is an entry type)"
+      ],
+      "resolution": "Not picked. The code path is what the verifier and server execute; B2b must choose."
+    },
+    {
+      "id": "F03",
+      "summary": "STALLED guard: code and QV-ADR-022 use elapsed time since tallying (stalledMax); docs/03:170, docs/07:168 and QV-07-REQ-016 use fewer than t trustees.",
+      "code": [
+        "packages/server/src/lifecycle.ts:76-78"
+      ],
+      "spec": [
+        "docs/decision-log.md:298",
+        "docs/03-governance-and-policy.md:170",
+        "docs/07-threat-model-security.md:168",
+        "docs/07-threat-model-security.md:538"
+      ],
+      "resolution": "Not picked. QV-ADR-022 is accepted (provisional) and matches code; the trustee-count rule is in QV-07 and is not implemented."
+    },
+    {
+      "id": "F04",
+      "summary": "election_cancel from SETUP_KEYED is implemented (server) but absent from the docs/18 diagram (SETUP, READY, OPEN only).",
+      "code": [
+        "packages/server/src/lifecycle.ts:16"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:286-288"
+      ],
+      "resolution": "Not picked. Marked spec_status code-only."
+    },
+    {
+      "id": "F05",
+      "summary": "Board grammar and server disagree on election_cancel from CEREMONY (board allows; server does not). Board comment at entry.ts:231 states 'election_cancel only SETUP/READY/OPEN' but the code at :233 checks only 'not after close'.",
+      "code": [
+        "packages/board/src/entry.ts:231",
+        "packages/board/src/entry.ts:233",
+        "packages/server/src/lifecycle.ts:12-26"
+      ],
+      "spec": [],
+      "resolution": "Recorded as U03. Not picked."
+    },
+    {
+      "id": "F06",
+      "summary": "AUDIT -> ARCHIVED has a 'window elapsed' guard in the spec but no time check in code.",
+      "code": [
+        "packages/server/src/lifecycle.ts:25"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:285"
+      ],
+      "resolution": "Recorded as U04."
+    },
+    {
+      "id": "F07",
+      "summary": "PAUSED -> CLOSED (election_close while paused) is implemented but not specified in any table.",
+      "code": [
+        "packages/server/src/lifecycle.ts:19"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178"
+      ],
+      "resolution": "Recorded as U01 (code-only)."
+    },
+    {
+      "id": "F08",
+      "summary": "CHALLENGED is a stored state with no code transition and no spec transition in this section.",
+      "code": [
+        "packages/server/src/controldb.ts:9"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178",
+        "docs/03-governance-and-policy.md:159-161"
+      ],
+      "resolution": "Recorded as U06 and known_unreachable."
+    },
+    {
+      "id": "F09",
+      "summary": "Control-entry shape and signature scope for pause/resume/invalidate are undecided (N-12, D-87). The state machine only consumes the action name.",
+      "code": [
+        "packages/server/src/lifecycle.ts:33-44"
+      ],
+      "spec": [
+        "docs/plan/OPEN-DECISIONS.md:140 (D-87)",
+        "docs/plan/TODO.md:61 (N-12)"
+      ],
+      "resolution": "Owner-gated. Not decided here; see protocol/schemas/GAPS.md."
+    },
+    {
+      "id": "F10",
+      "summary": "ceremony_abort window: code (lifecycle.ts:15, entry.ts:232) allows it only during CEREMONY; docs/17:229 says the organizer may abort anytime before election_open.",
+      "code": [
+        "packages/server/src/lifecycle.ts:15",
+        "packages/board/src/entry.ts:232"
+      ],
+      "spec": [
+        "docs/17-key-ceremony-trustees.md:229"
+      ],
+      "resolution": "Not picked. L05 spec_status conflict; U10."
+    },
+    {
+      "id": "F11",
+      "summary": "security_notice control type (docs/18:178, decision-log.md:298-300) has no lifecycle transition and no lifecycle.ts entry; CONTROL_ACTIONS spells it 'security-notice'.",
+      "code": [
+        "packages/protocol/src/controls.ts:6"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178",
+        "docs/decision-log.md:298-300"
+      ],
+      "resolution": "Recorded as control_notes C01 (non-transitioning). Spelling not picked."
+    }
   ],
-  "owner_gated": ["D-87 control-entry record shape and signature scope (N-12)", "QV-ADR-022 authority matrix (who may pause or invalidate)"]
+  "owner_gated": [
+    "D-87 control-entry record shape and signature scope (N-12)",
+    "QV-ADR-022 authority matrix (who may pause or invalidate)"
+  ],
+  "control_notes": [
+    {
+      "id": "C01",
+      "type": "security_notice",
+      "transitions": false,
+      "effect": "no state change; notice only",
+      "authority": "per manifest steward/trustee delegation; never the operator key except as notice (docs/18:178)",
+      "code": [
+        "packages/protocol/src/controls.ts:6"
+      ],
+      "spec": [
+        "docs/18-bulletin-board-transparency.md:178",
+        "docs/decision-log.md:298-300"
+      ],
+      "spec_status": "specified-owner-gated-shape",
+      "finding": "F11",
+      "note": "Not in lifecycle.ts STEPS and not a state. CONTROL_ACTIONS spells it 'security-notice' (hyphen); docs spell 'security_notice' (underscore). Spelling not picked."
+    }
+  ]
 }
