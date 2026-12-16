@@ -1,0 +1,6 @@
+{
+  "keyword": "pattern",
+  "path": "/bb/witnesses/0/name",
+  "rule": "witness name excludes JS whitespace incl. U+FEFF (schema.ts:27; D-12)",
+  "derived_from": "manifest-valid"
+}

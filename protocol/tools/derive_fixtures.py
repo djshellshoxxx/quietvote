@@ -69,6 +69,10 @@ def derive_registry(src, out):
          {"keyword": "required", "rule": "map is required"}),
         ("empty-comment", lambda d: d.__setitem__("$comment", ""),
          {"keyword": "minLength", "path": "/$comment", "rule": "$comment provenance text must be non-empty"}),
+        ("map-key-trailing-newline", lambda d: d["map"].__setitem__("E_SCHEMA\n", d["map"].pop("E_SCHEMA")),
+         {"keyword": "pattern", "path": "/map", "rule": "map key must end at end of input; JS $ rejects a trailing newline (D-06)"}),
+        ("map-value-trailing-newline", lambda d: d["map"].__setitem__(first_key, d["map"][first_key] + "\n"),
+         {"keyword": "pattern", "path": f"/map/{first_key}", "rule": "registry id must end at end of input (D-06)"}),
     ]
     for name, mutate, expect in cases:
         d = copy.deepcopy(base)
@@ -88,6 +92,10 @@ def derive_registry(src, out):
          {"keyword": "const", "path": "/statuses", "rule": "exactly pass, fail, not_run in that order"}),
         ("extra-top-level-field", lambda d: d.__setitem__("version", 1),
          {"keyword": "additionalProperties", "rule": "file has exactly checks and statuses"}),
+        ("check-id-trailing-newline", lambda d: d["checks"].__setitem__(0, d["checks"][0] + "\n"),
+         {"keyword": "pattern", "path": "/checks/0", "rule": "check id must end at end of input (D-06)"}),
+        ("check-id-unknown-name", lambda d: d["checks"].__setitem__(0, "chk.bogus.name"),
+         {"keyword": "enum", "path": "/checks/0", "rule": "check id must be one of the 14 named checks in docs/34 section 9.1 (item 3)"}),
     ]
     for name, mutate, expect in cases:
         d = copy.deepcopy(cid)
@@ -194,6 +202,8 @@ EXTRA_SEMANTIC = [
      "witness_quorum cannot exceed listed witnesses (manifest.ts:90)"),
 ]
 EXTRA_INVALID = [
+    ("mutation-witness-name-zwnbsp", ["bb", "witnesses"], [{"name": "a\ufeffb", "pk": "33" * 32}],
+     ("pattern", "/bb/witnesses/0/name", "witness name excludes JS whitespace incl. U+FEFF (schema.ts:27; D-12)")),
     ("mutation-contest-id-trailing-newline", ["contests", 0, "id"], "budget\n",
      ("pattern", "/contests/0/id", "ids match ID_RE with end-of-input; a trailing newline is not allowed (schema.ts:24)")),
 ]
@@ -205,6 +215,8 @@ VALID_VARIANTS = [
     ("manifest-valid-quorum-count", lambda b: b.__setitem__("quorum", {"type": "count", "value": 3})),
     ("manifest-valid-floor-10-without-ack", lambda b: (b.__setitem__("min_counted_ballots", 10), b.pop("privacy_ack"))),
     ("manifest-valid-witnesses", lambda b: b["bb"].update({"witnesses": [{"name": "w1", "pk": "33" * 32}], "witness_quorum": 1})),
+    # U+001C is not whitespace in JS \s (TS accepts); Python \s would reject it (D-12).
+    ("manifest-valid-witness-name-c0-separator", lambda b: b["bb"].update({"witnesses": [{"name": "a\x1cb", "pk": "33" * 32}], "witness_quorum": 1})),
 ]
 
 

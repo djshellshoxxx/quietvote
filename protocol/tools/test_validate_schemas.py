@@ -220,3 +220,40 @@ class ErrorCodeDataTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------- review round (B2A-SCHEMAS review items 3, 4, 8, 14)
+import unittest.mock as _mock  # noqa: E402
+
+sys.path.insert(0, str(PROTOCOL / "tools"))
+import derive_fixtures as df  # noqa: E402
+
+
+class ReviewFixTests(unittest.TestCase):
+    def test_derive_requires_explicit_out_directory(self):
+        # item 14: the generator must not default to rmtree-ing the in-tree fixtures.
+        parser = df.build_parser()
+        with self.assertRaises(SystemExit):
+            parser.parse_args(["--source", "/nonexistent"])
+
+    def test_mismatched_ts_error_code_fails_the_run(self):
+        # item 8: ts_error_mismatch rows must be counted as unexpected (fail the run).
+        def fake_ts(pr71_root, items):
+            return {it["id"]: ({"ok": True} if it["kind"] == "valid" else {"ok": False, "error": "E_NOT_THE_VECTOR"})
+                    for it in items}
+        with _mock.patch.object(vs, "run_ts_manifest", fake_ts):
+            rows, unexpected = vs.crosscheck_manifest(PROTOCOL, "/unused")
+        mismatched = [r for r in rows if "ts_error_mismatch" in r]
+        self.assertTrue(mismatched, "expected at least one ts_error_mismatch row")
+        self.assertTrue(all(r in unexpected for r in mismatched), "ts_error_mismatch rows must be unexpected")
+
+    def test_lifecycle_validator_is_wired_into_all(self):
+        # item 4: the lifecycle validator runs as part of validate_schemas.py --all.
+        self.assertEqual(vs.check_lifecycle(PROTOCOL, None), [])
+
+
+@unittest.skipUnless(PR71_ROOT, "QV_PR71_ROOT unset: PR #71 source not available")
+class ReviewFixSourceTests(unittest.TestCase):
+    def test_check_id_enum_matches_docs34_table(self):
+        # item 3: the schema enum must equal the docs/34 section 9.1 table.
+        self.assertEqual(vs.check_check_id_table(PROTOCOL, PR71_ROOT), [])

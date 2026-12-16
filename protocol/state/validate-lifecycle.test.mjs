@@ -95,3 +95,17 @@ test("wrong format tag is rejected", () => {
   d.format = "qv-election-lifecycle/2";
   assert.ok(validateLifecycle(d).some((e) => e.includes("format")));
 });
+
+// item 4: compare against PR #71 lifecycle.ts STEPS (skipped unless QV_PR71_ROOT is set).
+import { compareWithStateMachine } from "./validate-lifecycle.mjs";
+const PR71 = process.env.QV_PR71_ROOT;
+test("lifecycle entries match PR #71 lifecycle.ts STEPS", { skip: !PR71 && "QV_PR71_ROOT unset" }, () => {
+  const ts = readFileSync(`${PR71}/packages/server/src/lifecycle.ts`, "utf8");
+  assert.deepEqual(compareWithStateMachine(real, ts), []);
+});
+test("mutant L23 to=CANCELLED is caught by the STEPS comparison", { skip: !PR71 && "QV_PR71_ROOT unset" }, () => {
+  const ts = readFileSync(`${PR71}/packages/server/src/lifecycle.ts`, "utf8");
+  const d = clone();
+  find(d, "L23").to = "CANCELLED";
+  assert.ok(compareWithStateMachine(d, ts).length > 0);
+});
