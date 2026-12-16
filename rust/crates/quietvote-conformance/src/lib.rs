@@ -305,3 +305,19 @@ pub fn render(reports: &[FileReport]) -> String {
     ));
     out
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod read_path_tests {
+    use super::{hash_bounded, Hashed};
+    use std::path::Path;
+
+    #[test]
+    fn oversize_detected_on_read_path_when_metadata_reports_zero_length() {
+        // /proc files report length 0 but produce content, so only the bounded read can catch them.
+        let r = hash_bounded(Path::new("/proc/self/status"), 10).expect("open /proc/self/status");
+        assert!(
+            matches!(r, Hashed::Oversized(size) if size > 10),
+            "got a non-oversize result"
+        );
+    }
+}

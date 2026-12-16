@@ -2,6 +2,7 @@
 
 use quietvote_types::{CheckId, ErrorCode};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::str::FromStr;
 
@@ -46,6 +47,16 @@ fn enum_error_codes() -> Vec<String> {
         .collect()
 }
 
+/// The guard used by the bijection test. Returns (in fixture but not enum, in enum but not fixture).
+fn check_id_drift(json_checks: &[String]) -> (BTreeSet<String>, BTreeSet<String>) {
+    let json_set: BTreeSet<String> = json_checks.iter().cloned().collect();
+    let enum_set: BTreeSet<String> = enum_check_ids().into_iter().collect();
+    (
+        json_set.difference(&enum_set).cloned().collect(),
+        enum_set.difference(&json_set).cloned().collect(),
+    )
+}
+
 #[test]
 fn check_ids_fixture_is_bijective_with_enum() {
     let json = json_check_ids();
@@ -58,7 +69,15 @@ fn check_ids_fixture_is_bijective_with_enum() {
         enum_set.len(),
         "duplicate CheckId::ALL entry"
     );
-    assert_eq!(json_set, enum_set);
+    let (extra_json, extra_enum) = check_id_drift(&json);
+    assert!(
+        extra_json.is_empty(),
+        "fixture has ids the enum lacks: {extra_json:?}"
+    );
+    assert!(
+        extra_enum.is_empty(),
+        "enum has ids the fixture lacks: {extra_enum:?}"
+    );
     assert_eq!(json.len(), 14, "fixture check count changed; review drift");
 }
 
@@ -128,19 +147,39 @@ fn unknown_strings_are_typed_errors_not_panics() {
 }
 
 #[test]
-fn drift_detector_flags_an_injected_extra_json_entry() {
-    // Negative control: the comparison must notice a new code the enum lacks.
-    let mut doc = parse_json(CHECK_IDS_JSON);
-    doc["checks"]
-        .as_array_mut()
-        .expect("checks array")
-        .push(Value::String("chk.injected.drift".to_owned()));
-    let injected: BTreeSet<String> = doc["checks"]
-        .as_array()
-        .expect("checks array")
-        .iter()
-        .map(|v| v.as_str().expect("string").to_owned())
+fn drift_guard_flags_an_injected_fixture_entry() {
+    let mut json = json_check_ids();
+    json.push("chk.injected.drift".to_owned());
+    let (extra_json, extra_enum) = check_id_drift(&json);
+    assert_eq!(
+        extra_json.into_iter().collect::<Vec<_>>(),
+        vec!["chk.injected.drift".to_owned()]
+    );
+    assert!(extra_enum.is_empty());
+}
+
+#[test]
+fn drift_guard_flags_a_removed_fixture_entry() {
+    let json: Vec<String> = json_check_ids()
+        .into_iter()
+        .filter(|c| c != "chk.time.window")
         .collect();
-    let enum_set: BTreeSet<_> = enum_check_ids().into_iter().collect();
-    assert_ne!(injected, enum_set);
+    let (extra_json, extra_enum) = check_id_drift(&json);
+    assert!(extra_json.is_empty());
+    assert_eq!(
+        extra_enum.into_iter().collect::<Vec<_>>(),
+        vec!["chk.time.window".to_owned()]
+    );
+}
+
+#[test]
+fn registry_fixture_sha256_is_pinned() {
+    // Pinned digest of the hand-extracted QV-34 s9.2 list. Source: docs/34-test-vectors-conformance.md
+    // section 9.2 (heading at line 337), which the source doc calls an "excerpt". Update deliberately.
+    let digest = Sha256::digest(REGISTRY_TXT.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(
+        hex,
+        "5f0df762a92b01b076df2b0f40fcdbb3c37115dcd7fafeb431ffeb131405c8bf"
+    );
 }
