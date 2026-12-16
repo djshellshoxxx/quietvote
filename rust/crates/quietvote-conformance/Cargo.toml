@@ -1,0 +1,13 @@
+[package]
+name = "quietvote-conformance"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+quietvote-types = { path = "../quietvote-types" }
+serde_json = "=1.0.157"
+
+[lints]
+workspace = true
