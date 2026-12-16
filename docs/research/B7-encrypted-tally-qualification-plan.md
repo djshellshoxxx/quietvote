@@ -59,11 +59,11 @@ Each row fixes a seed and fixture (§5). "Expected" is the planning expectation,
 | E2 | Q1, Q7 | approval over k ∈ {2, 5, 10}, 1,000 ballots each | as E1 | as E1, plus proof size | as E1 |
 | E3 | Q1, Q7 | plurality over m ∈ {2, 10, 64} | as E1 | as E1, plus ballot size | as E1 |
 | E4 | Q4, Q6 | n = 3: t ∈ {2}; n = 5: t ∈ {3, 4}; n = 9: t ∈ {5, 8}; n = 32: t ∈ {17, 31}; V ∈ {10^3, 10^4} | as E1 | DKG time; partial decrypt time; combine time; total tally time | All tallies equal plaintext; `|T_valid| < t` fails with `E_TALLY_INSUFFICIENT` |
-| E5 | Q5 | injected bad share proof, bad PoK, bad complaint, for n = 5, t = 3 | as E1 | complaint path time; exclusion effect | Bad trustee excluded; tally correct when `|qualified| ≥ max(t, ⌊n/2⌋+1)` |
+| E5 | Q5 | injected bad share proof, bad PoK, bad complaint, for n = 5, t = 3 | as E1 | complaint path time; exclusion effect | Bad trustee excluded. Ceremony continues iff `|qualified| ≥ max(t, ⌊n/2⌋+1)` (QV-17-REQ-014, `docs/17` L83); with 1 disqualified (4 ≥ 3) it continues, with 3 disqualified (2 < 3) it aborts (`ceremony_abort`) |
 | E6 | Q3 | BSGS for V up to 10^6, `m = 1000` | as E1 | table build and lookup time | `T_o ≤ V` enforced; out-of-range fails `E_DLOG_RANGE` |
 | E7 | Q8 | negative suite (§4) | as E1 | reject rate per case | 100% rejected with the §5.20 error code |
 | E8 | Q9 | groups of size 1–5 (synthetic) | as E1 | recovered individual votes | Reported as risk. No mitigation claimed |
-| E9 | Q10 | build of the voting client at the current PR #71 head (candidate under test) | n/a | gzip size of JS delta vs baseline and vs §2 ceilings; browser time per ballot at 2 / 10 / 64 options | Ceilings in §2 hold. Any breach is a **stop condition** (§6) |
+| E9 | Q10 | build of the voting client at the current PR #71 head (candidate under test) | n/a | (a) **total** gzip size of the voting-path bundle vs the 120 KB ceiling (QV-30-REQ-030); (b) **total** gzip JS vs the 204,800 B ceiling; (c) **delta** vs baseline commit (reported, not a ceiling); (d) browser time per ballot at 2 / 10 / 64 options | (a) and (b) hold. Any breach of (a) or (b) is a **stop condition** (§6). Browser time (d) is pass/fail only against O5's threshold once O5 is answered; before that, recorded only |
 | E10 | Q1 | 3 options, 2 threads vs 1 thread; no Web Worker | n/a | contest timings | Recorded only. Not a pass/fail |
 | E11 | Q4 | Threshold boundary, **negative**: n = 5, t = 2 (below ⌊5/2⌋+1 = 3) | as E1 | manifest validator output | **Expected WARN** (secrecy). The run must still complete when the owner accepts the warning. Logged, not hidden |
 | E12 | Q4 | Threshold boundary, **negative**, two cases: (a) n = 4, t = 2: secrecy check 2 < ⌊4/2⌋+1 = 3 holds; availability check n−t = 2 is not < ⌈4/3⌉ = 2. (b) n = 4, t = 4: n−t = 0 < 2 | as E1 | manifest validator output | (a) **Expected WARN** (secrecy only). (b) **Expected WARN** (availability) |
@@ -71,7 +71,7 @@ Each row fixes a seed and fixture (§5). "Expected" is the planning expectation,
 | E14 | Q11 | QV-34 test vectors (positive and negative) | as E1 | pass count | All positive pass; all negative reject with the documented code |
 | E15 | Q12 | trustee withholds share for one trustee (t = 3 of 5) | as E1 | tally outcome; misbehaviour record | Tally succeeds with the remaining t; misbehaviour recorded |
 | E16 | Q12 | trustee equivocates (two different partial decryptions for same `(c, o)`) | as E1 | verifier verdict | Second share rejected or flagged; tally correct from valid shares |
-| E17 | Q6, Q12 | DKG aborts: qualified trustees fall below threshold | n = 5, t = 3, two trustees disqualified | DKG outcome | Ceremony aborts. Behaviour matches the owner's DKG abort policy (DR §5, O6). Until O6 is answered, the expected result is abort, not a tally |
+| E17 | Q6, Q12 | DKG aborts: qualified set below the QV-17-REQ-014 bound | n = 5, t = 3, three trustees disqualified (qualified = 2 < max(3, 3) = 3) | DKG outcome | `ceremony_abort` (QV-17-REQ-014). Recovery behaviour after abort follows the owner's DKG abort policy (DR §5, O6); until O6 is answered, the expected result is abort, not a tally |
 
 E11 and E12 are corrected in this revision. The earlier matrix had n = 3 with t = ⌊n/2⌋+1 = t = n−1 = 2 (a duplicate), and an inverted threshold rule.
 
@@ -95,6 +95,28 @@ Each case is generated independently of the implementation under test where prac
 - **Seed.** Every run records its seed. Seeds are fixed in the fixture file, not chosen at run time.
 - **RNG.** Reproduction: test-only deterministic RNG (labelled, excluded from builds). Timing and bundle runs: CSPRNG (WebCrypto `getRandomValues` in browser, `node:crypto` in Node). Both are recorded.
 - **Fixtures.** Each experiment has a fixture file: roll, ballots, trustee keys, manifest, expected tally. Its sha256 is recorded with the run.
+
+**Seed table.** Rule: `seed = first 16 hex digits of sha256("QV-B7-" + experiment ID)` (ASCII, no newline). Fixture files live in the evidence directory, not the repo, and are named by experiment. The seed is recorded in the fixture file and must match the rule (the harness checks it).
+
+| Exp | Fixture file (under `/tmp/claude-0/s/533104602673/scratchpad/`) | Seed |
+|---|---|---|
+| E1 | `evidence/B7/fixtures/E1.json` | `0x7a836c637a390e3b` |
+| E2 | `evidence/B7/fixtures/E2.json` | `0x69efd9729382090c` |
+| E3 | `evidence/B7/fixtures/E3.json` | `0xa3b32c30eb4c1a0d` |
+| E4 | `evidence/B7/fixtures/E4.json` | `0x2432fbb6cb561d02` |
+| E5 | `evidence/B7/fixtures/E5.json` | `0x271aae0624836c7e` |
+| E6 | `evidence/B7/fixtures/E6.json` | `0x1a1838aec6cefcaf` |
+| E7 | `evidence/B7/fixtures/E7.json` | `0x379cb4f65b86ae4b` |
+| E8 | `evidence/B7/fixtures/E8.json` | `0xab112129ebdffac3` |
+| E9 | `evidence/B7/fixtures/E9.json` | `0xade0895cbed6c6b0` |
+| E10 | `evidence/B7/fixtures/E10.json` | `0xc9fc2960b9f1e0eb` |
+| E11 | `evidence/B7/fixtures/E11.json` | `0xe58dcd94881ad30e` |
+| E12 | `evidence/B7/fixtures/E12.json` | `0x2d0d589c371e452d` |
+| E13 | `evidence/B7/fixtures/E13.json` | `0x510bf1df4533a04a` |
+| E14 | `evidence/B7/fixtures/E14.json` | `0x3d61074884f14267` |
+| E15 | `evidence/B7/fixtures/E15.json` | `0x1e02e0393f03e68b` |
+| E16 | `evidence/B7/fixtures/E16.json` | `0x0a48eb171510d2a2` |
+| E17 | `evidence/B7/fixtures/E17.json` | `0xe5b4397eacd2983e` |
 - **Input hashes.** The run records sha256 of: fixture files, the PR #71 commit (full SHA), `package-lock.json` (for dependency pins), and the bundle file(s) measured in E9.
 - **Evidence path.** `/tmp/claude-0/s/533104602673/scratchpad/evidence/<TASKID>/`, with a `sha256sum` manifest. Not committed to the repo unless a later task asks.
 
@@ -124,7 +146,9 @@ Each case is generated independently of the implementation under test where prac
 | 5 | Any harness on a non-PR #71 candidate | Blocked on DR O1 |
 | 6 | E8 (inference) as a documented risk demonstration | Last |
 
-Owner-gated items used here: O1 (candidate), O3 (review budget), O5 (browser target, for the browser pass/fail threshold only), O6 (DKG abort policy, for E17's expected result). E1–E3 and E7 do not depend on them.
+Owner-gated items used here: O1 (candidate, gates non-PR #71 harnesses only), O3 (review budget, gates non-experimental claims only), O5 (browser pass/fail threshold for E9(d) only; not the bundle ceilings), O6 (recovery behaviour after E17 abort). E1–E3 and E7 do not depend on any of them.
+
+E1–E3 measure the **candidate under test** (PR #71's implementation) under the parameters in §1. They do not select a suite, and a passing run is not a qualification of any suite.
 
 ## 9. Out of scope
 
