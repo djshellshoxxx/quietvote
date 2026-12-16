@@ -31,7 +31,7 @@ Strongly connected component: **QV-05, QV-06, QV-08, QV-09, QV-16**
 
 Path evidence: QV-16 depends on QV-03–QV-09 (which includes QV-05, QV-06, QV-08, QV-09), while QV-05 depends on QV-16, QV-08 depends on QV-16, QV-09 depends on QV-03–QV-08 (includes QV-08), and QV-06 depends on QV-05. Citations: `docs/SPEC-INDEX.md:23` (QV-05 row), `:24` (QV-06), `:26` (QV-08), `:27` (QV-09), `:34` (QV-16).
 
-PR #71 tree: no cycles and no missing nodes.
+PR #71 tree: no cycles and no missing nodes (wildcard `All` edges excluded from cycle detection).
 
 ## Mermaid: main tree
 
