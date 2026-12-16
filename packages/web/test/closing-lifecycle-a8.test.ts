@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EN } from '../src/i18n/en.ts';
-import { navigate, startVoterBallot, type BallotContests } from './helpers/a8-ballot.ts';
+import { navigate, startVoterBallot } from './helpers/a8-ballot.ts';
 import { button, documentEvents, dom, drain, hasButton, live, root, runDueTasks, until } from './helpers/a8-dom.ts';
 
 const closing = EN['qv.ballot.closingSoon'].message;
