@@ -1,1 +1,246 @@
-//! QuietVote conformance harness (experimental, not for binding use).
+//! Manifest digest verification for the QuietVote test-vector set (experimental).
+//!
+//! Verifies SHA-256 digests of files listed in a manifest. It does not verify
+//! signatures, Merkle roots, or protocol semantics. Not for binding use.
+
+use sha2::{Digest, Sha256};
+use std::collections::BTreeSet;
+use std::fmt;
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+
+/// Default per-file read bound: 16 MiB.
+pub const DEFAULT_MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// One manifest entry: a relative path and its lower-case hex SHA-256.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub path: String,
+    pub sha256: String,
+}
+
+/// A parsed, validated manifest. Paths are safe relative paths and unique.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Manifest {
+    entries: Vec<Entry>,
+}
+
+impl Manifest {
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+}
+
+/// Why a manifest was rejected. Rejection is all-or-nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ManifestError {
+    Json(String),
+    Shape(String),
+    UnsafePath(String),
+    DuplicatePath(String),
+    BadDigest(String),
+}
+
+impl fmt::Display for ManifestError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Json(m) => write!(f, "manifest is not valid JSON: {m}"),
+            Self::Shape(m) => write!(f, "manifest shape invalid: {m}"),
+            Self::UnsafePath(p) => write!(f, "unsafe manifest path {p:?}"),
+            Self::DuplicatePath(p) => write!(f, "duplicate manifest path {p:?}"),
+            Self::BadDigest(p) => write!(f, "malformed sha256 for {p:?}"),
+        }
+    }
+}
+
+impl std::error::Error for ManifestError {}
+
+/// Parse and validate manifest bytes.
+pub fn parse_manifest(bytes: &[u8]) -> Result<Manifest, ManifestError> {
+    let doc: serde_json::Value =
+        serde_json::from_slice(bytes).map_err(|e| ManifestError::Json(e.to_string()))?;
+    let files = doc
+        .get("files")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| ManifestError::Shape("missing `files` array".to_owned()))?;
+
+    let mut seen = BTreeSet::new();
+    let mut entries = Vec::with_capacity(files.len());
+    for item in files {
+        let path = item
+            .get("path")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| ManifestError::Shape("entry lacks string `path`".to_owned()))?;
+        let sha256 = item
+            .get("sha256")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| ManifestError::Shape("entry lacks string `sha256`".to_owned()))?;
+        validate_rel_path(path)?;
+        if !seen.insert(path.to_owned()) {
+            return Err(ManifestError::DuplicatePath(path.to_owned()));
+        }
+        if !is_lower_hex_64(sha256) {
+            return Err(ManifestError::BadDigest(path.to_owned()));
+        }
+        entries.push(Entry {
+            path: path.to_owned(),
+            sha256: sha256.to_owned(),
+        });
+    }
+    Ok(Manifest { entries })
+}
+
+fn validate_rel_path(p: &str) -> Result<(), ManifestError> {
+    let unsafe_path = || ManifestError::UnsafePath(p.to_owned());
+    if p.is_empty() || p.starts_with('/') || p.contains(['\\', '\0', ':']) {
+        return Err(unsafe_path());
+    }
+    for component in p.split('/') {
+        if component.is_empty() || component == "." || component == ".." {
+            return Err(unsafe_path());
+        }
+    }
+    Ok(())
+}
+
+fn is_lower_hex_64(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Verification options.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VerifyOptions {
+    pub max_file_bytes: u64,
+}
+
+impl Default for VerifyOptions {
+    fn default() -> Self {
+        Self {
+            max_file_bytes: DEFAULT_MAX_FILE_BYTES,
+        }
+    }
+}
+
+/// Result for one manifest path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Pass,
+    Mismatch { expected: String, actual: String },
+    Missing,
+    Oversized { size: u64, limit: u64 },
+    IoError(String),
+}
+
+/// One per-file report line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileReport {
+    pub path: String,
+    pub outcome: Outcome,
+}
+
+/// Verify every manifest entry under `root`. Output is sorted by path.
+pub fn verify(root: &Path, manifest: &Manifest, opts: &VerifyOptions) -> Vec<FileReport> {
+    let mut reports: Vec<FileReport> = manifest
+        .entries
+        .iter()
+        .map(|e| FileReport {
+            path: e.path.clone(),
+            outcome: check_one(root, e, opts),
+        })
+        .collect();
+    reports.sort_by(|a, b| a.path.cmp(&b.path));
+    reports
+}
+
+fn check_one(root: &Path, entry: &Entry, opts: &VerifyOptions) -> Outcome {
+    let full = root.join(&entry.path);
+    let meta = match std::fs::metadata(&full) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Outcome::Missing,
+        Err(e) => return Outcome::IoError(e.to_string()),
+    };
+    if !meta.is_file() {
+        return Outcome::IoError("not a regular file".to_owned());
+    }
+    if meta.len() > opts.max_file_bytes {
+        return Outcome::Oversized {
+            size: meta.len(),
+            limit: opts.max_file_bytes,
+        };
+    }
+    match hash_bounded(&full, opts.max_file_bytes) {
+        Ok(Hashed::Digest(actual)) if actual == entry.sha256 => Outcome::Pass,
+        Ok(Hashed::Digest(actual)) => Outcome::Mismatch {
+            expected: entry.sha256.clone(),
+            actual,
+        },
+        Ok(Hashed::Oversized(size)) => Outcome::Oversized {
+            size,
+            limit: opts.max_file_bytes,
+        },
+        Err(e) => Outcome::IoError(e.to_string()),
+    }
+}
+
+enum Hashed {
+    Digest(String),
+    Oversized(u64),
+}
+
+/// Hash at most `limit + 1` bytes so a file that grows after `metadata` is still bounded.
+fn hash_bounded(path: &Path, limit: u64) -> std::io::Result<Hashed> {
+    let file = File::open(path)?;
+    let mut reader = file.take(limit.saturating_add(1));
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 8192];
+    let mut total: u64 = 0;
+    loop {
+        let n = reader.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        total += n as u64;
+        if total > limit {
+            return Ok(Hashed::Oversized(total));
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(Hashed::Digest(hex::encode(hasher.finalize())))
+}
+
+/// True when every report is `Pass` (and there is at least one report).
+pub fn all_passed(reports: &[FileReport]) -> bool {
+    !reports.is_empty() && reports.iter().all(|r| r.outcome == Outcome::Pass)
+}
+
+/// Deterministic text rendering: one line per file, then a summary line.
+pub fn render(reports: &[FileReport]) -> String {
+    let mut out = String::new();
+    let mut pass = 0usize;
+    for r in reports {
+        match &r.outcome {
+            Outcome::Pass => {
+                pass += 1;
+                out.push_str(&format!("PASS {}\n", r.path));
+            }
+            Outcome::Mismatch { expected, actual } => out.push_str(&format!(
+                "FAIL {} mismatch expected={expected} actual={actual}\n",
+                r.path
+            )),
+            Outcome::Missing => out.push_str(&format!("FAIL {} missing\n", r.path)),
+            Outcome::Oversized { size, limit } => out.push_str(&format!(
+                "FAIL {} oversized size={size} limit={limit}\n",
+                r.path
+            )),
+            Outcome::IoError(m) => out.push_str(&format!("FAIL {} io-error {m:?}\n", r.path)),
+        }
+    }
+    out.push_str(&format!(
+        "SUMMARY pass={pass} fail={}\n",
+        reports.len() - pass
+    ));
+    out
+}

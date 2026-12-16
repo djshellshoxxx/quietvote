@@ -1,0 +1,26 @@
+{
+  "note": "Subset of upstream MANIFEST.json (PR #71 head 891092bf3f4d3443f6e97ef4cdfe022d3211876c). Each digest equals the upstream entry; checked by tests.",
+  "protocol_version": "qv1",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "3498906365af954e7c57b29b09c4dea91ca1fe3bbad278c93715197b38ad1be4"
+    },
+    {
+      "path": "schema/check-ids.json",
+      "sha256": "7a87c91905a794968449c4f069871b9f44186c0a3d286f78529452a225ea2b3a"
+    },
+    {
+      "path": "schema/error-codes.json",
+      "sha256": "c14fe9142e8b05aa0c42e84a050ce68ee4800d368e878145d7aa549bfc8de147"
+    },
+    {
+      "path": "v1/canary/canary-election.json",
+      "sha256": "711db9d39eacb4a4015f9a6af3fbee1665b3c7f75b9fc804f9b2dca49a2de79b"
+    },
+    {
+      "path": "v1/canary/expected-report.json",
+      "sha256": "2020c80b4a0569d9ff5405118090c8673af77f682696dccd623507ba468e2aab"
+    }
+  ]
+}

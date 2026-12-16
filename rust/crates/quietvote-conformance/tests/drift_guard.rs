@@ -5,8 +5,8 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 use std::str::FromStr;
 
-const ERROR_CODES_JSON: &[u8] = include_bytes!("../fixtures/schema/error-codes.json");
-const CHECK_IDS_JSON: &[u8] = include_bytes!("../fixtures/schema/check-ids.json");
+const ERROR_CODES_JSON: &[u8] = include_bytes!("../fixtures/vectors/schema/error-codes.json");
+const CHECK_IDS_JSON: &[u8] = include_bytes!("../fixtures/vectors/schema/check-ids.json");
 const REGISTRY_TXT: &str = include_str!("../fixtures/registry/qv34-s9.2-error-codes.txt");
 
 fn parse_json(bytes: &[u8]) -> Value {

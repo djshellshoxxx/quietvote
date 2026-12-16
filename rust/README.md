@@ -7,7 +7,8 @@ Test data only. No cryptographic primitives are implemented in this workspace.
 
 | Crate | Purpose | Status |
 |---|---|---|
-| `quietvote-types` | Typed error-code and check-id enums | M1 skeleton |
+| `quietvote-types` | Typed `ErrorCode` (QV-34 s9.2, 24 codes) and `CheckId` (QV-34 s9.1, 14 checks) enums | M2 done |
+| `quietvote-conformance` | Lib + bin `qv-conformance`: verifies SHA-256 digests of a manifest's files; drift guards against fixtures | M3 done |
 
 Crates are added under `crates/*` (workspace glob). Parallel work adds crates without editing this file.
 
@@ -39,4 +40,14 @@ Unresolved. The repository states no licence has been selected. No `license` fie
 
 ## Dependencies and provenance
 
-None yet. This section is updated as dependencies are added (M3: `sha2`, `hex`, `serde`, `serde_json`).
+All versions are exact pins (`=`). Resolved via crates.io; lock in `rust/Cargo.lock`.
+
+| Crate | Version | Used by | Purpose | Docs consulted |
+|---|---|---|---|---|
+| `sha2` | =0.11.3 | quietvote-conformance | SHA-256 for manifest digest checks (RustCrypto, pure Rust) | Context7 `/websites/rs_sha2_sha2` |
+| `hex` | =0.4.3 | quietvote-conformance | Lower-case hex encode of digests | Context7 `/kokakiwi/rust-hex` |
+| `serde_json` | =1.0.157 | quietvote-conformance | Parse manifest and fixture JSON | Context7 `/serde-rs/json` |
+
+- No custom cryptography. `sha2` is used only to compare file digests, not for any protocol primitive.
+- Not audited. `cargo-deny` and `cargo-audit` were not available; no advisory check has been run.
+- Fixture provenance: see `crates/quietvote-conformance/fixtures/NOTICE`.
