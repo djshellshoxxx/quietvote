@@ -27,7 +27,7 @@ Vector set:
 - "Frozen" does not describe the set. The SDK must cite the set as `candidate` and the vector-tree root above.
 
 Schema versions:
-- JSON Schema files exist only on `b2a` (not on PR #71 or main) [STALE-CITE: the files are in this tree at `protocol/schemas/`]. Their state is `draft` (`protocol/schemas/GAPS.md:9`). No schema version is frozen.
+- JSON Schema files were added by the B2a lane; they are not in PR #71 or main@0bce3a6. In this tree they are at `protocol/schemas/`. Their state is `draft` (`protocol/schemas/GAPS.md:9`). No schema version is frozen.
 
 SDK versions:
 - Each SDK releases with its own version. It must declare: the `PROTO_ID` it implements, the vector-tree root it was run against, and the profile it claims. Profiles P0 to P4 are defined at `docs/34-test-vectors-conformance.md:386-392`; a claim must name the profile and root (`docs/34-test-vectors-conformance.md:396`, section 10.1).
@@ -45,7 +45,7 @@ The levels L1 to L8 come from the project brief for this task. No file in the re
 | L1 spec-consistent | Each surface cites the spec | Citation review of every surface in `SDK-LAYERS.md` | Rust enums drift-checked against the copied registry (`SDK-CONFORMANCE-GATES.md` G6 to G8). Partial. |
 | L2 schema-valid | Records validate against the schemas | G12, G13 green; the 15 documented gaps closed or accepted by owner | Schemas only on `b2a`. Cross-check: 29 agree, 15 gaps (`protocol/schemas/DISAGREEMENTS.md:10`). No Rust record validation. Not reached by any SDK. |
 | L3 vector-conformant | Exact match on the vector tree | An SDK adapter run (G16) over the full tree, exact comparison, profile P1 | Python reference: 290/290 on candidate vectors (G15, run this task). No SDK. Not reached by any SDK. |
-| L4 differential-verified | Two implementations agree on the fixtures | G20 and G21 executed for TS and Python | B3 differential: Python only, run twice identical (G19). TS NOT-EXECUTED (`protocol/differential/README.md:24` [STALE-CITE]). Not reached. |
+| L4 differential-verified | Two implementations agree on the fixtures | G20 and G21 executed for TS and Python | B3 differential: Python run twice identical (G19). TS side executed since 2026-12 review round 2 (`protocol/differential/README.md:24`). Not reached. |
 | L5 cross-language reference | A second language reproduces the reference | A Rust or other SDK passing L3 and L4 | Python skeleton exists; Rust has no verifier. Not reached. |
 | L6 independently reviewed | External review recorded | A review record with scope and findings | None. Python says "unaudited" (`verifier-py/qv_verifier/__init__.py:3`); Rust says "Not audited" (`rust/README.md:94`). Not reached. |
 | L7 qualified | Qualification against a stated use | Owner-defined qualification criteria | None. Owner decision required. Not reached. |
@@ -60,7 +60,7 @@ Each item is OPEN. This document does not choose an option. Where a branch shows
 | ID | Item | Evidence and what is open |
 |---|---|---|
 | BLOCKER | Rust SDK result types for protocol rejections | Unspecified until OD-03 and D-09 are decided. Rust `ErrorCode` has 24 `ERR_*` variants and zero `E_*` variants (`rust/crates/quietvote-types/src/lib.rs:87-114`; the b5 README now says so at `rust/README.md:48-53`). So no Rust protocol rejection can carry the TS-canonical code, and 34 TS codes have no Rust representation (`SDK-ERROR-MODEL.md` section 2). The `SdkError` shape (`SDK-ERROR-MODEL.md` section 4, item 1) is TS-only. |
-| OD-01 | Licence | `README.md:164-166` [STALE-CITE] ("No license has been selected"). PR #71 manifests say AGPL-3.0-or-later (`packages/crypto/package.json:6`). DCO retroactive attestation D-100 (`docs/plan/OPEN-DECISIONS.md:191`). No licence field added. |
+| OD-01 | Licence | Main at 0bce3a6 says "No license has been selected" (git show 0bce3a6:README.md, line 91). This tree says AGPL-3.0-or-later (`README.md:164-166`; `packages/crypto/package.json:6`). Both facts recorded; OD-01 is not resolved here. DCO retroactive attestation D-100 (`docs/plan/OPEN-DECISIONS.md:191`). No licence field added. |
 | OD-02 | Crypto suite and reuse (DR-CRYPTO-001) | `docs/decisions/DR-CRYPTO-001.md:3`: PROPOSED, owner decision required, no suite selected. Gates L4 group, encryption and threshold traits. |
 | OD-03 | Error-code registry completeness and family | `docs/34-test-vectors-conformance.md:337` ("excerpt"). TS 50 members, registry 24 names, no shared names. Bridge map covers 16 TS codes. D-09 open (`protocol/schemas/DISAGREEMENTS.md:131-144`). See `SDK-ERROR-MODEL.md` sections 1 to 2. |
 | OD-04 | D-92 to D-96 (PY-01, PY-02 included) | Status changed between two commits of `b3`. At `0e09cbb` the index said OWNER-GATED. At `55984fc` it says APPROVED (QV-ADR-027) (`docs/decisions/INDEX.md:12`, `docs/decisions/INDEX.md:15-16`, `docs/decisions/INDEX.md:50`, `docs/decisions/INDEX.md:64`). The register is stale (`docs/plan/OPEN-DECISIONS.md:175-179`). QV-ADR-027 authority is contested (`docs/plan/CONSOLIDATION-MATRIX-20261111.md:60`). Owner must confirm. |
@@ -70,7 +70,7 @@ Each item is OPEN. This document does not choose an option. Where a branch shows
 | OD-08 | Invite-token width | `docs/decisions/INDEX.md:20`: spec 160-bit, implementation 128-bit. OWNER-GATED. |
 | OD-09 | QV-18 REQ-026 durable checkpoint custody | `docs/decisions/INDEX.md:21`. OWNER-GATED. Affects L3 log checks (`packages/protocol/src/logcheck.ts:237`). |
 | OD-10 | B3-06 freshness; B3-27 manifest display zone; Governance v1 | `docs/decisions/INDEX.md:22-24`. OWNER-GATED. B3-27 would change what the signed manifest contains. |
-| OD-11 | CLI exit code 3 has three meanings | `verifier-py/qv_verifier/cli.py:64` (governance INCOMPLETE), `:90` (NOT-IMPLEMENTED), `:95` (verdict INCOMPLETE). Contract question: which meaning the SDK CLI keeps. |
+| OD-11 | CLI exit code 3 has three meanings | `verifier-py/qv_verifier/cli.py:64` (governance INCOMPLETE), `verifier-py/qv_verifier/cli.py:90` (NOT-IMPLEMENTED), `verifier-py/qv_verifier/cli.py:95` (verdict INCOMPLETE). Contract question: which meaning the SDK CLI keeps. |
 | OD-12 | Finding order and verifier output versioning | `docs/34-test-vectors-conformance.md:408` (details not compared). No ordering rule found. Ask owner whether output identity is versioned and whether finding order is part of it. |
 | OD-13 | Deprecation and append-only rule for codes and check ids | Proposed in section 2. No source. |
 | OD-14 | Maturity level definitions L1 to L8 | Brief-defined, not in repository. Owner to ratify or replace. |

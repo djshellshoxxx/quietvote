@@ -8,7 +8,7 @@ Citations are in-repo `path:line` and are checked by `protocol/tools/sdk-doc-che
 | Family | Count | Where | Used by |
 |---|---|---|---|
 | TS/Python `E_*` (QV-16 s5.20 style) | 50 TS members | `packages/protocol/src/types.ts:4-14` | TS verifier; Python verifier (`verifier-py/qv_verifier/errors.py:4-10`); vectors `expect.error` |
-| QV-34 s9.2 `ERR_*` registry | 24 | `docs/34-test-vectors-conformance.md:338` (excerpt, heading at `:337` says "excerpt") | Rust `ErrorCode` (`rust/crates/quietvote-types/src/lib.rs:87-114`) |
+| QV-34 s9.2 `ERR_*` registry | 24 | `docs/34-test-vectors-conformance.md:338` (excerpt, heading at `docs/34-test-vectors-conformance.md:337` says "excerpt") | Rust `ErrorCode` (`rust/crates/quietvote-types/src/lib.rs:87-114`) |
 | Crypto package `E_*` | 8 | `packages/crypto/src/errors.ts:1-9` | Crypto primitives; includes `E_LENGTH`, `E_DOMAIN_UNKNOWN`, `E_ARG`, `E_AEAD` |
 | Governance `E_RULES_*` | 5 | `packages/protocol/src/governance.ts:38` | Rule-history profile only |
 
@@ -31,7 +31,7 @@ Consequence for the SDK: a conformance report can only use `ERR_*` names for 16 
 ## 3. Check ids
 
 The 14 `CheckId` strings are identical in four places: `packages/protocol/src/verify.ts:22-25`, `rust/crates/quietvote-types/src/lib.rs:117-134`, `protocol/schemas/data/check-ids.json:2-17`, and docs/34 s9.1 (`docs/34-test-vectors-conformance.md:301-335`). Rust variants map 1:1 (e.g. `ManifestHash` = `chk.manifest.hash`).
-Per-check status: `pass | fail | not_run` (`packages/protocol/src/verify.ts:26`; docs/34 `:335`).
+Per-check status: `pass | fail | not_run` (`packages/protocol/src/verify.ts:26`; docs/34 `packages/protocol/src/verify.ts:335`).
 
 ## 4. Result types (SDK contract, proposed; SPEC-ONLY)
 
@@ -50,7 +50,7 @@ No SDK result type exists in any branch. Proposed shape, derived from the TS and
 ## 5. Panics and exit codes
 
 - Rust: the workspace lints forbid `unsafe_code` (`rust/Cargo.toml:12-13`) and enable clippy `all` at warn (`rust/Cargo.toml:15-16`). There is no lint against `unwrap`, `expect`, `panic!`, or indexing in library code. "No panics across the API boundary" is therefore NOT ENFORCED today. Adding that lint is an engineering step, not a protocol decision.
-- Python CLI exit code 3 has three meanings: `NOT-IMPLEMENTED` (`verifier-py/qv_verifier/cli.py:90`), `INCOMPLETE` verdict (`verifier-py/qv_verifier/cli.py:95`), and governance `INCOMPLETE` (`verifier-py/qv_verifier/cli.py:64`). Exit 2 is usage or error (`verifier-py/qv_verifier/cli.py:62`, `:93`, `:96`). docs/34 says CLI verification returns 0, 1 or 3 (`docs/34-test-vectors-conformance.md:304-308`). The SDK must not reuse exit 3 for "not implemented" (see OD-11 in `SDK-CONTRACT.md`).
+- Python CLI exit code 3 has three meanings: `NOT-IMPLEMENTED` (`verifier-py/qv_verifier/cli.py:90`), `INCOMPLETE` verdict (`verifier-py/qv_verifier/cli.py:95`), and governance `INCOMPLETE` (`verifier-py/qv_verifier/cli.py:64`). Exit 2 is usage or error (`verifier-py/qv_verifier/cli.py:62`, `verifier-py/qv_verifier/cli.py:93`, `verifier-py/qv_verifier/cli.py:96`). docs/34 says CLI verification returns 0, 1 or 3 (`docs/34-test-vectors-conformance.md:304-308`). The SDK must not reuse exit 3 for "not implemented" (see OD-11 in `SDK-CONTRACT.md`).
 - Python ops: `run_op` returns `{"ok": false, "error": code, "detail": detail}` for `QVError` (`verifier-py/qv_verifier/ops.py:264-265`). Unknown ops are reported as NOT-IMPLEMENTED by the runner (`verifier-py/qv_verifier/ops.py:4`).
 
 ## 6. Status

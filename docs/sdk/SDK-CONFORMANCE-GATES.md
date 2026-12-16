@@ -51,7 +51,7 @@ RAN result for G15 (this task, PR #71 head 891092b, read-only tree, `PYTHONDONTW
 | ID | Gate | Exact command | Source | Status |
 |---|---|---|---|---|
 | G19 | Python differential fixtures, run twice, byte-identical | `sh protocol/differential/run.sh` (from worktree root) | `protocol/differential/run.sh:13-15` | RAN in B3 (`run1 exit=0 run2 exit=0 outputs=IDENTICAL`); not re-run here |
-| G20 | Verifier report parity, TS vs Python, on B3 fixtures | none executable yet; TS side needs `npm ci` | `protocol/differential/README.md:24` [STALE-CITE] (TS NOT-EXECUTED) | NOT YET AVAILABLE |
+| G20 | Verifier report parity, TS vs Python, on B3 fixtures | none (no single command); TS side needs `npm ci` in the build tree | `protocol/differential/README.md:24` (TS side EXECUTED since 2026-12 review round 2) | NOT YET AVAILABLE |
 | G21 | Parity for every complete election bundle (verdict, 14 checks, counts, ctx, results) | none | `docs/35-second-verifier.md:47` (QV-35-REQ-003) | NOT YET AVAILABLE |
 
 ## E. Documentation and governance gates
@@ -59,7 +59,7 @@ RAN result for G15 (this task, PR #71 head 891092b, read-only tree, `PYTHONDONTW
 | ID | Gate | Exact command | Source | Status |
 |---|---|---|---|---|
 | G22 | SDK doc citations resolve into PR #71 | `QV_PR71_ROOT=<pr71 checkout> node protocol/tools/sdk-doc-check.mjs` (skips with exit 0 if unset) | this branch, `protocol/tools/sdk-doc-check.mjs` | DEFINED (run in this task; see `INDEX.md`) |
-| G23 | Licence chosen and recorded | none | `README.md:164-166` [STALE-CITE] ("No license has been selected") | NOT YET AVAILABLE (owner decision OD-01) |
+| G23 | Licence chosen and recorded | none | `README.md:164-166` states AGPL-3.0-or-later; main at 0bce3a6 states "No license has been selected" (git show 0bce3a6:README.md, line 91) | NOT YET AVAILABLE (owner decision OD-01) |
 | G24 | Crypto suite and provider audit | none | `docs/decisions/DR-CRYPTO-001.md:3` (PROPOSED) | NOT YET AVAILABLE (OD-02) |
 | G25 | Error-code registry completeness | none | `docs/34-test-vectors-conformance.md:337` ("excerpt") | NOT YET AVAILABLE (OD-03) |
 
