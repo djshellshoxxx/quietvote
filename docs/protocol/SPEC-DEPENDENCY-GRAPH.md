@@ -296,7 +296,7 @@ graph LR
 | QV-18 | 18-bulletin-board-transparency.md | Draft | QV-16 |
 | QV-19 | 19-client-supply-chain.md | Draft | QV-08, QV-16 |
 | QV-20 | 20-voting-methods.md | Draft | QV-16 |
-| QV-21 | research/ | Active (Draft; `[UNVERIFIED]` items in [VERIFICATION-TODO](plan/VERIFICATION-TODO.md)) | — |
+| QV-21 | research/ | Active (Draft; `[UNVERIFIED]` items in VERIFICATION-TODO (`docs/plan/VERIFICATION-TODO.md` on main; not part of this tree)) | — |
 | QV-22 | plan/ROADMAP.md | Draft | All (wildcard, not expanded) |
 | QV-23 | plan/BACKLOG.md | Draft | QV-22 |
 | QV-24 | 24-traceability-matrix.md | Draft | All (wildcard, not expanded) |
