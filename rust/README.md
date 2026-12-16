@@ -8,6 +8,8 @@ Test data only. No cryptographic primitives are implemented in this workspace.
 | Crate | Purpose | Status |
 |---|---|---|
 | `quietvote-types` | Typed `ErrorCode` (QV-34 s9.2, 24 codes) and `CheckId` (QV-34 s9.1, 14 checks) enums | M2 done |
+| `quietvote-crypto-api` | Trait definitions only (`HashFunction`, `SignatureScheme`, `CryptoError`). No providers | M4 done |
+| `quietvote-crypto-mock-testonly` | INSECURE test-only mock behind feature `test-only-mock` (off by default; `compile_error!` in release) | M4 done |
 | `quietvote-conformance` | Lib + bin `qv-conformance`: verifies SHA-256 digests of a manifest's files; drift guards against fixtures | M3 done |
 
 Crates are added under `crates/*` (workspace glob). Parallel work adds crates without editing this file.
@@ -25,7 +27,9 @@ cd rust
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -j 2 -- -D warnings
 cargo test --workspace -j 2
+cargo test -p quietvote-crypto-mock-testonly --features test-only-mock -j 2   # mock tests are feature-gated
 ```
+Release guard check (must FAIL to compile): `cargo check --release -p quietvote-crypto-mock-testonly --features test-only-mock`
 
 Heavy commands run under `flock -w 3600 <lock> <cmd>` on the shared machine.
 

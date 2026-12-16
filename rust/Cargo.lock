@@ -105,6 +105,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "quietvote-crypto-api"
+version = "0.0.0"
+
+[[package]]
+name = "quietvote-crypto-mock-testonly"
+version = "0.0.0"
+dependencies = [
+ "quietvote-crypto-api",
+]
+
+[[package]]
 name = "quietvote-types"
 version = "0.0.0"
 
