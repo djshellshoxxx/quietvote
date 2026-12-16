@@ -99,13 +99,92 @@ test('a path that escapes the PR #71 root is reported broken', () => {
   }
 });
 
-test('CLI without QV_PR71_ROOT prints a SKIP message and exits 0', () => {
-  const env = { ...process.env };
-  delete env.QV_PR71_ROOT;
-  const r = spawnSync(process.execPath, [SCRIPT], { env, encoding: 'utf8' });
+test('CLI with QV_PR71_ROOT set to an empty string prints a SKIP message and exits 0', () => {
+  const r = spawnSync(process.execPath, [SCRIPT], {
+    env: { ...process.env, QV_PR71_ROOT: '' },
+    encoding: 'utf8',
+  });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /SKIP: QV_PR71_ROOT not set/);
 });
+
+test('CLI without QV_PR71_ROOT defaults to the repository root (not SKIP)', () => {
+  const f = fixture();
+  try {
+    // protocol/tools/sdk-doc-check.mjs exists in the repository root that the default resolves to.
+    writeFileSync(join(f.docs, 'a.md'), 'ok `protocol/tools/sdk-doc-check.mjs:1`\n');
+    const env = { ...process.env };
+    delete env.QV_PR71_ROOT;
+    const r = spawnSync(process.execPath, [SCRIPT, f.docs], { env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /citations checked: 1/);
+    assert.doesNotMatch(r.stdout, /SKIP/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('--forbid-external makes a branch-prefixed citation broken (API)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `b5:rust/README.md:47-48` and `main:README.md:91`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71, forbidExternal: true });
+    assert.equal(r.checked, 0);
+    assert.equal(r.external, 2);
+    assert.equal(r.broken.length, 2);
+    for (const b of r.broken) assert.match(b.reason, /external/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('CLI --forbid-external exits 1 on a branch-prefixed citation', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `b3:protocol/differential/run.sh:11-12`\n');
+    const r = spawnSync(process.execPath, [SCRIPT, '--forbid-external', f.docs], {
+      env: { ...process.env, QV_PR71_ROOT: f.pr71 },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /broken: 1/);
+    assert.match(r.stdout, /external/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('CLI --forbid-external exits 0 when there are no branch-prefixed citations', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'ok `packages/protocol/src/types.ts:3`\n');
+    const r = spawnSync(process.execPath, [SCRIPT, '--forbid-external', f.docs], {
+      env: { ...process.env, QV_PR71_ROOT: f.pr71 },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /broken: 0/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('without --forbid-external a branch-prefixed citation is still only counted as external (CLI)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `b3:protocol/differential/run.sh:11-12`\n');
+    const r = spawnSync(process.execPath, [SCRIPT, f.docs], {
+      env: { ...process.env, QV_PR71_ROOT: f.pr71 },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /external \(branch-pinned, not checked\): 1/);
+    assert.match(r.stdout, /broken: 0/);
+  } finally {
+    f.cleanup();
+  }
+});
+
 
 test('CLI with a broken citation exits 1 and lists it', () => {
   const f = fixture();
