@@ -199,6 +199,22 @@ EXTRA_INVALID = [
 ]
 
 
+# Valid variants of the base manifest (derived; the TS side must accept each).
+VALID_VARIANTS = [
+    ("manifest-valid-quorum-fraction", lambda b: b.__setitem__("quorum", {"type": "fraction", "num": 1, "den": 3, "basis": "roll"})),
+    ("manifest-valid-quorum-count", lambda b: b.__setitem__("quorum", {"type": "count", "value": 3})),
+    ("manifest-valid-floor-10-without-ack", lambda b: (b.__setitem__("min_counted_ballots", 10), b.pop("privacy_ack"))),
+    ("manifest-valid-witnesses", lambda b: b["bb"].update({"witnesses": [{"name": "w1", "pk": "33" * 32}], "witness_quorum": 1})),
+]
+
+
+def derive_manifest_valid_variants(base, out):
+    for name, mutate in VALID_VARIANTS:
+        body = copy.deepcopy(base)
+        mutate(body)
+        write_fixture(out, "manifest", "valid", name, body)
+
+
 def derive_manifest_extra(base, out):
     for name, path, value, rule in EXTRA_SEMANTIC:
         body = copy.deepcopy(base)
@@ -226,6 +242,7 @@ def main(argv=None):
     doc = json.loads((Path(args.source) / MANIFEST_VECTORS).read_text(encoding="utf-8"))
     base = {v["id"]: v for v in doc["vectors"]}["manifest-valid"]["input"]["manifest"]
     derive_manifest_extra(base, out)
+    derive_manifest_valid_variants(base, out)
     return 0
 
 

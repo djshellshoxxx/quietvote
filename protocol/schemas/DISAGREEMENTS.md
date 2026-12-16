@@ -7,7 +7,7 @@ is then changed to match, or the rule is left as a documented semantic-only gap.
 
 Evidence: `protocol/tools/validate_schemas.py --crosscheck` with `QV_PR71_ROOT` set,
 run at PR #71 commit `891092bf3f4d3443f6e97ef4cdfe022d3211876c`
-(40 manifest fixtures: 25 agree, 15 documented gaps, 0 unexpected).
+(44 manifest fixtures: 29 agree, 15 documented gaps, 0 unexpected).
 Run output and sha256 are in the B2A evidence directory.
 
 ## Method limits
