@@ -79,7 +79,7 @@ pub fn parse_manifest(bytes: &[u8]) -> Result<Manifest, ManifestError> {
             .and_then(serde_json::Value::as_str)
             .ok_or_else(|| ManifestError::Shape("entry lacks string `sha256`".to_owned()))?;
         validate_rel_path(path)?;
-        if !seen.insert(path.to_owned()) {
+        if !seen.insert(path.to_ascii_lowercase()) {
             return Err(ManifestError::DuplicatePath(path.to_owned()));
         }
         if !is_lower_hex_64(sha256) {
@@ -93,12 +93,27 @@ pub fn parse_manifest(bytes: &[u8]) -> Result<Manifest, ManifestError> {
     Ok(Manifest { entries })
 }
 
+/// Longest allowed path component, in bytes.
+const MAX_COMPONENT_BYTES: usize = 255;
+/// Longest allowed manifest path, in bytes.
+const MAX_PATH_BYTES: usize = 1024;
+
+/// Windows device names. Rejected in any case, with or without an extension.
+const RESERVED_NAMES: &[&str] = &[
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
+    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
 fn validate_rel_path(p: &str) -> Result<(), ManifestError> {
     let unsafe_path = || ManifestError::UnsafePath(p.to_owned());
-    if p.is_empty()
-        || p.starts_with('/')
-        || p.contains(['\\', '\0', ':'])
-        || p.chars().any(|c| c.is_control() || is_bidi_or_format(c))
+    if p.is_empty() || p.len() > MAX_PATH_BYTES || p.starts_with('/') {
+        return Err(unsafe_path());
+    }
+    // Allowlist: ASCII letters, digits, '.', '_', '-' and '/'. Everything else
+    // (spaces, %-escapes, non-ASCII, controls, bidi, shell metacharacters) is refused.
+    if !p
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'/'))
     {
         return Err(unsafe_path());
     }
@@ -106,21 +121,19 @@ fn validate_rel_path(p: &str) -> Result<(), ManifestError> {
         if component.is_empty() || component == "." || component == ".." {
             return Err(unsafe_path());
         }
+        if component.len() > MAX_COMPONENT_BYTES {
+            return Err(unsafe_path());
+        }
+        let stem = component
+            .split('.')
+            .next()
+            .unwrap_or("")
+            .to_ascii_uppercase();
+        if RESERVED_NAMES.contains(&stem.as_str()) {
+            return Err(unsafe_path());
+        }
     }
     Ok(())
-}
-
-/// Bidi controls, zero-width and other format characters that can disguise a name.
-fn is_bidi_or_format(c: char) -> bool {
-    matches!(
-        c,
-        '\u{061C}'
-            | '\u{200B}'..='\u{200F}'
-            | '\u{202A}'..='\u{202E}'
-            | '\u{2060}'..='\u{2064}'
-            | '\u{2066}'..='\u{206F}'
-            | '\u{FEFF}'
-    )
 }
 
 fn is_lower_hex_64(s: &str) -> bool {
