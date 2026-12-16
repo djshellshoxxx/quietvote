@@ -122,3 +122,100 @@ test('CLI with a broken citation exits 1 and lists it', () => {
     f.cleanup();
   }
 });
+
+// ---- review round 1 additions: fail-closed parsing, symlinks, absolute paths ----
+import { symlinkSync } from 'node:fs';
+
+test('en-dash ranges and #L / :L line forms are accepted', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), [
+      'a `packages/protocol/src/types.ts:1–3`',
+      'b `packages/protocol/src/types.ts#L2`',
+      'c `packages/protocol/src/types.ts:L3`',
+      'd `packages/protocol/src/types.ts#L1-L3`',
+    ].join('\n') + '\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 4);
+    assert.deepEqual(r.broken, []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('an absolute path is reported broken, not silently skipped', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `/packages/protocol/src/types.ts:1`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /absolute path/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a symlink inside the PR #71 tree that points outside it is reported broken', () => {
+  const f = fixture();
+  try {
+    const outside = join(f.root, 'outside.ts');
+    writeFileSync(outside, 'o1\no2\no3\n');
+    symlinkSync(outside, join(f.pr71, 'packages/protocol/src/link.ts'));
+    writeFileSync(join(f.docs, 'a.md'), 'x `packages/protocol/src/link.ts:1`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /escapes PR #71 root/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a symlink that stays inside the PR #71 tree is accepted', () => {
+  const f = fixture();
+  try {
+    symlinkSync(join(f.pr71, 'packages/protocol/src/types.ts'), join(f.pr71, 'packages/protocol/src/alias.ts'));
+    writeFileSync(join(f.docs, 'a.md'), 'x `packages/protocol/src/alias.ts:3`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 1);
+    assert.deepEqual(r.broken, []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('comma lists and section-sign references are reported unparseable (fail closed)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `packages/protocol/src/types.ts:1,3`\ny `docs/34 §9.2`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.broken.length, 2);
+    for (const b of r.broken) assert.match(b.reason, /unparseable citation/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a citation outside a code span is reported (fail closed)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'see packages/protocol/src/types.ts:2 in prose\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /outside code span/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('branch-prefixed citations are counted as external and not checked against PR #71', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `b5:rust/crates/quietvote-types/src/lib.rs:82-110` and `main:README.md:91`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 0);
+    assert.equal(r.external, 2);
+    assert.deepEqual(r.broken, []);
+  } finally {
+    f.cleanup();
+  }
+});
