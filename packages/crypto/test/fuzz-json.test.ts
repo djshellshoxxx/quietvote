@@ -8,7 +8,7 @@ import { fuzzConfig, runSeeded, summaryLine, SplitMix64, type CaseOutcome, type 
 const BUDGET_MS = 15_000;
 const DEFAULT_CASES = 3000;
 const SEED_PARSE = 0x0a10_0001n;
-const SEED_SER = 0x0a10_0002n;
+const SEED_SER = 0x0a10_0010n;
 
 const NFC_CHARS = ['a', 'Z', '0', ' ', '"', '\\', '/', '\u0000', '\u001f', '\u007f', 'é', 'ß', ' ', ' ', '￾', '￿', '日', '😀', '\u{10ffff}'];
 const NFD_CHARS = ['é', 'Å', 'ö'];
