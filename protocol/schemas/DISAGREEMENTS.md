@@ -84,7 +84,9 @@ keyword name. The fixture `ts_expect` records what TS returns.
 
 All 11 negative manifest vectors from `test-vectors/v1/protocol/manifest/manifest.json`
 produce the same error code from TS as the vector's `expect.error`. The cross-check
-reports any mismatch as `ts_error_mismatch`. There were none in run 3.
+reports any mismatch as `ts_error_mismatch`. A mismatch is counted as UNEXPECTED and fails
+`validate_schemas.py --crosscheck` (review item 8; unit test
+`test_mismatched_ts_error_code_fails_the_run`). None were found in the pinned run.
 
 ### D-05 string length units
 
@@ -105,6 +107,11 @@ reports any mismatch as `ts_error_mismatch`. There were none in run 3.
 - Resolution: schema patterns end with `(?![\s\S])` instead of `$`. Fixture
   `mutation-contest-id-trailing-newline` (keyword `pattern`) is an invalid fixture, so
   this is tested.
+- Review correction: an earlier version of this note said all patterns were fixed. That
+  was false for `error-codes.schema.json` (map key, value and `$defs`) and
+  `check-ids.schema.json` (bare `$`). Both are now anchored. Fixtures
+  `error-codes/invalid/map-key-trailing-newline`, `error-codes/invalid/map-value-trailing-newline`
+  and `check-ids/invalid/check-id-trailing-newline` cover them.
 
 ### D-07 stubbed curve-point check (not a disagreement; a limit)
 
@@ -125,7 +132,12 @@ reports any mismatch as `ts_error_mismatch`. There were none in run 3.
 
 - `error-codes.json` map keys include `E_LENGTH` and `E_DOMAIN_UNKNOWN`. The
   `packages/protocol/src/types.ts:4-14` `ErrorCode` union does not list them.
-- Governance codes `E_RULES_*` (governance.ts:38) are not in the map.
+- Both codes exist in the crypto package. `packages/crypto/src/errors.ts:5-6`
+  (`CryptoErrorCode`) defines them. They are thrown at `packages/crypto/src/bytes.ts:35`
+  (`E_LENGTH`) and `packages/crypto/src/transcript.ts:53` (`E_DOMAIN_UNKNOWN`), and
+  also at `transcript.ts:54` and `:101` and `share-cipher.ts:68`, `ristretto.ts:43`.
+- Governance codes `E_RULES_*` (`packages/protocol/src/governance.ts:38`,
+  `GovernanceErrorCode`) are not in the map. Left as is (owner-gated Governance v1, ODR-01).
 - Resolution: not picked. Recorded here; the registry schema accepts any `E_[A-Z0-9_]+`
   key so the data is not rejected. B2b should decide whether TS or the registry is
   authoritative.
@@ -177,6 +189,40 @@ steward_keys), so it agrees with the implementation and is not a gap.
 
 Error-class note (as D-03): a schema failure such as `minItems` on `sigs` corresponds to
 TS `E_RULES_SIG` in `no-signatures`. The class is not inferred from the keyword.
+
+### D-12 witness name whitespace: Python `\s` differs from JS `\s`
+
+- Implementation: `packages/protocol/src/schema.ts:27` `WITNESS_NAME_RE = /^[^\s+]{1,64}$/`
+  (JS `\s`: ECMAScript WhiteSpace and LineTerminator). U+001C to U+001F are not in JS `\s`;
+  U+FEFF is.
+- Previous schema used Python `\s` (`manifest.schema.json`): it rejected `a\u001cb` (TS accepts)
+  and accepted `a\ufeffb` (TS rejects). Found in review.
+- Resolution: the schema now spells the ECMAScript set out explicitly:
+  `\t \n \v \f \r space U+00A0 U+1680 U+2000-U+200A U+2028 U+2029 U+202F U+205F U+3000 U+FEFF`.
+  Fixtures: `manifest/valid/manifest-valid-witness-name-c0-separator` (accepted by both) and
+  `manifest/invalid/mutation-witness-name-zwnbsp` (rejected by both). The cross-check reports
+  both as `agree`.
+- Other patterns: no `\s`, `\S`, `\d` or `\w` class is used in any schema pattern. Digits are
+  written `[0-9]`.
+
+### D-13 lifecycle findings (protocol/state/election-lifecycle.json)
+
+The lifecycle file records each finding with its code and spec citation. Nothing here
+is picked. Each row is an open question for an owner or for B2b.
+
+| ID | Finding | Where |
+|---|---|---|
+| F01 | TALLIED unreachable in code; docs/18 uses it as the post-tally state. `packages/server/NOTES.md:222` says it is folded into AUDIT. | known_unreachable |
+| F02 | Tally path: docs/18 `CLOSED -> TALLIED -> AUDIT` vs code `CLOSED -> TALLYING -> AUDIT`. | lifecycle.ts:20-21 |
+| F03 | STALLED guard: code and QV-ADR-022 use elapsed time; docs/03:170, docs/07:168 use fewer than t trustees. No docs line shows STALLED --tally_result--> AUDIT (L21 is code-only). | D01, L21 |
+| F04 | election_cancel from SETUP_KEYED implemented but absent from docs/18 diagram. | L07 |
+| F05 | Board and server disagree on election_cancel from CEREMONY. Board comment `entry.ts:231`, rule `entry.ts:233`. | U03 |
+| F06 | AUDIT -> ARCHIVED "window elapsed" guard in spec, no time check in code. | L24 |
+| F07 | PAUSED -> CLOSED implemented, not in any table. | L15, U01 |
+| F08 | CHALLENGED stored, no transition in code or in the diagram. | known_unreachable |
+| F09 | Control-entry shape and signature scope undecided (D-87, N-12). Owner-gated. | L10, L13, L14 |
+| F10 | ceremony_abort window: code allows only during CEREMONY (`lifecycle.ts:15`, `entry.ts:232`); docs/17:229 allows anytime before election_open. | L05, U10 |
+| F11 | security_notice control type has no transition and no lifecycle.ts entry. Server CONTROL_ACTIONS spells it `security-notice` (`packages/protocol/src/controls.ts:6`); docs spell `security_notice`. | control_notes C01 |
 
 ## Files
 

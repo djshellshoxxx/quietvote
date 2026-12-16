@@ -6,8 +6,10 @@ Scope: `protocol/schemas/**`, `protocol/state/**`, `protocol/fixtures/**`,
 ## Licence status: UNRESOLVED
 
 - `origin/main` says "no licence selected".
-- Draft PR #71 (head `891092bf3f4d3443f6e97ef4cdfe022d3211876c`) contains an
-  AGPL-3.0 `LICENSE` file and a licence field in its package manifests.
+- Draft PR #71 (head `891092bf3f4d3443f6e97ef4cdfe022d3211876c`) declares
+  `"license": "AGPL-3.0-or-later"` in its package manifests (for example `package.json:4`
+  and `packages/protocol/package.json:6`). This is what PR #71 declares. It is not a
+  licence selection for this repository, and no licence is selected here.
 
 No licence is chosen or assumed by this directory. Files copied from PR #71 are
 listed below with their source path, commit and sha256. Do not add a `license`
@@ -44,7 +46,20 @@ Regeneration must reproduce the committed fixtures byte for byte
 crypto functions needed to run PR #71 `validateManifest` (hex parsing, length checks).
 `ed25519IsStrictPoint` is a stub that accepts any 32-byte value. The cross-check
 therefore does not exercise curve-point validity. This stub is test-only and is
-never part of product code.
+never part of product code. It refuses to load unless `QV_TEST_ONLY_CRYPTO_STUB=1`
+is set, and only the cross-check driver sets it.
+
+## Lifecycle validator is structural-only without QV_PR71_ROOT
+
+`protocol/state/validate-lifecycle.mjs` checks the state graph structurally on every run.
+It compares the entry transitions with PR #71 `lifecycle.ts` STEPS only when
+`QV_PR71_ROOT` is set. Without that variable a wrong target that is still a defined state
+passes. `validate_schemas.py --all` runs the validator and passes `QV_PR71_ROOT` through.
+
+## Regenerating fixtures
+
+`derive_fixtures.py` requires `--out` (no default). It removes that directory before writing.
+Run it as `python3 -I -B protocol/tools/derive_fixtures.py --source <pr71-root> --out protocol/fixtures`.
 
 ## Not copied
 
