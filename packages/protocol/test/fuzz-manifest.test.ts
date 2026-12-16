@@ -199,7 +199,7 @@ test('fuzz schema: check() matches reference predicates for primitives, arrays, 
   };
   const ref = (name: keyof typeof schemas, v: unknown): boolean => {
     switch (name) {
-      case 'int': return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 255;
+      case 'int': return typeof v === 'number' && Number.isSafeInteger(v) && !Object.is(v, -0) && v >= 0 && v <= 255;
       case 'hex': return typeof v === 'string' && /^[0-9a-f]+$/.test(v) && v.length === 6;
       case 'str': return typeof v === 'string' && v.length <= 4 && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(v);
       case 'bool': return typeof v === 'boolean';

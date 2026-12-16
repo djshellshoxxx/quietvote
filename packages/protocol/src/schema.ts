@@ -34,7 +34,8 @@ export function check(s: Schema, v: unknown, path = '$'): string | null {
     case 'hex':
       return isHex(v, s.len) ? null : `${path}: expected ${s.len}-byte lowercase hex`;
     case 'int':
-      return typeof v === 'number' && Number.isSafeInteger(v) && v >= s.min && v <= s.max ? null : `${path}: integer out of range`;
+      // -0 is a safe integer for Number.isSafeInteger but outside the QV-JSON profile (QV-16 §5.5), so refuse it here.
+      return typeof v === 'number' && Number.isSafeInteger(v) && !Object.is(v, -0) && v >= s.min && v <= s.max ? null : `${path}: integer out of range`;
     case 'str':
       return typeof v === 'string' && v.length <= s.max && (s.re === undefined || s.re.test(v)) ? null : `${path}: bad string`;
     case 'bool':
