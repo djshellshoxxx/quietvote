@@ -1,0 +1,57 @@
+{
+  "id": "D-92",
+  "cases": [
+    {
+      "name": "election-verify",
+      "op": "verify",
+      "input": "input/bundle.json"
+    }
+  ],
+  "python": {
+    "election-verify": {
+      "exit": 1,
+      "verdict": "FAIL",
+      "codes": [
+        "E_MANIFEST_SIG"
+      ],
+      "checks": {
+        "chk.manifest.hash": "pass",
+        "chk.manifest.sig": "fail",
+        "chk.keys.trustees": "not_run",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "not_run",
+        "chk.ballots.latest": "not_run",
+        "chk.tally.aggregate": "not_run",
+        "chk.tally.decrypt": "not_run",
+        "chk.result.rules": "not_run",
+        "chk.benaloh.spoiled": "not_run",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "not_run",
+        "chk.time.window": "not_run"
+      },
+      "counts": {
+        "cast": 0,
+        "spoiled": 0,
+        "counted": 0
+      },
+      "has_results": false,
+      "results_key_value": null,
+      "recomputed_results_key": false
+    }
+  },
+  "typescript": {
+    "status": "NOT-EXECUTED",
+    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "from_source": {
+      "verdict_from_source": "FAIL",
+      "codes_from_source": [
+        "E_MANIFEST_SIG"
+      ],
+      "checks_from_source": "chk.manifest.sig=fail; all later checks not_run",
+      "source": [
+        "packages/protocol/src/verify.ts:238-243 (sigsOk false -> F('E_MANIFEST_SIG'); return done())"
+      ]
+    }
+  }
+}

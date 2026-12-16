@@ -1,0 +1,91 @@
+{
+  "id": "D-96",
+  "cases": [
+    {
+      "name": "verify-no-tally",
+      "op": "verify",
+      "input": "input/bundle-no-tally.json"
+    },
+    {
+      "name": "verify-unknown-field-tally",
+      "op": "verify",
+      "input": "input/bundle-unknown-field-tally.json"
+    }
+  ],
+  "python": {
+    "verify-no-tally": {
+      "exit": 3,
+      "verdict": "INCOMPLETE",
+      "codes": [],
+      "checks": {
+        "chk.manifest.hash": "pass",
+        "chk.manifest.sig": "pass",
+        "chk.keys.trustees": "pass",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "pass",
+        "chk.ballots.latest": "pass",
+        "chk.tally.aggregate": "not_run",
+        "chk.tally.decrypt": "not_run",
+        "chk.result.rules": "not_run",
+        "chk.benaloh.spoiled": "pass",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "pass",
+        "chk.time.window": "pass"
+      },
+      "counts": {
+        "cast": 4,
+        "spoiled": 1,
+        "counted": 4
+      },
+      "has_results": false,
+      "results_key_value": null,
+      "recomputed_results_key": false
+    },
+    "verify-unknown-field-tally": {
+      "exit": 1,
+      "verdict": "FAIL",
+      "codes": [
+        "E_SCHEMA"
+      ],
+      "checks": {
+        "chk.manifest.hash": "pass",
+        "chk.manifest.sig": "pass",
+        "chk.keys.trustees": "pass",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "pass",
+        "chk.ballots.latest": "pass",
+        "chk.tally.aggregate": "not_run",
+        "chk.tally.decrypt": "not_run",
+        "chk.result.rules": "not_run",
+        "chk.benaloh.spoiled": "pass",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "fail",
+        "chk.time.window": "pass"
+      },
+      "counts": {
+        "cast": 4,
+        "spoiled": 1,
+        "counted": 4
+      },
+      "has_results": false,
+      "results_key_value": null,
+      "recomputed_results_key": false
+    }
+  },
+  "typescript": {
+    "status": "NOT-EXECUTED",
+    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "from_source": {
+      "verdict_from_source": "INCOMPLETE",
+      "codes_from_source": [],
+      "checks_from_source": "no tally: return done() at verify.ts:593 (tally checks not_run); verdict INCOMPLETE at verify.ts:193 (chk.tally.decrypt not_run). Malformed tally: F('E_SCHEMA') at verify.ts:429 -> FAIL",
+      "source": [
+        "packages/protocol/src/verify.ts:193",
+        "packages/protocol/src/verify.ts:429",
+        "packages/protocol/src/verify.ts:593"
+      ]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "D-94",
+  "cases": [
+    {
+      "name": "election-verify",
+      "op": "verify",
+      "input": "input/bundle.json"
+    }
+  ],
+  "python": {
+    "election-verify": {
+      "exit": 1,
+      "verdict": "FAIL",
+      "codes": [
+        "E_RESULT"
+      ],
+      "checks": {
+        "chk.manifest.hash": "pass",
+        "chk.manifest.sig": "pass",
+        "chk.keys.trustees": "pass",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "pass",
+        "chk.ballots.latest": "pass",
+        "chk.tally.aggregate": "pass",
+        "chk.tally.decrypt": "pass",
+        "chk.result.rules": "fail",
+        "chk.benaloh.spoiled": "pass",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "pass",
+        "chk.time.window": "pass"
+      },
+      "counts": {
+        "cast": 4,
+        "spoiled": 1,
+        "counted": 4
+      },
+      "has_results": false,
+      "results_key_value": null,
+      "recomputed_results_key": false
+    }
+  },
+  "typescript": {
+    "status": "NOT-EXECUTED",
+    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "from_source": {
+      "verdict_from_source": "FAIL",
+      "codes_from_source": [
+        "E_RESULT"
+      ],
+      "checks_from_source": "chk.result.rules=fail; no results member (R.results set only on pass, :691)",
+      "source": [
+        "packages/protocol/src/verify.ts:688-691"
+      ]
+    }
+  }
+}
