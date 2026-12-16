@@ -188,16 +188,21 @@ function* analyzeBallotLogSteps(
   return { counted, spoiled, findings, castSeen, spoilSeen, castAlphas, checkFailures: cf };
 }
 
-/** Best-effort, schema-agnostic: the `a` of every selection ciphertext in a ballot body. */
+/**
+ * Best-effort, schema-agnostic: the `a` of every selection and placeholder (`ph`, S1-01) ciphertext in a ballot body.
+ * Placeholders are ciphertexts too: omitting them lets a spoil or cast re-use them undetected (CP-01/TR-01, S1-02).
+ */
 export function collectAlphas(body: unknown, into: Set<string>): void {
   const contests = (body as { contests?: unknown } | null)?.contests;
   if (!Array.isArray(contests)) return;
   for (const c of contests) {
-    const sel = (c as { sel?: unknown } | null)?.sel;
-    if (!Array.isArray(sel)) continue;
-    for (const x of sel) {
-      const a = (x as { a?: unknown } | null)?.a;
-      if (typeof a === 'string') into.add(a);
+    const cc = c as { sel?: unknown; ph?: unknown } | null;
+    for (const list of [cc?.sel, cc?.ph]) {
+      if (!Array.isArray(list)) continue;
+      for (const x of list) {
+        const a = (x as { a?: unknown } | null)?.a;
+        if (typeof a === 'string') into.add(a);
+      }
     }
   }
 }
