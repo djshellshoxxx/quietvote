@@ -54,7 +54,25 @@ test('invite issuance is refused after roll_commit in every reachable post-commi
   }
 });
 
-test('invite issuance is refused after roll_commit once the election is INVALIDATED', { timeout: 180_000 }, async () => {
+test('invite issuance is refused after roll_commit while the election stays CLOSED below the counted-ballot floor', { timeout: 180_000 }, async () => {
+  const w = new World({ seed: 'invite-after-roll-commit-closed', n: 3, t: 2, voters: 3, freshConnections: true });
+  await w.start();
+  try {
+    await w.setupOrgAndElection();
+    await w.registerVoters();
+    assert.equal((await w.publishManifest()).status, 201);
+    await w.ceremony();
+    assert.equal((await w.open()).status, 201);
+    // Two counted ballots stay below the floor of 3 (effectiveMinCounted for a roll under eight), so the aggregate is blocked.
+    for (const i of [0, 1]) assert.equal((await w.cast(i, { budget: ['yes'], chair: ['ann'] })).status, 201);
+    assert.equal((await w.close()).status, 201);
+    await assertIssuanceRefused(w, 'CLOSED');
+  } finally {
+    await w.stop();
+  }
+});
+
+test('invite issuance is refused after roll_commit once the election is INVALIDATED',{ timeout: 180_000 }, async () => {
   const w = new World({ seed: 'invite-after-roll-commit-invalidated', n: 3, t: 2, voters: 3, freshConnections: true });
   await w.start();
   try {
