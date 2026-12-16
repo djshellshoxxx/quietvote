@@ -11,7 +11,8 @@ const SEED_PARSE = 0x0a10_0001n;
 const SEED_SER = 0x0a10_0010n;
 
 const NFC_CHARS = ['a', 'Z', '0', ' ', '"', '\\', '/', '\u0000', '\u001f', '\u007f', 'é', 'ß', ' ', ' ', '￾', '￿', '日', '😀', '\u{10ffff}'];
-const KEYS = ['a', 'b', 'k', '', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'é', '日本', 'x y'];
+// Supplementary-plane and above-U+E000 names separate UTF-16 code-unit order from code-point order (R3-1).
+const KEYS = ['a', 'b', 'k', '', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'é', '日本', 'x y', '\u{10000}', '\uffff'];
 const JSON_NOISE = ['{', '}', '[', ']', '"', ',', ':', '\\', '/', ' ', '\t', '\r', '\n', '-', '+', '.', 'e', 'E', '0', '1', 'n', 't', 'f', 'u', ' ', '​', '﻿', '\ud800', '\udc00', '\u0000'];
 
 const SAFE_MAX = BigInt(Number.MAX_SAFE_INTEGER);
