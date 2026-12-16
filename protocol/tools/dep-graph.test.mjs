@@ -203,3 +203,20 @@ test('forbid-import rule catches node built-in specifiers in a listed package', 
   assert.equal(violations.length, 1);
   assert.equal(violations[0].file, 'packages/a/src/fs.ts');
 });
+
+test('forbid-import honours excludePathPrefixes (build tooling exception)', () => {
+  const dir = tree({
+    ...BASE,
+    'packages/a/src/build/tool.ts': "import { readFileSync } from 'node:fs';\nexport const t = readFileSync;\n",
+    'packages/a/src/app.ts': "import { readFileSync } from 'node:fs';\nexport const f = readFileSync;\n",
+  });
+  const g = buildGraph(dir);
+  const { violations } = evaluateRules(g, {
+    schema: 'quietvote.dep-rules/1',
+    rules: [{
+      id: 'T-4', type: 'forbid-import', text: 'a: no node: outside build', from: ['a'],
+      specifiers: ['node:'], excludePathPrefixes: ['packages/a/src/build/'],
+    }],
+  });
+  assert.deepEqual(violations.map((v) => v.file), ['packages/a/src/app.ts']);
+});
