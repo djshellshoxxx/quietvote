@@ -22,11 +22,11 @@ python3 -I -B protocol/differential/derive_inputs.py  # regenerate inputs
 ```
 
 ## TypeScript side
-Executed (since 2026-12 review round 2). Build tree: `TS_BUILD` (default `wt/a1-build`, PR #71 head 891092b, `npm ci` already installed; this lane did not run any install).
+Executed (since 2026-12 review round 2). Build tree: `TS_BUILD` (default: the repository root, which carries the PR #71 packages; it needs `npm ci` and `npm run vendor:install` first; this lane never runs an install).
 - Verify: `node $TS_BUILD/packages/cli/bin/qv.ts verify <bundle> --json --content-only`, cwd `$TS_BUILD`. Observed: exit code, verdict, findings (code, class, seq), `chk.*` map, counts.
 - Validate: `protocol/differential/ts/validate.mts` calls `validateManifest(body, roll.length)` from `$TS_BUILD/packages/protocol/src/manifest.ts`, same call as `verify.ts`'s manifest step.
 - Source-reading citations stay in each `expected.json` under `typescript.from_source`.
-- The earlier attempt in the read-only tree failed with `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto'` because `node_modules` is absent there. That is why the build tree is used.
+- Without `npm ci` the run fails with `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto'` because `node_modules` is absent; `run.py` then exits non-zero.
 - Caveat (both verifiers): the bundle's own `manifest_hash` is used; no out-of-band anchor is supplied. TS reports `manifestHashSource: bundle`.
 
 ## Limits
