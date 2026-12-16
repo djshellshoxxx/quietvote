@@ -22,13 +22,20 @@ import { join, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PATH_RE = '(?:[A-Za-z0-9_.-]+\\/)*[A-Za-z0-9_.-]+\\.[A-Za-z0-9]+';
-const DASH = '[-–]';
+const DASH = '[-–—−]';
 const STRICT_RE = new RegExp(
   `^(${PATH_RE})(?::L?(\\d+)(?:${DASH}L?(\\d+))?|#L(\\d+)(?:${DASH}L?(\\d+))?)$`,
 );
-const BRANCH_RE = /^(?:main|b\d+[a-z]*):/;
+// Branch prefix: a label (letters, digits, - _ / .) followed by ':' and a path-like target.
+// Windows drive letters ('C:\\...') do not match because the target must be a relative path.
+const BRANCH_PREFIX_RE = new RegExp(`^[A-Za-z0-9][A-Za-z0-9_\\-/.]*:(?=${PATH_RE}(?:[:#]|$))`);
+const BRANCH_PREFIX_PROSE_RE = new RegExp(`(?:^|[\\s(\\[,])[A-Za-z0-9][A-Za-z0-9_\\-/.]*:(?=${PATH_RE})`);
+// Line-numbered target without a file extension, e.g. `Makefile:1`, `docs/sdk:1`.
+const NOEXT_RE = new RegExp(`^[A-Za-z0-9_.][A-Za-z0-9_./-]*(?::L?\\d+(?:${DASH}L?\\d+)?|#L\\d+(?:${DASH}L?\\d+)?)$`);
+// A path cite split across two code spans: `path`:`10`.
+const SPLIT_RE = new RegExp(`\`(${PATH_RE})\`:\`(L?\\d+(?:${DASH}L?\\d+)?)\``, 'g');
 // Bare line span with no path: `:N`, `:N-M`, `:LN`.
-const BARE_SPAN_RE = /^:L?(\d+)(?:[-–]L?(\d+))?$/;
+const BARE_SPAN_RE = new RegExp(`^:L?(\\d+)(?:${DASH}L?(\\d+))?$`);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PR71_ROOT = resolve(HERE, '..', '..');
 // Looser shapes that mean "this is meant to be a citation".
@@ -55,6 +62,7 @@ function scanText(text) {
   const cites = [];
   const problems = [];
   const externalCites = [];
+  const externalProse = [];
   let external = 0;
   let paraAnchor = null; // last full-path cite in the current prose paragraph
   text.split('\n').forEach((docLine, i) => {
@@ -67,7 +75,7 @@ function scanText(text) {
     const spans = [...docLine.matchAll(/`([^`]*)`/g)];
     for (const s of spans) {
       const content = s[1];
-      if (BRANCH_RE.test(content)) {
+      if (BRANCH_PREFIX_RE.test(content)) {
         external += 1;
         externalCites.push({ line, token: content });
         continue;
@@ -76,6 +84,10 @@ function scanText(text) {
       if (parsed) {
         cites.push({ ...parsed, line });
         anchor = parsed.path;
+        continue;
+      }
+      if (NOEXT_RE.test(content)) {
+        problems.push({ line, token: content, reason: 'target has no file extension' });
         continue;
       }
       const bare = BARE_SPAN_RE.exec(content);
@@ -97,9 +109,14 @@ function scanText(text) {
     const prose = docLine.replace(/`[^`]*`/g, ' ');
     const hit = CANDIDATE_IN_PROSE_RE.exec(prose);
     if (hit) problems.push({ line, token: hit[0].trim(), reason: 'citation outside code span' });
+    const branchHit = BRANCH_PREFIX_PROSE_RE.exec(prose);
+    if (branchHit) externalProse.push({ line, token: branchHit[0].trim() });
+    for (const m of docLine.matchAll(SPLIT_RE)) {
+      problems.push({ line, token: m[0], reason: 'cite split across two code spans' });
+    }
     if (!blank && !isTable) paraAnchor = anchor;
   });
-  return { cites, problems, external, externalCites };
+  return { cites, problems, external, externalCites, externalProse };
 }
 
 /** Extract strict citations only: [{ path, start, end, line }]. */
@@ -127,12 +144,15 @@ export function checkCitations({ docsDir, pr71Root, forbidExternal = false }) {
   const cache = new Map();
   for (const file of listMarkdown(docsDir)) {
     const text = readFileSync(file, 'utf8');
-    const { cites, problems, external, externalCites } = scanText(text);
+    const { cites, problems, external, externalCites, externalProse } = scanText(text);
     report.external += external;
     for (const p of problems) {
       report.broken.push({ file, line: p.line, cite: p.token, reason: p.reason });
     }
     if (forbidExternal) {
+      for (const e of externalProse) {
+        report.broken.push({ file, line: e.line, cite: e.token, reason: 'external (branch-prefixed) citation outside code span not allowed' });
+      }
       for (const e of externalCites) {
         report.broken.push({ file, line: e.line, cite: e.token, reason: 'external (branch-prefixed) citation not allowed' });
       }
