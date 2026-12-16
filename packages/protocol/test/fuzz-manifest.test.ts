@@ -236,3 +236,16 @@ test('fuzz manifest regression: -0 in an integer field is refused (QV-JSON profi
   const res = validateManifest(m, ROLL_SIZE);
   assert.equal(res.ok, false, 'validateManifest accepted -0, which jcs() refuses later');
 });
+
+test('fuzz manifest: identical seed reproduces identical mutation summary, different seed does not', () => {
+  const run = (seed: bigint) =>
+    runSeeded('manifest-det', { seed, cases: 200 }, (rng) => {
+      const m = mutate(rng, BASE);
+      const res = validateManifest(m.body, ROLL_SIZE);
+      return res.ok ? { kind: 'ok', label: m.cls } : { kind: 'typed', code: res.error };
+    });
+  const a = run(0x0a10_0004n);
+  assert.deepEqual(run(0x0a10_0004n), a);
+  assert.notEqual(run(0x0a10_0004n + 1n).digest, a.digest);
+  console.log(summaryLine(a));
+});

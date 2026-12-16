@@ -120,3 +120,20 @@ test('fuzz hex: 1 MiB inputs are decided within the budget', { timeout: BUDGET_M
   assert.throws(() => hexToBytes(big.toUpperCase()), (e: unknown) => e instanceof QvCryptoError && e.code === 'E_PARSE');
   assert.ok(Date.now() - started < 5000, 'large hex decisions must stay bounded');
 });
+
+test('fuzz hex: identical seed reproduces identical summary, different seed does not', () => {
+  const run = (seed: bigint) =>
+    runSeeded('hex-det', { seed, cases: 300 }, (rng) => {
+      const input = genHexCandidate(rng);
+      try {
+        hexToBytes(input as string);
+        return { kind: 'ok', label: 'decoded' };
+      } catch (e) {
+        return outcomeFor(e, 'hex-det');
+      }
+    });
+  const a = run(SEED);
+  assert.deepEqual(run(SEED), a);
+  assert.notEqual(run(SEED + 1n).digest, a.digest);
+  console.log(summaryLine(a));
+});

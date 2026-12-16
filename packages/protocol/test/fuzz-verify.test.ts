@@ -171,3 +171,18 @@ test('BLOCKER A10-B1 (open): extra top-level bundle key must not yield a content
   doc.manifest_x = clone(BUNDLE.manifest);
   assert.notEqual((await verifyElection(doc, { allowNoLog: true })).verdict, 'PASS');
 });
+
+test('fuzz verify: identical seed reproduces the identical mutation sequence (generation phase)', () => {
+  const gen = (seed: bigint) => {
+    const labels: string[] = [];
+    const summary = runSeeded('verify-det', { seed, cases: 300 }, (rng) => {
+      const m = mutate(rng, BUNDLE);
+      labels.push(`${m.label}:${canonicalize(m.doc).length}`);
+      return { kind: 'ok', label: m.label };
+    });
+    return { summary, labels };
+  };
+  const a = gen(0x0a10_0006n);
+  assert.deepEqual(gen(0x0a10_0006n), a);
+  assert.notDeepEqual(gen(0x0a10_0007n).labels, a.labels);
+});
