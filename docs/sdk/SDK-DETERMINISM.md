@@ -1,0 +1,68 @@
+# SDK determinism rules
+
+Bare `path:line` = PR #71 head 891092b; `b3:` = qv/b3-verifier-diff @55984fc (see `INDEX.md`).
+Scope: L1 (codec), L2 (validation) and L3 (verifier core) in `SDK-LAYERS.md`.
+
+## 1. What "deterministic" means here
+
+For a fixed input byte string and fixed options, an implementation must produce:
+1. the same verdict (PASS / FAIL / INCOMPLETE) and the same per-check map (`packages/protocol/src/verify.ts:28-30`);
+2. the same counts and, when emitted, the same `results` (`packages/protocol/src/verify.ts:41`);
+3. byte-identical canonical serialisation of the report (RFC 8785 style under the QV-JSON profile, `packages/crypto/src/json.ts:207`, `:245`);
+4. the same exit code for the CLI (docs/34 says 0, 1 or 3: `docs/34-test-vectors-conformance.md:304-308`).
+
+Comparison basis in the spec: hex outputs byte-exact, error codes exact strings, check results exact maps, `details` informational and not compared (`docs/34-test-vectors-conformance.md:408`). Any SDK claim of determinism must use these comparison rules, not a stronger one.
+
+The report is compared, not the finding order. Finding order is NOT specified in any source read here [UNVERIFIED: no ordering rule found in docs/34 or docs/35]. Do not promise a finding order in the SDK API until the spec says so (open item OD-12).
+
+## 2. Forbidden inside L1, L2 and L3
+
+| Source of nondeterminism | Rule | Evidence (PR #71 head) |
+|---|---|---|
+| Wall clock | No clock reads. Date parsing of supplied strings is allowed for calendar validation. | TS: only `new Date(s...)` parse at `packages/protocol/src/manifest.ts:14`; no `Date.now`, no no-arg `new Date()`, no `performance` in `packages/protocol/src` or `packages/crypto/src`. Python: `datetime.strptime` only, at `verifier-py/qv_verifier/logcheck.py:422` and `verifier-py/qv_verifier/manifest.py:75`; no `time`, `random`, `secrets` import. |
+| Randomness | None. Verifier does not take an RNG. | `Rng` and `systemRng` exist for producers (`packages/crypto/src/rng.ts:7`, `:11-16`). No `rng` parameter in `verify.ts`, `logcheck.ts`, `ballotlog.ts`, `rules.ts`, `manifest.ts` (grep). |
+| Network | None. | `docs/34-test-vectors-conformance.md:410`. |
+| Filesystem, environment | None in core. Adapters only. | `packages/verifier/src/main.ts:4`, `packages/verifier/src/canary.ts:4` import `node:fs`; `packages/protocol/src` does not. No `process.env` in core (grep). |
+| Floating point, null, out-of-range numbers | Rejected at parse, so no formatting variance. | `packages/crypto/src/json.ts:42-46` (rules); `packages/crypto/src/json.ts:215` (`Number.isSafeInteger`, `-0` rejected). Python `verifier-py/qv_verifier/qvjson.py:29-33` rejects floats and constants (`_reject_float`, `_reject_constant`). |
+| Cooperative scheduling | Scheduling may pause between steps but must not change the result. | `packages/protocol/src/cooperative.ts:11` (callback yields; no result effect stated). Cancellation rejects instead of returning a partial report (`packages/protocol/src/verify.ts:71`). |
+
+Rule for SDK: an L3 call that reads any of the above is a conformance failure, even if the output happens to match.
+
+## 3. Stable ordering and canonical bytes
+
+- Object keys are sorted by UTF-16 code unit before serialisation (`packages/crypto/src/json.ts:225`). This is the only ordering rule read in the codec.
+- Strings must be NFC with no lone surrogates (`packages/crypto/src/json.ts:115-116`, `:237-240`). The same string rules apply to output (`packages/crypto/src/json.ts:237`).
+- Lower-case hex only (`packages/crypto/src/bytes.ts:28`, `:30`). Upper case is rejected, not normalised.
+- Array order is input order. Arrays are not sorted by the codec.
+- Python must match: `qvjson.py` applies the same profile (`verifier-py/qv_verifier/qvjson.py:1-12` docstring).
+
+## 4. Report identity and versioning of output
+
+- `VERIFIER_ID` = `quietvote-protocol-verify/0.1.0` (`packages/protocol/src/verify.ts:54`). Python `IMPL_NAME` = `py-qv-verify`, version `0.1.0` (`verifier-py/qv_verifier/__init__.py:15-16`). The two reports differ by design in this field.
+- Proposed rule (not in any spec): any change to verifier output for an unchanged input bumps the verifier version. Recorded as OD-12 with the ordering question.
+
+## 5. Evidence that exists
+
+- Python differential run: `b3:protocol/differential/run.sh:11-12` runs `run.py` twice and compares the two outputs byte for byte (`cmp -s`). Result recorded: `run1 exit=0 run2 exit=0 outputs=IDENTICAL` (evidence file `/tmp/claude-0/s/533104602673/scratchpad/evidence/B3-VERIFIER-DIFF/run-sh-output.txt`). Both `run1.json` and `run2.json` have sha256 `c77269c461b3207de988a27f171d1e656ac86f6d9be697d2194fb430e2fb04ba` (same evidence directory).
+- Scope of that evidence: Python only, two runs on one machine. The TypeScript side is NOT-EXECUTED: it needs `npm ci` (`b3:protocol/differential/README.md:24`). Cross-implementation parity is therefore NOT ESTABLISHED.
+- The B3 index records that the TS and Python verifiers differ on several items (`b3:docs/decisions/INDEX.md:50-62`). These are semantic differences, not nondeterminism within one implementation.
+- Vector set: 258 vector objects in `vectors[]` across `test-vectors/v1` have unique `id` values (measured by this run, no duplicates). A vector run compares exact outputs (docs/34 s10.3).
+
+## 6. Deterministic report: what a conforming SDK must reproduce
+
+| Output | Compared by | Status |
+|---|---|---|
+| verdict, check map | exact | Spec: docs/34 s10.3. Python runner compares (`verifier-py/qv_verifier/runner.py:76`). |
+| counts | exact in election-report vectors | Python runner compares `counts` (`verifier-py/qv_verifier/runner.py:149`). |
+| results | only when `chk.result.rules` passes | Spec: `docs/35-second-verifier.md:47` (QV-35-REQ-003). Open: D-94 (`docs/plan/OPEN-DECISIONS.md:177`). |
+| findings | not compared | docs/34 `:408`. Ordering OPEN (OD-12). |
+| details | not compared | docs/34 `:408`. |
+
+## 7. Status
+
+| Rule | Status |
+|---|---|
+| No clock, RNG, network, filesystem in L1-L3 | Holds for TS and Python source as read. No automated gate yet (see `SDK-CONFORMANCE-GATES.md`, G9). |
+| Byte-identical output across runs | Shown for Python on one machine (section 5). |
+| Cross-implementation report parity | NOT YET AVAILABLE (TS side not executed). |
+| Rust verifier determinism | MISSING (no verifier core in Rust). |
