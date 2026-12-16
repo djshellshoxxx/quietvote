@@ -63,7 +63,10 @@ fn outcome_for(root: PathBuf, path: &str, content: &[u8]) -> Outcome {
 #[test]
 fn control_regular_file_passes() {
     let l = Layout::new("control");
-    assert_eq!(outcome_for(l.root(), "ok.json", b"ok-content"), Outcome::Pass);
+    assert_eq!(
+        outcome_for(l.root(), "ok.json", b"ok-content"),
+        Outcome::Pass
+    );
 }
 
 #[test]
@@ -72,7 +75,10 @@ fn file_symlink_to_outside_secret_is_not_pass() {
     symlink(l.outside().join("secret.json"), l.root().join("link.json")).expect("symlink");
     let o = outcome_for(l.root(), "link.json", b"secret-content");
     assert_ne!(o, Outcome::Pass, "symlink to outside file was followed");
-    assert!(matches!(o, Outcome::IoError(ref m) if m.contains("symlink")), "got {o:?}");
+    assert!(
+        matches!(o, Outcome::IoError(ref m) if m.contains("symlink")),
+        "got {o:?}"
+    );
 }
 
 #[test]
@@ -88,8 +94,15 @@ fn directory_symlink_to_outside_dir_is_not_pass() {
     let l = Layout::new("dirlink");
     symlink(l.outside(), l.root().join("dirlink")).expect("symlink");
     let o = outcome_for(l.root(), "dirlink/secret.json", b"secret-content");
-    assert_ne!(o, Outcome::Pass, "traversal through directory symlink was followed");
-    assert!(matches!(o, Outcome::IoError(ref m) if m.contains("symlink")), "got {o:?}");
+    assert_ne!(
+        o,
+        Outcome::Pass,
+        "traversal through directory symlink was followed"
+    );
+    assert!(
+        matches!(o, Outcome::IoError(ref m) if m.contains("symlink")),
+        "got {o:?}"
+    );
 }
 
 #[test]
@@ -104,9 +117,15 @@ fn symlink_to_device_is_rejected_without_hang() {
 fn fifo_is_rejected_without_hang() {
     let l = Layout::new("fifo");
     let fifo = l.root().join("pipe.json");
-    let status = Command::new("mkfifo").arg(&fifo).status().expect("run mkfifo");
+    let status = Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .expect("run mkfifo");
     assert!(status.success());
     let o = outcome_for(l.root(), "pipe.json", b"x");
-    assert!(matches!(o, Outcome::IoError(ref m) if m.contains("not a regular file")), "got {o:?}");
+    assert!(
+        matches!(o, Outcome::IoError(ref m) if m.contains("not a regular file")),
+        "got {o:?}"
+    );
     assert!(Path::new(&fifo).exists());
 }

@@ -6,8 +6,10 @@
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::fmt;
-use std::fs::File;
+use std::fs::OpenOptions;
 use std::io::Read;
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
 /// Default per-file read bound: 16 MiB.
@@ -155,23 +157,38 @@ pub fn verify(root: &Path, manifest: &Manifest, opts: &VerifyOptions) -> Vec<Fil
     reports
 }
 
+/// Linux values (verified against the system fcntl headers). Other platforms use no extra
+/// flags: the lstat walk still rejects symlinks and special files before open, but that
+/// leaves a small race window. See rust/README.md "Platform limits".
+#[cfg(target_os = "linux")]
+const EXTRA_OPEN_FLAGS: i32 = 0o4000 /* O_NONBLOCK */ | 0o400000 /* O_NOFOLLOW */;
+#[cfg(not(target_os = "linux"))]
+const EXTRA_OPEN_FLAGS: i32 = 0;
+
 fn check_one(root: &Path, entry: &Entry, opts: &VerifyOptions) -> Outcome {
-    let full = root.join(&entry.path);
-    let meta = match std::fs::metadata(&full) {
-        Ok(m) => m,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Outcome::Missing,
-        Err(e) => return Outcome::IoError(e.to_string()),
-    };
-    if !meta.is_file() {
-        return Outcome::IoError("not a regular file".to_owned());
-    }
-    if meta.len() > opts.max_file_bytes {
-        return Outcome::Oversized {
-            size: meta.len(),
-            limit: opts.max_file_bytes,
+    // Walk every component below `root` with lstat: no symlink may appear anywhere
+    // on the path, and every intermediate component must be a directory.
+    let parts: Vec<&str> = entry.path.split('/').collect();
+    let mut current = root.to_path_buf();
+    for (index, part) in parts.iter().enumerate() {
+        current.push(part);
+        let meta = match std::fs::symlink_metadata(&current) {
+            Ok(m) => m,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Outcome::Missing,
+            Err(e) => return Outcome::IoError(e.to_string()),
         };
+        if meta.file_type().is_symlink() {
+            return Outcome::IoError(format!("symlink not followed: {}", entry.path));
+        }
+        let is_last = index + 1 == parts.len();
+        if !is_last && !meta.is_dir() {
+            return Outcome::IoError(format!("not a directory: {}", entry.path));
+        }
+        if is_last && !meta.file_type().is_file() {
+            return Outcome::IoError(format!("not a regular file: {}", entry.path));
+        }
     }
-    match hash_bounded(&full, opts.max_file_bytes) {
+    match hash_bounded(&current, opts.max_file_bytes) {
         Ok(Hashed::Digest(actual)) if actual == entry.sha256 => Outcome::Pass,
         Ok(Hashed::Digest(actual)) => Outcome::Mismatch {
             expected: entry.sha256.clone(),
@@ -181,6 +198,7 @@ fn check_one(root: &Path, entry: &Entry, opts: &VerifyOptions) -> Outcome {
             size,
             limit: opts.max_file_bytes,
         },
+        Ok(Hashed::NotRegular) => Outcome::IoError(format!("not a regular file: {}", entry.path)),
         Err(e) => Outcome::IoError(e.to_string()),
     }
 }
@@ -188,11 +206,24 @@ fn check_one(root: &Path, entry: &Entry, opts: &VerifyOptions) -> Outcome {
 enum Hashed {
     Digest(String),
     Oversized(u64),
+    NotRegular,
 }
 
-/// Hash at most `limit + 1` bytes so a file that grows after `metadata` is still bounded.
+/// Open without following links (where supported), check the type on the OPEN handle,
+/// then hash at most `limit + 1` bytes so a file that grows later is still bounded.
 fn hash_bounded(path: &Path, limit: u64) -> std::io::Result<Hashed> {
-    let file = File::open(path)?;
+    let mut open = OpenOptions::new();
+    open.read(true);
+    #[cfg(unix)]
+    open.custom_flags(EXTRA_OPEN_FLAGS);
+    let file = open.open(path)?;
+    let meta = file.metadata()?;
+    if !meta.file_type().is_file() {
+        return Ok(Hashed::NotRegular);
+    }
+    if meta.len() > limit {
+        return Ok(Hashed::Oversized(meta.len()));
+    }
     let mut reader = file.take(limit.saturating_add(1));
     let mut hasher = Sha256::new();
     let mut buf = [0u8; 8192];
