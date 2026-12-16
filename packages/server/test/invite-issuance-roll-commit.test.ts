@@ -32,7 +32,8 @@ test('invite issuance is refused after roll_commit in every reachable post-commi
     await assertIssuanceRefused(w, 'READY');
     assert.equal((await w.open()).status, 201);
     await assertIssuanceRefused(w, 'OPEN');
-    assert.equal((await w.cast(0, { budget: ['yes'], chair: ['ann'] })).status, 201);
+    // Three counted ballots meet the default floor for a roll under eight (manifest.ts effectiveMinCounted = 3); below it the aggregate is blocked and the election stays CLOSED.
+    for (const i of [0, 1, 2]) assert.equal((await w.cast(i, { budget: ['yes'], chair: ['ann'] })).status, 201);
     assert.equal((await w.post('notice', w.coord[0]!, w.control('pause', 'AVAILABILITY'))).status, 201);
     await assertIssuanceRefused(w, 'PAUSED');
     assert.equal((await w.post('notice', w.coord[1]!, w.control('resume'))).status, 201);
