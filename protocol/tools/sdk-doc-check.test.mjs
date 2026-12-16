@@ -362,3 +362,111 @@ test('a full cite before a blank line does not resolve a bare span in the next p
     f.cleanup();
   }
 });
+
+// ---- round 3: prefix detection, dash variants, split spans, extension-less targets ----
+
+test('--forbid-external fails capitalised, qualified and hyphenated branch prefixes (API)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'a `B5:rust/Cargo.toml:10` b `qv/b5-rust-core:rust/Cargo.toml:10` c `branch-b5:rust/Cargo.toml:10`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71, forbidExternal: true });
+    assert.equal(r.checked, 0);
+    assert.equal(r.external, 3);
+    assert.equal(r.broken.length, 3);
+    for (const b of r.broken) assert.match(b.reason, /external/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('without --forbid-external the same branch-prefixed probes are only counted as external', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'a `B5:rust/Cargo.toml:10` b `qv/b5-rust-core:rust/Cargo.toml:10` c `branch-b5:rust/Cargo.toml:10`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 0);
+    assert.equal(r.external, 3);
+    assert.deepEqual(r.broken, []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('CLI --forbid-external exits 1 on an upper-case branch prefix', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `B5:rust/Cargo.toml:10`\n');
+    const r = spawnSync(process.execPath, [SCRIPT, '--forbid-external', f.docs], {
+      env: { ...process.env, QV_PR71_ROOT: f.pr71 },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /broken: 1/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a Windows drive path is not a branch prefix (not external, not checked)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `C:\\\\repo\\\\a.ts:1`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71, forbidExternal: true });
+    assert.equal(r.external, 0);
+    assert.equal(r.checked, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('em-dash and minus sign are accepted as line-range separators', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'a `packages/protocol/src/types.ts:1\u20143` b `packages/protocol/src/types.ts:1\u22123`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 2);
+    assert.deepEqual(r.broken, []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a cite split across two code spans is reported broken (fail closed)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'x `packages/protocol/src/types.ts`:`2` y\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 0);
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /split/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a target with a line number but no file extension is reported broken', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'a `Makefile:1` b `docs/sdk:1`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 0);
+    assert.equal(r.broken.length, 2);
+    for (const b of r.broken) assert.match(b.reason, /no file extension/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('an unbackticked branch-prefixed path is reported only under --forbid-external', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'see b5:rust/Cargo.toml:10 in prose\n');
+    const plain = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.deepEqual(plain.broken, []);
+    const forbid = checkCitations({ docsDir: f.docs, pr71Root: f.pr71, forbidExternal: true });
+    assert.equal(forbid.broken.length, 1);
+    assert.match(forbid.broken[0].reason, /external/);
+  } finally {
+    f.cleanup();
+  }
+});
