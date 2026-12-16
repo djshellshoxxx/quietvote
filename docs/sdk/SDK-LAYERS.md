@@ -65,7 +65,7 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY; MISSING in Rust.
 | `checkControlRecord(record)` | `packages/protocol/src/controls.ts:26` | Control record shape. |
 | Python manifest / record checks | `verifier-py/qv_verifier/manifest.py`, `verifier-py/qv_verifier/election.py:103` (`_record_schema_ok`), `:155` (`record_msg`) | Python equivalents. |
 
-JSON Schema files exist only on branch `b2a:protocol/schemas/` (`manifest`, `group-policy-draft`, `governance-rules`, `check-ids`, `error-codes`). They are not on PR #71 or main. Their status is `draft` per `b2a:protocol/schemas/GAPS.md:7` (ODR-01).
+JSON Schema files exist only on branch `b2a:protocol/schemas/` (`manifest`, `group-policy-draft`, `governance-rules`, `check-ids`, `error-codes`). They are not on PR #71 or main. Their status is `draft` per status line `b2a:protocol/schemas/GAPS.md:9` (`x-qv-status: draft`; ODR-01 heading at `:7`).
 Schema cross-check: 44 manifest fixtures, 29 agree, 15 documented gaps, 0 unexpected (`b2a:protocol/schemas/DISAGREEMENTS.md:10`). The 15 gaps are cross-field rules that JSON Schema cannot express (`b2a:protocol/schemas/DISAGREEMENTS.md:41`).
 Unit mismatch: TS counts UTF-16 code units, the schema counts code points (`b2a:protocol/schemas/DISAGREEMENTS.md:89-97`, D-05). Left open.
 
@@ -77,9 +77,9 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (partial); MISSING in Rust; JSON Schema files
 
 | Name | Where | Semantics |
 |---|---|---|
-| `verifyElection(input, opts)` | `packages/protocol/src/verify.ts:114` | Full election verification. Returns `VerificationReport`. Never throws on hostile input (`packages/protocol/src/verify.ts:109`). |
+| `verifyElection(input, opts)` | `packages/protocol/src/verify.ts:114` | Full election verification. Returns `Promise<VerificationReport>` (`async`, `packages/protocol/src/verify.ts:114`). Never throws on hostile input (`packages/protocol/src/verify.ts:109`). |
 | `verifyElectionText(text, opts)` | `packages/protocol/src/verify.ts:82` | Parses QV-JSON first; invalid JSON returns a FAIL report with `E_PARSE` (`packages/protocol/src/verify.ts:87-93`). |
-| `verifyTallyDraft(input, body, opts)` | `packages/protocol/src/verify.ts:120` | Compares an unsigned tally draft with the recomputed tally. Not a publication claim. |
+| `verifyTallyDraft(input, body, opts)` | `packages/protocol/src/verify.ts:120` | Compares an unsigned tally draft with the recomputed tally. Returns `Promise<TallyDraftReport>` (`async`, `packages/protocol/src/verify.ts:120`). Not a publication claim. |
 | `VerifyElectionOptions` | `packages/protocol/src/verify.ts:64-79` | `allowNoLog`, `cooperative`, `log` (log evidence). |
 | `VerificationReport` | `packages/protocol/src/verify.ts:28-43` | `verdict` PASS/FAIL/INCOMPLETE (`:29`), `checks` map (`:30`), `findings`, `counts`, optional `results`. |
 | `analyzeBallotLog`, `countedRoot`, `aggregate` | `packages/protocol/src/ballotlog.ts:42`, `:206`, `:217` | Ballot log analysis and aggregation. |
@@ -111,7 +111,7 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust.
 | TS `Rng`, `systemRng`, `streamRng` | `packages/crypto/src/rng.ts:7`, `:12`, `:22` | Injected randomness (producer side). Not used by the verifier core. |
 | TS `argon2idKdf` | `packages/crypto/src/kdf.ts:15` | Wraps `@noble/hashes/argon2`. |
 | Pins | `packages/crypto/package.json:17-18` | `@noble/curves` 2.4.0, `@noble/hashes` 2.4.0. |
-| Python primitives | `verifier-py/qv_verifier/ed25519.py:1-12`, `verifier-py/qv_verifier/ristretto.py:1-3`, `verifier-py/qv_verifier/aead.py:1-4` | Hand-written pure-Python Ed25519, ristretto255, HKDF and AES-GCM. Variable time. |
+| Python primitives | `verifier-py/qv_verifier/ed25519.py:1-12`, `verifier-py/qv_verifier/ristretto.py:1-3`, `verifier-py/qv_verifier/aead.py:1-4` | Hand-written pure-Python Ed25519, ristretto255, HKDF and AES-GCM. Timing: `verifier-py/qv_verifier/__init__.py:10` says the arithmetic is not constant-time (package-wide); `verifier-py/qv_verifier/aead.py:3-4` says "variable time"; `ed25519.py` and `ristretto.py` do not say so [UNVERIFIED for their timing behaviour]. |
 
 Rule (proposed for the SDK): implementations come from audited libraries only. No custom primitives. The Python primitives above break this rule for the SDK; they stay conformance-only. The audit status of `@noble/*` is [UNVERIFIED].
 Group, encryption and threshold traits: SPEC-ONLY. The crypto base is OPEN: `b6:docs/decisions/DR-CRYPTO-001.md:3` says PROPOSED, owner decision required, no suite selected.

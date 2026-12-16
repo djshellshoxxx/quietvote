@@ -43,7 +43,7 @@ Note on G6 to G8: they compare Rust enums with fixtures copied from PR #71. They
 RAN result for G15 (this task, PR #71 head 891092b, read-only tree, `PYTHONDONTWRITEBYTECODE=1 timeout 900 python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1`, exit 0):
 - `SUMMARY total=290 pass=290 fail=0 not_implemented=0`.
 - `INFO MANIFEST test-vectors/MANIFEST.json: 84 file hashes match, 0 mismatch, 0 missing (signature: 'unsigned (release job signs)'; Merkle root not recomputed)`.
-- Output: `/tmp/claude-0/s/533104602673/scratchpad/evidence/B8-SDK-CONTRACTS/py-vectors.out` (sha256 `eeeda9ab7c2058feaccf4c2e72c489137e0083bc0826e0702840c31b42fee65b`).
+- Output: session-local, not durable (a copy lived under the coordinator scratch directory). Regenerate from a PR #71 checkout at `891092b`: `PYTHONDONTWRITEBYTECODE=1 python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1 > py-vectors.out` (expect `SUMMARY total=290 pass=290 fail=0 not_implemented=0`; sha256 `eeeda9ab7c2058feaccf4c2e72c489137e0083bc0826e0702840c31b42fee65b` was recorded for the run in this task).
 - Scope: this is the Python reference, not the TS reference, and not an SDK. The vector set is `candidate` (`test-vectors/README.md:13`). A pass here shows the Python code agrees with the candidate vectors, not that the vectors are independently confirmed.
 
 ## D. Differential and parity gates (branch `qv/b3-verifier-diff`)

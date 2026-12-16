@@ -59,6 +59,7 @@ Each item is OPEN. This document does not choose an option. Where a branch shows
 
 | ID | Item | Evidence and what is open |
 |---|---|---|
+| BLOCKER | Rust SDK result types for protocol rejections | Unspecified until OD-03 and D-09 are decided. Rust `ErrorCode` has 24 `ERR_*` variants and zero `E_*` variants (`b5:rust/crates/quietvote-types/src/lib.rs:82-110`; the b5 README now says so at `b5:rust/README.md:47-48`). So no Rust protocol rejection can carry the TS-canonical code, and 34 TS codes have no Rust representation (`SDK-ERROR-MODEL.md` section 2). The `SdkError` shape (`SDK-ERROR-MODEL.md` section 4, item 1) is TS-only. |
 | OD-01 | Licence | `main:README.md:91` ("No license has been selected"). PR #71 manifests say AGPL-3.0-or-later (`packages/crypto/package.json:6`). DCO retroactive attestation D-100 (`docs/plan/OPEN-DECISIONS.md:191`). No licence field added. |
 | OD-02 | Crypto suite and reuse (DR-CRYPTO-001) | `b6:docs/decisions/DR-CRYPTO-001.md:3`: PROPOSED, owner decision required, no suite selected. Gates L4 group, encryption and threshold traits. |
 | OD-03 | Error-code registry completeness and family | `docs/34-test-vectors-conformance.md:337` ("excerpt"). TS 50 members, registry 24 names, no shared names. Bridge map covers 16 TS codes. D-09 open (`b2a:protocol/schemas/DISAGREEMENTS.md:124-131`). See `SDK-ERROR-MODEL.md` sections 1 to 2. |

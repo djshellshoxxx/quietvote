@@ -14,7 +14,7 @@ Bare `path:line` = PR #71 head 891092b; `b2a:`, `b5:`, `b6:` = branch pins in `I
 
 Checks on consistency:
 - QV-16 s5.20 (`docs/16-crypto-protocol.md:797-861`) names 27 `E_*` codes. All 27 are TS members. 23 TS members do not appear there: E_AGG_MISMATCH, E_DKG_COMPLAINT, E_DKG_EQUIVOCATION, E_DKG_FINAL, E_DKG_KEYCONF, E_DKG_MARKERS, E_DKG_QUORUM, E_DKG_R1, E_DKG_R2, E_LOG_BINDING, E_LOG_CHECKPOINT, E_LOG_FORK, E_LOG_FORMAT, E_LOG_RECEIPT, E_LOG_RECEIPT_CLASH, E_LOG_ROLLBACK, E_LOG_WITNESS, E_MANIFEST, E_MANIFEST_HASH, E_MANIFEST_SIG, E_ROLL, E_TALLY_MISSING, E_TRUSTEE_REFUSE.
-- QV-34 s9.2 names 24 `ERR_*` codes. None of them is a TS member by name (0 of 24). The same 24 names appear in the Rust enum and in the copied registry fixture `b5:rust/crates/quietvote-conformance/fixtures/registry/qv34-s9.2-error-codes.txt` (set-equal; checked by `sort` + `diff`). Drift test: `b5:rust/crates/quietvote-conformance/tests/drift_guard.rs:34`.
+- QV-34 s9.2 names 24 `ERR_*` codes. None of them is a TS member by exact name (0 exact names). One identical suffix among TS `ErrorCode` members: `E_SCALAR_RANGE` (`packages/protocol/src/types.ts:6`) / `ERR_SCALAR_RANGE`. Two more suffix matches are crypto-only codes, not `ErrorCode` members: `E_LENGTH`, `E_DOMAIN_UNKNOWN` (`packages/crypto/src/errors.ts:1-9`). The same 24 names appear in the Rust enum and in the copied registry fixture `b5:rust/crates/quietvote-conformance/fixtures/registry/qv34-s9.2-error-codes.txt` (set-equal; checked by `sort` + `diff`). Drift test: `b5:rust/crates/quietvote-conformance/tests/drift_guard.rs:34`.
 - docs/34 s9.5 says log-layer codes are "QV-16 `E_LOG_*` / `E_TIME_WINDOW` codes verbatim (no §9.2 registry entry yet)" (`docs/34-test-vectors-conformance.md:373`).
 
 ## 2. Bridge map (QV-34 registry from TS codes)
@@ -37,7 +37,7 @@ Per-check status: `pass | fail | not_run` (`packages/protocol/src/verify.ts:26`;
 
 No SDK result type exists in any branch. Proposed shape, derived from the TS and Rust surfaces above:
 
-1. Protocol rejection of an input (a single artifact or operation): `Result<T, SdkError>`, where `SdkError` carries
+1. Protocol rejection of an input (a single artifact or operation): `Result<T, SdkError>`, where `SdkError` carries (TS-only shape; see the BLOCKER in `SDK-CONTRACT.md` section 4: no Rust `E_*` representation exists)
    - `code`: a TS-family `E_*` value (canonical for the TS reference),
    - `registry`: optional `ERR_*` value, present only when the bridge map has an entry (section 2),
    - `detail`: free text. Not compared by conformance (`docs/34-test-vectors-conformance.md:408`).
@@ -51,7 +51,7 @@ No SDK result type exists in any branch. Proposed shape, derived from the TS and
 
 - Rust: the workspace lints forbid `unsafe_code` (`b5:rust/Cargo.toml:12-13`) and enable clippy `all` at warn (`:15-16`). There is no lint against `unwrap`, `expect`, `panic!`, or indexing in library code. "No panics across the API boundary" is therefore NOT ENFORCED today. Adding that lint is an engineering step, not a protocol decision.
 - Python CLI exit code 3 has three meanings: `NOT-IMPLEMENTED` (`verifier-py/qv_verifier/cli.py:90`), `INCOMPLETE` verdict (`verifier-py/qv_verifier/cli.py:95`), and governance `INCOMPLETE` (`verifier-py/qv_verifier/cli.py:64`). Exit 2 is usage or error (`verifier-py/qv_verifier/cli.py:62`, `:93`, `:96`). docs/34 says CLI verification returns 0, 1 or 3 (`docs/34-test-vectors-conformance.md:304-308`). The SDK must not reuse exit 3 for "not implemented" (see OD-11 in `SDK-CONTRACT.md`).
-- Python ops: `run_op` returns `{"ok": false, "error": code}` for `QVError` (`verifier-py/qv_verifier/ops.py:259-260`). Unknown ops are reported as NOT-IMPLEMENTED by the runner (`verifier-py/qv_verifier/ops.py:4`).
+- Python ops: `run_op` returns `{"ok": false, "error": code, "detail": detail}` for `QVError` (`verifier-py/qv_verifier/ops.py:264-265`). Unknown ops are reported as NOT-IMPLEMENTED by the runner (`verifier-py/qv_verifier/ops.py:4`).
 
 ## 6. Status
 
