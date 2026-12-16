@@ -64,7 +64,7 @@ function withDonorPlaceholders(fresh: BuiltBallot, donor: BuiltBallot): BuiltBal
       cts.push({ A: pointFromBytes(hexToBytes(it.a, 32), { nonIdentity: true }), B: pointFromBytes(hexToBytes(it.b, 32), { nonIdentity: true }) });
       rs.push(hsNz('enc-nonce', fresh.xi, utf8(c.id), utf8(o.id)));
     });
-    bc.ph = structuredClone(dc.ph);
+    bc.ph = structuredClone(dc.ph!);
     for (let k = 1; k <= L; k++) {
       const it = dc.ph![k - 1]!;
       cts.push({ A: pointFromBytes(hexToBytes(it.a, 32), { nonIdentity: true }), B: pointFromBytes(hexToBytes(it.b, 32), { nonIdentity: true }) });

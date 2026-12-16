@@ -36,7 +36,7 @@ function withDonorPlaceholders(p: ElectionParams, fresh: BuiltBallot, donor: Bui
       cts.push({ A: pt(it.a), B: pt(it.b) });
       rs.push(hsNz('enc-nonce', fresh.xi, utf8(c.id), utf8(o.id)));
     });
-    bc.ph = structuredClone(dc.ph);
+    bc.ph = structuredClone(dc.ph!);
     for (let k = 1; k <= L; k++) {
       const it = dc.ph![k - 1]!;
       cts.push({ A: pt(it.a), B: pt(it.b) });
