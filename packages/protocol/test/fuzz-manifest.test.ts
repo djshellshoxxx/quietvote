@@ -165,6 +165,29 @@ test('fuzz manifest: validateManifest on structure-aware mutations of the real t
   assert.ok(summary.ok + summary.typed_errors === cfg.cases);
 });
 
+test('fuzz manifest: cross-field rules (n vs trustees, t <= n, coordinator.m <= keys) are refused', { timeout: BUDGET_MS }, () => {
+  // Reference: a violated cross-field rule must never validate. Rules named after manifest.ts:
+  //   line 71: n !== trustees.length, or t > n;  coordinator check: coordinator.m > coordinator.keys.length.
+  const cfg = fuzzConfig(0x0a10_0008n, 1000);
+  const summary = runSeeded('manifest-cross', cfg, (rng) => {
+    const body = clone(BASE) as { n: number; t: number; trustees: unknown[]; coordinator: { m: number; keys: unknown[] } };
+    const which = rng.int(3);
+    if (which === 0) body.n = 1 + rng.int(32);
+    else if (which === 1) body.t = 1 + rng.int(32);
+    else body.coordinator.m = 1 + rng.int(8);
+    const violated = body.n !== body.trustees.length || body.t > body.n || body.coordinator.m > body.coordinator.keys.length;
+    const res = validateManifest(body, ROLL_SIZE);
+    assertNoPollution('cross-field');
+    if (violated) {
+      assert.equal(res.ok, false, `cross-field violation accepted (n=${body.n} t=${body.t} m=${body.coordinator.m} trustees=${body.trustees.length} keys=${body.coordinator.keys.length})`);
+      return res.ok ? { kind: 'ok', label: 'violated' } : { kind: 'typed', code: res.error };
+    }
+    return { kind: 'ok', label: res.ok ? 'valid' : 'refused-other' };
+  });
+  console.log(summaryLine(summary));
+  assert.ok(summary.ok + summary.typed_errors === cfg.cases);
+});
+
 test('fuzz manifest: non-object and prototype-key roots are refused without throwing', { timeout: BUDGET_MS }, () => {
   const roots: unknown[] = [undefined, null, 0, 1, '', 'x', true, [], [BASE], Object.create(null), Object.create(BASE), { proto: 'qv1-r255-sha2' }, { proto: 5 }, { proto: { toString: 1 } }];
   for (const r of roots) {
