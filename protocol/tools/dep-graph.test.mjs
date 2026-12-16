@@ -196,7 +196,7 @@ test('forbid-import rule catches node built-in specifiers in a listed package', 
   const hit = g.imports.find((i) => i.file === 'packages/a/src/fs.ts');
   assert.equal(hit.builtin, true);
   assert.equal(hit.to, null);
-  const violations = evaluateRules(g, {
+  const { violations } = evaluateRules(g, {
     schema: 'quietvote.dep-rules/1',
     rules: [{ id: 'T-3', type: 'forbid-import', text: 'a: no node:', from: ['a'], specifiers: ['node:'] }],
   });
