@@ -1,12 +1,15 @@
 // Tests for spec-graph.mjs (node:test, no dependencies).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   PR71_HEAD,
+  MAIN_BASE,
+  parseArgs,
   parseSpecIndex,
   parseDeps,
   findSccCycles,
@@ -135,28 +138,50 @@ test('parseSpecIndex reads only the Specification map section and rejects duplic
   assert.throws(() => parseSpecIndex(dup), /duplicate id QV-00/);
 });
 
-// Golden: the real trees. Main has exactly one cycle; PR #71 (git object) has none.
-// Skipped when the PR #71 object is not present in this clone.
+// Golden: the real trees. Main has exactly one cycle; PR #71 has none. Both are read from pinned git
+// objects, so the result does not depend on which tree is checked out (this file also runs in a tree
+// stacked on PR #71). Skipped when either object is not present in this clone.
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const hasPr71 = spawnSync('git', ['cat-file', '-e', `${PR71_HEAD}:docs/SPEC-INDEX.md`], { cwd: REPO }).status === 0;
-test('golden: main has one cycle (QV-05, QV-06, QV-08, QV-09, QV-16), PR #71 has none', { skip: !hasPr71 && 'PR #71 object not in clone' }, () => {
-  const main = analyzeTree(parseSpecIndex(readFileSync(resolve(REPO, 'docs', 'SPEC-INDEX.md'), 'utf8')));
+const hasObj = (ref) => spawnSync('git', ['cat-file', '-e', `${ref}:docs/SPEC-INDEX.md`], { cwd: REPO }).status === 0;
+const hasBoth = hasObj(PR71_HEAD) && hasObj(MAIN_BASE);
+const showIndex = (ref) => execFileSync('git', ['show', `${ref}:docs/SPEC-INDEX.md`], { cwd: REPO, encoding: 'utf8' });
+test('golden: main has one cycle (QV-05, QV-06, QV-08, QV-09, QV-16), PR #71 has none', { skip: !hasBoth && 'main or PR #71 object not in clone' }, () => {
+  const main = analyzeTree(parseSpecIndex(showIndex(MAIN_BASE)));
   assert.deepEqual(main.cycles, [['QV-05', 'QV-06', 'QV-08', 'QV-09', 'QV-16']]);
-  const pr71 = analyzeTree(parseSpecIndex(execFileSync('git', ['show', `${PR71_HEAD}:docs/SPEC-INDEX.md`], { cwd: REPO, encoding: 'utf8' })));
+  const pr71 = analyzeTree(parseSpecIndex(showIndex(PR71_HEAD)));
   assert.deepEqual(pr71.cycles, []);
   assert.equal(pr71.missingNodes.length, 0);
 });
 
-// CLI: --strict exits 1 on a cycle, 0 without it. Uses the repo's own index for both
-// trees so the test needs no temp files and no git object.
+test('default main source is the pinned main object, not the checked-out tree', () => {
+  assert.match(MAIN_BASE, /^[0-9a-f]{40}$/);
+  const opt = parseArgs([]);
+  assert.equal(opt.mainRef, MAIN_BASE);
+  assert.equal(opt.mainFile, null);
+  assert.equal(parseArgs(['--main-file', 'x.md']).mainFile, 'x.md');
+  assert.equal(parseArgs(['--main-ref', 'abc']).mainRef, 'abc');
+});
+
+// CLI: --strict exits 1 on a cycle, 0 without it. Uses temp files, so the test needs no git object
+// and does not depend on the checked-out tree's docs.
 const CLI = resolve(REPO, 'protocol', 'tools', 'spec-graph.mjs');
-const MAIN_IDX = resolve(REPO, 'docs', 'SPEC-INDEX.md');
 test('CLI --strict exits 1 when a tree has a cycle, 0 without --strict', () => {
-  const args = ['--main-file', MAIN_IDX, '--pr71-file', MAIN_IDX];
-  const lax = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
-  assert.equal(lax.status, 0);
-  const strict = spawnSync(process.execPath, [CLI, ...args, '--strict'], { encoding: 'utf8' });
-  assert.equal(strict.status, 1);
+  const dir = mkdtempSync(resolve(tmpdir(), 'qv-spec-graph-'));
+  try {
+    const cyc = resolve(dir, 'cycle.md');
+    writeFileSync(cyc, IDX('| QV-00 | [A](a.md) | a | QV-01 | Draft |\n| QV-01 | [B](b.md) | b | QV-00 | Draft |\n'));
+    const ok = resolve(dir, 'ok.md');
+    writeFileSync(ok, IDX('| QV-00 | [A](a.md) | a | — | Draft |\n| QV-01 | [B](b.md) | b | QV-00 | Draft |\n'));
+    const args = ['--main-file', cyc, '--pr71-file', ok];
+    const lax = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+    assert.equal(lax.status, 0, lax.stderr);
+    const strict = spawnSync(process.execPath, [CLI, ...args, '--strict'], { encoding: 'utf8' });
+    assert.equal(strict.status, 1);
+    const clean = spawnSync(process.execPath, [CLI, '--main-file', ok, '--pr71-file', ok, '--strict'], { encoding: 'utf8' });
+    assert.equal(clean.status, 0, clean.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('CLI rejects a flag with a missing value with exit 2', () => {
