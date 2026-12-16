@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EN } from '../src/i18n/en.ts';
-import { startVoterBallot } from './helpers/a8-ballot.ts';
-import { dom, drain, live, runDueTasks } from './helpers/a8-dom.ts';
+import { navigate, startVoterBallot } from './helpers/a8-ballot.ts';
+import { button, dom, drain, live, root, runDueTasks, until } from './helpers/a8-dom.ts';
 
 const closing = EN['qv.ballot.closingSoon'].message;
 // The voter opens the ballot two minutes before the close, so every announcement is still in the future.
@@ -27,4 +27,19 @@ test('the final minute is announced politely at 60 seconds and assertively at 10
 
   await moveTo(close - 9_000);
   assert.equal(live('urgent').textContent, closing, 'at 9 seconds before the close the assertive region says it is closing');
+});
+
+// The Election ID reminder: docs/10-user-experience.md:208 gives an unconfirmed voter one extra reminder at V6. Here: once per election per page session.
+test('an unconfirmed Election ID is reminded once per page session, on the sealed step', async () => {
+  const reminder = EN['qv.ballot.unconfirmedReminder'].message;
+  const reminders = (): number => root.find((element) => element.tag === 'p' && element.textContent === reminder).length;
+  button('Review my choices').click(); button('Seal my ballot').click();
+  await until(() => root.find((element) => element.id === 'test-btn' && !element.disabled).length === 1, 'sealed ballot');
+  assert.equal(reminders(), 1, 'the first sealed ballot reminds an unconfirmed voter');
+
+  await navigate(`/e/${ballot.apiId}/rules`); await navigate(`/e/${ballot.apiId}/vote`);
+  await until(() => root.find((element) => element.tag === 'button' && element.textContent === 'Review my choices').length === 1, 'ballot again');
+  button('Review my choices').click(); button('Seal my ballot').click();
+  await until(() => root.find((element) => element.id === 'test-btn' && !element.disabled).length === 1, 'second sealed ballot');
+  assert.equal(reminders(), 0, 'the reminder is not repeated for the same election in this page session');
 });
