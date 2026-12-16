@@ -16,8 +16,9 @@ To record the reconciliation, a two-parent merge commit was created with `git co
 
 - Merge commit: `a1b1fc5` (`merge: reconcile origin/main 0bce3a6 into PR71 candidate`).
 - Parents: `891092b` (PR #71 head), `0bce3a6` (origin/main).
-- Tree: identical to `891092b` (`git diff --quiet 891092b HEAD` exits 0). The merge is empty in content.
+- Tree: identical to `891092b` (`git diff --quiet 891092b a1b1fc5` exits 0; checked against `a1b1fc5`, not `HEAD`, because this report commit adds a file). The merge is empty in content.
 - Not pushed.
+- Recommendation: **DROP `a1b1fc5` at integration; do not push it.** It is a manufactured empty merge. `git merge` reported "Already up to date": `origin/main` is an ancestor of `891092b` (`git rev-list --left-right --count origin/main...891092b` = `0	577`, i.e. 0 behind, 577 ahead). Only the report commit should be integrated.
 
 Why `commit-tree` instead of `git merge`: git refuses to create a merge commit when the other side is already contained. The acceptance criteria require a two-parent commit, so this was done explicitly.
 
@@ -27,7 +28,7 @@ Why `commit-tree` instead of `git merge`: git refuses to create a merge commit w
 |---|---|---|
 | all paths (incl. `demo/`, `index.html`, `README.md`, `docs/`, `.github/`) | no | nothing to resolve; main is contained in PR #71 |
 
-Main-only paths checked against PR #71 (`git diff --stat origin/main HEAD -- demo index.html README.md`): `demo/` has no diff; `index.html` has no diff; `README.md` differs by 123 lines, and that is the PR #71 wording deliberately adding the candidate section, which keeps the demo wording. PR #71 also adds 27 `wiki/` files (incl. `_Sidebar.md`, `_Footer.md`). Diff totals origin/main..HEAD: 1673 files, +391432 / -726. The main-only demo wording is still present in PR #71 `README.md` (lines 9-56, the demo sections). No content was edited.
+Main-only paths checked against PR #71 (`git diff --stat origin/main HEAD -- demo index.html README.md`): `demo/` has no diff; `index.html` has no diff; `README.md` differs by 99 insertions and 24 deletions (`git diff --shortstat origin/main 891092b -- README.md`), and that is the PR #71 wording deliberately adding the candidate section, which keeps the demo wording. PR #71 also adds 27 `wiki/` files (incl. `_Sidebar.md`, `_Footer.md`). Totals for PR #71 head: `git diff --shortstat origin/main 891092b` = 1673 files changed, 391432 insertions(+), 726 deletions(-). (`origin/main..HEAD` now shows 1674 files / +391601 because this report file is added.) The main-only demo wording is still present in PR #71 `README.md` (lines 9-56, the demo sections). No content was edited.
 
 ### 1.2 Check outputs
 
@@ -59,13 +60,13 @@ done
 
 Summary counts (reproducible from the TSV in evidence, `branch-table.tsv`, sha256 `34fc15b4b304fb94d0e85556a3c5258e6056b3fcf2e44433df713d8ce6a5d8a3`):
 
-- Remote refs audited: **85** (excludes `origin/main`, `origin/HEAD`).
-- Ancestors of PR #71 head: **76**. Non-ancestors: **9**.
+- Remote refs audited: **85**, excluding `origin/main`. Live total is 86 refs including `origin/main`. No `origin/HEAD` ref exists in this clone (`git for-each-ref` lists none).
+- Ancestors of PR #71 head: **76** (excluding `origin/main`; 77 including it). Non-ancestors: **9**.
 - Non-ancestors with unique commits: **9**; total unique commits across non-ancestors: **25**. Ancestors with unique commits: 0.
 - Patch-equivalent upstream (`git cherry` `-`): only 1 commit in total (`origin/chatgpt/quietvote-visual-ci-repair-20261102`, `980a5cd`). `git cherry` ignores merge commits, so the `+`/`-` counts can be lower than the unique counts.
 - Nothing merged from any branch. No branch deleted or changed.
 
-Table: top 40 by unique commits, then last commit date (all 9 non-ancestors are shown; the remaining 31 rows are ancestors with 0 unique commits).
+Table: 85 refs, 40 rows shown (sorted by unique commits, then last commit date). The 40 rows are the 9 non-ancestors plus 31 ancestors, so **45 ancestor rows are omitted** (76 - 31); all omitted rows have 0 unique commits. Full 85-row table: evidence `branch-table-sorted.tsv`.
 
 | # | Ref | Tip | Ancestor of #71 | Unique commits | Patch-unique (`git cherry +`) | Patch-equivalent upstream (`-`) | Last commit | Subject |
 |---:|---|---|---|---:|---:|---:|---|---|
@@ -114,14 +115,16 @@ Table: top 40 by unique commits, then last commit date (all 9 non-ancestors are 
 
 Source: PR #27 body fetched via REST (`gh api repos/djshellshoxxx/quietvote/pulls/27`; GraphQL `gh pr view` is blocked in this session). Body text saved to evidence `pr27-body.md`. Its items were checked with `git grep` / `git show` on `891092b`. "Present" means code exists in PR #71 source; it does not mean the item's acceptance tests were run here.
 
-| Item (PR #27 body) | Verdict in PR #71 | Evidence (PR #71 source) | Still open per PR #27 body |
+| Item (PR #27 body) | Verdict in PR #71 | Evidence (PR #71 source, opened and checked) | Still open per PR #27 body |
 |---|---|---|---|
-| B2-07 ordinary-startup rollback anchor: control migration, monotonic signing floor before every signature, persist before exposure, bounded startup peer acquisition | PARTIAL | Control migration v8 `runtime_rollback_anchor` (`packages/server/src/controldb.ts:145`, table `runtime_anchor`). Startup rollback acquisition via authenticated gossip with "signing disabled" on unavailable peers (`packages/server/src/gossip.ts:153-158`). No symbol found for a per-signature monotonic signing-floor gate (grep `signing.?floor`, `floor` in server/protocol: no match). | yes |
-| N-32(b) recorded public exports and deletion acknowledgement | PARTIAL | Election migration v11 `recorded_public_exports` (`packages/server/src/electiondb.ts:182`); public exports (`packages/server/src/public-exports.ts`, grace `EXPORT_DELETE_GRACE_MS`); deletion notice requires ARCHIVED final export (`packages/server/src/export-routes.ts:86`); deletion after final export check (`packages/server/src/pool.ts:270`); CLI `packages/cli/src/cmd-online-exports.ts` (`ExportRecord`). Explicit acknowledgement and aborted-transfer behaviour not located. | yes |
-| B2-16 C-lite catalog control reasons | PRESENT (TS + Py) | `CONTROL_REASONS` catalog (`packages/protocol/src/control-reasons.ts`); Python mirror `verifier-py/qv_verifier/logcheck.py:72`; CLI requires a catalog code (`packages/cli/src/cmd-lifecycle.ts:36`). Server-side live admission around the catalog not confirmed by grep. | yes (coordination with packet production and admission) |
-| B2-05 signed control freshness (`control_seq`) | PRESENT (partial coverage) | `control_seq` validation with `E_LOG_ORDER` (`packages/protocol/src/controls.ts:19-40`); server `packages/server/src/election.ts`, `app.ts`, `imports.ts`; Python `verifier-py/qv_verifier/logcheck.py`, `election.py`; tests `packages/protocol/test/control-sequence.test.ts`, `verifier-py/tests/test_control_sequence.py`. Producer-side coverage not verified. | yes until the activation/legacy boundary is confirmed by tests |
+| B2-07 ordinary-startup rollback anchor: control migration, monotonic signing floor before every signature (incl. duplicate receipts), persist before exposure, startup peer acquisition | PARTIAL (reason corrected: the gate exists; open part is the peerless/whole-disk policy) | Control migration v8 `runtime_rollback_anchor` (`packages/server/src/controldb.ts:144-148`, table `runtime_anchor`); monotonic floor `raiseRuntimeAnchor` returns `older`/`conflict` (`controldb.ts:345-365`). Signing gate: `signaturesAllowed` (`packages/server/src/election.ts:213-217`) requires `localAnchorMatches()` (`election.ts:208-209`, `runtime-anchor.ts:7-10`). Duplicate receipts gated: `append()` calls `refreshRollbackGuard` then `requireSigningReady` (`election.ts:925-926`), duplicate return via `outcomeFor` (`election.ts:883`, `915-916`). Persist before expose: `persistRuntimeAnchor` (`election.ts:233-251`), publish gated (`election.ts:345`). Startup acquisition: `refreshRollbackGuard` (`election.ts:254-269`), `acquireStartupAnchors` (`packages/server/src/gossip.ts:159`). Test: `packages/server/test/operation-response-recovery.test.ts:59`. Real gap: `gossip.ts:160` returns `true` with no peer check when `gossipPeers` is empty, the election is not public, or the log is imported. A lone host with a whole-disk rollback is therefore undetected. | yes: owner decides the peerless/whole-disk policy (see `docs/audits/BRANCH_INVENTORY_20261211.md:73`), then tests |
+| N-32(b) recorded public exports and deletion acknowledgement, grace, aborted-transfer behaviour | PARTIAL (reason corrected: acknowledgement exists; aborted-transfer policy is implicit only) | Acknowledge and deletion-notice routes (`packages/server/src/export-routes.ts:71-72`, handlers `:71-100`); exact binding `requireExportBinding` (`packages/server/src/public-exports.ts:101-105`); `acknowledgePublicExport` (`packages/server/src/electiondb.ts:638-639`); immutability trigger `export_record_noupdate` (`electiondb.ts:197-204`); migration v11 `recorded_public_exports` (`electiondb.ts:182`). Deletion guard `assertArchiveExportReady` (`public-exports.ts:108-120`) called from `pool.ts:239` inside `checkDeletion` (`pool.ts:269`), before `markDeleted` (`pool.ts:270`). Grace `EXPORT_DELETE_GRACE_MS` (`packages/server/src/export-model.ts:3`, used `public-exports.ts:114`). CLI: `packages/cli/src/cmd-online-exports.ts:124-146`, `packages/cli/src/main.ts:131-137`. Aborted transfer: only implicit (`cmd-online-exports.ts:108-122` writes the file only after full bytes and `checkArtifact`; acknowledgement is a separate explicit call). No explicit aborted-transfer policy or test found. | yes: aborted-transfer policy and tests |
+| B2-16 C-lite catalog control reasons, admission around one catalog | PRESENT (TypeScript, Python, server). Earlier "server admission not confirmed" was wrong: the grep missed import indirection. | Catalog `CONTROL_REASONS` (`packages/protocol/src/control-reasons.ts`). Server admission: `controlAdmissionSchema` has `reason: oneOf(...CONTROL_REASONS)` (`packages/protocol/src/controls.ts:18-20`), re-exported as `controlSchema = controlAdmissionSchema` (`packages/server/src/records.ts:35-36`), used by `control()` via `this.schema(S.multiSigned(controlSchema), rec)` (`packages/server/src/election.ts:1201-1202`). Replay/offline kept by separate schema. Python mirror `verifier-py/qv_verifier/logcheck.py:72`. CLI requires a catalog code (`packages/cli/src/cmd-lifecycle.ts:36`). | no for admission; coordination with packet production not separately re-checked |
+| B2-05 signed control freshness (`control_seq`) | PRESENT (producers, server, both verifiers) | Producers: `packages/cli/src/cmd-lifecycle.ts:41-45` (`control_seq = controlSeq + 1`), `packages/cli/src/cmd-packet.ts:75-77` (stale rejected). Server: replay `packages/server/src/election.ts:677-679`, admission `election.ts:1206-1209`. TS verifier: legacy boundary `packages/protocol/src/verify.ts:346`, checks `:359-365`. Python: `verifier-py/qv_verifier/logcheck.py:77-85`, `verifier-py/qv_verifier/election.py:395-405`. Tests: `packages/protocol/test/control-sequence.test.ts`, `verifier-py/tests/test_control_sequence.py`. | no (activation/legacy boundary covered by code; test run not part of this report) |
 
 Also noted in PR #27 body (not in the four items above; not re-audited): N-37c symbol guard, sealing-worker byte integrity, B3-06 freshness (linked unfinished; not closed by any PR #71 item checked here).
+
+Method note: a literal-symbol grep (for example `signing.?floor`) missed re-export and import indirection (`controlAdmissionSchema` via `records.ts`). Verdicts above are from opening the cited lines.
 
 Stale in PR #27 body: "next control migration (currently **8**)" and "next election migration (currently **11**)". PR #71 already has control v8 and election v11 (election max is v12 `atomic_append_events`). Do not treat those numbers as open slots without re-checking.
 
@@ -130,7 +133,7 @@ Stale in PR #27 body: "next control migration (currently **8**)" and "next elect
 Quoted current status:
 
 - `docs/plan/OPEN-DECISIONS.md:191` (D-100): "| D-100 | **Retroactive DCO attestation.** 196 of the 340 commits between `main` and the integration head have no `Signed-off-by` trailer, and no workflow enforces one. History is not rewritten. Options: (A) the owner records one attestation covering the earlier commits and a check enforces sign-off from a recorded baseline commit onward; (B) leave unenforced. | `CONTRIBUTING.md`; T-227 | **(A)**, with counsel input on AI-assisted commits (D-74). | M1 |". The row's status column reads (A) and the milestone M1; the row does not record an owner approval.
-- `docs/provenance/README.md:29`: "The historical D-100 contribution-provenance gaps remain recorded; preservation does not certify or repair missing attestations in older source history."
+- `docs/provenance/README.md:29-30`: "The historical D-100 contribution-provenance gaps remain recorded; preservation does not certify or repair missing attestations in older source history."
 - `docs/audits/CONTINUATION_R17_20261120.md:31`: "owner provenance decisions including historical DCO for `8f865fb` and `a5e5d19`" listed as a formal main-promotion barrier.
 - `docs/decision-log.md`: no D-100 row (grep: no match). `docs/audits`/`docs/handoffs`: no D-100 approval recorded; `docs/reports/consolidation-review-20261117.md:107` says consolidation "does not invent attestation".
 - QV-30 approvals: `docs/audits/HOURLY_ENGINEERING_RUN_20261129.md:77`: "current #71 has no formal review submissions. Existing QV-30 promotion requirements and the ledger retain formal approvals, including a designated security reviewer for sensitive changes. The [maintainer list](../../MAINTAINERS.md) has no designated security reviewers. Agent review does not supply those approvals."
@@ -146,7 +149,7 @@ Status: D-100 has no recorded owner attestation; QV-30 two-approval rule is unme
 |---|---|---|---|---|
 | 1 | `origin/main` `README.md:91` | "**No license has been selected.**" | PR #71 `LICENSE` (AGPL-3.0) and PR #71 `README.md:164` (AGPL-3.0-or-later) | Licence unresolved per brief; decision is the owner's. Main has no LICENSE file. |
 | 2 | `docs/audits/BRANCH_INVENTORY.md` (Dec 2 header) | "current main is `aad5412…`", 84 refs | live: `origin/main` `0bce3a6`, 85 refs | Dated snapshot; superseded by the Dec 11 inventory. |
-| 3 | `docs/audits/BRANCH_INVENTORY_20261211.md` line 15 | ancestor counts relative to `d1dbffb` | live candidate `891092b` | Counts coincide (85 / 76 / 9) but base differs; dated snapshot. |
+| 3 | `docs/audits/BRANCH_INVENTORY_20261211.md` lines 13-15 | Snapshot counts include `origin/main`: 85 tips, 76 ancestors of `d1dbffb`, 9 non-ancestors | Live (apples to apples, incl. main): 86 refs, 77 ancestors of `891092b`, 9 non-ancestors. Present now but not named in the Dec 11 text: `origin/nodata/modest-brahmagupta-kv0oiy` (tip `0bce3a6` = main, ancestor, last commit 2026-12-10). Also `origin/codex/quietvote-comprehensive-consolidation` tip moved from `cc4b289` (named in snapshot) to `891092b` (2026-12-11). | Dated snapshot; base and one ref differ. |
 | 4 | PR #27 body | "next control migration (currently 8)"; "next election migration (currently 11)" | PR #71 control v8, election v11 present, election v12 exists | Stale residual numbers. |
 | 5 | `docs/audits/BRANCH_INVENTORY.md` text "the same eight nonancestor refs" | eight non-ancestors | live: 9 non-ancestors | Historical count; not re-verified against an earlier tip. |
 
@@ -156,9 +159,9 @@ Not checked and not claimed: other stale statements in docs/ (scope limited to t
 
 1. Owner: decide licence (LICENSE and README on PR #71 disagree with main's README). Owner only.
 2. Owner: decide D-100 (retroactive DCO attestation, option A or B) and name a security reviewer to satisfy QV-30 two-approval rule. Do not pick these in an agent mission.
-3. Micro-mission B2-07: find or add the per-signature monotonic signing-floor gate (confirm with `packages/server/src/controldb.ts` v8 usage). Needs an owner decision on the floor contract first if the protocol semantics are touched.
-4. Micro-mission N-32(b): confirm explicit acknowledgement and aborted-transfer behaviour; add negative tests if missing.
-5. Micro-mission B2-16: confirm server-side admission uses the `CONTROL_REASONS` catalog (grep found none in `packages/server/src`).
+3. Owner decides the B2-07 peerless / whole-disk policy (lone host with empty `gossipPeers`, non-public election, or imported log: `packages/server/src/gossip.ts:159-160` returns `true` without a peer check). Then add tests for that policy. The signing-floor gate itself exists (see section 3).
+4. Owner decides the N-32(b) aborted-transfer policy (acknowledgement exists; the aborted-transfer path is only implicit). Then add tests.
+5. No mission: B2-16 admission already uses the catalog through `controlAdmissionSchema` (section 3).
 6. Micro-mission B2-05: run `packages/protocol/test/control-sequence.test.ts` and `verifier-py/tests/test_control_sequence.py` to confirm the legacy boundary.
 7. Branch hygiene (owner): the 9 non-ancestor branches hold 25 unique commits; keep unmerged. Owner decides whether any is superseded.
 8. Update `trace/links.json` only through its owner flow (report need only here; not edited in this mission).
