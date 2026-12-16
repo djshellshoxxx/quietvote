@@ -14,13 +14,15 @@ let nextTask = 0;
 export class Element {
   children: Element[] = []; attrs = new Map<string, string>(); listeners = new Map<string, Listener[]>();
   text = ''; value = ''; disabled = false; hidden = false; checked = false;
+  /** Every text value written to this node, in order (for once-only announcement checks). */
+  writes: string[] = [];
   parent: Element | undefined;
   readonly tag: string;
   constructor(tag: string) { this.tag = tag; }
   set id(value: string) { this.attrs.set('id', value); }
   get id(): string { return this.attrs.get('id') ?? ''; }
   set className(value: string) { this.attrs.set('class', value); }
-  set textContent(value: string) { this.text = value; this.children = []; }
+  set textContent(value: string) { this.text = value; this.children = []; this.writes.push(value); }
   get textContent(): string { return this.text + this.children.map((child) => child.textContent).join(''); }
   setAttribute(key: string, value: string): void {
     this.attrs.set(key, value);
