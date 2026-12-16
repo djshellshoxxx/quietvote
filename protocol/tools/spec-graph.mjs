@@ -4,7 +4,8 @@
 // two trees. Plain Node 22, no dependencies. Read-only.
 //
 // Usage:
-//   node protocol/tools/spec-graph.mjs                  # JSON, main vs PR #71 (git object)
+//   node protocol/tools/spec-graph.mjs                  # JSON, main vs PR #71 (both pinned git objects)
+//   node protocol/tools/spec-graph.mjs --main-file <SPEC-INDEX.md>
 //   node protocol/tools/spec-graph.mjs --pr71-file <SPEC-INDEX.md>
 //   node protocol/tools/spec-graph.mjs --mermaid main   # Mermaid graph of one tree
 //   node protocol/tools/spec-graph.mjs --strict         # exit 1 on any cycle or missing node
@@ -15,6 +16,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // PR #71 head, hard-coded so the default run is reproducible. Override with --pr71-ref.
 export const PR71_HEAD = '891092bf3f4d3443f6e97ef4cdfe022d3211876c';
+// main at the base of the protocol branches, pinned the same way. The checked-out tree is NOT used as
+// "main": a tree stacked on PR #71 carries PR #71's docs/SPEC-INDEX.md. Override with --main-ref or --main-file.
+export const MAIN_BASE = '0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -191,11 +195,7 @@ export function toMermaid(tree, label = 'tree') {
   return lines.join('\n') + '\n';
 }
 
-function readMain(path) {
-  return readFileSync(path, 'utf8');
-}
-
-function readPr71(file, ref) {
+function readIndex(file, ref) {
   if (file) return readFileSync(file, 'utf8');
   return execFileSync('git', ['show', `${ref}:docs/SPEC-INDEX.md`], {
     cwd: REPO_ROOT,
@@ -209,7 +209,8 @@ export function parseArgs(argv) {
   const opt = {
     pr71File: null,
     pr71Ref: PR71_HEAD,
-    mainFile: resolve(REPO_ROOT, 'docs', 'SPEC-INDEX.md'),
+    mainFile: null,
+    mainRef: MAIN_BASE,
     mermaid: null,
     strict: false,
   };
@@ -223,6 +224,7 @@ export function parseArgs(argv) {
     if (a === '--pr71-file') opt.pr71File = value(a, i++);
     else if (a === '--pr71-ref') opt.pr71Ref = value(a, i++);
     else if (a === '--main-file') opt.mainFile = value(a, i++);
+    else if (a === '--main-ref') opt.mainRef = value(a, i++);
     else if (a === '--mermaid') {
       opt.mermaid = value(a, i++);
       if (!['main', 'pr71'].includes(opt.mermaid)) throw new Error('--mermaid expects main or pr71');
@@ -235,8 +237,8 @@ export function parseArgs(argv) {
 function main(argv) {
   const opt = parseArgs(argv);
   const trees = {
-    main: analyzeTree(parseSpecIndex(readMain(opt.mainFile))),
-    pr71: analyzeTree(parseSpecIndex(readPr71(opt.pr71File, opt.pr71Ref))),
+    main: analyzeTree(parseSpecIndex(readIndex(opt.mainFile, opt.mainRef))),
+    pr71: analyzeTree(parseSpecIndex(readIndex(opt.pr71File, opt.pr71Ref))),
   };
   if (opt.mermaid) {
     process.stdout.write(toMermaid(trees[opt.mermaid], opt.mermaid));
@@ -246,7 +248,7 @@ function main(argv) {
   const report = {
     tool: 'protocol/tools/spec-graph.mjs',
     sources: {
-      main: rel(opt.mainFile),
+      main: opt.mainFile ? rel(opt.mainFile) : `git show ${opt.mainRef}:docs/SPEC-INDEX.md`,
       pr71: opt.pr71File ? rel(opt.pr71File) : `git show ${opt.pr71Ref}:docs/SPEC-INDEX.md`,
     },
     summary: Object.fromEntries(

@@ -24,7 +24,7 @@ node protocol/tools/spec-graph.mjs          # dependency graph JSON, cycle and m
 node protocol/tools/normative-lint.mjs      # RFC 2119 and REQ-ID JSON
 ```
 
-Evidence in `<session-scratch>/evidence/B1-SPEC-RECONCILE/`: `spec-graph.json` (sha256 db25701819a26ba824cf2ffbdc18944542299c383b0276eba37a2df96047b5ed), `normative-lint.json` (sha256 444c7d3c38e0bed9d1a52f70bb403bab4ba10dfee433a1f0871cc4c0ddc61d4a), `roadmap.md`.
+Evidence in `<session-scratch>/evidence/B1-SPEC-RECONCILE/`: `spec-graph.json` (sha256 b1a5de3547ec2f9878f3163a45ff59a225b23609f4200ee8479a270b9287dfdf for the default output of the tool as integrated; the first run, sha256 db25701819a26ba824cf2ffbdc18944542299c383b0276eba37a2df96047b5ed, differs only in the `sources.main` string, because the tool then read main from the working tree and now reads it from the pinned git object), `normative-lint.json` (sha256 444c7d3c38e0bed9d1a52f70bb403bab4ba10dfee433a1f0871cc4c0ddc61d4a), `roadmap.md`.
 
 ---
 
