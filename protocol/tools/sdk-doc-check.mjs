@@ -27,6 +27,8 @@ const STRICT_RE = new RegExp(
   `^(${PATH_RE})(?::L?(\\d+)(?:${DASH}L?(\\d+))?|#L(\\d+)(?:${DASH}L?(\\d+))?)$`,
 );
 const BRANCH_RE = /^(?:main|b\d+[a-z]*):/;
+// Bare line span with no path: `:N`, `:N-M`, `:LN`.
+const BARE_SPAN_RE = /^:L?(\d+)(?:[-–]L?(\d+))?$/;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_PR71_ROOT = resolve(HERE, '..', '..');
 // Looser shapes that mean "this is meant to be a citation".
@@ -44,14 +46,24 @@ function parseSpan(content) {
   return { path: m[1], start, end };
 }
 
-/** Parse backtick spans. Returns { cites, problems: [{line,token,reason}], external, externalCites: [{line,token}] }. */
+/**
+ * Parse backtick spans. Returns { cites, problems, external, externalCites }.
+ * A bare line span (`:N`, `:N-M`) is resolved against the nearest full-path citation
+ * earlier in the same table row or prose paragraph; unresolved bare spans are problems.
+ */
 function scanText(text) {
-  const externalCites = [];
   const cites = [];
   const problems = [];
+  const externalCites = [];
   let external = 0;
+  let paraAnchor = null; // last full-path cite in the current prose paragraph
   text.split('\n').forEach((docLine, i) => {
     const line = i + 1;
+    const isTable = docLine.trimStart().startsWith('|');
+    const blank = docLine.trim() === '';
+    if (blank) paraAnchor = null;
+    // Table rows resolve only within the row; prose resolves within its paragraph.
+    let anchor = isTable ? null : paraAnchor;
     const spans = [...docLine.matchAll(/`([^`]*)`/g)];
     for (const s of spans) {
       const content = s[1];
@@ -63,6 +75,16 @@ function scanText(text) {
       const parsed = parseSpan(content);
       if (parsed) {
         cites.push({ ...parsed, line });
+        anchor = parsed.path;
+        continue;
+      }
+      const bare = BARE_SPAN_RE.exec(content);
+      if (bare) {
+        if (anchor) {
+          cites.push({ path: anchor, start: Number(bare[1]), end: Number(bare[2] ?? bare[1]), line });
+        } else {
+          problems.push({ line, token: content, reason: 'bare line reference: no full-path citation earlier in the same row or paragraph' });
+        }
         continue;
       }
       if (content.startsWith('/') && CANDIDATE_IN_SPAN_RE.test(content)) {
@@ -75,6 +97,7 @@ function scanText(text) {
     const prose = docLine.replace(/`[^`]*`/g, ' ');
     const hit = CANDIDATE_IN_PROSE_RE.exec(prose);
     if (hit) problems.push({ line, token: hit[0].trim(), reason: 'citation outside code span' });
+    if (!blank && !isTable) paraAnchor = anchor;
   });
   return { cites, problems, external, externalCites };
 }
