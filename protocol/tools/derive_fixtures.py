@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Derive protocol/fixtures/* from PR #71 test vectors (B2A-SCHEMAS).
 
-Usage: python3 -I protocol/tools/derive_fixtures.py --source <pr71-root> [--out <dir>]
+Usage: python3 -I -B protocol/tools/derive_fixtures.py --source <pr71-root> --out protocol/fixtures
 
-Default --out is protocol/fixtures in this repo. The committed fixtures must equal
+--out is required (no default); the directory is removed first. The committed fixtures must equal
 this script's output for the pinned PR #71 commit (checked by validate_schemas.py
 --all when QV_PR71_ROOT is set). Every fixture is either a byte copy or a minimal
 mutation of a PR #71 vector; each mutation sidecar (*.expect.json) names the rule it
@@ -381,11 +381,17 @@ def derive_governance(src, out):
         write_fixture(out, "governance-rules", "invalid", name, d, {"keyword": kw, "path": ptr, "rule": rule, "derived_from": "genesis" if base is genesis else "amendment-trusted-harness-approval"})
 
 
-def main(argv=None):
+def build_parser():
+    # --out has no default: the output directory is removed before writing, so the generator
+    # refuses to pick a target silently (review item 14). Pass protocol/fixtures explicitly.
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, help="PR #71 checkout root (read-only)")
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "fixtures"))
-    args = ap.parse_args(argv)
+    ap.add_argument("--out", required=True, help="output directory (removed and rewritten); e.g. protocol/fixtures")
+    return ap
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
     out = Path(args.out)
     if out.exists():
         shutil.rmtree(out)

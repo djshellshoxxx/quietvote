@@ -24,6 +24,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -240,7 +241,7 @@ def run_ts_driver(pr71_root, sources, driver, payload):
         shutil.copytree(TS_TOOLS / "stubs" / "@quietvote", work / "node_modules" / "@quietvote")
         (work / "package.json").write_text('{"type":"module"}\n', encoding="utf-8")
         (work / "items.json").write_text(json.dumps(payload), encoding="utf-8")
-        env = dict(os.environ, NODE_OPTIONS="--max-old-space-size=3072")
+        env = dict(os.environ, NODE_OPTIONS="--max-old-space-size=3072", QV_TEST_ONLY_CRYPTO_STUB="1")
         proc = subprocess.run(
             [node, "--experimental-strip-types", "driver.ts", "items.json"],
             cwd=work, capture_output=True, text=True, timeout=300, env=env,
@@ -288,7 +289,8 @@ def crosscheck_manifest(protocol_dir, pr71_root):
             "schema_keyword": schema_errors[0].validator if schema_errors else None,
         }
         expected_ts = it["expect"].get("ts_expect", {}).get("error")
-        if expected_ts is not None and ts_error != expected_ts:
+        mismatch = expected_ts is not None and ts_error != expected_ts
+        if mismatch:
             row["ts_error_mismatch"] = f"vector says {expected_ts}, TS says {ts_error}"
         rows.append(row)
         if it["kind"] == "valid":
@@ -297,9 +299,51 @@ def crosscheck_manifest(protocol_dir, pr71_root):
             bad = schema_ok or ts_ok  # both must reject
         else:  # semantic-only: documented gap, schema must accept and TS must reject
             bad = (not schema_ok) or ts_ok
-        if bad:
+        if bad or mismatch:  # a TS error-code mismatch fails the run (D-04)
             unexpected.append(row)
     return rows, unexpected
+
+
+CHECK_ID_TABLE_RE = re.compile(r"^\| \d+ \| `(chk\.[a-z0-9_.]+)` \|", re.MULTILINE)
+
+
+def check_check_id_table(protocol_dir, pr71_root):
+    """Compare the check-id enum in check-ids.schema.json with the docs/34 section 9.1 table
+    in PR #71 (review item 3). Returns a list of problem strings (empty = match)."""
+    doc = json.loads((protocol_dir / "schemas" / "check-ids.schema.json").read_text(encoding="utf-8"))
+    enum = doc["properties"]["checks"]["items"]["enum"]
+    text = (Path(pr71_root) / "docs" / "34-test-vectors-conformance.md").read_text(encoding="utf-8")
+    table = CHECK_ID_TABLE_RE.findall(text)
+    problems = []
+    if len(table) != 14:
+        problems.append(f"docs/34 check table: expected 14 rows, found {len(table)}")
+    if sorted(table) != sorted(enum):
+        problems.append(f"check-ids enum differs from docs/34 table: only-schema={sorted(set(enum) - set(table))} "
+                        f"only-docs={sorted(set(table) - set(enum))}")
+    if len(set(enum)) != len(enum):
+        problems.append("check-ids enum has duplicates")
+    return problems
+
+
+def check_lifecycle(protocol_dir, pr71_root):
+    """Run the lifecycle validator (node protocol/state/validate-lifecycle.mjs). With pr71_root,
+    the validator also compares transitions with lifecycle.ts STEPS (review item 4)."""
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if node is None:
+        return ["lifecycle validator not run: node not on PATH"]
+    env = dict(os.environ)
+    if pr71_root:
+        env["QV_PR71_ROOT"] = str(pr71_root)
+    else:
+        env.pop("QV_PR71_ROOT", None)
+    script = protocol_dir / "state" / "validate-lifecycle.mjs"
+    proc = subprocess.run([node, str(script)], capture_output=True, text=True, timeout=120, env=env)
+    if proc.returncode != 0:
+        return [f"lifecycle: {line}" for line in (proc.stdout + proc.stderr).strip().splitlines()[:20]]
+    return []
 
 
 TS_POLICY_SOURCE_FILES = ("group-policy-draft.ts", "schema.ts")
@@ -400,9 +444,10 @@ def main(argv=None):
     ap.add_argument("--fixtures", action="store_true")
     ap.add_argument("--pins", action="store_true")
     ap.add_argument("--metadata", action="store_true")
+    ap.add_argument("--lifecycle", action="store_true", help="run the lifecycle validator (also part of --all)")
     ap.add_argument("--crosscheck", action="store_true", help="run PR #71 TS validateManifest on manifest fixtures (needs QV_PR71_ROOT and node)")
     args = ap.parse_args(argv)
-    if not (args.all or args.fixtures or args.pins or args.metadata or args.crosscheck):
+    if not (args.all or args.fixtures or args.pins or args.metadata or args.crosscheck or args.lifecycle):
         args.all = True
     pr71 = os.environ.get("QV_PR71_ROOT") or None
     failures = []
@@ -416,6 +461,10 @@ def main(argv=None):
         failures += check_pins(PROTOCOL_DIR, pr71_root=pr71)
     if (args.all or args.fixtures) and pr71:
         failures += check_fixture_regeneration(PROTOCOL_DIR, pr71)
+    if args.all or args.lifecycle:
+        failures += check_lifecycle(PROTOCOL_DIR, pr71)
+    if (args.all or args.pins) and pr71:
+        failures += check_check_id_table(PROTOCOL_DIR, pr71)
     if args.crosscheck:
         if not pr71:
             print("SKIP crosscheck: QV_PR71_ROOT unset")
