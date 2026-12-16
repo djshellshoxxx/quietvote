@@ -25,7 +25,7 @@ Crates are added under `crates/*` (workspace glob). Parallel work adds crates wi
 - Manifest and vector inputs are untrusted until their digests match. Paths are validated before any filesystem access.
 - The verifier checks SHA-256 digests only. It does not check signatures, Merkle roots, or protocol semantics. 5 of 87 upstream manifest entries are present in the fixtures (full set is 2.84 MB).
 - The mock is a test double. Its guard is accidental-use protection, not a security boundary: anyone who controls the build environment can still build it. Guards: feature off by default; `compile_error!` and a `build.rs` refusal for `PROFILE=release` with the feature on; `scripts/test-mock-guard.sh` covers the env-var bypasses; `scripts/check-no-mock-in-graph.sh` asserts no workspace package depends on the mock.
-- Scope of the `build.rs` refusal: it refuses exactly when cargo reports `PROFILE=release` and the feature is on. Custom profiles (for example a `perf` profile that inherits `dev` with optimisation) are NOT refused. Keeping the mock out of such builds is the operator's responsibility. No optimisation-level heuristic is implemented.
+- Scope of the `build.rs` refusal (verified): it refuses whenever cargo reports `PROFILE=release` with the feature on. That includes custom profiles that inherit release (verified: `profile.dist.inherits="release"` is refused). It does NOT refuse custom profiles that inherit dev, even with `opt-level=3` (verified: `profile.perf.inherits="dev"` builds). Keeping the mock out of those is the operator's responsibility. No optimisation-level heuristic is implemented.
 
 ## Verifier behaviour (`qv-conformance`)
 
