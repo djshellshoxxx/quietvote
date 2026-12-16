@@ -175,7 +175,7 @@ test('esbuild substitutes the source translator, keeps lazy locale chunks, and o
       es: 'Votos privados que cualquiera puede comprobar',
       ar: 'اقتراعات خاصة يستطيع أي شخص التحقق منها',
       base: 'Votos privados que cualquiera puede comprobar',
-      sourceFallback: 'Private votes that anyone can check',
+      sourceFallback: 'Private votes with a public record that can be checked',
       guaranteeThrows: true,
       loaderCalled: false,
       esLoaded: 0,

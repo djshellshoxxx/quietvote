@@ -94,7 +94,7 @@ export const EN = {
   'qv.nav.admin': n('Organizer console', 'Navigation.'),
   'qv.nav.create': n('Create an election', 'Navigation.'),
   // ---- home
-  'qv.home.title': n('Private votes that anyone can check', 'Home page heading.'),
+  'qv.home.title': n('Private votes with a public record that can be checked', 'Home page heading.'),
   'qv.home.intro': n('Vote in secret with your group. Everyone can check that the count is right.', 'Home page intro.'),
   'qv.home.haveLink': n('Have an invitation link? Open it in this browser.', 'Home page hint.'),
   'qv.home.openId': n('Open an election by its address', 'Label of the address field.'),
@@ -215,8 +215,8 @@ export const EN = {
   // ---- plain-language guidance (voter flow)
   'qv.how.title': n('How this works', 'Heading of the short explainer on the voter home screen.'),
   'qv.how.s1': n('You vote in private.', 'Explainer step 1.'),
-  'qv.how.s2': n('Your vote is locked, so nobody can read it.', 'Explainer step 2.'),
-  'qv.how.s3': n('Everyone can check that the count is right.', 'Explainer step 3.'),
+  'qv.how.s2': n('Your vote is locked on your device before it is sent.', 'Explainer step 2.'),
+  'qv.how.s3': n('The published results can be checked with free software.', 'Explainer step 3.'),
   'qv.step.of': n('Step {current} of {total}: {name}', 'Visible step indicator.'),
   'qv.step.check': n('Check the election', 'Step name.'),
   'qv.step.key': n('Get your voting key', 'Step name.'),
@@ -240,7 +240,7 @@ export const EN = {
   'qv.ballot.review': n('Review my choices', 'Button.'),
   'qv.ballot.backRules': n('Back to rules', 'Button.'),
   'qv.ballot.reviewTitle': n('Review your choices', 'V5 heading.'),
-  'qv.ballot.reviewPrivate': n('Your choices (only you can see this screen) — hidden from the receipt and from this device after you leave.', 'V5 intro.'),
+  'qv.ballot.reviewPrivate': n('Your choices (only you can see this screen) are not kept in your receipt. They may stay on this device until you clear it.', 'V5 intro.'),
   'qv.ballot.change': n('Change choice for {contest}', 'Accessible name of the Change link.'),
   'qv.ballot.changeShort': n('Change', 'Visible text of the Change link.'),
   'qv.ballot.noChoice': n('No choice', 'Contest with nothing selected.'),

@@ -43,12 +43,12 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 - `qv.how.title`: How this works
 - `qv.how.s1`: You vote in private.
-- `qv.how.s2`: Your vote is locked, so nobody can read it.
-- `qv.how.s3`: Everyone can check that the count is right.
+- `qv.how.s2`: Your vote is locked on your device before it is sent.
+- `qv.how.s3`: The published results can be checked with free software.
 
 ## Home
 
-- `qv.home.title`: Private votes that anyone can check
+- `qv.home.title`: Private votes with a public record that can be checked
 - `qv.home.intro`: Vote in secret with your group. Everyone can check that the count is right.
 - `qv.home.haveLink`: Have an invitation link? Open it in this browser.
 - `qv.home.openId`: Open an election by its address
@@ -182,7 +182,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.review`: Review my choices
 - `qv.ballot.backRules`: Back to rules
 - `qv.ballot.reviewTitle`: Review your choices
-- `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) — hidden from the receipt and from this device after you leave.
+- `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) are not kept in your receipt. They may stay on this device until you clear it.
 - `qv.ballot.change`: Change choice for {contest}
 - `qv.ballot.changeShort`: Change
 - `qv.ballot.noChoice`: No choice
