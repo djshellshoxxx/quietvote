@@ -298,3 +298,67 @@ test('branch-prefixed citations are counted as external and not checked against 
     f.cleanup();
   }
 });
+
+// ---- bare line-number spans (`:N`, `:N-M`) must resolve to a full-path cite in the same row or paragraph ----
+
+test('a bare `:N` span after a full cite in the same table row is checked against that path', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), '| x | `packages/protocol/src/types.ts:1` and `:9` |\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 2);
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /beyond end of file \(3 lines\)/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a bare `:N` span with no full-path cite in its row is reported broken (fail closed)', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), '| x | `:2` |\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /bare line reference/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a full cite in a previous table row does not resolve a bare span in the next row', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), '| x | `packages/protocol/src/types.ts:1` |\n| y | `:2` |\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 1);
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /bare line reference/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a full cite earlier in the same prose paragraph resolves a bare span', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'See `packages/protocol/src/types.ts:1`, then `:3-3` in the same paragraph.\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 2);
+    assert.deepEqual(r.broken, []);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('a full cite before a blank line does not resolve a bare span in the next paragraph', () => {
+  const f = fixture();
+  try {
+    writeFileSync(join(f.docs, 'a.md'), 'See `packages/protocol/src/types.ts:1`.\n\nNext paragraph `:2`.\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.broken.length, 1);
+    assert.match(r.broken[0].reason, /bare line reference/);
+  } finally {
+    f.cleanup();
+  }
+});
