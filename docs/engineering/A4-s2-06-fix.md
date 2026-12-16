@@ -49,7 +49,7 @@ Fixture note: the first RED version (`3be1372`) ran with no ballots, so the elec
 
 Baseline was 726 pass + 1 skip. The new total is 729 pass + 1 skip (3 new tests).
 
-Evidence (`/tmp/claude-0/s/533104602673/scratchpad/evidence/A4-S206-FIX/`), sha256 prefix:
+Evidence (`<session-scratch>/evidence/A4-S206-FIX/`), sha256 prefix:
 - gate-server-test-final.log `e43805f7`
 - gate-tools-test.log `e7fa5fc9`
 - gate-trace-check.log `88a6a737`

@@ -11,7 +11,7 @@
 - **No parameter weakening.** Reduced entropy, skipped proofs in the timed path, or relaxed bounds are not allowed. Out-of-bound tests are negative tests that must reject.
 - **Threshold rule (as stated in `docs/16` §5.22).** The manifest validator **should warn** when `t < ⌊n/2⌋ + 1` (secrecy risk) and when `n − t < ⌈n/3⌉` (availability risk). Experiments include both sides of this rule. A warning is the expected result for the boundary cases.
 - **Determinism.** Each experiment fixes: a seed, a fixture file, the RNG source, and the sha256 of every input (see §5). Reproduction uses a **test-only** deterministic RNG, labelled as such (feature or cfg flag plus name `TEST_ONLY_DETERMINISTIC_RNG`). Timing and bundle runs use the CSPRNG path. Test-only code never ships in a build.
-- **Heavy commands** run under `flock -w 3600 /tmp/claude-0/s/533104602673/scratchpad/heavy.lock <cmd>`, with `NODE_OPTIONS=--max-old-space-size=3072`.
+- **Heavy commands** run under `flock -w 3600 <session-scratch>/heavy.lock <cmd>`, with `NODE_OPTIONS=--max-old-space-size=3072`.
 - **No code in this document.** Any harness is a separate TDD task (red, then green, with evidence).
 
 ## 2. Ceilings (measured against, not changed)
@@ -98,7 +98,7 @@ Each case is generated independently of the implementation under test where prac
 
 **Seed table.** Rule: `seed = first 16 hex digits of sha256("QV-B7-" + experiment ID)` (ASCII, no newline). Fixture files live in the evidence directory, not the repo, and are named by experiment. The seed is recorded in the fixture file and must match the rule (the harness checks it).
 
-| Exp | Fixture file (under `/tmp/claude-0/s/533104602673/scratchpad/`) | Seed |
+| Exp | Fixture file (under `<session-scratch>/`) | Seed |
 |---|---|---|
 | E1 | `evidence/B7/fixtures/E1.json` | `0x7a836c637a390e3b` |
 | E2 | `evidence/B7/fixtures/E2.json` | `0x69efd9729382090c` |
@@ -118,7 +118,7 @@ Each case is generated independently of the implementation under test where prac
 | E16 | `evidence/B7/fixtures/E16.json` | `0x0a48eb171510d2a2` |
 | E17 | `evidence/B7/fixtures/E17.json` | `0xe5b4397eacd2983e` |
 - **Input hashes.** The run records sha256 of: fixture files, the PR #71 commit (full SHA), `package-lock.json` (for dependency pins), and the bundle file(s) measured in E9.
-- **Evidence path.** `/tmp/claude-0/s/533104602673/scratchpad/evidence/<TASKID>/`, with a `sha256sum` manifest. Not committed to the repo unless a later task asks.
+- **Evidence path.** `<session-scratch>/evidence/<TASKID>/`, with a `sha256sum` manifest. Not committed to the repo unless a later task asks.
 
 ## 6. Stop conditions
 

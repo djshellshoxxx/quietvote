@@ -1,7 +1,7 @@
 # A1 baseline: build and test reproduction at PR #71 head
 
 Base commit: `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (PR #71 head, branch `qv/a1-build`).
-Evidence directory (outside repo): `/tmp/claude-0/s/533104602673/scratchpad/evidence/A1-BUILD/`.
+Evidence directory (outside repo): `<session-scratch>/evidence/A1-BUILD/`.
 Each `NN-*.log` has a matching `.meta` (exit code, signal, duration, peak tree RSS). SHA-256 of every log and meta (50 entries): `SHA256SUMS.txt` in that directory (sha256 `170dcf9683d54f91d5dd1ba09adda37ce562ca91929da5d18ff7b3a068fb81b4`).
 
 ## Answers
@@ -36,7 +36,7 @@ Note for the brief: the task said "no cgroup mem cap file". The root memory cont
 
 ## Per-step table
 
-Exit, signal and peak RSS are from the `.meta` files. Heavy commands ran under `flock` on `scratchpad/heavy.lock`.
+Exit, signal and peak RSS are from the `.meta` files. Heavy commands ran under `flock` on `<session-scratch>/heavy.lock`.
 
 | # | Command | Exit | Signal | Duration s | Peak tree RSS MB | Result |
 | --- | --- | --- | --- | --- | --- | --- |

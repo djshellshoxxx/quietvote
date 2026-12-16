@@ -7,8 +7,8 @@ Status: **analysis, not normative.** Nothing here promotes a proposal to normati
 Three spec sets were compared:
 
 - **main**: `docs/` on `origin/main` (0bce3a6), cited as `main:docs/…`.
-- **PR #71**: `docs/` at commit `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (read-only copy `/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro/docs`), cited as `pr71:docs/…`.
-- **PR #96 roadmap**: `docs/future/CRYPTOGRAPHIC-ROADMAP.md` on `origin/docs/owner-crypto-direction-20261210` (QV-CRYPTO-01, QV-F01–F08, M1–M6). Status "proposed future", not normative. Saved copy: `/tmp/claude-0/s/533104602673/scratchpad/evidence/B1-SPEC-RECONCILE/roadmap.md`.
+- **PR #71**: `docs/` at commit `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (read-only copy `<session-scratch>/wt/pr71-ro/docs`), cited as `pr71:docs/…`.
+- **PR #96 roadmap**: `docs/future/CRYPTOGRAPHIC-ROADMAP.md` on `origin/docs/owner-crypto-direction-20261210` (QV-CRYPTO-01, QV-F01–F08, M1–M6). Status "proposed future", not normative. Saved copy: `<session-scratch>/evidence/B1-SPEC-RECONCILE/roadmap.md`.
 
 Short forms: `DL` = `pr71:docs/decision-log.md`; `DL-main` = `main:docs/decision-log.md`. Every `file:line` below was re-read against the named tree.
 
@@ -24,7 +24,7 @@ node protocol/tools/spec-graph.mjs          # dependency graph JSON, cycle and m
 node protocol/tools/normative-lint.mjs      # RFC 2119 and REQ-ID JSON
 ```
 
-Evidence in `/tmp/claude-0/s/533104602673/scratchpad/evidence/B1-SPEC-RECONCILE/`: `spec-graph.json` (sha256 db25701819a26ba824cf2ffbdc18944542299c383b0276eba37a2df96047b5ed), `normative-lint.json` (sha256 444c7d3c38e0bed9d1a52f70bb403bab4ba10dfee433a1f0871cc4c0ddc61d4a), `roadmap.md`.
+Evidence in `<session-scratch>/evidence/B1-SPEC-RECONCILE/`: `spec-graph.json` (sha256 db25701819a26ba824cf2ffbdc18944542299c383b0276eba37a2df96047b5ed), `normative-lint.json` (sha256 444c7d3c38e0bed9d1a52f70bb403bab4ba10dfee433a1f0871cc4c0ddc61d4a), `roadmap.md`.
 
 ---
 

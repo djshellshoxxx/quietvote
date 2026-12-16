@@ -3,7 +3,7 @@
 Status: experimental, unaudited, not for real or binding elections. Licence unresolved: no licence is chosen or assumed here.
 
 - Worktree: `qv/a2-consolidate`, base `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (PR #71 head).
-- Evidence (not in repo): `/tmp/claude-0/s/533104602673/scratchpad/evidence/A2-CONSOLIDATE/`.
+- Evidence (not in repo): `<session-scratch>/evidence/A2-CONSOLIDATE/`.
 - Date of audit: 2026-12-16.
 
 ## 1. Merge result
@@ -169,4 +169,4 @@ Not checked and not claimed: other stale statements in docs/ (scope limited to t
 ## 7. Reproducibility
 
 - Merge commit: `a1b1fc5`; parents `891092bf3f4d3443f6e97ef4cdfe022d3211876c`, `0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f`.
-- Evidence directory: `/tmp/claude-0/s/533104602673/scratchpad/evidence/A2-CONSOLIDATE/` (`branch-table.tsv`, `branch-table-sorted.tsv`, `branch-audit.sh`, `pr27-body.md`, `trace-check.log`, `check-links.log`, `conflict-markers.txt`).
+- Evidence directory: `<session-scratch>/evidence/A2-CONSOLIDATE/` (`branch-table.tsv`, `branch-table-sorted.tsv`, `branch-audit.sh`, `pr27-body.md`, `trace-check.log`, `check-links.log`, `conflict-markers.txt`).

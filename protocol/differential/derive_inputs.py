@@ -16,7 +16,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 PR71 = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get(
-    "PR71_RO", "/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro"))
+    "PR71_RO", str(HERE.parents[1])))
 VEC = PR71 / "test-vectors" / "v1"
 BASE = VEC / "elections" / "tiny-yesno-3v" / "bundle.json"
 

@@ -4,7 +4,7 @@
 **Task:** B6-CRYPTO-RESEARCH (input to B7). Revision 2 (remediation of reviewer findings on commit 94e7f55).
 **Access date for all sources:** 2026-12-16 (UTC) unless a row says otherwise.
 **Companion docs:** `docs/decisions/DR-CRYPTO-001.md`, `docs/research/B7-encrypted-tally-qualification-plan.md`.
-**Read-only inputs:** PR #71 head `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (copy `/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro`); PR #96 roadmap `origin/docs/owner-crypto-direction-20261210:docs/future/CRYPTOGRAPHIC-ROADMAP.md` (QV-CRYPTO-01).
+**Read-only inputs:** PR #71 head `891092bf3f4d3443f6e97ef4cdfe022d3211876c` (copy `<session-scratch>/wt/pr71-ro`); PR #96 roadmap `origin/docs/owner-crypto-direction-20261210:docs/future/CRYPTOGRAPHIC-ROADMAP.md` (QV-CRYPTO-01).
 
 **Legend.**
 - `[S#]` = source in Appendix A (URL, access date, how obtained).
@@ -258,7 +258,7 @@ Idemix, BBS-family and Privacy Pass were not researched in depth in this pass `[
 
 ## Appendix A — Sources
 
-Access date for all: 2026-12-16 (UTC). `[F]` = fetched text; `[search]` = search snippet; "reviewer" = reviewer fetch recorded in `/tmp/claude-0/s/533104602673/scratchpad/evidence/REVIEW-B6-CRYPTO-{1,2}/notes.txt`.
+Access date for all: 2026-12-16 (UTC). `[F]` = fetched text; `[search]` = search snippet; "reviewer" = reviewer fetch recorded in `<session-scratch>/evidence/REVIEW-B6-CRYPTO-{1,2}/notes.txt`.
 
 | ID | URL | How obtained | Outcome |
 |---|---|---|---|

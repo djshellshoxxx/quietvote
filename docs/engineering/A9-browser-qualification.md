@@ -1,7 +1,7 @@
 # A9 browser e2e qualification (Issue #89, lane A9-BROWSER)
 
 Base: PR #71 head `891092bf3f4d3443f6e97ef4cdfe022d3211876c`, branch `qv/a9-browser`.
-Evidence (outside repo): `/tmp/claude-0/s/533104602673/scratchpad/evidence/A9-BROWSER/` (`SHA256SUMS.txt` lists every log and meta).
+Evidence (outside repo): `<session-scratch>/evidence/A9-BROWSER/` (`SHA256SUMS.txt` lists every log and meta).
 Synthetic elections only (`FakeBoard`, stub API). No cross-browser claim.
 
 ## Answer

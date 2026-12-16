@@ -102,7 +102,7 @@
   },
   "typescript": {
     "status": "EXECUTED",
-    "build": "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build",
+    "build": "TS_BUILD tree (npm ci + vendor:install), TypeScript verifier from packages/cli",
     "observed": {
       "schema-flag-false": {
         "schema": "accepted",

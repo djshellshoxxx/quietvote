@@ -3,11 +3,11 @@
 Purpose: deterministic fixtures for the #86 items (D-92 to D-96, PY-01, PY-02, B1-08). Each fixture records what the Python verifier actually does on a derived input, and what the TypeScript verifier is expected to do from source reading. Decision records are in `docs/decisions/`.
 
 ## Layout
-- `derive_inputs.py`: builds each `<id>/input/*.json` from the PR #71 read-only vector tree (`test-vectors/v1`). Reads `PR71_RO` (default `/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro`). Writes only under `protocol/differential/`.
+- `derive_inputs.py`: builds each `<id>/input/*.json` from the PR #71 read-only vector tree (`test-vectors/v1`). Reads `PR71_RO` (default: the repository root, which carries the PR #71 tree). Writes only under `protocol/differential/`.
 - `<id>/input/*.json`: bundles copied or mechanically derived from PR #71 head 891092b. Derived from `test-vectors/v1/mutations/*.json` (their `bundle` field) or from `test-vectors/v1/elections/tiny-yesno-3v/bundle.json`. Synthetic changes are listed in `derive_inputs.py`.
 - `<id>/expected.json`: `cases` (name, op, input), `python` (observed output, recorded by `run.py --record`), `typescript` (status `NOT-EXECUTED`, reason, `from_source` citations).
 - `run.py`: executes both verifiers per case (case table in `CASES`), records or compares with `expected.json`. Exit 0 iff all match.
-- `run.sh`: runs `run.py` twice, each run under `flock` on the heavy lock, and checks the two outputs are byte-identical. Evidence goes to `$EVID` (default `/tmp/claude-0/s/533104602673/scratchpad/evidence/B3-VERIFIER-DIFF`).
+- `run.sh`: runs `run.py` twice, each run optionally under `flock` on `$LOCK` (unset by default), and checks the two outputs are byte-identical. Output goes to `$EVID` (default: a new temporary directory).
 - `ts/validate.mts`: TS manifest-schema probe (needs `TS_BUILD`).
 
 ## Ops

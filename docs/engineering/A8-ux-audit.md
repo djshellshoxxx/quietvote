@@ -10,7 +10,7 @@ Short paths used below: `app.ts` = `packages/web/src/ui/app.ts`; `en.ts` = `pack
 Evidence (scratchpad, not in repo):
 - `contrast-v2.txt` sha256 `ac6fde1e4baecb3d653e52de77cb7c5d6ef086bde5bd06c0a6a2c9071b171294`
 - `readability-v2.txt` sha256 `afd26050b51f4348e69134adccc9f4b2ce9e0c4bc9c1e943cf2a8ae18396ffa0`
-(both under `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-UX-AUDIT/`; earlier v1 files superseded)
+(both under `<session-scratch>/evidence/A8-UX-AUDIT/`; earlier v1 files superseded)
 
 ## 1. Summary
 

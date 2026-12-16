@@ -83,7 +83,7 @@ This is the same edge PR #71's own script records as known deviation D-97 (`scri
 
 ## 5. Evidence
 
-Evidence directory: `/tmp/claude-0/s/533104602673/scratchpad/evidence/B9-COMPARTMENTS/`.
+Evidence directory: `<session-scratch>/evidence/B9-COMPARTMENTS/`.
 - Red, first set: `red.txt` (module missing). Red for path exclusion: `red2.txt`. Red for the review-round set: `redcheck/out.txt` (run against the previous implementation: 12 failing of 26; item 9b passes there because that version had no clause bound) and `review-red2.txt` (9b fails against the intermediate 512-char bound).
 - Green, review round: `review-green3.txt` (26/26, exit 0).
 - Graph hashes: `graph-run2.json` (sha256 `f5a338e3...b22d4`, equal to `docs/architecture/dependency-graph.json`). The v1 graph was `54012dad...b58b`.

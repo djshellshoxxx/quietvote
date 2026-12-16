@@ -5,11 +5,12 @@ Usage:
   python3 -I -B protocol/differential/run.py [--record] [FIXTURE_ID ...]
 
 Environment:
-  PR71_RO   read-only PR #71 tree (default below). Python runs from $PR71_RO/verifier-py.
+  PR71_RO   tree holding verifier-py/ and test-vectors/v1 (default: this repository root, which
+            carries the PR #71 consolidation). Python runs from $PR71_RO/verifier-py.
             Nothing is written there (-B and PYTHONDONTWRITEBYTECODE=1).
-  TS_BUILD  tree with npm-installed workspaces at PR #71 head 891092b (default below).
-            Run read-only: node packages/cli/bin/qv.ts verify ... --json --content-only.
-            No npm install is performed here.
+  TS_BUILD  tree with npm-installed workspaces (default: this repository root after `npm ci` and
+            `npm run vendor:install`). Run read-only: node packages/cli/bin/qv.ts verify ... --json
+            --content-only. No npm install is performed here.
 
 Each case is observed on both sides. --record rewrites expected.json "python" and
 "typescript" observed blocks. Without --record, exit 0 iff every observation equals expected.json.
@@ -22,9 +23,15 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-PR71 = pathlib.Path(os.environ.get("PR71_RO", "/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro"))
-TSB = pathlib.Path(os.environ.get("TS_BUILD", "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build"))
+REPO = HERE.parents[1]
+PR71 = pathlib.Path(os.environ.get("PR71_RO", str(REPO)))
+TSB = pathlib.Path(os.environ.get("TS_BUILD", str(REPO)))
 VER = PR71 / "verifier-py"
+# Recorded in expected.json instead of a machine-local path.
+BUILD_NOTE = "TS_BUILD tree (npm ci + vendor:install), TypeScript verifier from packages/cli"
+for _need in (VER, TSB / "packages/cli/bin/qv.ts"):
+    if not _need.exists():
+        sys.exit(f"run.py: missing {_need}; set PR71_RO / TS_BUILD to a tree that carries the PR #71 code")
 ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", NODE_OPTIONS="--max-old-space-size=3072")
 
 # fixture -> ordered cases (name, op, input relative to fixture dir)
@@ -141,7 +148,7 @@ def main(argv):
                 summary.setdefault(fid, []).append({"case": name, "python_match": m[0], "typescript_match": m[1]})
         if record:
             exp["python"] = py_block
-            exp["typescript"] = {"status": "EXECUTED", "build": str(TSB), "observed": ts_block,
+            exp["typescript"] = {"status": "EXECUTED", "build": BUILD_NOTE, "observed": ts_block,
                                  "from_source": exp.get("typescript", {}).get("from_source", {})}
             exp_path.write_text(json.dumps(exp, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             print("recorded", fid, flush=True)
