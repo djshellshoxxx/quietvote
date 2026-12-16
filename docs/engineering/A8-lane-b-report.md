@@ -43,7 +43,8 @@ Normal strings only. Guarantee strings (en.ts:129-132, 299, 458) untouched.
 
 ## M10b: readability (A8-15), partial
 
-- Done: `qv.receipt.standing.pin` (en.ts:334, `n()`).
+- SUPERSEDED in round 2 (see below): the example was moved out of the label into `qv.receipt.standing.pinHint`; the label is back to its original text.
+- Round-1 change (historical): `qv.receipt.standing.pin` (en.ts:334, `n()`).
   - Before: `Saved rules code (64 characters, using 0–9 and a–f)`
   - After: `Saved rules code: 64 characters, using 0–9 and a–f. For example, 3fa9c2d8…e41b07.`
   - The `3fa9c2d8…e41b07` value is an illustrative 14-character fragment, not a real code.
@@ -98,3 +99,60 @@ Gate logs are in `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-LANE-B/` (
 5. Copy changes need native/translation review and screen-reader verification. Neither was done. Automated a11y (49 checks) is not AT testing.
 6. Contrast: the audit script was run on the branch's CSS. Only the `data-contrast` pair was changed; no other token changed.
 7. Not done: A8-16, A8-18 and the other Lane A items (`app.ts`), which are outside this lane.
+
+## Round 2 (reviewer verdict APPROVE-WITH-FIXES)
+
+Commits (red then green per fix). Subjects of three commits are over 72 characters; left unrewritten per coordinator instruction.
+
+| Fix | Red commit | Green commit | Notes |
+|---|---|---|---|
+| MAJOR-1 pin example printed as label prefix | `5de1430` (62 chars) | `da97548` (65) | Label restored to `Saved rules code (64 characters, using 0–9 and a–f)`; example moved into `qv.receipt.standing.pinHint` (`n()`, `app.ts:1192` links it with `aria-describedby`, `app.ts:220`). `receipt-standing.ts:21` now prints `label: hash` with no `.: `. |
+| MAJOR-2 "free software" implies a licence | `eea3236` (76 chars, over) | `2205f54` (80 chars, over) | `qv.how.s3` is now "The published results can be checked with a verifier." Test asserts no `/free software/i` in each touched `n()` key and a `verifier` match on how.s3. |
+| MAJOR-3 review choice lifetime | `abc2afc` (64) | `a82e0e3` (93, over) | `qv.ballot.reviewPrivate` is now "...are not kept in your receipt. They are held only while this page is open." |
+
+### MAJOR-1 details
+- Panel test: `packages/web/test/receipt-standing-panel-a8.test.ts` renders `receiptStandingPanel` for a counted result with a minimal fake `document`. Red: `sentence-end artifact before the hash` (text contained `...e41b07.: `). Green: `pass`.
+- Readability test (`test/readability-a8.test.ts`) now asserts the pin label has no example and `pinHint` has one. Red then green.
+- e2e (`e2e/receipt-standing.ts`): locator back to the short label; before filling, asserts the example string is not in the field's `placeholder` or `value`. The input is rendered by `app.ts`, which a unit test cannot reach, so this check lives in the browser step.
+- Limit: the value/placeholder check has not been shown to fail on a planted value (no positive control was run).
+
+### MAJOR-2 details
+- Red: `qv.how.s3: The published results can be checked with free software.` (`copy-overclaim-a8.test.ts`, 1 fail).
+- Green: `copy-overclaim-a8.test.ts` 6 pass with `copy.test.ts`. `COPY.md` regenerated.
+
+### MAJOR-3 details: the A8-21 premise was wrong, and this is the real lifetime
+- Premise of A8-21 (audit section 2, A8-21): that `qv.ballot.reviewPrivate` ("hidden ... from this device after you leave") contradicts `qv.storage.loss` ("Leaving does not guarantee erasure"). That contradiction does not hold for the choices. `qv.storage.loss` is about the page-session storage option: keys, receipts and pending ballots. The choices are not among them, because choices never reach storage.
+- Evidence of where the choices live (grep of `packages/web/src`):
+  - `flow/ballot-machine.ts:16-24`: `BallotState.selections` is an in-memory field of the state object.
+  - `flow/ballot-controller.ts:297`: on auto-lock or page hide, `selections` are reset to `{}`.
+  - No `localStorage` or `sessionStorage` use in `src`. Only one `indexedDB.open` (`key/storage.ts:162`).
+  - IndexedDB stores: key blob (`keys`), receipts (`putReceipt`), pinned heads, settings, and the `PendingCast` marker (`key/storage.ts:7-13`, documented as "Public lookup data only: never ... choices"). None of them holds choices.
+  - `history.replaceState(history.state, ...)` (`ui/app.ts:1524`) only carries URL state; it is not ballot state.
+  - Worker: `worker/seal-worker.ts` and `worker/worker-sealer.ts` receive selections via `postMessage`. This is in-memory message passing, not persistence.
+  - The public receipt JSON (`flow/receipt.ts:128`) has no choices.
+- Evidence test: `packages/web/e2e/run.ts`, new helper `assertChoicesNotStored(page)`, called right after "Review my choices" renders in the existing vote step. It dumps `localStorage`, `sessionStorage` and every IndexedDB database and store, and fails if `"YES"` or `"P"` (the chosen labels) appears. Observed in the run: 1 IndexedDB database (`quietvote-v1`), 0 `localStorage` keys, 0 `sessionStorage` keys; the labels are absent. Log: `R2-MAJOR3-e2e.log` (exit 0).
+- Limit: the label check uses JSON-quoted tokens `"YES"` and `"P"` and has not been shown to detect a planted value. The journey runs with a fixed fixture, so a label can match only by coincidence. The copy claim is limited to "only while this page is open". It does not claim deletion from memory, and it does not cover what the browser or OS keeps.
+- Result: A8-21's original sentence was imprecise ("after you leave", "from this device") and its contradiction premise was wrong. The corrected sentence rests on the code and the e2e evidence above.
+
+### Residual items found this round (not changed)
+- `qv.vote.privacyNote` (en.ts:225): "Your choices stay secret. Everyone can see that you voted." Absolute secrecy claim, outside the mission keys. Not changed. Owner or next lane should review it.
+- `qv.home.intro` (en.ts:98): unchanged, owner scope per coordinator.
+- Commit subjects `a82e0e3` (93 chars), `2205f54` (80), `eea3236` (76) are over 72. Not rewritten per coordinator instruction.
+- Other locales' catalogs still carry the old claims for changed keys (see round 1). Not touched.
+
+### Round 2 gate table
+
+Heavy commands under `flock -w 3600 heavy.lock`. Logs: `/tmp/claude-0/s/533104602673/scratchpad/evidence/A8-LANE-B/R2-*.log`.
+
+| Gate | Result |
+|---|---|
+| `npm run i18n:check -w @quietvote/web` | EXIT 0 |
+| `npm run typecheck` | First run EXIT 2 (unused `EN` import in my new panel test, `R2-typecheck.log`). Fixed in its own commit; re-run EXIT 0 (`R2-typecheck2.log`). |
+| `npm test -w @quietvote/web` | EXIT 0, 565 tests, 565 pass, 0 fail (`R2-webtest.log`) |
+| `QV_CHROMIUM=/opt/pw-browsers/chromium QV_REQUIRE_BROWSER=1 npm run e2e -w @quietvote/web` | EXIT 0, 14 ok, 0 FAIL (`R2-e2e.log`) |
+| `node packages/web/e2e/a11y.ts` (with QV_CHROMIUM) | EXIT 0, 49/49 automated (`R2-a11y.log`) |
+| `node packages/web/e2e/receipt-standing.ts` (with QV_CHROMIUM) | EXIT 0 (`R2-receipt-standing.log`) |
+| `npm run trace:check` | EXIT 0 (`R2-trace.log`) |
+| `npm run tools:test` | EXIT 0 (`R2-tools.log`) |
+| `node scripts/lint-claims.mjs` | EXIT 0, 0 findings in 461 files, 45 rules (`R2-lint-claims.log`) |
+
