@@ -514,7 +514,7 @@ export const EN = {
   'qv.err.E-VOT-REJECTED-PROOF.title': n('Your ballot couldn\'t be accepted', 'Error title.'),
   'qv.err.E-VOT-REJECTED-PROOF.body': n('Your device produced a ballot that failed the checks. Nothing was recorded. Reload this page and try again; if it happens again, report it with the reference.', 'Error body.'),
   'qv.err.E-VOT-DUP.title': n('This exact ballot is already recorded', 'Error title.'),
-  'qv.err.E-VOT-DUP.body': n('It was already counted. Show your receipt to check it.', 'Error body.'),
+  'qv.err.E-VOT-DUP.body': n('It was already recorded. Show your receipt to check its status.', 'Error body.'),
   'qv.err.E-VOT-SUPERSEDED-LOST.title': n('This ballot could not replace your earlier ballot', 'Error title for a rejected supersedes link.'),
   'qv.err.E-VOT-SUPERSEDED-LOST.body': n('Reload the election and check your latest receipt before voting again. Your earlier ballot may still be current.', 'A rejected link does not establish that a newer ballot was recorded.'),
   'qv.err.E-KEY-LOCKED.title': n('That passphrase didn\'t unlock the key', 'Error title.'),

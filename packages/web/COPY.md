@@ -351,7 +351,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.err.E-VOT-REJECTED-PROOF.title`: Your ballot couldn't be accepted
 - `qv.err.E-VOT-REJECTED-PROOF.body`: Your device produced a ballot that failed the checks. Nothing was recorded. Reload this page and try again; if it happens again, report it with the reference.
 - `qv.err.E-VOT-DUP.title`: This exact ballot is already recorded
-- `qv.err.E-VOT-DUP.body`: It was already counted. Show your receipt to check it.
+- `qv.err.E-VOT-DUP.body`: It was already recorded. Show your receipt to check its status.
 - `qv.err.E-VOT-SUPERSEDED-LOST.title`: This ballot could not replace your earlier ballot
 - `qv.err.E-VOT-SUPERSEDED-LOST.body`: Reload the election and check your latest receipt before voting again. Your earlier ballot may still be current.
 - `qv.err.E-KEY-LOCKED.title`: That passphrase didn't unlock the key
