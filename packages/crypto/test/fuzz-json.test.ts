@@ -11,7 +11,6 @@ const SEED_PARSE = 0x0a10_0001n;
 const SEED_SER = 0x0a10_0010n;
 
 const NFC_CHARS = ['a', 'Z', '0', ' ', '"', '\\', '/', '\u0000', '\u001f', '\u007f', 'é', 'ß', ' ', ' ', '￾', '￿', '日', '😀', '\u{10ffff}'];
-const NFD_CHARS = ['é', 'Å', 'ö'];
 const KEYS = ['a', 'b', 'k', '', '__proto__', 'constructor', 'toString', 'hasOwnProperty', 'é', '日本', 'x y'];
 const JSON_NOISE = ['{', '}', '[', ']', '"', ',', ':', '\\', '/', ' ', '\t', '\r', '\n', '-', '+', '.', 'e', 'E', '0', '1', 'n', 't', 'f', 'u', ' ', '​', '﻿', '\ud800', '\udc00', '\u0000'];
 
@@ -69,8 +68,8 @@ function sameValue(a: unknown, b: unknown): boolean {
     const bb = b as unknown[];
     return a.length === bb.length && a.every((x, i) => sameValue(x, bb[i]));
   }
-  const ka = Object.keys(a).sort();
-  const kb = Object.keys(b).sort();
+  const ka = Object.keys(a as object).sort();
+  const kb = Object.keys(b as object).sort();
   if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false;
   return ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
