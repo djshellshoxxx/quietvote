@@ -1011,13 +1011,30 @@ export function startApp(env: AppEnv): void {
         const groups = ctx.manifest.contests.map((c) => {
           const multi = c.method === 'approval' || c.method === 'k-of-n';
           const max = maximumSelections(c);
+          // A8-02 (limit sentence linked from the fieldset) and A8-01 (inline refusal). The counter stays 'off': a second polite region conflicts with QV-13-REQ-021 and B3-18 (owner decision, see report).
           const counter = h('p', { class: 'hint', 'aria-live': 'off' });
           const upd = (): void => { counter.textContent = multi ? t('qv.ballot.counter', { selected: (sel[c.id] ?? []).length, max }) : ''; };
-          const fs = h('fieldset', {}, h('legend', {}, c.title), h('p', { class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')));
+          const limitId = nextId('limit'), refusalId = nextId('refusal');
+          const refusal = h('p', { id: refusalId, class: 'error', hidden: true });
+          const fs = h('fieldset', { 'aria-describedby': limitId }, h('legend', {}, c.title), h('p', { id: limitId, class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')), refusal);
+          const showRefusal = (text: string): void => { refusal.textContent = text; refusal.removeAttribute('hidden'); fs.setAttribute('aria-describedby', `${limitId} ${refusalId}`); };
+          const clearRefusal = (): void => { refusal.textContent = ''; refusal.setAttribute('hidden', ''); fs.setAttribute('aria-describedby', limitId); };
           for (const o of c.options) {
             const inp = h('input', { type: multi ? 'checkbox' : 'radio', name: c.id, value: o.id, checked: (sel[c.id] ?? []).includes(o.id), onchange: (e: Event) => {
               const el = e.target as HTMLInputElement;
-              if (multi) { const cur = new Set(sel[c.id] ?? []); if (el.checked) { if (cur.size >= max) { el.checked = false; say.say(t('qv.err.E-VOT-OVERVOTE.body', { k: max, x: cur.size + 1 }), true); return; } cur.add(o.id); } else cur.delete(o.id); sel[c.id] = [...cur]; } else sel[c.id] = [o.id];
+              if (multi) {
+                const cur = new Set(sel[c.id] ?? []);
+                if (el.checked) {
+                  if (cur.size >= max) {
+                    el.checked = false;
+                    const message = t('qv.err.E-VOT-OVERVOTE.body', { k: max, x: cur.size + 1 });
+                    showRefusal(message); say.say(message, true); return;
+                  }
+                  cur.add(o.id);
+                } else cur.delete(o.id);
+                sel[c.id] = [...cur];
+              } else sel[c.id] = [o.id];
+              clearRefusal();
               upd();
             } });
             fs.append(h('label', { class: 'choice' }, inp, ' ', o.label));
