@@ -12,6 +12,7 @@ if (!file) {
 const defaults = ['qv.ballot.', 'qv.audit.', 'qv.receipt.', 'qv.vote.', 'qv.home.', 'qv.how.', 'qv.err.E-VOT-', 'qv.device.cleared', 'qv.key.forgetBody', 'qv.storage.loss'];
 const wanted = prefixes.length ? prefixes : defaults;
 const src = readFileSync(file, 'utf8');
+const MIN_WORDS = 6;
 
 // Matches entries like 'qv.key': n('text', ...) or "qv.key": g("text", ...), with escaped quotes allowed.
 const entry = /['"](qv\.[^'"]+)['"]\s*:\s*[ng]\(\s*(['"])((?:\\.|(?!\2).)*)\2/g;
@@ -36,9 +37,11 @@ function grade(text) {
   const sentences = clean.split(/[.!?]+(?=\s|$)/).map((s) => s.trim()).filter((s) => /[A-Za-z]/.test(s));
   const words = clean.split(/\s+/).filter((x) => /[A-Za-z]/.test(x));
   const syll = words.reduce((acc, x) => acc + syllables(x), 0);
-  if (words.length === 0 || sentences.length === 0) return { words: 0, sentences: 0, grade: NaN };
+  if (words.length === 0 || sentences.length === 0) return { words: 0, sentences: 0, grade: NaN, note: 'empty' };
+  // FK is unstable below about six words (a one-word label can score below zero), so short labels are excluded.
+  if (words.length < MIN_WORDS) return { words: words.length, sentences: sentences.length, grade: NaN, note: `short<${MIN_WORDS}w` };
   const g = 0.39 * (words.length / sentences.length) + 11.8 * (syll / words.length) - 15.59;
-  return { words: words.length, sentences: sentences.length, grade: g };
+  return { words: words.length, sentences: sentences.length, grade: g, note: '' };
 }
 
 const rows = [];
@@ -48,11 +51,11 @@ for (const [key, text] of messages) {
   rows.push({ key, ...r, text });
 }
 rows.sort((a, b) => b.grade - a.grade);
-console.log('grade  words sents  key :: text');
+console.log(`grade  words sents  key :: text   (labels under ${MIN_WORDS} words are not graded)`);
 for (const r of rows) {
-  const g = Number.isNaN(r.grade) ? '  n/a' : r.grade.toFixed(1).padStart(5);
+  const g = Number.isNaN(r.grade) ? `  ${r.note.padEnd(5)}`.slice(0, 7).padStart(7) : r.grade.toFixed(1).padStart(7);
   console.log(`${g}  ${String(r.words).padStart(4)}  ${String(r.sentences).padStart(4)}  ${r.key} :: ${r.text}`);
 }
 const graded = rows.filter((r) => !Number.isNaN(r.grade));
 const mean = graded.reduce((a, r) => a + r.grade, 0) / Math.max(1, graded.length);
-console.log(`\nkeys=${rows.length} graded=${graded.length} mean_grade=${mean.toFixed(1)} above_grade_8=${graded.filter((r) => r.grade > 8).length}`);
+console.log(`\nkeys=${rows.length} graded=${graded.length} ungraded_short=${rows.length - graded.length} mean_grade=${mean.toFixed(1)} above_grade_8=${graded.filter((r) => r.grade > 8).length}`);
