@@ -1,0 +1,5 @@
+{
+  "gap": "quorum fraction must satisfy num <= den (manifest.ts:136)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

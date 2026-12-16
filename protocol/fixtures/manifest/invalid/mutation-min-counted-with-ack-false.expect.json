@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/privacy_ack",
+  "rule": "floor below 10 requires privacy_ack true",
+  "derived_from": "manifest-valid"
+}

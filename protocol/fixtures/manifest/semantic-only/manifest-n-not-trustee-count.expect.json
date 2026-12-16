@@ -1,0 +1,5 @@
+{
+  "gap": "n must equal trustees.length (manifest.ts:71)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

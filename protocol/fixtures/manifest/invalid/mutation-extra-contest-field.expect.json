@@ -1,0 +1,6 @@
+{
+  "keyword": "additionalProperties",
+  "path": "/contests/0",
+  "rule": "contest object is closed",
+  "derived_from": "manifest-valid"
+}

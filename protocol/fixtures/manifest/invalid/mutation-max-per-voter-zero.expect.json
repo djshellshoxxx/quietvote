@@ -1,0 +1,6 @@
+{
+  "keyword": "minimum",
+  "path": "/ballots/max_per_voter",
+  "rule": "max_per_voter >= 1 (manifest.ts:142)",
+  "derived_from": "manifest-valid"
+}

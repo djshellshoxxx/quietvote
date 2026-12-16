@@ -1,0 +1,136 @@
+# Schema vs implementation disagreements (B2A-SCHEMAS)
+
+Rule: any accept/reject difference between a JSON Schema in `protocol/schemas/` and the
+PR #71 implementation is recorded here. It is not silently resolved. Where the
+implementation and the spec agree, the implementation is the reference. The schema
+is then changed to match, or the rule is left as a documented semantic-only gap.
+
+Evidence: `protocol/tools/validate_schemas.py --crosscheck` with `QV_PR71_ROOT` set,
+run at PR #71 commit `891092bf3f4d3443f6e97ef4cdfe022d3211876c`
+(40 manifest fixtures: 25 agree, 15 documented gaps, 0 unexpected).
+Run output and sha256 are in the B2A evidence directory.
+
+## Method limits
+
+- TS side: `packages/protocol/src/manifest.ts` `validateManifest`, run under
+  `node --experimental-strip-types` (Node 22.23.5) with a test-only
+  `@quietvote/crypto` stub. `ed25519IsStrictPoint` is stubbed to accept any 32-byte
+  value, so curve-point validity is not exercised (D-07).
+- Schema side: python3 `jsonschema` 4.26.0, Draft 2020-12. Patterns use explicit
+  end-of-input (`(?![\s\S])`); see D-06.
+- Only `manifest` has a cross-check. `error-codes`, `check-ids`, `group-policy-draft`,
+  `governance-rules` and the lifecycle are not run against TS (see GAPS.md).
+
+## Findings
+
+### D-01 beacon tie-break (resolved to implementation)
+
+- Schema source: `packages/protocol/src/schema.ts:196` lists `beacon` in the
+  `tie_break.type` enum.
+- Implementation: `packages/protocol/src/manifest.ts:128` rejects it (`E_MANIFEST`,
+  "beacon tie-break unavailable in suite v1"). Vector `manifest-beacon-tie-break`
+  expects `E_MANIFEST`.
+- Resolution: `manifest.schema.json` excludes `beacon`, matching the implementation and
+  the vector. The schema.ts enum is internally inconsistent with manifest.ts; that
+  inconsistency is left in place (no PR #71 change allowed).
+- Fixture: `fixtures/manifest/invalid/manifest-beacon-tie-break.json` (keyword `enum`).
+
+### D-02 schema accepts, TS rejects: cross-field rules (15 documented gaps)
+
+JSON Schema 2020-12 cannot compare two fields or count array items against another
+field. Each of these is accepted by `manifest.schema.json` and rejected by TS. They
+are kept as semantic-only fixtures (`fixtures/manifest/semantic-only/`) so the gap is
+visible and tested. They must be enforced by the B2b implementation or by a semantic
+validator layer.
+
+| Fixture | TS error | TS line | Rule |
+|---|---|---|---|
+| manifest-t-greater-than-n | E_MANIFEST | manifest.ts:71 | t > n |
+| manifest-n-not-trustee-count | E_MANIFEST | manifest.ts:71 | n != trustees.length |
+| manifest-trustee-index-order | E_MANIFEST | manifest.ts:75 | trustee index must be 1..n in order |
+| manifest-duplicate-trustee-key | E_MANIFEST | manifest.ts:76 | duplicate sign_pk |
+| manifest-time-order | E_MANIFEST | manifest.ts:95 | created <= voting_open < voting_close |
+| manifest-impossible-calendar-date | E_MANIFEST | manifest.ts:93 via validTs (13-19) | 2026-02-30 matches the regex but is not a real date |
+| manifest-duplicate-contest | E_MANIFEST | manifest.ts:99 | duplicate contest id |
+| manifest-k-equals-n | E_MANIFEST | manifest.ts:121 | k-of-n requires k < n |
+| manifest-approval-winners-over-options | E_MANIFEST | manifest.ts:118 | winners > option count |
+| manifest-rule-num-over-den | E_MANIFEST | manifest.ts:126 | rule fraction > 1 |
+| manifest-status-quo-option-unknown | E_MANIFEST | manifest.ts:130 | status-quo option not among contest options |
+| manifest-quorum-fraction-num-over-den | E_MANIFEST | manifest.ts:136 | quorum num > den |
+| manifest-witness-quorum-over-witnesses | E_MANIFEST | manifest.ts:90 | witness_quorum > witnesses.length |
+| manifest-title-not-nfc | E_MANIFEST | manifest.ts:68 | free text not NFC (Unicode normalization is not a JSON Schema feature) |
+| manifest-title-length-utf16 | E_SCHEMA | schema.ts:39 | see D-05 |
+
+Resolution: left as semantic-only (schema is weaker by design, documented here).
+
+### D-03 error-class labels differ (accept/reject agree)
+
+For the 25 agreeing fixtures the accept/reject verdicts match, but the TS error class
+is often `E_MANIFEST` where a schema keyword failure would naturally be read as
+`E_SCHEMA` (QV-16 section 5.20 class). Examples: `mutation-roll-root-without-size`
+(`dependentRequired`), `mutation-quorum-count-with-num` (`not`),
+`mutation-rule-on-single-choice` (`not`), `mutation-yes-no-selection-limit-2` (`const`),
+`mutation-witness-quietvote-prefix` (`pattern`), `mutation-floor-below-10-without-ack`
+(`required`).
+
+Resolution: not picked. The schema does not emit QV-16 codes. B2b must map a schema
+failure to a QV-16 code using the implementation's class for that rule, not the
+keyword name. The fixture `ts_expect` records what TS returns.
+
+### D-04 vector error codes checked
+
+All 11 negative manifest vectors from `test-vectors/v1/protocol/manifest/manifest.json`
+produce the same error code from TS as the vector's `expect.error`. The cross-check
+reports any mismatch as `ts_error_mismatch`. There were none in run 3.
+
+### D-05 string length units
+
+- Implementation: `schema.ts:39` `v.length <= s.max` counts UTF-16 code units.
+- Schema: `maxLength` counts Unicode code points.
+- Example: 200 copies of U+1F5F3 (astral, 2 UTF-16 units each) is 400 units (TS rejects,
+  `E_SCHEMA`) but 200 code points (schema accepts). Fixture
+  `manifest-title-length-utf16`.
+- Resolution: left as a documented gap. B2b must count UTF-16 units to match TS, or the
+  spec must pick one unit. The spec is silent (not picked here).
+
+### D-06 regex end-of-input semantics
+
+- Implementation: `schema.ts:24` `ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/` (JS, no `m`
+  flag, so `$` is end of input).
+- Python `re` treats `$` as also matching before a final newline, so a naive pattern
+  would accept `budget\n` where TS rejects it.
+- Resolution: schema patterns end with `(?![\s\S])` instead of `$`. Fixture
+  `mutation-contest-id-trailing-newline` (keyword `pattern`) is an invalid fixture, so
+  this is tested.
+
+### D-07 stubbed curve-point check (not a disagreement; a limit)
+
+- `manifest.ts:35,76,80,81,88` call `ed25519IsStrictPoint` (35 is `rollRoot`). The real check uses
+  `@noble/curves` and is not runnable without `npm install`, which this lane prohibits.
+- The stub accepts any 32-byte value. Invalid-point rejections are therefore not
+  cross-checked. Those rules are not encoded in the schema either (not expressible).
+- Resolution: none in the schema. B2b must test curve-point validity with the real
+  implementation.
+
+### D-08 `docs/34` example refers to `#/$defs/code` in the registry
+
+- `docs/34-test-vectors-conformance.md:210` uses `error-codes.json#/$defs/code`.
+- The PR #71 `error-codes.json` (pinned, not edited) has no `$defs`.
+- Resolution: `error-codes.schema.json` defines `$defs/code` for that reference. The data file is unchanged.
+
+### D-09 `types.ts` ErrorCode union does not contain every mapped code
+
+- `error-codes.json` map keys include `E_LENGTH` and `E_DOMAIN_UNKNOWN`. The
+  `packages/protocol/src/types.ts:4-14` `ErrorCode` union does not list them.
+- Governance codes `E_RULES_*` (governance.ts:38) are not in the map.
+- Resolution: not picked. Recorded here; the registry schema accepts any `E_[A-Z0-9_]+`
+  key so the data is not rejected. B2b should decide whether TS or the registry is
+  authoritative.
+
+## Files
+
+- Schema: `protocol/schemas/manifest.schema.json`
+- Fixtures: `protocol/fixtures/manifest/{valid,invalid,semantic-only}/`
+- Generator: `protocol/tools/derive_fixtures.py`
+- Cross-check: `protocol/tools/validate_schemas.py --crosscheck`, driver
+  `protocol/tools/ts_crosscheck/driver.ts`, stub `protocol/tools/ts_crosscheck/stubs/`

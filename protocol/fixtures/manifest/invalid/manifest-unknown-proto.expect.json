@@ -1,0 +1,11 @@
+{
+  "keyword": "const",
+  "path": "/proto",
+  "rule": "E_VERSION: proto other than qv1-r255-sha2",
+  "vector": "test-vectors/v1/protocol/manifest/manifest.json#manifest-unknown-proto",
+  "ts_expect": {
+    "ok": false,
+    "error": "E_VERSION"
+  },
+  "roll_size": 10
+}

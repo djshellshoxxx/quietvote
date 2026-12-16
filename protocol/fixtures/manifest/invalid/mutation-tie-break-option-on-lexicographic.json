@@ -1,0 +1,166 @@
+{
+  "proto": "qv1-r255-sha2",
+  "type": "manifest",
+  "election_id": "c96fdb867f51da652db2b911d0159e58",
+  "title": "Test election vec-manifest",
+  "created": "2026-10-21T12:00:00Z",
+  "voting_open": "2026-11-01T09:00:00Z",
+  "voting_close": "2026-11-08T21:00:00Z",
+  "clock_skew_s": 300,
+  "contests": [
+    {
+      "id": "budget",
+      "title": "Adopt the budget?",
+      "method": "yes-no",
+      "options": [
+        {
+          "id": "yes",
+          "label": "YES"
+        },
+        {
+          "id": "no",
+          "label": "NO"
+        }
+      ],
+      "selection_limit": 1,
+      "min_selections": 0,
+      "rule": {
+        "type": "threshold",
+        "num": 1,
+        "den": 2,
+        "basis": "yes+no",
+        "strict": true
+      },
+      "tie_break": {
+        "type": "status-quo",
+        "option": "no"
+      }
+    },
+    {
+      "id": "chair",
+      "title": "Chair",
+      "method": "single-choice",
+      "options": [
+        {
+          "id": "ann",
+          "label": "ANN"
+        },
+        {
+          "id": "bob",
+          "label": "BOB"
+        },
+        {
+          "id": "cy",
+          "label": "CY"
+        }
+      ],
+      "selection_limit": 1,
+      "min_selections": 0,
+      "tie_break": {
+        "type": "lexicographic",
+        "option": "ann"
+      }
+    },
+    {
+      "id": "topics",
+      "title": "Topics",
+      "method": "approval",
+      "options": [
+        {
+          "id": "a",
+          "label": "A"
+        },
+        {
+          "id": "b",
+          "label": "B"
+        },
+        {
+          "id": "c",
+          "label": "C"
+        },
+        {
+          "id": "d",
+          "label": "D"
+        }
+      ],
+      "min_selections": 0,
+      "winners": 2,
+      "tie_break": {
+        "type": "declare-tie"
+      }
+    },
+    {
+      "id": "board",
+      "title": "Board",
+      "method": "k-of-n",
+      "options": [
+        {
+          "id": "p",
+          "label": "P"
+        },
+        {
+          "id": "q",
+          "label": "Q"
+        },
+        {
+          "id": "r",
+          "label": "R"
+        },
+        {
+          "id": "s",
+          "label": "S"
+        },
+        {
+          "id": "t",
+          "label": "T"
+        }
+      ],
+      "selection_limit": 2,
+      "min_selections": 0,
+      "tie_break": {
+        "type": "lexicographic"
+      }
+    }
+  ],
+  "roll": {
+    "scheme": "ed25519-roll-v1",
+    "weights": "uniform",
+    "root": "0000000000000000000000000000000000000000000000000000000000000000",
+    "size": 10
+  },
+  "trustees": [
+    {
+      "index": 1,
+      "name": "T1",
+      "sign_pk": "20ee18b06a3b6802ad2d9ff38241fed16380f375995778ad1f1f1b40699ca4a2"
+    },
+    {
+      "index": 2,
+      "name": "T2",
+      "sign_pk": "5cd0719411aa984bf098cda688efec4747434cab32d388e44acc53a7de01aef7"
+    },
+    {
+      "index": 3,
+      "name": "T3",
+      "sign_pk": "badd2a1a40f297ce4bccc5c3c524118428bb07db96f0434675a2d7ad8796fe38"
+    }
+  ],
+  "n": 3,
+  "t": 2,
+  "coordinator": {
+    "keys": [
+      "22f3e6889974717a0b85851b06e5fde2fa0c5cb9bf862592ada467e9c94740f9"
+    ],
+    "m": 1
+  },
+  "ballots": {
+    "max_per_voter": 8,
+    "max_spoils_per_voter": 16
+  },
+  "bb": {
+    "log_id": "836ff184e7b41b1e13cb5fd89fa1de98dbbab99e9d2918913ff43b86a5c7c213",
+    "log_pk": "f602288da82f52551f03181fcdd9c9b6f7746b081075049fa002684e1afcb90f",
+    "witness_quorum": 0
+  },
+  "privacy_ack": true
+}

@@ -1,0 +1,6 @@
+{
+  "keyword": "not",
+  "path": "/contests/1/tie_break",
+  "rule": "tie_break.option only for status-quo (manifest.ts:131)",
+  "derived_from": "manifest-valid"
+}

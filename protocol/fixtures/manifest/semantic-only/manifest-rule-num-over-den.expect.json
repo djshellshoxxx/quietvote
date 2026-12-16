@@ -1,0 +1,5 @@
+{
+  "gap": "threshold rule fraction must be <= 1 (manifest.ts:126 rule fraction > 1)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

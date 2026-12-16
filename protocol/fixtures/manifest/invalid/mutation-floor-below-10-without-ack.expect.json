@@ -1,0 +1,6 @@
+{
+  "keyword": "required",
+  "path": "",
+  "rule": "floor below 10 requires privacy_ack (manifest.ts:141)",
+  "derived_from": "manifest-valid"
+}

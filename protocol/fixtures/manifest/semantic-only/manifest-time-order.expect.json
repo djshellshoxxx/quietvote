@@ -1,0 +1,9 @@
+{
+  "gap": "voting_close not after voting_open (manifest.ts:95)",
+  "vector": "test-vectors/v1/protocol/manifest/manifest.json#manifest-time-order",
+  "ts_expect": {
+    "ok": false,
+    "error": "E_MANIFEST"
+  },
+  "roll_size": 10
+}

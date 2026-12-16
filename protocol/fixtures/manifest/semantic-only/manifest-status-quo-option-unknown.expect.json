@@ -1,0 +1,5 @@
+{
+  "gap": "status-quo option must be one of the contest's option ids (manifest.ts:130)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

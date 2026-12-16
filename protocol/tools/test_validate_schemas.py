@@ -173,6 +173,22 @@ def shutil_which(name):
     return shutil.which(name)
 
 
+class DocumentedGapTests(unittest.TestCase):
+    """Every schema-weaker fixture (semantic-only) must be listed in DISAGREEMENTS.md."""
+
+    def test_every_semantic_only_fixture_is_documented(self):
+        text = (PROTOCOL / "schemas" / "DISAGREEMENTS.md").read_text(encoding="utf-8")
+        undocumented = []
+        for path in vs.discover_schemas(PROTOCOL / "schemas"):
+            name = vs.schema_name(path)
+            for f in sorted((PROTOCOL / "fixtures" / name / "semantic-only").glob("*.json")):
+                if f.name.endswith(".expect.json"):
+                    continue
+                if f.stem not in text:
+                    undocumented.append(f"{name}/{f.stem}")
+        self.assertEqual(undocumented, [])
+
+
 class ErrorCodeDataTests(unittest.TestCase):
     def test_error_code_map_values_are_registry_ids(self):
         data = json.loads((PROTOCOL / "schemas" / "data" / "error-codes.json").read_text(encoding="utf-8"))

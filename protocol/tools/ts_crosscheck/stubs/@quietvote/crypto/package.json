@@ -1,0 +1,7 @@
+{
+  "name": "@quietvote/crypto",
+  "version": "0.0.0-stub",
+  "private": true,
+  "type": "module",
+  "main": "index.mjs"
+}

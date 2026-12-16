@@ -1,0 +1,6 @@
+{
+  "keyword": "not",
+  "path": "/contests/1",
+  "rule": "rule only for yes-no (manifest.ts:125)",
+  "derived_from": "manifest-valid"
+}

@@ -1,0 +1,9 @@
+{
+  "gap": "t > n (manifest.ts:71)",
+  "vector": "test-vectors/v1/protocol/manifest/manifest.json#manifest-t-greater-than-n",
+  "ts_expect": {
+    "ok": false,
+    "error": "E_MANIFEST"
+  },
+  "roll_size": 10
+}

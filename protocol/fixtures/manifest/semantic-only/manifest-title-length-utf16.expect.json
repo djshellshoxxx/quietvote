@@ -1,0 +1,5 @@
+{
+  "gap": "length limit counts UTF-16 units in TS (str(256)); 200 astral chars = 400 units, 200 code points",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

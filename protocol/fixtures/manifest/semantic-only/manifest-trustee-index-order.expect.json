@@ -1,0 +1,5 @@
+{
+  "gap": "trustee index must be 1..n in order (manifest.ts:75)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}
