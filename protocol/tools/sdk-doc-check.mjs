@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 // Checks `path:line` citations in docs/sdk/*.md against a PR #71 checkout (QV_PR71_ROOT).
+// QV_PR71_ROOT defaults to the repository root (two directories above this script).
 //
 // Grammar (strict). A citation is a backtick code span whose whole content is:
 //   PATH:N | PATH:N-M | PATH:N–M | PATH:LN | PATH#LN | PATH#LN-LM (and dash variants)
 // PATH is a relative path (no leading slash, no `..` segment after resolution) with a file extension.
-// Branch sources use a prefix (`b2a:`, `b3:`, `b5:`, `b6:`, `main:`) and are counted as external, not checked.
+// Branch sources use a prefix (`b2a:`, `b3:`, `b5:`, `b6:`, `main:`) and are counted as external, not checked,
+// unless --forbid-external is given: then each prefixed citation is reported broken (exit 1).
 //
 // Fail closed: any citation-like text that does not match the grammar is reported broken:
 //   - a backtick span that looks like a citation but does not parse (e.g. `PATH:1,3`, `docs/34 §9.2`);
 //   - a citation-like token outside a backtick span;
 //   - an absolute path.
 // Symlinks are resolved; a target outside the real PR #71 root is reported broken.
-// Usage: QV_PR71_ROOT=<pr71 checkout> node protocol/tools/sdk-doc-check.mjs [docsDir]
-// Without QV_PR71_ROOT the check is skipped (exit 0). No dependencies.
+// Usage: node protocol/tools/sdk-doc-check.mjs [--forbid-external] [docsDir]
+//   QV_PR71_ROOT unset: the repository root is checked. QV_PR71_ROOT= (empty): check skipped (exit 0).
+// No dependencies.
 
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, dirname, resolve, sep } from 'node:path';
@@ -24,6 +27,8 @@ const STRICT_RE = new RegExp(
   `^(${PATH_RE})(?::L?(\\d+)(?:${DASH}L?(\\d+))?|#L(\\d+)(?:${DASH}L?(\\d+))?)$`,
 );
 const BRANCH_RE = /^(?:main|b\d+[a-z]*):/;
+const HERE = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_PR71_ROOT = resolve(HERE, '..', '..');
 // Looser shapes that mean "this is meant to be a citation".
 const CANDIDATE_IN_SPAN_RE = new RegExp(`^\\/?${PATH_RE}(?::|#|\\s*§)|^[A-Za-z0-9_./-]+\\s*§`);
 const CANDIDATE_IN_PROSE_RE = new RegExp(
@@ -39,8 +44,9 @@ function parseSpan(content) {
   return { path: m[1], start, end };
 }
 
-/** Parse backtick spans. Returns { cites: [{path,start,end,line}], problems: [{line,token,reason}], external }. */
+/** Parse backtick spans. Returns { cites, problems: [{line,token,reason}], external, externalCites: [{line,token}] }. */
 function scanText(text) {
+  const externalCites = [];
   const cites = [];
   const problems = [];
   let external = 0;
@@ -51,6 +57,7 @@ function scanText(text) {
       const content = s[1];
       if (BRANCH_RE.test(content)) {
         external += 1;
+        externalCites.push({ line, token: content });
         continue;
       }
       const parsed = parseSpan(content);
@@ -69,7 +76,7 @@ function scanText(text) {
     const hit = CANDIDATE_IN_PROSE_RE.exec(prose);
     if (hit) problems.push({ line, token: hit[0].trim(), reason: 'citation outside code span' });
   });
-  return { cites, problems, external };
+  return { cites, problems, external, externalCites };
 }
 
 /** Extract strict citations only: [{ path, start, end, line }]. */
@@ -91,16 +98,21 @@ function listMarkdown(dir) {
 }
 
 /** Check every citation in every *.md under docsDir against pr71Root. */
-export function checkCitations({ docsDir, pr71Root }) {
+export function checkCitations({ docsDir, pr71Root, forbidExternal = false }) {
   const root = realpathSync(resolve(pr71Root));
   const report = { checked: 0, external: 0, broken: [] };
   const cache = new Map();
   for (const file of listMarkdown(docsDir)) {
     const text = readFileSync(file, 'utf8');
-    const { cites, problems, external } = scanText(text);
+    const { cites, problems, external, externalCites } = scanText(text);
     report.external += external;
     for (const p of problems) {
       report.broken.push({ file, line: p.line, cite: p.token, reason: p.reason });
+    }
+    if (forbidExternal) {
+      for (const e of externalCites) {
+        report.broken.push({ file, line: e.line, cite: e.token, reason: 'external (branch-prefixed) citation not allowed' });
+      }
     }
     for (const c of cites) {
       report.checked += 1;
@@ -145,22 +157,29 @@ export function checkCitations({ docsDir, pr71Root }) {
 }
 
 function main(argv) {
-  const pr71Root = process.env.QV_PR71_ROOT;
+  const flags = argv.slice(2).filter((a) => a.startsWith('--'));
+  const positional = argv.slice(2).filter((a) => !a.startsWith('--'));
+  const unknown = flags.filter((f) => f !== '--forbid-external');
+  if (unknown.length > 0) {
+    console.log(`error: unknown flag: ${unknown[0]}`);
+    return 2;
+  }
+  const forbidExternal = flags.includes('--forbid-external');
+  const pr71Root = process.env.QV_PR71_ROOT === undefined ? DEFAULT_PR71_ROOT : process.env.QV_PR71_ROOT;
   if (!pr71Root) {
     console.log('SKIP: QV_PR71_ROOT not set; PR #71 citation check not run');
     return 0;
   }
-  const here = dirname(fileURLToPath(import.meta.url));
-  const docsDir = argv[2] ? resolve(argv[2]) : resolve(here, '..', '..', 'docs', 'sdk');
+  const docsDir = positional[0] ? resolve(positional[0]) : resolve(HERE, '..', '..', 'docs', 'sdk');
   try {
     if (!statSync(pr71Root).isDirectory()) throw new Error('not a directory');
   } catch {
     console.log(`error: QV_PR71_ROOT is not a directory: ${pr71Root}`);
     return 2;
   }
-  const r = checkCitations({ docsDir, pr71Root });
+  const r = checkCitations({ docsDir, pr71Root, forbidExternal });
   console.log(`citations checked: ${r.checked}`);
-  console.log(`external (branch-pinned, not checked): ${r.external}`);
+  console.log(`external (branch-pinned${forbidExternal ? ', forbidden' : ', not checked'}): ${r.external}`);
   console.log(`broken: ${r.broken.length}`);
   for (const b of r.broken) console.log(`  ${b.file}:${b.line}: \`${b.cite}\` ${b.reason}`);
   return r.broken.length === 0 ? 0 : 1;
