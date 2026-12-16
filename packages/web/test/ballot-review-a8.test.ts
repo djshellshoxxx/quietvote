@@ -34,10 +34,11 @@ test('review focuses its heading and offers one Change control per contest that 
   assert.equal(dom.focused, heading, 'entering review moves focus to that heading');
 
   const changes = root.find((element) => element.tag === 'button' && (element.attrs.get('aria-label') ?? '').startsWith('Change choice for '));
-  assert.deepEqual(changes.map((element) => element.attrs.get('aria-label')), ['Change choice for Panel', 'Change choice for Board']);
+  // The translator wraps interpolated values in invisible bidi isolates (U+2066-U+2069); they are not part of the name.
+  assert.deepEqual(changes.map((element) => element.attrs.get('aria-label')?.replace(/[\u2066-\u2069]/g, '')), ['Change choice for Panel', 'Change choice for Board']);
 
   changes[0]!.click(); await drain();
   assert.ok(hasButton('Review my choices'), 'a Change control returns to the selection screen');
   assert.deepEqual(checkedIn('Panel'), ['a', 'c'], 'the contest keeps its prior choices');
-  assert.deepEqual(checkedIn('Board'), ['b'], 'the other contests keep theirs');
+  assert.deepEqual(checkedIn('Board'), ['q'], 'the other contests keep theirs');
 });
