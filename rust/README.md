@@ -68,6 +68,14 @@ scripts/check-no-mock-in-graph.sh   # no workspace package depends on the mock
 
 Manual release check: `cargo check --release -p quietvote-crypto-mock-testonly --features test-only-mock` must fail.
 
+## Seeded fuzz tests
+
+Deterministic, run by plain `cargo test` (no extra dependencies, no network). Files: `crates/quietvote-conformance/tests/fuzz_*.rs` and `crates/quietvote-types/tests/fuzz_enums.rs`. Each prints `fuzz <target> seed=<s> cases=<n> accepted=<a> rejected=<r>` (run with `--nocapture`).
+
+- `QV_FUZZ_CASES` (usize, 1..=5000000) overrides the case count. Default 20000 for pure-CPU targets, 4000–5000 for file-system targets. Other values abort the test.
+- `QV_FUZZ_SEED` (u64) overrides the seed. Default is a constant in each file. Failures print the seed and case index.
+- Each target has a `same_seed_gives_equal_summary` test.
+
 ## Toolchain
 
 - `rust-version = "1.97"`: verified only on rustc 1.97.0, the sole toolchain installed. Older MSRVs are `[UNVERIFIED]`.
