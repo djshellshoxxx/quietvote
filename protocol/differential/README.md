@@ -6,8 +6,9 @@ Purpose: deterministic fixtures for the #86 items (D-92 to D-96, PY-01, PY-02, B
 - `derive_inputs.py`: builds each `<id>/input/*.json` from the PR #71 read-only vector tree (`test-vectors/v1`). Reads `PR71_RO` (default `/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro`). Writes only under `protocol/differential/`.
 - `<id>/input/*.json`: bundles copied or mechanically derived from PR #71 head 891092b. Derived from `test-vectors/v1/mutations/*.json` (their `bundle` field) or from `test-vectors/v1/elections/tiny-yesno-3v/bundle.json`. Synthetic changes are listed in `derive_inputs.py`.
 - `<id>/expected.json`: `cases` (name, op, input), `python` (observed output, recorded by `run.py --record`), `typescript` (status `NOT-EXECUTED`, reason, `from_source` citations).
-- `run.py`: executes the Python verifier from `$PR71_RO/verifier-py` (`python3 -I -B`, `PYTHONDONTWRITEBYTECODE=1`) and compares with `expected.json`. Exit 0 iff all match.
-- `run.sh`: runs `run.py` twice and checks the two outputs are byte-identical. Evidence goes to `$EVID` (default `/tmp/claude-0/s/533104602673/scratchpad/evidence/B3-VERIFIER-DIFF`).
+- `run.py`: executes both verifiers per case (case table in `CASES`), records or compares with `expected.json`. Exit 0 iff all match.
+- `run.sh`: runs `run.py` twice, each run under `flock` on the heavy lock, and checks the two outputs are byte-identical. Evidence goes to `$EVID` (default `/tmp/claude-0/s/533104602673/scratchpad/evidence/B3-VERIFIER-DIFF`).
+- `ts/validate.mts`: TS manifest-schema probe (needs `TS_BUILD`).
 
 ## Ops
 - `verify`: `python3 -I -B <PR71>/verifier-py/qv_verifier verify <bundle> --content-only` (full JSON report; exit 0 PASS, 1 FAIL, 3 INCOMPLETE).
@@ -21,13 +22,17 @@ python3 -I -B protocol/differential/derive_inputs.py  # regenerate inputs
 ```
 
 ## TypeScript side
-Not executed. `node packages/cli/bin/qv.ts verify <bundle>` run in the read-only tree fails with:
-`Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from .../packages/cli/src/io.ts`
-Workspace packages need `node_modules` (`npm ci`). Per the brief, no install was run and no TS outputs were written. TS expectations are source readings with `file:line` citations in each `expected.json`. To execute TS, run `npm ci` in a separate, approved environment and then `npm run verifiers:compare` (`scripts/compare-verifiers.ts`).
+Executed (since 2026-12 review round 2). Build tree: `TS_BUILD` (default `wt/a1-build`, PR #71 head 891092b, `npm ci` already installed; this lane did not run any install).
+- Verify: `node $TS_BUILD/packages/cli/bin/qv.ts verify <bundle> --json --content-only`, cwd `$TS_BUILD`. Observed: exit code, verdict, findings (code, class, seq), `chk.*` map, counts.
+- Validate: `protocol/differential/ts/validate.mts` calls `validateManifest(body, roll.length)` from `$TS_BUILD/packages/protocol/src/manifest.ts`, same call as `verify.ts`'s manifest step.
+- Source-reading citations stay in each `expected.json` under `typescript.from_source`.
+- The earlier attempt in the read-only tree failed with `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto'` because `node_modules` is absent there. That is why the build tree is used.
+- Caveat (both verifiers): the bundle's own `manifest_hash` is used; no out-of-band anchor is supplied. TS reports `manifestHashSource: bundle`.
 
 ## Limits
 - Each fixture checks one observation. The D-95 probe is schema-only (no signature). The D-95 ballot-level zero-digest case is not reached by any fixture (no trustee-mode vector exists).
 - The B1-08 fixture covers two time probes. Numeric bounds, witness rules and tie rules are not probed.
+- The B1-05 fixture covers two bidi probes in the manifest title (U+061C, U+202E). It does not cover other bidi code points.
 - The fixtures do not establish security or correctness. The verifier is unaudited and experimental, and not for real elections.
 
 ## Licence and provenance

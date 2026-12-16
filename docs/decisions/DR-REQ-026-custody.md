@@ -38,7 +38,7 @@ No executable fixture: the Python verifier takes caller-supplied `--observed` ch
 **A now, B next.** The audits already say do not claim REQ-026. B needs independent security review on each platform. C weakens a Must requirement and should be rejected unless the owner accepts the weaker guarantee in writing.
 
 ## 9. Required owner decision
-Do you approve drafting a reviewed durable-checkpoint custody decision for QV-18 REQ-026 (option B), keeping REQ-026 open until it is implemented? (yes/no)
+Do you approve drafting a reviewed durable-checkpoint custody decision for QV-18 REQ-026? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Document the exact REQ-026 gap in the traceability matrix (not done here; not an owned file).

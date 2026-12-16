@@ -39,7 +39,7 @@ No executable fixture: web client behaviour, not a verifier difference.
 **B**, reusing the signed STH, because it needs no new wire type and the 60 s cadence is already in the spec. Until the owner decides, keep the UI caveat (A) and fix the residual mapping defects (`WRONG_PHASE` sub-reason, generic fallback).
 
 ## 9. Required owner decision
-Do you approve using the signed STH (QV-07-REQ-041, 60 s cadence) as the freshness source for voter-facing phase gating, with no new signed clock object (option B)? (yes/no)
+Do you approve using the signed STH (QV-07-REQ-041, 60 s cadence) as the freshness source for voter-facing phase gating? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Verify the residual B3-06 defects at head (PAUSED text, receipt text for unrecorded ballots) with a browser test. Not done here.

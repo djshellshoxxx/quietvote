@@ -34,10 +34,10 @@ No executable fixture for this scope question. The Python `governance verify` su
 - **C.** Split into named sub-items, each with an owner decision (recommended).
 
 ## 8. Recommended option and why
-**C**. The BRANCH_INVENTORY list mixes governance semantics, held cryptography and rules that change signed election bytes. One yes/no cannot cover them. Start with A as the explicit current scope.
+**C**: split "Governance v1" into named sub-items, each with its own decision. The BRANCH_INVENTORY list mixes governance semantics, held cryptography and rules that change signed election bytes, so one yes/no cannot cover it. Until each sub-item is decided, the only item in scope is the isolated GroupRules history (option A's content), which the owner should confirm as part of C.
 
 ## 9. Required owner decision
-Do you confirm that "Governance v1" for now means only the isolated signed GroupRules history in `docs/GOVERNANCE-CORE.md` (option A), with the rest held pending per-item decisions? (yes/no)
+Do you approve option C, splitting "Governance v1" into named sub-items decided one at a time? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Read `docs/GOVERNANCE-CORE.md` and `verifier-py/qv_verifier/governance.py` and record their scope against option A (not done here).

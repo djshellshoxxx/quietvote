@@ -1,51 +1,47 @@
 # DR-D-92: failed coordinator manifest signature with matching anchor
 
-Issue: #86 (owner decision pending). Classification: **OWNER-GATED**.
+Issue: #86. Classification: **APPROVED** (QV-ADR-027; `docs/plan/DECISIONS-2026-11-04.md` section A, item `DIFF-manifest-signature-removed`, recommended and approved option A = stop). Implementation observed at head on both verifiers. Residual: none in code; errata/spec wording to be checked by the implementing commit.
 Base: PR #71 head 891092b (read-only tree `pr71-ro`). Paths are PR #71 paths. Not on main.
-Fixture: `protocol/differential/D-92/` (Python executed; TS not executed, see section 3).
+Fixture: `protocol/differential/D-92/` (both verifiers executed; see `expected.json`).
 
 ## 1. Current requirement (verbatim)
 - `docs/35-second-verifier.md:49` (QV-35-REQ-005): "An anchor mismatch or insufficient valid coordinator signatures shall make every later check `not_run`. Checks already completed retain their result."
-- `docs/plan/OPEN-DECISIONS.md:175` (D-92) says the spec "names only the anchor mismatch as a stop". **That premise is stale**: the text at `docs/35-second-verifier.md:49` also names insufficient coordinator signatures.
+- `docs/plan/DECISIONS-2026-11-04.md` section A, `DIFF-manifest-signature-removed`: "Recommended: A". Approved by QV-ADR-027 (`docs/decision-log.md:334-342`).
+- `docs/plan/OPEN-DECISIONS.md:175` (D-92 register entry) predates the approval; its "Python goes on" premise does not reproduce at head.
 
-## 2. Conflicting interpretations
-- (A) Stop: a manifest signature failure ends the pipeline; later checks `not_run`. This matches the normative sentence above.
-- (B) Continue: the out-of-band `manifest_hash` (`docs/16-crypto-protocol.md` App. C inputs) authenticates the body and the coordinator keys in it, so only the signature failure stays fatal. This is the `OPEN-DECISIONS.md:175` recommendation.
+## 2. Interpretations
+- (A) Stop: later checks `not_run` (approved; spec text).
+- (B) Continue after an anchor-valid signature failure (superseded by approval).
 
-## 3. Existing behaviour
-- TS: `packages/protocol/src/verify.ts:238-243`: `sigsOk` false sets `chk.manifest.sig` = fail, emits `E_MANIFEST_SIG`, then `return done()`. Stop (A). **From source reading.**
-- Python: fixture `D-92` (observed by running `verify --content-only` on `mutations/manifest-signature-removed`): verdict FAIL, exit 1, codes `[E_MANIFEST_SIG]`, `chk.manifest.sig`=fail, 12 later checks `not_run`. Stop (A), same as TS.
-- Consequence: the divergence recorded in `OPEN-DECISIONS.md:175` ("Python goes on") does not reproduce at head. Both implementations currently implement (A).
-- Vector: `test-vectors/v1/mutations/manifest-signature-removed.json` expects `failed_checks: [chk.manifest.sig]`, `codes: [E_MANIFEST_SIG]`. The Python vector runner passes it (290/290 on the full tree).
+## 3. Existing behaviour (observed)
+- Python, `protocol/differential/D-92/expected.json` `python.election-verify`: exit 1, FAIL, codes `[E_MANIFEST_SIG]`, `chk.manifest.sig`=fail, 12 later checks `not_run`.
+- TS, `expected.json` `typescript.observed.election-verify`: exit 1, verdict FAIL, findings `E_MANIFEST_SIG` (cls F), `V1` fail, `V2`-`V14` `not_run`. Source: `packages/protocol/src/verify.ts:238-243` (stop).
+- Both stop. Parity at head.
+- Vector `test-vectors/v1/mutations/manifest-signature-removed.json` expects `failed_checks: [chk.manifest.sig]`, `codes: [E_MANIFEST_SIG]`.
 
 ## 4. Security implications
-- (A) is fail-closed: no counts, ctx prefix or results are produced for a bundle whose coordinator signatures do not verify.
-- (B) would produce counts and results for a manifest the coordinator did not sign. A UI could then show a result under a failed signature. The verdict stays FAIL, but the diagnostic content grows.
+- Stop is fail-closed: no counts, ctx prefix or results for an unsigned manifest.
 
 ## 5. Privacy implications
-- None material. (B) would publish more aggregate counts for a bundle that is already rejected.
+- None.
 
 ## 6. Compatibility implications
-- Frozen vector `manifest-signature-removed` pins only the failing check set. Option (B) changes the check map for that vector, so the vector and `expected-report.json` would need regeneration. QV-35-REQ-006 forbids changing a vector to make a verifier pass.
-- Signed history: no signed bytes change. Option (B) changes verifier report semantics only.
+- Approved option needs no vector change. Continuing would have required one (QV-35-REQ-006).
 
 ## 7. Options
-- **A.** Stop on insufficient or invalid coordinator signatures (as QV-35-REQ-005 is written and as both implementations do).
-- **B.** Continue after a signature failure when the anchor matches (`OPEN-DECISIONS.md:175` recommendation). Needs: `verify.ts` `sigsOk` early return removed, Python change, QV-35-REQ-005 rewritten, vector regeneration.
+- **A** (approved). **B** (not adopted).
 
 ## 8. Recommended option and why
-**A.** The normative text already says stop. Both implementations agree. B needs a spec rewrite and vector regeneration, and it weakens the fail-closed reading. The `OPEN-DECISIONS.md` recommendation (B) was written against an older spec text and should be withdrawn or re-argued.
+A, as approved. Already implemented on both sides.
 
-## 9. Required owner decision
-Do you confirm option A, so that QV-35-REQ-005 stands as written and OPEN-DECISIONS D-92 option B is withdrawn? (yes/no)
+## 9. Owner decision
+None required. Approved by QV-ADR-027.
 
-## 10. Independent work that may proceed meanwhile
-- Keep the fixture and re-run it (`sh protocol/differential/run.sh`).
-- Run `scripts/compare-verifiers.ts` (`npm run verifiers:compare`) after `npm ci` to confirm the TS side. Not done here.
+## 10. Independent work
+- Re-run `sh protocol/differential/run.sh`.
 
 ## 11. Classification
-OWNER-GATED. Code and spec text agree on A, but no decision record exists and the register still recommends B.
+APPROVED. Residual: none for semantics.
 
-## 12. [UNVERIFIED] markers
-- [UNVERIFIED] TS behaviour is from source reading only; TS was not executed (needs `npm ci`).
-- [UNVERIFIED] No `D-92` entry in `docs/decision-log.md` (grep found none).
+## 12. Markers
+- No [UNVERIFIED] left for this item. Errata wording (`QV-ERR-PY-006` per register) not checked in this tree.

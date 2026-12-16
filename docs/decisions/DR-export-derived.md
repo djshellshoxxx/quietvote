@@ -15,7 +15,8 @@ No executable fixture in this task. A refusal fixture would need an export conta
 - (C) Stop emitting derived records. The audit says dropping them breaks complete-board binding (`UNFINISHED_WORK.md:120`).
 
 ## 3. Existing behaviour
-- Server emits derived records: `packages/server/src/election.ts:1411-1428` (posts `type: 'tally-aggregate'` after the close checkpoint is witnessed) and `packages/server/src/records.ts:3,22` (`tally-aggregate` authored by the server key, "derived data, recomputable by anyone"). `dec-shares` emission not located **[UNVERIFIED]**.
+- Server emits `tally-aggregate`: `packages/server/src/election.ts:1411-1428` (posts it after the close checkpoint is witnessed); type at `packages/server/src/records.ts:22`, described as "derived data, recomputable by anyone" (`records.ts:3`).
+- Trustee emits `dec-shares`: `packages/trustee/src/trustee.ts:358` (`type: 'dec-shares'`); type at `packages/server/src/records.ts:30`.
 - TS verifier: a board entry whose body has no string `type` is `noteBad('E_SCHEMA', ...)` at `packages/protocol/src/verify.ts:325-328`. How a well-formed `tally-aggregate` / `dec-shares` body is refused was **not traced** [UNVERIFIED]; the audit (`UNFINISHED_WORK.md:120`) states the result (`chk.encoding.canonical=fail`).
 - Python verifier: `verifier-py/qv_verifier/election.py:391-393` and `:421`: a tally record that fails the closed schema is rejected with `E_SCHEMA` (fatal, `chk.encoding.canonical`). Derived records other than `tally` are not examined.
 - Result: both verifiers refuse derived records by default (strict).
@@ -39,7 +40,7 @@ No executable fixture in this task. A refusal fixture would need an export conta
 Keep **A** as the default now. Option **B** only as a separately approved profile after the RFC's review steps. Do not choose **C**: it breaks binding. The owner must decide whether B is to be drafted at all.
 
 ## 9. Required owner decision
-Do you approve drafting the caller-selected export-derived verification profile in `docs/rfcs/export-derived-record-contract.md` for review, with the strict default unchanged? (yes/no)
+Do you approve drafting the caller-selected export-derived verification profile for review? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Build a fixture that refuses a final-server export with derived records (needs a real export; not done).
@@ -48,6 +49,5 @@ Do you approve drafting the caller-selected export-derived verification profile 
 OWNER-GATED.
 
 ## 12. [UNVERIFIED] markers
-- [UNVERIFIED] `dec-shares` emission location.
 - [UNVERIFIED] Privacy exposure of `dec-shares` in exports.
 - [UNVERIFIED] Exact text of `docs/16-crypto-protocol.md:847-851` beyond the lines shown in grep output.

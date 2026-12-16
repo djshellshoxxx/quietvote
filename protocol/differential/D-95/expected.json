@@ -15,6 +15,11 @@
       "name": "verify-flag-false",
       "op": "verify",
       "input": "input/bundle-flag-false.json"
+    },
+    {
+      "name": "verify-flag-true",
+      "op": "verify",
+      "input": "input/bundle-flag-true.json"
     }
   ],
   "python": {
@@ -25,7 +30,7 @@
     "schema-flag-true": {
       "schema": "rejected",
       "code": "E_UNSUPPORTED",
-      "detail": "spoil_trustee_decrypt=true is not implemented by this verifier",
+      "detail": "E_UNSUPPORTED: spoil_trustee_decrypt=true is not implemented by this verifier",
       "exit": 0
     },
     "verify-flag-false": {
@@ -56,13 +61,142 @@
         "counted": 0
       },
       "has_results": false,
-      "results_key_value": null,
-      "recomputed_results_key": false
+      "has_recomputed_results": false,
+      "notes": [
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
+    },
+    "verify-flag-true": {
+      "exit": 1,
+      "verdict": "FAIL",
+      "codes": [
+        "E_MANIFEST_HASH"
+      ],
+      "checks": {
+        "chk.manifest.hash": "fail",
+        "chk.manifest.sig": "not_run",
+        "chk.keys.trustees": "not_run",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "not_run",
+        "chk.ballots.latest": "not_run",
+        "chk.tally.aggregate": "not_run",
+        "chk.tally.decrypt": "not_run",
+        "chk.result.rules": "not_run",
+        "chk.benaloh.spoiled": "not_run",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "not_run",
+        "chk.time.window": "not_run"
+      },
+      "counts": {
+        "cast": 0,
+        "spoiled": 0,
+        "counted": 0
+      },
+      "has_results": false,
+      "has_recomputed_results": false,
+      "notes": [
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
     }
   },
   "typescript": {
-    "status": "NOT-EXECUTED",
-    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "status": "EXECUTED",
+    "build": "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build",
+    "observed": {
+      "schema-flag-false": {
+        "schema": "accepted",
+        "exit": 0
+      },
+      "schema-flag-true": {
+        "schema": "accepted",
+        "exit": 0
+      },
+      "verify-flag-false": {
+        "exit": 1,
+        "verdict": "FAIL",
+        "codes": [
+          "E_MANIFEST_HASH"
+        ],
+        "findings": [
+          {
+            "code": "E_MANIFEST_HASH",
+            "cls": "F",
+            "detail": "manifest hash differs from the out-of-band value"
+          }
+        ],
+        "chk": {
+          "chk.manifest.hash": "fail",
+          "chk.manifest.sig": "not_run",
+          "chk.keys.trustees": "not_run",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "not_run",
+          "chk.ballots.latest": "not_run",
+          "chk.tally.aggregate": "not_run",
+          "chk.tally.decrypt": "not_run",
+          "chk.result.rules": "not_run",
+          "chk.benaloh.spoiled": "not_run",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "not_run",
+          "chk.time.window": "not_run"
+        },
+        "counts": {
+          "cast": 0,
+          "spoiled": 0,
+          "counted": 0,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      },
+      "verify-flag-true": {
+        "exit": 1,
+        "verdict": "FAIL",
+        "codes": [
+          "E_MANIFEST_HASH"
+        ],
+        "findings": [
+          {
+            "code": "E_MANIFEST_HASH",
+            "cls": "F",
+            "detail": "manifest hash differs from the out-of-band value"
+          }
+        ],
+        "chk": {
+          "chk.manifest.hash": "fail",
+          "chk.manifest.sig": "not_run",
+          "chk.keys.trustees": "not_run",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "not_run",
+          "chk.ballots.latest": "not_run",
+          "chk.tally.aggregate": "not_run",
+          "chk.tally.decrypt": "not_run",
+          "chk.result.rules": "not_run",
+          "chk.benaloh.spoiled": "not_run",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "not_run",
+          "chk.time.window": "not_run"
+        },
+        "counts": {
+          "cast": 0,
+          "spoiled": 0,
+          "counted": 0,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      }
+    },
     "from_source": {
       "schema_from_source": "packages/protocol/src/schema.ts:235 spoil_trustee_decrypt: bool (true and false both schema-valid); verify.ts:732 ok = flag===true && reveal_digest zero; verify.ts:733-737 otherwise F('E_SPOIL_MISMATCH', ALARM) and chk.benaloh.spoiled=fail for any non-reveal tally spoil",
       "source": [

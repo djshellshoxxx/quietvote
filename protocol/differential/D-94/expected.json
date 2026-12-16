@@ -36,13 +36,68 @@
         "counted": 4
       },
       "has_results": false,
-      "results_key_value": null,
-      "recomputed_results_key": false
+      "has_recomputed_results": false,
+      "notes": [
+        "times unwitnessed (witness_quorum = 0)",
+        "tally convenience signature does not verify (record is verified, not trusted)",
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
     }
   },
   "typescript": {
-    "status": "NOT-EXECUTED",
-    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "status": "EXECUTED",
+    "build": "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build",
+    "observed": {
+      "election-verify": {
+        "exit": 1,
+        "verdict": "FAIL",
+        "codes": [
+          "E_RESULT"
+        ],
+        "findings": [
+          {
+            "code": "E_SIG",
+            "cls": "I",
+            "seq": 27,
+            "detail": "tally convenience signature invalid or not a coordinator key"
+          },
+          {
+            "code": "E_RESULT",
+            "cls": "F",
+            "detail": "published results differ from exact evaluation"
+          }
+        ],
+        "chk": {
+          "chk.manifest.hash": "pass",
+          "chk.manifest.sig": "pass",
+          "chk.keys.trustees": "pass",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "pass",
+          "chk.ballots.latest": "pass",
+          "chk.tally.aggregate": "pass",
+          "chk.tally.decrypt": "pass",
+          "chk.result.rules": "fail",
+          "chk.benaloh.spoiled": "pass",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "pass",
+          "chk.time.window": "pass"
+        },
+        "counts": {
+          "cast": 4,
+          "spoiled": 1,
+          "counted": 4,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "election times are unwitnessed (no witness cosignatures checked)",
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      }
+    },
     "from_source": {
       "verdict_from_source": "FAIL",
       "codes_from_source": [

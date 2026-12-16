@@ -59,6 +59,14 @@ dump("D-96/input/bundle-no-tally.json", b)
 # D-96 boundary: malformed (unknown-field) tally is FAIL, not INCOMPLETE (vector mutations/unknown-field-in-tally).
 dump("D-96/input/bundle-unknown-field-tally.json", mutant_bundle("unknown-field-in-tally"))
 
+# B1-05: bidi probes in a manifest text field (no signature layer is exercised by validate()).
+# U+061C ARABIC LETTER MARK: register claims TS and Python differ; PR #71 head: both accept (see INDEX.md stale-register table).
+# U+202E RIGHT-TO-LEFT OVERRIDE: control, both reject.
+for label, ch in (("061c", "\u061c"), ("202e", "\u202e")):
+    b = copy.deepcopy(base)
+    b["manifest"]["body"]["title"] = "Probe " + ch + " title"
+    dump(f"B1-05/input/bundle-title-{label}.json", b)
+
 # B1-08: probes from the 2026-10-28 audit (B1-08). At PR #71 head 891092b both verifiers reject them; kept as regression probes.
 for label, created in (("created-after-open", "2026-11-02T00:00:00Z"),
                        ("feb30", "2026-02-30T12:00:00Z")):

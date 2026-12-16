@@ -38,7 +38,7 @@ No executable fixture: the zone is display-only; no verifier check depends on it
 **A** for v1. UTC is already the authority, the schema is closed and frozen, and A adds no privacy or signed-history change. Revisit B or C only in a later suite version.
 
 ## 9. Required owner decision
-Do you accept that the display time zone stays out of the signed suite-v1 manifest (option A), shown only client-side with UTC as the authority? (yes/no)
+Do you accept that the display time zone stays out of the signed suite-v1 manifest? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Add a UI test that the preview shows the UTC instant (not done here).

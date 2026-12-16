@@ -42,7 +42,7 @@ No executable fixture: this is a server rate-limit contract, not a verifier diff
 **B.** It matches the privacy design (`docs/29` §6.2), the code, and `/instance`. A shared bucket creates a global DoS path. The spec text to fix is `docs/09:183` and `docs/28:79`. Note: B means the `logging.ip` option is not part of v1 and should be removed from `docs/28:79` if the owner agrees.
 
 ## 9. Required owner decision
-Do you choose option B, so that per-prefix keyed in-memory buckets apply in all logging modes and the shared-bucket sentence in `docs/09:183` is withdrawn? (yes/no)
+Do you choose option B (per-prefix keyed in-memory buckets in all logging modes)? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Add a test that `/instance` advertises `logging.ip=false` (already true; no test found in this review). Not done here.

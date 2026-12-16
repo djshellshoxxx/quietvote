@@ -19,7 +19,7 @@ No executable fixture: a width decision is a registration wire/issuance contract
 - Web fragment: `docs/rfcs/invite-token-width-contract.md:30` (RFC quoting `packages/web/src/flow/invite.ts`, `parseFragment`): "Canonical base64url decoding must yield exactly 16 bytes."
 - CLI enrolment and invite creation: RFC lines 32-33 (`packages/cli/src/cmd-online.ts`): 16 bytes.
 - Server registration: `packages/server/src/app.ts:668`: `canonicalB64u(b.invite_code, scheme === 'hashed-pop-v1' ? 32 : 16)`. The 32-byte value is the SHA-256 hash that QV-ADR-028 sends for `hashed-pop-v1`; 16 bytes is the legacy raw form.
-- Server token generation: `packages/server/src/app.ts:591` `randomBytes(16)` (appears to be invite issuance; **[UNVERIFIED]** that this line is the invite path). `packages/server/src/util.ts:51` `randomToken(nbytes = 16)`.
+- Server invite issuance: `packages/server/src/app.ts:591` `const code = randomBytes(16).toString('base64url');` inside the invite-creation loop (`n` invites). Confirmed invite path. `packages/server/src/util.ts:51` `randomToken(nbytes = 16)` is a separate helper.
 - So the implementation is 128-bit. The QV-29 text is 160-bit. The RFC says the older 160-bit issuance conflicts with "the later adopted exact 16-byte registration/hash/PoP and client-validation contract" (`docs/audits/UNFINISHED_WORK.md:119`).
 - The RFC's claim of an "exact 16-byte ... hash" conflicts with QV-ADR-028's SHA-256 (32-byte) hash. **[UNVERIFIED]** which reading the owner intends.
 
@@ -43,7 +43,7 @@ No executable fixture: a width decision is a registration wire/issuance contract
 **B** if the owner keeps the QV-29 Must requirement, because a silent move to 128 bits is a downgrade of a written requirement. **A** is the lower-cost choice and is sound on entropy, but it must be an explicit spec amendment, not drift. The recommendation is B because it honours the written requirement; the owner decides whether the migration cost is acceptable. [UNVERIFIED] that 128-bit tokens meet the owner's threat model.
 
 ## 9. Required owner decision
-Do you require 160-bit (20-byte) invitation tokens per QV-29-REQ-008, accepting reissue of outstanding invitations (yes = B; no = A, amending the spec to 128 bits)? (yes/no)
+Do you require 160-bit (20-byte) invitation tokens per QV-29-REQ-008, accepting reissue of outstanding invitations? (yes/no)
 
 ## 10. Independent work that may proceed meanwhile
 - Keep the RFC unadopted. No code change here.
@@ -52,6 +52,5 @@ Do you require 160-bit (20-byte) invitation tokens per QV-29-REQ-008, accepting 
 OWNER-GATED.
 
 ## 12. [UNVERIFIED] markers
-- [UNVERIFIED] `app.ts:591` as the invite issuance path.
 - [UNVERIFIED] The RFC's "exact 16-byte hash" wording versus QV-ADR-028.
 - [UNVERIFIED] Whether `packages/web/src/flow/invite.ts` and `cmd-online.ts` contain the RFC-quoted checks at head (RFC quotes them; not re-read here).

@@ -16,19 +16,31 @@
     "schema-created-after-open": {
       "schema": "rejected",
       "code": "E_MANIFEST",
-      "detail": "created must not be after voting_open",
+      "detail": "E_MANIFEST: created must not be after voting_open",
       "exit": 0
     },
     "schema-feb30": {
       "schema": "rejected",
       "code": "E_MANIFEST",
-      "detail": "created is not a valid UTC calendar timestamp",
+      "detail": "E_MANIFEST: created is not a valid UTC calendar timestamp",
       "exit": 0
     }
   },
   "typescript": {
-    "status": "NOT-EXECUTED",
-    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "status": "EXECUTED",
+    "build": "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build",
+    "observed": {
+      "schema-created-after-open": {
+        "schema": "rejected",
+        "error": "E_MANIFEST",
+        "exit": 0
+      },
+      "schema-feb30": {
+        "schema": "rejected",
+        "error": "E_MANIFEST",
+        "exit": 0
+      }
+    },
     "from_source": {
       "schema_from_source": "packages/protocol/src/manifest.ts:93-95 timestamp null -> bad('timestamp'); created<=voting_open<voting_close enforced -> bad('time ordering')",
       "source": [

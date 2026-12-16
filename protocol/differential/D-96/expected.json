@@ -39,8 +39,11 @@
         "counted": 4
       },
       "has_results": false,
-      "results_key_value": null,
-      "recomputed_results_key": false
+      "has_recomputed_results": false,
+      "notes": [
+        "times unwitnessed (witness_quorum = 0)",
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
     },
     "verify-unknown-field-tally": {
       "exit": 1,
@@ -70,13 +73,97 @@
         "counted": 4
       },
       "has_results": false,
-      "results_key_value": null,
-      "recomputed_results_key": false
+      "has_recomputed_results": false,
+      "notes": [
+        "times unwitnessed (witness_quorum = 0)",
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
     }
   },
   "typescript": {
-    "status": "NOT-EXECUTED",
-    "reason": "node packages/cli/bin/qv.ts verify <bundle> (run in pr71-ro, no npm ci): Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@quietvote/crypto' imported from packages/cli/src/io.ts. Workspace packages need node_modules (npm ci), not run per brief.",
+    "status": "EXECUTED",
+    "build": "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build",
+    "observed": {
+      "verify-no-tally": {
+        "exit": 3,
+        "verdict": "INCOMPLETE",
+        "codes": [],
+        "findings": [],
+        "chk": {
+          "chk.manifest.hash": "pass",
+          "chk.manifest.sig": "pass",
+          "chk.keys.trustees": "pass",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "pass",
+          "chk.ballots.latest": "pass",
+          "chk.tally.aggregate": "not_run",
+          "chk.tally.decrypt": "not_run",
+          "chk.result.rules": "not_run",
+          "chk.benaloh.spoiled": "pass",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "pass",
+          "chk.time.window": "pass"
+        },
+        "counts": {
+          "cast": 4,
+          "spoiled": 1,
+          "counted": 4,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "election times are unwitnessed (no witness cosignatures checked)",
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      },
+      "verify-unknown-field-tally": {
+        "exit": 1,
+        "verdict": "FAIL",
+        "codes": [
+          "E_SCHEMA"
+        ],
+        "findings": [
+          {
+            "code": "E_SCHEMA",
+            "cls": "F",
+            "seq": 27,
+            "detail": "tally record: $.body.extra: unknown field"
+          }
+        ],
+        "chk": {
+          "chk.manifest.hash": "pass",
+          "chk.manifest.sig": "pass",
+          "chk.keys.trustees": "pass",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "pass",
+          "chk.ballots.latest": "pass",
+          "chk.tally.aggregate": "not_run",
+          "chk.tally.decrypt": "not_run",
+          "chk.result.rules": "not_run",
+          "chk.benaloh.spoiled": "pass",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "fail",
+          "chk.time.window": "pass"
+        },
+        "counts": {
+          "cast": 4,
+          "spoiled": 1,
+          "counted": 4,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "election times are unwitnessed (no witness cosignatures checked)",
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      }
+    },
     "from_source": {
       "verdict_from_source": "INCOMPLETE",
       "codes_from_source": [],

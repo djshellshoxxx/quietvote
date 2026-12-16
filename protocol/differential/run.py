@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Re-execute the Python verifier on differential fixtures and compare with expected.json.
+"""Execute the Python and TypeScript verifiers on differential fixtures; compare with expected.json.
 
 Usage:
   python3 -I -B protocol/differential/run.py [--record] [FIXTURE_ID ...]
 
-- Python side is executed from the read-only PR #71 tree (PR71_RO, default below)
-  with PYTHONDONTWRITEBYTECODE / -B so nothing is written into that tree.
-- The TypeScript side is NOT executed here: the TS CLI needs `npm ci` (workspace
-  packages are not resolvable without node_modules). Its expected block in
-  expected.json is "from source reading" and is recorded, not checked.
-- --record rewrites the "python" block of each expected.json from the live run.
-  Without --record, exit 0 iff every observed value equals expected.json.
+Environment:
+  PR71_RO   read-only PR #71 tree (default below). Python runs from $PR71_RO/verifier-py.
+            Nothing is written there (-B and PYTHONDONTWRITEBYTECODE=1).
+  TS_BUILD  tree with npm-installed workspaces at PR #71 head 891092b (default below).
+            Run read-only: node packages/cli/bin/qv.ts verify ... --json --content-only.
+            No npm install is performed here.
+
+Each case is observed on both sides. --record rewrites expected.json "python" and
+"typescript" observed blocks. Without --record, exit 0 iff every observation equals expected.json.
+run.sh wraps this run in the heavy lock.
 """
 import json
 import os
@@ -19,35 +22,37 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-PR71 = pathlib.Path(os.environ.get(
-    "PR71_RO", "/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro"))
+PR71 = pathlib.Path(os.environ.get("PR71_RO", "/tmp/claude-0/s/533104602673/scratchpad/wt/pr71-ro"))
+TSB = pathlib.Path(os.environ.get("TS_BUILD", "/tmp/claude-0/s/533104602673/scratchpad/wt/a1-build"))
 VER = PR71 / "verifier-py"
-PY = [sys.executable, "-I", "-B"]
-ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", NODE_OPTIONS="--max-old-space-size=3072")
 
+# fixture -> ordered cases (name, op, input relative to fixture dir)
+CASES = {
+    "D-92": [("election-verify", "verify", "input/bundle.json")],
+    "D-93": [("election-verify", "verify", "input/bundle.json")],
+    "D-94": [("election-verify", "verify", "input/bundle.json")],
+    "D-95": [
+        ("schema-flag-false", "validate", "input/bundle-flag-false.json"),
+        ("schema-flag-true", "validate", "input/bundle-flag-true.json"),
+        ("verify-flag-false", "verify", "input/bundle-flag-false.json"),
+        ("verify-flag-true", "verify", "input/bundle-flag-true.json"),
+    ],
+    "D-96": [
+        ("verify-no-tally", "verify", "input/bundle-no-tally.json"),
+        ("verify-unknown-field-tally", "verify", "input/bundle-unknown-field-tally.json"),
+    ],
+    "B1-05": [
+        ("schema-title-061c", "validate", "input/bundle-title-061c.json"),
+        ("schema-title-202e", "validate", "input/bundle-title-202e.json"),
+    ],
+    "B1-08": [
+        ("schema-created-after-open", "validate", "input/bundle-created-after-open.json"),
+        ("schema-feb30", "validate", "input/bundle-feb30.json"),
+    ],
+}
 
-def run_verify(bundle_path):
-    """Full election verify, content-only (same as the vector runner's allow_no_log=True)."""
-    p = subprocess.run(PY + [str(VER / "qv_verifier"), "verify", str(bundle_path), "--content-only"],
-                       capture_output=True, text=True, env=ENV, timeout=300, cwd="/")
-    obs = {"exit": p.returncode}
-    try:
-        r = json.loads(p.stdout)
-    except json.JSONDecodeError:
-        obs["stdout_not_json"] = p.stdout[:300]
-        obs["stderr_head"] = p.stderr[:300]
-        return obs
-    obs["verdict"] = r.get("verdict")
-    obs["codes"] = r.get("codes")
-    obs["checks"] = r.get("checks")
-    obs["counts"] = r.get("counts")
-    obs["has_results"] = "results" in r
-    obs["results_key_value"] = r.get("results")
-    obs["recomputed_results_key"] = "recomputed_results" in r
-    return obs
-
-
-VALIDATE_SNIPPET = (
+PY_VALIDATE = (
     "import sys, json\n"
     "sys.path.insert(0, sys.argv[1])\n"
     "from qv_verifier.manifest import validate\n"
@@ -57,61 +62,93 @@ VALIDATE_SNIPPET = (
     "    validate(b['manifest']['body'])\n"
     "    print(json.dumps({'schema': 'accepted'}))\n"
     "except QVError as e:\n"
-    "    print(json.dumps({'schema': 'rejected', 'code': e.code, 'detail': str(e.detail) if hasattr(e, 'detail') else str(e)}))\n"
+    "    print(json.dumps({'schema': 'rejected', 'code': e.code, 'detail': str(e)}))\n"
 )
 
 
-def run_validate(bundle_path):
-    """Manifest schema layer only (no signature/hash check): manifest.validate(body)."""
-    p = subprocess.run(PY + ["-c", VALIDATE_SNIPPET, str(VER), str(bundle_path)],
-                       capture_output=True, text=True, env=ENV, timeout=120, cwd="/")
-    if p.returncode != 0:
-        return {"exit": p.returncode, "stderr_tail": p.stderr.strip().splitlines()[-1:]}
-    obs = json.loads(p.stdout)
-    obs["exit"] = p.returncode
+def py_verify(path):
+    p = subprocess.run([sys.executable, "-I", "-B", str(VER / "qv_verifier"), "verify", str(path), "--content-only"],
+                       capture_output=True, text=True, env=ENV, timeout=300, cwd="/")
+    obs = {"exit": p.returncode}
+    try:
+        r = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        return dict(obs, stdout_not_json=p.stdout[:300], stderr_head=p.stderr[:300])
+    obs.update(verdict=r.get("verdict"), codes=r.get("codes"), checks=r.get("checks"),
+               counts=r.get("counts"), has_results="results" in r,
+               has_recomputed_results="recomputed_results" in r, notes=r.get("notes"))
     return obs
 
 
-def cases(fixture_dir):
-    exp = json.loads((fixture_dir / "expected.json").read_text(encoding="utf-8"))
-    return exp, exp["cases"]
+def py_validate(path):
+    p = subprocess.run([sys.executable, "-I", "-B", "-c", PY_VALIDATE, str(VER), str(path)],
+                       capture_output=True, text=True, env=ENV, timeout=120, cwd="/")
+    if p.returncode != 0:
+        return {"exit": p.returncode, "stderr_tail": p.stderr.strip().splitlines()[-1:]}
+    return dict(json.loads(p.stdout), exit=p.returncode)
 
 
-def observe(fixture_dir, case):
-    path = fixture_dir / case["input"]
-    if case["op"] == "verify":
-        return run_verify(path)
-    if case["op"] == "validate":
-        return run_validate(path)
-    raise SystemExit(f"unknown op {case['op']}")
+def ts_verify(path):
+    p = subprocess.run(["node", str(TSB / "packages/cli/bin/qv.ts"), "verify", str(path), "--json", "--content-only"],
+                       capture_output=True, text=True, env=ENV, timeout=900, cwd=str(TSB))
+    obs = {"exit": p.returncode}
+    try:
+        r = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        return dict(obs, stdout_not_json=p.stdout[:300], stderr_head=p.stderr[:300])
+    findings = r.get("findings") or []
+    obs.update(verdict=r.get("verdict"),
+               codes=sorted({f["code"] for f in findings if f.get("cls") != "I"}),
+               findings=findings, chk=r.get("chk"), counts=r.get("counts"),
+               has_results="results" in r, caveats=r.get("caveats"))
+    return obs
+
+
+def ts_validate(path):
+    p = subprocess.run(["node", str(HERE / "ts/validate.mts"), str(path)],
+                       capture_output=True, text=True, env=dict(ENV, TS_BUILD=str(TSB)), timeout=900, cwd=str(TSB))
+    if p.returncode != 0:
+        return {"exit": p.returncode, "stderr_head": p.stderr[:300]}
+    return dict(json.loads(p.stdout.strip().splitlines()[-1]), exit=p.returncode)
+
+
+def observe(fdir, op, rel):
+    path = fdir / rel
+    if op == "verify":
+        return py_verify(path), ts_verify(path)
+    return py_validate(path), ts_validate(path)
 
 
 def main(argv):
     record = "--record" in argv
     ids = [a for a in argv if not a.startswith("--")]
-    dirs = sorted(p.parent for p in HERE.glob("*/expected.json"))
-    if ids:
-        dirs = [d for d in dirs if d.name in ids]
     ok_all = True
     summary = {}
-    for d in dirs:
-        exp, cs = cases(d)
-        block = {}
-        for c in cs:
-            obs = observe(d, c)
-            block[c["name"]] = obs
+    for fid, cases in CASES.items():
+        if ids and fid not in ids:
+            continue
+        fdir = HERE / fid
+        exp_path = fdir / "expected.json"
+        exp = json.loads(exp_path.read_text(encoding="utf-8")) if exp_path.exists() else {"id": fid}
+        exp["cases"] = [{"name": n, "op": o, "input": i} for n, o, i in cases]
+        py_block, ts_block = {}, {}
+        for name, op, rel in cases:
+            py_obs, ts_obs = observe(fdir, op, rel)
+            py_block[name], ts_block[name] = py_obs, ts_obs
             if not record:
-                match = obs == exp["python"].get(c["name"])
-                ok_all &= match
-                summary.setdefault(d.name, []).append({"case": c["name"], "match": match})
+                m = (py_obs == exp.get("python", {}).get(name), ts_obs == exp.get("typescript", {}).get("observed", {}).get(name))
+                ok_all &= all(m)
+                summary.setdefault(fid, []).append({"case": name, "python_match": m[0], "typescript_match": m[1]})
         if record:
-            exp["python"] = block
-            (d / "expected.json").write_text(json.dumps(exp, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            print("recorded", d.name)
+            exp["python"] = py_block
+            exp["typescript"] = {"status": "EXECUTED", "build": str(TSB), "observed": ts_block,
+                                 "from_source": exp.get("typescript", {}).get("from_source", {})}
+            exp_path.write_text(json.dumps(exp, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            print("recorded", fid, flush=True)
     if record:
         return 0
-    print(json.dumps({"python_pr71_root": str(PR71), "fixtures": summary, "all_match": ok_all},
-                     indent=2, sort_keys=True))
+    print(json.dumps({"python_pr71_root": str(PR71), "ts_build": str(TSB), "fixtures": summary,
+                      "all_match": ok_all}, indent=2, sort_keys=True))
     return 0 if ok_all else 1
 
 
