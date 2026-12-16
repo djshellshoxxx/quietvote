@@ -7,7 +7,7 @@ import { MemoryStorage } from '../../src/key/storage.ts';
 import { defaultDeps, FLOOR_PARAMS, wrapSeed } from '../../src/key/keystore.ts';
 import { keySlot } from '../../src/flow/onboarding.ts';
 import { FakeBoard } from './fake-board.ts';
-import { button, drain, events, get, hasButton, installDom, main, openStream, root, until, type Element } from './a8-dom.ts';
+import { button, drain, dom, events, get, hasButton, installDom, main, openStream, root, until, type Element } from './a8-dom.ts';
 
 export const passphrase = 'correct horse battery staple';
 const origin = 'https://quietvote.test';
@@ -27,8 +27,13 @@ export async function navigate(path: string): Promise<void> {
 export type BallotContests = ReturnType<typeof defaultContests>;
 
 /** Boots the SPA for one voter with an unlocked key and waits for the Vote view's "Review my choices" button. */
-export async function startVoterBallot(seed: string, contests?: BallotContests) {
+export async function startVoterBallot(seed: string, contests?: BallotContests, options: { startBeforeCloseMs?: number } = {}) {
   const sim = await setup({ seed, n: 3, t: 2, voters: 4, minCounted: 3, ...(contests ? { contests } : {}) });
+  if (options.startBeforeCloseMs !== undefined) {
+    // A controllable clock: the app's Date.now and the fake timers read the same virtual time.
+    dom.now = Date.parse(sim.manifest.voting_close) - options.startBeforeCloseMs;
+    Date.now = () => dom.now;
+  }
   const board = new FakeBoard(sim);
   current = installDom(origin, async (input: string, init?: RequestInit) => {
     const url = new URL(String(input), origin);
