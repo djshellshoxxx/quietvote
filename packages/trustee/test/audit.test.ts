@@ -1,10 +1,13 @@
 // Adversarial regression tests from the trustee audit (docs/audit/trustee.md, IDs TR-xx).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bytesToHex } from '@quietvote/crypto';
 import { ballotCode, makeSpoil, type BallotBody } from '@quietvote/protocol';
-import { Trustee, TrusteeError } from '../src/index.ts';
+import { Trustee, TrusteeError, ledgerPath, readBundle, writeBundle } from '../src/index.ts';
 import { Ceremony, PASS, electionFixture } from './helpers/harness.ts';
 
 const H = bytesToHex;
@@ -133,7 +136,7 @@ async function forkedElection(seed: string) {
   return { c, a, b, aLog, closeSeq: base.seq + 1 };
 }
 
-test('TR-03: a second Trustee (second process) on the same bundle cannot release a tally share over a different counted set', async () => {
+test('TR-03: stale Trustees cannot release tally shares over different counted sets', async () => {
   const { c, a, b } = await forkedElection('audit-tr03');
   try {
     const t1 = await c.act(1, async (x) => x);
@@ -150,11 +153,52 @@ test('TR-03: a second Trustee (second process) on the same bundle cannot release
     const t3 = await c.act(2, async (x) => x);
     writeFileSync(`${c.path(2)}.lock`, '12345\n', { flag: 'wx' });
     await rejects(t3.releaseTally(a), 'BUNDLE_LOCKED');
-    (await import('node:fs')).unlinkSync(`${c.path(2)}.lock`);
+    unlinkSync(`${c.path(2)}.lock`);
     assert.equal((await c.act(2, async (x) => x)).data.out.release, undefined);
-    // racing in one event loop: exactly one of two concurrent releases succeeds
-    const [x, y] = await Promise.allSettled([(await c.act(2, async (q) => q)).releaseTally(a), (await c.act(2, async (q) => q)).releaseTally(b)]);
-    assert.equal([x, y].filter((r) => r.status === 'fulfilled').length, 1);
+
+    // Resume from the durable TALLYING boundary so each contender attempts
+    // one save. From STANDBY a stale contender can take the lock between the
+    // first contender's two saves, legitimately making both refuse.
+    const path = c.path(2);
+    const deps = c.deps.get(2)!;
+    const standby = await readBundle(path, PASS, deps);
+    assert.equal(standby.state, 'STANDBY');
+    await writeBundle(path, { ...standby, state: 'TALLYING' }, PASS, deps);
+    const first = await Trustee.open(path, PASS, deps);
+    const second = await Trustee.open(path, PASS, deps);
+    const results = await Promise.allSettled([first.releaseTally(a), second.releaseTally(b)]);
+    const outcomes = results.map(result => result.status === 'fulfilled' ? 'RELEASED'
+      : result.reason instanceof TrusteeError ? result.reason.code : 'UNEXPECTED_ERROR');
+    assert.equal(results.filter(result => result.status === 'fulfilled').length, 1, `expected exactly one release (A: ${outcomes[0]}, B: ${outcomes[1]})`);
+    const winner = results.find(result => result.status === 'fulfilled');
+    const loser = results.find(result => result.status === 'rejected');
+    assert.ok(winner && loser);
+    assert.ok(loser.reason instanceof TrusteeError && ['BUNDLE_LOCKED', 'BUNDLE_CHANGED'].includes(loser.reason.code),
+      `expected lock or stale-snapshot refusal (A: ${outcomes[0]}, B: ${outcomes[1]})`);
+    assert.equal(winner.value.round, 'tally-share');
+    const persisted = await readBundle(path, PASS, deps);
+    assert.equal(persisted.state, 'RELEASED');
+    assert.deepEqual([persisted.out.release], winner.value.obj.records);
+    const raceLedger = JSON.parse(readFileSync(ledgerPath(path), 'utf8')) as { records: unknown[] };
+    assert.deepEqual(raceLedger.records, winner.value.obj.records);
+
+    const different = results[0] === winner ? b : a;
+    const election = join(c.dir, 'different-counted-set.json');
+    const output = join(c.dir, 'second-release.json');
+    writeFileSync(election, JSON.stringify(different));
+    const sealedBefore = readFileSync(path), ledgerBefore = readFileSync(ledgerPath(path));
+    const child = spawnSync(process.execPath, [
+      fileURLToPath(new URL('./helpers/tally-release-child.ts', import.meta.url)),
+      'tally-release', '--bundle', path, '--election', election, '--out', output, '--json',
+    ], { encoding: 'utf8', timeout: 90_000 });
+    assert.ok(child.error === undefined, 'second process must run to completion');
+    assert.equal(child.signal, null);
+    assert.equal(child.status, 60, 'second process must exit with a trustee refusal');
+    assert.equal((JSON.parse(child.stderr) as { code: string }).code, 'RELEASE_CONFLICT');
+    assert.equal(child.stdout, '');
+    assert.equal(existsSync(output), false);
+    assert.deepEqual(readFileSync(path), sealedBefore);
+    assert.deepEqual(readFileSync(ledgerPath(path)), ledgerBefore);
   } finally {
     c.cleanup();
   }
