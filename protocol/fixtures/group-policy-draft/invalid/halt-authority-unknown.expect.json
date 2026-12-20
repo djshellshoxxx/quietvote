@@ -1,0 +1,6 @@
+{
+  "keyword": "enum",
+  "path": "/policy/halt/authority",
+  "rule": "halt authority enum",
+  "derived_from": "template-foundation"
+}

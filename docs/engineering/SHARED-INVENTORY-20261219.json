@@ -1,0 +1,1870 @@
+{
+  "repository": "djshellshoxxx/quietvote",
+  "session_date": "2026-12-19",
+  "initial_heads": {
+    "main": "0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f",
+    "pr71": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+    "pr97": "000d8e79958eb0584911abb3fef13fff43ff209c",
+    "donor27": "2aaf0a01816afb256a804c23dd45de86eca2a993"
+  },
+  "branches": [
+    {
+      "ref": "chatgpt/quietvote-ci-action-pin-guard-20261104",
+      "sha": "51851c10c5ac33cd89f05f9e0af44fd43b41b930"
+    },
+    {
+      "ref": "chatgpt/quietvote-s1-02-reverse-spoil-guard-20261114",
+      "sha": "03f2f0c888be4a32081cf642a747b6cb1597e178"
+    },
+    {
+      "ref": "chatgpt/quietvote-trustee-fixture-paths-20261102",
+      "sha": "a222037328e3aceed1b8c177002b5dc4652e3339"
+    },
+    {
+      "ref": "chatgpt/quietvote-visual-ci-repair-20261102",
+      "sha": "980a5cd72c9b05bc8ce28a588376462ce85f8206"
+    },
+    {
+      "ref": "chatgpt/quietvote-visual-ci-signed-20261102",
+      "sha": "06e089895d94dd1710afd5113fec2a01a235e979"
+    },
+    {
+      "ref": "chatgpt/zero-codex/audit-rate-config-20261110",
+      "sha": "0dac28bd9c0bc11a7bb02d8d6d9b6b5264ae0ae9"
+    },
+    {
+      "ref": "chatgpt/zero-codex/board-reader-lengths-20261110",
+      "sha": "0352bca8c1831d30be030dc1f8f266b761903ef9"
+    },
+    {
+      "ref": "chatgpt/zero-codex/crockford-display-grouping-20261110",
+      "sha": "5ca8b530a06a3124e76c1bc93c0a81fcdd6e934a"
+    },
+    {
+      "ref": "chatgpt/zero-codex/docs-wiki-sections-20261110",
+      "sha": "571c9f0d7c22ba6f047c497817a8609b5389e334"
+    },
+    {
+      "ref": "chatgpt/zero-codex/election-inspect-counters-20261110",
+      "sha": "1cfc10d997e44b6b8b0127cd658851e18621f287"
+    },
+    {
+      "ref": "chatgpt/zero-codex/import-preabort-20261110",
+      "sha": "67683185aa9d3d218c054f75f291ad24b5a770a4"
+    },
+    {
+      "ref": "chatgpt/zero-codex/job-start-recovery-20261110",
+      "sha": "c4a89598058324fab970f99fc9abaabe8f647aa1"
+    },
+    {
+      "ref": "chatgpt/zero-codex/pool-delete-diagnostic-20261110",
+      "sha": "5cf359224f4ae25993c4cc4b30fb659c1d4f0a64"
+    },
+    {
+      "ref": "chatgpt/zero-codex/seal-worker-lifecycle-20261110",
+      "sha": "11c8ca23fbc5e70179cfbfc25f51bd71f5adb760"
+    },
+    {
+      "ref": "chatgpt/zero-codex/verifier-triage-20261110",
+      "sha": "61ddc6dcc262d5a53ce5ecfac5347e2416212492"
+    },
+    {
+      "ref": "chatgpt/zero-codex-continuation-spec-20261109",
+      "sha": "d5c79981870646cb79feee75f87bd68333bf5159"
+    },
+    {
+      "ref": "checkpoint/quietvote-ordinary-ux-20261024",
+      "sha": "1b531b8f83eea607de07da847c4044c861964056"
+    },
+    {
+      "ref": "claude/clever-gates-uqd5p1",
+      "sha": "fd23cb3a481328a2b6315ae34cc2ee589b31aead"
+    },
+    {
+      "ref": "claude/dazzling-cerf-n8ha3g",
+      "sha": "d75d4a20c6b92c35ddfcbcdaeb4a1dbf1b7fba1d"
+    },
+    {
+      "ref": "claude/docs-screenshots",
+      "sha": "e671fd1d9d19127ded0e0ea85e16d97d9d1bff2d"
+    },
+    {
+      "ref": "claude/exciting-hawking-r0evza",
+      "sha": "8d6e0961be8f57bf3c124e7b979afbb5ed904582"
+    },
+    {
+      "ref": "claude/haiku-T01-baseline",
+      "sha": "5c63db82979e7ba1647bdddea6dbef432da95177"
+    },
+    {
+      "ref": "claude/laughing-volta-61srfa",
+      "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993"
+    },
+    {
+      "ref": "claude/quietvote-audit-board-cli-1",
+      "sha": "8770aae07e5bb3897e2e64c2bbe14bf01ecc200c"
+    },
+    {
+      "ref": "claude/quietvote-audit-crypto-protocol-1",
+      "sha": "55aff9ad1efab30c00eb145a46de3c2daabd6c26"
+    },
+    {
+      "ref": "claude/quietvote-audit-qa-1",
+      "sha": "563eec8659184e32771244088d59acc5035fa798"
+    },
+    {
+      "ref": "claude/quietvote-audit-server-1",
+      "sha": "6b3208551acdfa45313d85b67a9f4adf3e3f25a8"
+    },
+    {
+      "ref": "claude/quietvote-audit-trustee-1",
+      "sha": "f0973a12b7bcdb81918679079bc3726c66b14c4c"
+    },
+    {
+      "ref": "claude/quietvote-audit-web-verifier-1",
+      "sha": "e1421698626a4defd744a50ed2f9337066793d6e"
+    },
+    {
+      "ref": "claude/quietvote-board-cli-1",
+      "sha": "c69473f242c9848847c3e899016c562e51a325e4"
+    },
+    {
+      "ref": "claude/quietvote-ci-gates-1",
+      "sha": "57ba6cd779e7621603cd36179887379e942b5e63"
+    },
+    {
+      "ref": "claude/quietvote-cli-spoil-collect-1",
+      "sha": "709729a5763c99940d075c3bc8e53b40b2fd95fb"
+    },
+    {
+      "ref": "claude/quietvote-complete-1",
+      "sha": "fdc552aa0fb769116b25223e7d6e75dd70adc913"
+    },
+    {
+      "ref": "claude/quietvote-docs-1",
+      "sha": "5341f6f66d237e0bba6a6d68efcc11ace5c8ac6c"
+    },
+    {
+      "ref": "claude/quietvote-finish-1",
+      "sha": "e56403b6b30f5d438b2f5f04e7fd5b76e8626c6b"
+    },
+    {
+      "ref": "claude/quietvote-security-fixes-k616wx",
+      "sha": "5382d5f89226a7464025480c3a6be606da79859a"
+    },
+    {
+      "ref": "claude/quietvote-spoil-wiring-1",
+      "sha": "fe8b75e8cf4c3fbdef92500bc80130074c980da2"
+    },
+    {
+      "ref": "claude/quietvote-trustee-hardening-1",
+      "sha": "f0423305cb4571b584a7b9454ed774d006663613"
+    },
+    {
+      "ref": "claude/quietvote-ui-locale-a11y-sltfb3",
+      "sha": "424110d90e23dc443aa4498a4340973d3c8cb8b6"
+    },
+    {
+      "ref": "claude/quietvote-web-triage-1",
+      "sha": "e9d4cd3416371c2c825ee855c5f84f39c4a53b2d"
+    },
+    {
+      "ref": "claude/quirky-curie-n5pxf5",
+      "sha": "019f4e789be2ff38a5fb2d348c3b225cc87cf296"
+    },
+    {
+      "ref": "claude/sharp-archimedes-tu76rh",
+      "sha": "9a03414e0e826db292f9dd5728e4d3d2f0682784"
+    },
+    {
+      "ref": "claude/tender-maxwell-93ctiw",
+      "sha": "8d6e0961be8f57bf3c124e7b979afbb5ed904582"
+    },
+    {
+      "ref": "claude/wonderful-hypatia-9yszin",
+      "sha": "a5c903272c21bbf5f38787eea041ebd90a1f7f85"
+    },
+    {
+      "ref": "codex/quietvote-atomic-flows-20261127",
+      "sha": "f7e055d839a369f27a1be2c7a2653340a74a4862"
+    },
+    {
+      "ref": "codex/quietvote-board-policy-anchor-20261117",
+      "sha": "6875cd36c65427dbc0b877b356727a396b7f9581"
+    },
+    {
+      "ref": "codex/quietvote-board-verifier-20261127",
+      "sha": "492bf4c1c3451fb2d3a65eebd95a1ded02a72a91"
+    },
+    {
+      "ref": "codex/quietvote-cli-workflows-20261127",
+      "sha": "d38c55c3d6f0d8254967efea066cd282c4012553"
+    },
+    {
+      "ref": "codex/quietvote-completion-20261116",
+      "sha": "5566c88c5e42d57fc1e50e2539d91aba16f2a30f"
+    },
+    {
+      "ref": "codex/quietvote-comprehensive-consolidation",
+      "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb"
+    },
+    {
+      "ref": "codex/quietvote-consolidation-20261120",
+      "sha": "9d3292bf945a283e7ec3b549a603692a902dc0c9"
+    },
+    {
+      "ref": "codex/quietvote-consolidation-audit-20261104",
+      "sha": "934357fd21a4a9e667e253fe00e0c0acab556560"
+    },
+    {
+      "ref": "codex/quietvote-continuation-20261127",
+      "sha": "60e8f1790c129b9a1d19e5f16cf50e99cafcf241"
+    },
+    {
+      "ref": "codex/quietvote-continue-20261116",
+      "sha": "86f85d52e195cf56d644c8a7af900133e8e9cc3e"
+    },
+    {
+      "ref": "codex/quietvote-current-audit-20261117",
+      "sha": "7824e6178572c61dea133ba7e81d5e1b6a1b3234"
+    },
+    {
+      "ref": "codex/quietvote-feature-completion-20261127",
+      "sha": "5ae96e927b2fa63bfe6ec6fe9004efa1bad8fcf7"
+    },
+    {
+      "ref": "codex/quietvote-finish-20261116",
+      "sha": "0f98f88e1cda009c9a42b45dbb6ae9ed36cbbf85"
+    },
+    {
+      "ref": "codex/quietvote-lazy-integrity-20261117",
+      "sha": "754c586aa65735d50514b543a62a5e3c96a4d138"
+    },
+    {
+      "ref": "codex/quietvote-lifecycle-storage-20261127",
+      "sha": "c110e06bc584e642e9130a82f7a16493ad8b12e3"
+    },
+    {
+      "ref": "codex/quietvote-marker-equivocation-20261117",
+      "sha": "4b88209afb5a6c8fba1df06e0af8d1c1ac21d15f"
+    },
+    {
+      "ref": "codex/quietvote-milestone-20261109",
+      "sha": "ab84f16136184cb1fa0fa67b41e113424e134ba8"
+    },
+    {
+      "ref": "codex/quietvote-pinned-membership-20261118",
+      "sha": "8b417c6c8b86a7a9a9454468bf16bec0baa8517b"
+    },
+    {
+      "ref": "codex/quietvote-platform-consolidation-20261118",
+      "sha": "b239bc5a53098341ae634aca924dd8ccb8e2e719"
+    },
+    {
+      "ref": "codex/quietvote-product-guards-20261127",
+      "sha": "6764bf231801a782a57b2778a344c6ab26063e9b"
+    },
+    {
+      "ref": "codex/quietvote-python-decrypter-validation-20261117",
+      "sha": "0042967a76ef871d01f3726d1ff9331293e9a255"
+    },
+    {
+      "ref": "codex/quietvote-python-qvb-20261128",
+      "sha": "7802bd0c9de9b476b2f36ee355eb0f2dfae908d6"
+    },
+    {
+      "ref": "codex/quietvote-python-tie-validation-20261117",
+      "sha": "04171611e8c8d836ede49c30f0c6f0acc9d0da05"
+    },
+    {
+      "ref": "codex/quietvote-receipt-r11-automation-20261120",
+      "sha": "1cab4ae130a4c1823b61e369557340ba4ec3842d"
+    },
+    {
+      "ref": "codex/quietvote-resume-20261116",
+      "sha": "153ac6b2d066d4c4ed9b912ab3193477115eb872"
+    },
+    {
+      "ref": "codex/quietvote-reviewed-milestones-20261116",
+      "sha": "66dcfafa885bdbd82cae808c33cebe0d7f8a21ab"
+    },
+    {
+      "ref": "codex/quietvote-revote-copy-20261117",
+      "sha": "0653163a3cee2b230398a572723a028c0dda6d7d"
+    },
+    {
+      "ref": "codex/quietvote-teams-20261116",
+      "sha": "c6a4df56351f560656377729df3a33192fe940b9"
+    },
+    {
+      "ref": "codex/quietvote-trustee-acceptance-20261116",
+      "sha": "bc32cb2752bb07d133deb408ee5a8ee69a731c8e"
+    },
+    {
+      "ref": "codex/quietvote-web-checks-20261117",
+      "sha": "ae17bd0c2a33427a77b2d71673ed55787c463c6c"
+    },
+    {
+      "ref": "demo/github-pages",
+      "sha": "d71ace64ece00cd3847e1030ea4f442514bc1937"
+    },
+    {
+      "ref": "docs/owner-crypto-direction-20261210",
+      "sha": "9aa33ab8180f1d9d0698e2f0eb9c134144cafb38"
+    },
+    {
+      "ref": "docs/readme-and-wiki",
+      "sha": "29313c369aeda4f1ab2503ca3437c5bd22025a09"
+    },
+    {
+      "ref": "integration/qualified-stack-20261116",
+      "sha": "c6a4df56351f560656377729df3a33192fe940b9"
+    },
+    {
+      "ref": "integration/quietvote-completion",
+      "sha": "810e7375ef3697a88fe903840f33494453e6777e"
+    },
+    {
+      "ref": "integration/quietvote-consolidated-20261030",
+      "sha": "aae414e6f303d277cf1c5f79d7e2a34c47c45f42"
+    },
+    {
+      "ref": "integration/quietvote-reviewed-20261117",
+      "sha": "8686e625270826bc0776596a1bbaf434832f4afd"
+    },
+    {
+      "ref": "main",
+      "sha": "0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f"
+    },
+    {
+      "ref": "nodata/affectionate-archimedes-0pr6w5",
+      "sha": "3350a1a4566eda73d6cfb331956bc05c9841518c"
+    },
+    {
+      "ref": "nodata/modest-brahmagupta-kv0oiy",
+      "sha": "000d8e79958eb0584911abb3fef13fff43ff209c"
+    },
+    {
+      "ref": "nodata/trusting-bohr-vnoa7n",
+      "sha": "c2196a9c3ce48314a079c8ba8c1636ca2b142189"
+    },
+    {
+      "ref": "planning/future-cli-specs-20261110",
+      "sha": "85a7d3e0a898adec0fba9b07ef492ff5d5c5ed20"
+    }
+  ],
+  "pull_requests": [
+    {
+      "number": 71,
+      "title": "Consolidate QuietVote features and qualify one main candidate",
+      "state": "open",
+      "draft": true,
+      "head": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+      "head_ref": "codex/quietvote-comprehensive-consolidation",
+      "base": "0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 97,
+      "title": "Two-team run on PR #71: app fixes, protocol/SDK tooling, Rust core, fuzzing (stacked draft)",
+      "state": "open",
+      "draft": true,
+      "head": "000d8e79958eb0584911abb3fef13fff43ff209c",
+      "head_ref": "nodata/modest-brahmagupta-kv0oiy",
+      "base": "891092bf3f4d3443f6e97ef4cdfe022d3211876c",
+      "base_ref": "codex/quietvote-comprehensive-consolidation",
+      "assignees": []
+    },
+    {
+      "number": 96,
+      "title": "docs: owner cryptographic direction and future roadmap",
+      "state": "open",
+      "draft": true,
+      "head": "9aa33ab8180f1d9d0698e2f0eb9c134144cafb38",
+      "head_ref": "docs/owner-crypto-direction-20261210",
+      "base": "0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 95,
+      "title": "fix(demo): remove inline style CSP violation and fix 320px reflow",
+      "state": "closed",
+      "draft": false,
+      "head": "510daec778e14bbd10d1fdd53914fa1efa251bc7",
+      "head_ref": "fix/demo-320px-reflow",
+      "base": "0526706359ab29533f13d71471cea80550236f39",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 83,
+      "title": "fix(pages): use QuietVote's configured publishing source",
+      "state": "closed",
+      "draft": false,
+      "head": "d71ace64ece00cd3847e1030ea4f442514bc1937",
+      "head_ref": "demo/github-pages",
+      "base": "1eb4ae88838169f47ddb6db291db6e0742253dd8",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 82,
+      "title": "feat(demo): publish an interactive QuietVote demo on Pages",
+      "state": "closed",
+      "draft": false,
+      "head": "b855f9da53ce3d0add8992c81e6989bdf5d115b3",
+      "head_ref": "demo/github-pages",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 74,
+      "title": "feat(cli): finish trustee delegation and service health checks",
+      "state": "closed",
+      "draft": true,
+      "head": "60e8f1790c129b9a1d19e5f16cf50e99cafcf241",
+      "head_ref": "codex/quietvote-continuation-20261127",
+      "base": "45c1048e759df5a783edbf253bda268e36377dea",
+      "base_ref": "codex/quietvote-comprehensive-consolidation",
+      "assignees": []
+    },
+    {
+      "number": 81,
+      "title": "feat(verifier-py): verify reference-server QVB archives offline",
+      "state": "closed",
+      "draft": false,
+      "head": "7802bd0c9de9b476b2f36ee355eb0f2dfae908d6",
+      "head_ref": "codex/quietvote-python-qvb-20261128",
+      "base": "492bf4c1c3451fb2d3a65eebd95a1ded02a72a91",
+      "base_ref": "codex/quietvote-board-verifier-20261127",
+      "assignees": []
+    },
+    {
+      "number": 80,
+      "title": "feat: complete archive reading and periodic integrity checks",
+      "state": "closed",
+      "draft": true,
+      "head": "492bf4c1c3451fb2d3a65eebd95a1ded02a72a91",
+      "head_ref": "codex/quietvote-board-verifier-20261127",
+      "base": "f7e055d839a369f27a1be2c7a2653340a74a4862",
+      "base_ref": "codex/quietvote-atomic-flows-20261127",
+      "assignees": []
+    },
+    {
+      "number": 79,
+      "title": "fix: finish atomic append, key actions and evidence tooling",
+      "state": "closed",
+      "draft": true,
+      "head": "f7e055d839a369f27a1be2c7a2653340a74a4862",
+      "head_ref": "codex/quietvote-atomic-flows-20261127",
+      "base": "c110e06bc584e642e9130a82f7a16493ad8b12e3",
+      "base_ref": "codex/quietvote-lifecycle-storage-20261127",
+      "assignees": []
+    },
+    {
+      "number": 78,
+      "title": "fix(storage): complete safe upgrades and terminal archive workflows",
+      "state": "closed",
+      "draft": true,
+      "head": "c110e06bc584e642e9130a82f7a16493ad8b12e3",
+      "head_ref": "codex/quietvote-lifecycle-storage-20261127",
+      "base": "6764bf231801a782a57b2778a344c6ab26063e9b",
+      "base_ref": "codex/quietvote-product-guards-20261127",
+      "assignees": []
+    },
+    {
+      "number": 77,
+      "title": "Complete product disclosures and server admission guards",
+      "state": "closed",
+      "draft": true,
+      "head": "6764bf231801a782a57b2778a344c6ab26063e9b",
+      "head_ref": "codex/quietvote-product-guards-20261127",
+      "base": "d38c55c3d6f0d8254967efea066cd282c4012553",
+      "base_ref": "codex/quietvote-cli-workflows-20261127",
+      "assignees": []
+    },
+    {
+      "number": 76,
+      "title": "feat: finish trustee and online CLI workflows",
+      "state": "closed",
+      "draft": true,
+      "head": "d38c55c3d6f0d8254967efea066cd282c4012553",
+      "head_ref": "codex/quietvote-cli-workflows-20261127",
+      "base": "5ae96e927b2fa63bfe6ec6fe9004efa1bad8fcf7",
+      "base_ref": "codex/quietvote-feature-completion-20261127",
+      "assignees": []
+    },
+    {
+      "number": 75,
+      "title": "feat(cli): add pinned ballot status and native CI observations",
+      "state": "closed",
+      "draft": true,
+      "head": "5ae96e927b2fa63bfe6ec6fe9004efa1bad8fcf7",
+      "head_ref": "codex/quietvote-feature-completion-20261127",
+      "base": "60e8f1790c129b9a1d19e5f16cf50e99cafcf241",
+      "base_ref": "codex/quietvote-continuation-20261127",
+      "assignees": []
+    },
+    {
+      "number": 70,
+      "title": "Implement authenticated pinned membership and recovery",
+      "state": "closed",
+      "draft": true,
+      "head": "8b417c6c8b86a7a9a9454468bf16bec0baa8517b",
+      "head_ref": "codex/quietvote-pinned-membership-20261118",
+      "base": "b239bc5a53098341ae634aca924dd8ccb8e2e719",
+      "base_ref": "codex/quietvote-platform-consolidation-20261118",
+      "assignees": []
+    },
+    {
+      "number": 69,
+      "title": "Consolidate web and CLI fixes with Windows portability repairs",
+      "state": "closed",
+      "draft": true,
+      "head": "b239bc5a53098341ae634aca924dd8ccb8e2e719",
+      "head_ref": "codex/quietvote-platform-consolidation-20261118",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 66,
+      "title": "test(web): preserve file URLs and match production app encoding",
+      "state": "closed",
+      "draft": true,
+      "head": "ae17bd0c2a33427a77b2d71673ed55787c463c6c",
+      "head_ref": "codex/quietvote-web-checks-20261117",
+      "base": "754c586aa65735d50514b543a62a5e3c96a4d138",
+      "base_ref": "codex/quietvote-lazy-integrity-20261117",
+      "assignees": []
+    },
+    {
+      "number": 65,
+      "title": "fix(web): qualify revote privacy guarantees by election rules",
+      "state": "closed",
+      "draft": true,
+      "head": "0653163a3cee2b230398a572723a028c0dda6d7d",
+      "head_ref": "codex/quietvote-revote-copy-20261117",
+      "base": "754c586aa65735d50514b543a62a5e3c96a4d138",
+      "base_ref": "codex/quietvote-lazy-integrity-20261117",
+      "assignees": []
+    },
+    {
+      "number": 64,
+      "title": "fix(protocol): reject conflicting authenticated election markers",
+      "state": "closed",
+      "draft": true,
+      "head": "4b88209afb5a6c8fba1df06e0af8d1c1ac21d15f",
+      "head_ref": "codex/quietvote-marker-equivocation-20261117",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 63,
+      "title": "fix(verifier-py): reject false published decrypter sets",
+      "state": "closed",
+      "draft": true,
+      "head": "0042967a76ef871d01f3726d1ff9331293e9a255",
+      "head_ref": "codex/quietvote-python-decrypter-validation-20261117",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 61,
+      "title": "fix(verifier-py): enforce yes/no scope for status-quo ties",
+      "state": "closed",
+      "draft": true,
+      "head": "04171611e8c8d836ede49c30f0c6f0acc9d0da05",
+      "head_ref": "codex/quietvote-python-tie-validation-20261117",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 60,
+      "title": "fix(web): recover integrity-gated lazy modules within build budget",
+      "state": "closed",
+      "draft": true,
+      "head": "754c586aa65735d50514b543a62a5e3c96a4d138",
+      "head_ref": "codex/quietvote-lazy-integrity-20261117",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 57,
+      "title": "feat(crypto): hedge all prover nonces in one registry revision (CP-02, B1-12, C3)",
+      "state": "closed",
+      "draft": false,
+      "head": "fd23cb3a481328a2b6315ae34cc2ee589b31aead",
+      "head_ref": "claude/clever-gates-uqd5p1",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 43,
+      "title": "QuietVote canonical integration: consolidated prototype and remaining core work",
+      "state": "closed",
+      "draft": true,
+      "head": "810e7375ef3697a88fe903840f33494453e6777e",
+      "head_ref": "integration/quietvote-completion",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 73,
+      "title": "feat(cli): opt-in receipt verification on online entry submission (R11 candidate)",
+      "state": "closed",
+      "draft": true,
+      "head": "1cab4ae130a4c1823b61e369557340ba4ec3842d",
+      "head_ref": "codex/quietvote-receipt-r11-automation-20261120",
+      "base": "29cde9b1d8d774ee201c06f53386a556a2ad48d7",
+      "base_ref": "codex/quietvote-comprehensive-consolidation",
+      "assignees": []
+    },
+    {
+      "number": 72,
+      "title": "Record current consolidation inventory and independent review evidence",
+      "state": "closed",
+      "draft": true,
+      "head": "9d3292bf945a283e7ec3b549a603692a902dc0c9",
+      "head_ref": "codex/quietvote-consolidation-20261120",
+      "base": "8f865fb3cf9c5d203e532abb19848cd46050db9a",
+      "base_ref": "codex/quietvote-comprehensive-consolidation",
+      "assignees": []
+    },
+    {
+      "number": 27,
+      "title": "QuietVote remaining recovery: rollback, exports, control reasons and lazy integrity",
+      "state": "open",
+      "draft": true,
+      "head": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+      "head_ref": "claude/laughing-volta-61srfa",
+      "base": "761da0a45c538aa2232ee5511eb84e3fc1ca4e21",
+      "base_ref": "claude/clever-gates-uqd5p1",
+      "assignees": []
+    },
+    {
+      "number": 67,
+      "title": "docs: complete unfinished spec sections (haiku agent pass)",
+      "state": "closed",
+      "draft": true,
+      "head": "3350a1a4566eda73d6cfb331956bc05c9841518c",
+      "head_ref": "nodata/affectionate-archimedes-0pr6w5",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 58,
+      "title": "docs(audit): final state of the 2026-10-28 verification pass",
+      "state": "closed",
+      "draft": true,
+      "head": "9a03414e0e826db292f9dd5728e4d3d2f0682784",
+      "head_ref": "claude/sharp-archimedes-tu76rh",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 62,
+      "title": "fix(cli): require a trusted witness policy for VERIFIED boards",
+      "state": "closed",
+      "draft": false,
+      "head": "6875cd36c65427dbc0b877b356727a396b7f9581",
+      "head_ref": "codex/quietvote-board-policy-anchor-20261117",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 59,
+      "title": "docs: reconcile current branches and historical audit findings",
+      "state": "closed",
+      "draft": false,
+      "head": "7824e6178572c61dea133ba7e81d5e1b6a1b3234",
+      "head_ref": "codex/quietvote-current-audit-20261117",
+      "base": "72bccc6ac7881f0e6b7c21e1c111ee8f34b95a54",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 68,
+      "title": "docs: sync docs with current code",
+      "state": "closed",
+      "draft": true,
+      "head": "c2196a9c3ce48314a079c8ba8c1636ca2b142189",
+      "head_ref": "nodata/trusting-bohr-vnoa7n",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 56,
+      "title": "Consolidate reviewed QuietVote work and recover historical repairs",
+      "state": "closed",
+      "draft": false,
+      "head": "8686e625270826bc0776596a1bbaf434832f4afd",
+      "head_ref": "integration/quietvote-reviewed-20261117",
+      "base": "44f73ca8c52511d8587d8381ef7a5c589c4626af",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 1,
+      "title": "Complete spec set, security research, plan, and first implementation",
+      "state": "closed",
+      "draft": true,
+      "head": "d75d4a20c6b92c35ddfcbcdaeb4a1dbf1b7fba1d",
+      "head_ref": "claude/dazzling-cerf-n8ha3g",
+      "base": "69c03fb6f50c3b6e865946820f878ea8b595e6ce",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 2,
+      "title": "Add wiki pages and README wiki section",
+      "state": "closed",
+      "draft": true,
+      "head": "29313c369aeda4f1ab2503ca3437c5bd22025a09",
+      "head_ref": "docs/readme-and-wiki",
+      "base": "69c03fb6f50c3b6e865946820f878ea8b595e6ce",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 3,
+      "title": "Finish remaining engineering work (wave 1+)",
+      "state": "closed",
+      "draft": true,
+      "head": "e56403b6b30f5d438b2f5f04e7fd5b76e8626c6b",
+      "head_ref": "claude/quietvote-finish-1",
+      "base": "d75d4a20c6b92c35ddfcbcdaeb4a1dbf1b7fba1d",
+      "base_ref": "claude/dazzling-cerf-n8ha3g",
+      "assignees": []
+    },
+    {
+      "number": 6,
+      "title": "feat(protocol): spoil-share record, collectSpoilShares, private-audit vectors",
+      "state": "closed",
+      "draft": true,
+      "head": "563eec8659184e32771244088d59acc5035fa798",
+      "head_ref": "claude/quietvote-audit-qa-1",
+      "base": "c69473f242c9848847c3e899016c562e51a325e4",
+      "base_ref": "claude/quietvote-board-cli-1",
+      "assignees": []
+    },
+    {
+      "number": 7,
+      "title": "fix(web,verifier): security audit findings WV-1..WV-7",
+      "state": "closed",
+      "draft": true,
+      "head": "e1421698626a4defd744a50ed2f9337066793d6e",
+      "head_ref": "claude/quietvote-audit-web-verifier-1",
+      "base": "7b4826a2681224c86605ad71a62fbd7877343b66",
+      "base_ref": "claude/quietvote-audit-qa-1",
+      "assignees": []
+    },
+    {
+      "number": 8,
+      "title": "fix(trustee): security audit TR-01/TR-02 (spoil relay cast-ciphertext refusal)",
+      "state": "closed",
+      "draft": true,
+      "head": "f0973a12b7bcdb81918679079bc3726c66b14c4c",
+      "head_ref": "claude/quietvote-audit-trustee-1",
+      "base": "7b4826a2681224c86605ad71a62fbd7877343b66",
+      "base_ref": "claude/quietvote-audit-qa-1",
+      "assignees": []
+    },
+    {
+      "number": 9,
+      "title": "fix(server): security audit SRV-001..007",
+      "state": "closed",
+      "draft": true,
+      "head": "6b3208551acdfa45313d85b67a9f4adf3e3f25a8",
+      "head_ref": "claude/quietvote-audit-server-1",
+      "base": "7b4826a2681224c86605ad71a62fbd7877343b66",
+      "base_ref": "claude/quietvote-audit-qa-1",
+      "assignees": []
+    },
+    {
+      "number": 10,
+      "title": "fix(crypto,protocol): audit CP-01 re-wrapped spoils, CP-03, CP-04",
+      "state": "closed",
+      "draft": true,
+      "head": "55aff9ad1efab30c00eb145a46de3c2daabd6c26",
+      "head_ref": "claude/quietvote-audit-crypto-protocol-1",
+      "base": "7b4826a2681224c86605ad71a62fbd7877343b66",
+      "base_ref": "claude/quietvote-audit-qa-1",
+      "assignees": []
+    },
+    {
+      "number": 11,
+      "title": "fix(board,cli): security audit BC-01..BC-10 + fuzz/mutation tests",
+      "state": "closed",
+      "draft": true,
+      "head": "8770aae07e5bb3897e2e64c2bbe14bf01ecc200c",
+      "head_ref": "claude/quietvote-audit-board-cli-1",
+      "base": "7b4826a2681224c86605ad71a62fbd7877343b66",
+      "base_ref": "claude/quietvote-audit-qa-1",
+      "assignees": []
+    },
+    {
+      "number": 12,
+      "title": "Restore base typecheck/test green; port QV-ADR-015 election-open binding to verifier-py",
+      "state": "closed",
+      "draft": true,
+      "head": "fdc552aa0fb769116b25223e7d6e75dd70adc913",
+      "head_ref": "claude/quietvote-complete-1",
+      "base": "c69473f242c9848847c3e899016c562e51a325e4",
+      "base_ref": "claude/quietvote-board-cli-1",
+      "assignees": []
+    },
+    {
+      "number": 13,
+      "title": "fix(web): second-wave audit W1-W14",
+      "state": "closed",
+      "draft": true,
+      "head": "e9d4cd3416371c2c825ee855c5f84f39c4a53b2d",
+      "head_ref": "claude/quietvote-web-triage-1",
+      "base": "e1421698626a4defd744a50ed2f9337066793d6e",
+      "base_ref": "claude/quietvote-audit-web-verifier-1",
+      "assignees": []
+    },
+    {
+      "number": 14,
+      "title": "feat(server): trustees-mode spoil shares (QV-ADR-020) wired into tally",
+      "state": "closed",
+      "draft": true,
+      "head": "fe8b75e8cf4c3fbdef92500bc80130074c980da2",
+      "head_ref": "claude/quietvote-spoil-wiring-1",
+      "base": "6b3208551acdfa45313d85b67a9f4adf3e3f25a8",
+      "base_ref": "claude/quietvote-audit-server-1",
+      "assignees": []
+    },
+    {
+      "number": 15,
+      "title": "ci: lockfile lint + npm audit gates (DEP-02), cli verifier dep (DEP-01)",
+      "state": "closed",
+      "draft": true,
+      "head": "57ba6cd779e7621603cd36179887379e942b5e63",
+      "head_ref": "claude/quietvote-ci-gates-1",
+      "base": "7b4826a2681224c86605ad71a62fbd7877343b66",
+      "base_ref": "claude/quietvote-audit-qa-1",
+      "assignees": []
+    },
+    {
+      "number": 16,
+      "title": "feat(cli): qv election spoil-collect (offline trustee spoil-share gathering)",
+      "state": "closed",
+      "draft": true,
+      "head": "709729a5763c99940d075c3bc8e53b40b2fd95fb",
+      "head_ref": "claude/quietvote-cli-spoil-collect-1",
+      "base": "8770aae07e5bb3897e2e64c2bbe14bf01ecc200c",
+      "base_ref": "claude/quietvote-audit-board-cli-1",
+      "assignees": []
+    },
+    {
+      "number": 17,
+      "title": "fix(trustee): TR-03 bundle lock, TR-04 fork refusal at release",
+      "state": "closed",
+      "draft": true,
+      "head": "f0423305cb4571b584a7b9454ed774d006663613",
+      "head_ref": "claude/quietvote-trustee-hardening-1",
+      "base": "f0973a12b7bcdb81918679079bc3726c66b14c4c",
+      "base_ref": "claude/quietvote-audit-trustee-1",
+      "assignees": []
+    },
+    {
+      "number": 20,
+      "title": "docs(audit): 2026-10-28 code audit evidence (in progress)",
+      "state": "closed",
+      "draft": true,
+      "head": "2a02bd3249f3c988ef5afd8e9559fa13a959bdef",
+      "head_ref": "claude/sharp-archimedes-tu76rh",
+      "base": "424110d90e23dc443aa4498a4340973d3c8cb8b6",
+      "base_ref": "claude/quietvote-ui-locale-a11y-sltfb3",
+      "assignees": []
+    },
+    {
+      "number": 21,
+      "title": "Docs: refresh README status and spec index notes",
+      "state": "closed",
+      "draft": true,
+      "head": "e671fd1d9d19127ded0e0ea85e16d97d9d1bff2d",
+      "head_ref": "claude/docs-screenshots",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 22,
+      "title": "Consolidate QuietVote prototype and retain protocol review blockers",
+      "state": "closed",
+      "draft": true,
+      "head": "aae414e6f303d277cf1c5f79d7e2a34c47c45f42",
+      "head_ref": "integration/quietvote-consolidated-20261030",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 24,
+      "title": "fix(ci): repair pseudo-locale workflow YAML parsing",
+      "state": "closed",
+      "draft": true,
+      "head": "06e089895d94dd1710afd5113fec2a01a235e979",
+      "head_ref": "chatgpt/quietvote-visual-ci-signed-20261102",
+      "base": "1b531b8f83eea607de07da847c4044c861964056",
+      "base_ref": "checkpoint/quietvote-ordinary-ux-20261024",
+      "assignees": []
+    },
+    {
+      "number": 25,
+      "title": "test(trustee): use canonical temporary fixture paths",
+      "state": "closed",
+      "draft": true,
+      "head": "a222037328e3aceed1b8c177002b5dc4652e3339",
+      "head_ref": "chatgpt/quietvote-trustee-fixture-paths-20261102",
+      "base": "aae414e6f303d277cf1c5f79d7e2a34c47c45f42",
+      "base_ref": "integration/quietvote-consolidated-20261030",
+      "assignees": []
+    },
+    {
+      "number": 26,
+      "title": "Continue QuietVote integration: Windows trustee fixtures, remaining decision-free work",
+      "state": "closed",
+      "draft": true,
+      "head": "761da0a45c538aa2232ee5511eb84e3fc1ca4e21",
+      "head_ref": "claude/clever-gates-uqd5p1",
+      "base": "aae414e6f303d277cf1c5f79d7e2a34c47c45f42",
+      "base_ref": "integration/quietvote-consolidated-20261030",
+      "assignees": []
+    },
+    {
+      "number": 28,
+      "title": "fix(ci): detect unpinned step uses in action-pin validator",
+      "state": "closed",
+      "draft": true,
+      "head": "51851c10c5ac33cd89f05f9e0af44fd43b41b930",
+      "head_ref": "chatgpt/quietvote-ci-action-pin-guard-20261104",
+      "base": "250e7fa191195cd8e1dd3e2573778db2968b91f7",
+      "base_ref": "claude/laughing-volta-61srfa",
+      "assignees": []
+    },
+    {
+      "number": 29,
+      "title": "Audit QuietVote cumulative branches and consolidation sequence",
+      "state": "closed",
+      "draft": true,
+      "head": "934357fd21a4a9e667e253fe00e0c0acab556560",
+      "head_ref": "codex/quietvote-consolidation-audit-20261104",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 30,
+      "title": "QuietVote: import availability, cooperative verification and recovery checkpoint",
+      "state": "closed",
+      "draft": true,
+      "head": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "head_ref": "codex/quietvote-milestone-20261109",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 31,
+      "title": "docs: ChatGPT-only zero-Codex continuation for QuietVote",
+      "state": "closed",
+      "draft": true,
+      "head": "d5c79981870646cb79feee75f87bd68333bf5159",
+      "head_ref": "chatgpt/zero-codex-continuation-spec-20261109",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 32,
+      "title": "feat(verifier): read-only mismatch triage without relaxing strict comparator",
+      "state": "closed",
+      "draft": true,
+      "head": "61ddc6dcc262d5a53ce5ecfac5347e2416212492",
+      "head_ref": "chatgpt/zero-codex/verifier-triage-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 33,
+      "title": "fix(server): reject non-finite rate configuration (randomized audit)",
+      "state": "closed",
+      "draft": true,
+      "head": "0dac28bd9c0bc11a7bb02d8d6d9b6b5264ae0ae9",
+      "head_ref": "chatgpt/zero-codex/audit-rate-config-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 34,
+      "title": "docs(wiki): separate User Guide and Developer Guide, repair draft status",
+      "state": "closed",
+      "draft": true,
+      "head": "571c9f0d7c22ba6f047c497817a8609b5389e334",
+      "head_ref": "chatgpt/zero-codex/docs-wiki-sections-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 35,
+      "title": "fix(server): reject pre-aborted import before archive scan",
+      "state": "closed",
+      "draft": true,
+      "head": "67683185aa9d3d218c054f75f291ad24b5a770a4",
+      "head_ref": "chatgpt/zero-codex/import-preabort-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 36,
+      "title": "fix(server): contain job-start storage failures without stranding queue",
+      "state": "closed",
+      "draft": true,
+      "head": "c4a89598058324fab970f99fc9abaabe8f647aa1",
+      "head_ref": "chatgpt/zero-codex/job-start-recovery-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 37,
+      "title": "fix(web): settle sealing Worker failures and release worker resources",
+      "state": "closed",
+      "draft": true,
+      "head": "11c8ca23fbc5e70179cfbfc25f51bd71f5adb760",
+      "head_ref": "chatgpt/zero-codex/seal-worker-lifecycle-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 38,
+      "title": "fix(server): make deletion-state conflict diagnostic match existing policy",
+      "state": "closed",
+      "draft": true,
+      "head": "5cf359224f4ae25993c4cc4b30fb659c1d4f0a64",
+      "head_ref": "chatgpt/zero-codex/pool-delete-diagnostic-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 39,
+      "title": "fix(board): validate byte-reader lengths before advancing",
+      "state": "closed",
+      "draft": true,
+      "head": "0352bca8c1831d30be030dc1f8f266b761903ef9",
+      "head_ref": "chatgpt/zero-codex/board-reader-lengths-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 40,
+      "title": "fix(web): bound human-readable code grouping input",
+      "state": "closed",
+      "draft": true,
+      "head": "5ca8b530a06a3124e76c1bc93c0a81fcdd6e934a",
+      "head_ref": "chatgpt/zero-codex/crockford-display-grouping-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 41,
+      "title": "fix(cli): count prototype-named election log types safely",
+      "state": "closed",
+      "draft": true,
+      "head": "1cfc10d997e44b6b8b0127cd658851e18621f287",
+      "head_ref": "chatgpt/zero-codex/election-inspect-counters-20261110",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 42,
+      "title": "Consolidate open zero-codex PRs, add inventory and tooling (paused by owner)",
+      "state": "closed",
+      "draft": true,
+      "head": "a5c903272c21bbf5f38787eea041ebd90a1f7f85",
+      "head_ref": "claude/wonderful-hypatia-9yszin",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 44,
+      "title": "QuietVote integration (draft, not for main): consolidated #43, PR #42 work, and Haiku lane fixes",
+      "state": "closed",
+      "draft": true,
+      "head": "8d6e0961be8f57bf3c124e7b979afbb5ed904582",
+      "head_ref": "claude/exciting-hawking-r0evza",
+      "base": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "base_ref": "main",
+      "assignees": []
+    },
+    {
+      "number": 45,
+      "title": "docs: haiku baseline qualification receipt (T01)",
+      "state": "closed",
+      "draft": true,
+      "head": "5c63db82979e7ba1647bdddea6dbef432da95177",
+      "head_ref": "claude/haiku-T01-baseline",
+      "base": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "base_ref": "codex/quietvote-milestone-20261109",
+      "assignees": []
+    },
+    {
+      "number": 46,
+      "title": "fix(server): reject casts reusing previously spoiled ciphertexts (S1-02)",
+      "state": "closed",
+      "draft": false,
+      "head": "03f2f0c888be4a32081cf642a747b6cb1597e178",
+      "head_ref": "chatgpt/quietvote-s1-02-reverse-spoil-guard-20261114",
+      "base": "a5c903272c21bbf5f38787eea041ebd90a1f7f85",
+      "base_ref": "claude/wonderful-hypatia-9yszin",
+      "assignees": []
+    },
+    {
+      "number": 48,
+      "title": "feat(trustee): export saved ceremony and tally outputs for online relay",
+      "state": "closed",
+      "draft": true,
+      "head": "bc32cb2752bb07d133deb408ee5a8ee69a731c8e",
+      "head_ref": "codex/quietvote-trustee-acceptance-20261116",
+      "base": "153ac6b2d066d4c4ed9b912ab3193477115eb872",
+      "base_ref": "codex/quietvote-resume-20261116",
+      "assignees": []
+    },
+    {
+      "number": 49,
+      "title": "Bound trustee KDF costs and add independent receipt CLI",
+      "state": "closed",
+      "draft": true,
+      "head": "86f85d52e195cf56d644c8a7af900133e8e9cc3e",
+      "head_ref": "codex/quietvote-continue-20261116",
+      "base": "bc32cb2752bb07d133deb408ee5a8ee69a731c8e",
+      "base_ref": "codex/quietvote-trustee-acceptance-20261116",
+      "assignees": []
+    },
+    {
+      "number": 50,
+      "title": "feat: prepare trustee archives and persist gossip health",
+      "state": "closed",
+      "draft": true,
+      "head": "0f98f88e1cda009c9a42b45dbb6ae9ed36cbbf85",
+      "head_ref": "codex/quietvote-finish-20261116",
+      "base": "86f85d52e195cf56d644c8a7af900133e8e9cc3e",
+      "base_ref": "codex/quietvote-continue-20261116",
+      "assignees": []
+    },
+    {
+      "number": 51,
+      "title": "Add offline recovery and extend QuietVote client workflows",
+      "state": "closed",
+      "draft": true,
+      "head": "5566c88c5e42d57fc1e50e2539d91aba16f2a30f",
+      "head_ref": "codex/quietvote-completion-20261116",
+      "base": "0f98f88e1cda009c9a42b45dbb6ae9ed36cbbf85",
+      "base_ref": "codex/quietvote-finish-20261116",
+      "assignees": []
+    },
+    {
+      "number": 52,
+      "title": "Complete election workflows, durable recovery and evidence verification",
+      "state": "closed",
+      "draft": true,
+      "head": "c6a4df56351f560656377729df3a33192fe940b9",
+      "head_ref": "codex/quietvote-teams-20261116",
+      "base": "5566c88c5e42d57fc1e50e2539d91aba16f2a30f",
+      "base_ref": "codex/quietvote-completion-20261116",
+      "assignees": []
+    },
+    {
+      "number": 55,
+      "title": "Consolidate reviewed author pins, Python verifier parity, and signed-governance milestones",
+      "state": "closed",
+      "draft": true,
+      "head": "66dcfafa885bdbd82cae808c33cebe0d7f8a21ab",
+      "head_ref": "codex/quietvote-reviewed-milestones-20261116",
+      "base": "c6a4df56351f560656377729df3a33192fe940b9",
+      "base_ref": "codex/quietvote-teams-20261116",
+      "assignees": []
+    },
+    {
+      "number": 47,
+      "title": "Continue QuietVote consolidation, security repairs and online operations",
+      "state": "closed",
+      "draft": true,
+      "head": "153ac6b2d066d4c4ed9b912ab3193477115eb872",
+      "head_ref": "codex/quietvote-resume-20261116",
+      "base": "5382d5f89226a7464025480c3a6be606da79859a",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 54,
+      "title": "Consolidate the reviewed historical implementation stack into integration",
+      "state": "closed",
+      "draft": false,
+      "head": "c6a4df56351f560656377729df3a33192fe940b9",
+      "head_ref": "integration/qualified-stack-20261116",
+      "base": "f895b1a3f895595d62fc3ecd29dad496296e3672",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 53,
+      "title": "Preserve the historical T01 qualification receipt on the integration branch",
+      "state": "closed",
+      "draft": false,
+      "head": "5c63db82979e7ba1647bdddea6dbef432da95177",
+      "head_ref": "claude/haiku-T01-baseline",
+      "base": "5382d5f89226a7464025480c3a6be606da79859a",
+      "base_ref": "integration/quietvote-completion",
+      "assignees": []
+    },
+    {
+      "number": 23,
+      "title": "fix(ci): repair pseudo-locale workflow YAML parsing",
+      "state": "closed",
+      "draft": true,
+      "head": "980a5cd72c9b05bc8ce28a588376462ce85f8206",
+      "head_ref": "chatgpt/quietvote-visual-ci-repair-20261102",
+      "base": "1b531b8f83eea607de07da847c4044c861964056",
+      "base_ref": "checkpoint/quietvote-ordinary-ux-20261024",
+      "assignees": []
+    },
+    {
+      "number": 18,
+      "title": "web: skip-link focus and long-word wrap fixes, Playwright a11y checks, i18n dynamic-ref resolution",
+      "state": "closed",
+      "draft": true,
+      "head": "424110d90e23dc443aa4498a4340973d3c8cb8b6",
+      "head_ref": "claude/quietvote-ui-locale-a11y-sltfb3",
+      "base": "884f59975bdfcad51d5dac7b77b8bd5ae0d6b067",
+      "base_ref": "checkpoint/quietvote-ordinary-ux-20261024",
+      "assignees": []
+    },
+    {
+      "number": 19,
+      "title": "test(web): FakeBoard registrations per QV-09; fix e2e registration journey",
+      "state": "closed",
+      "draft": false,
+      "head": "31f2a085348b37357f54b70d6de07d2466ed17ac",
+      "head_ref": "claude/sharp-archimedes-tu76rh",
+      "base": "3b738004061d6ced57b5a3650491fb894cf99e6d",
+      "base_ref": "claude/quietvote-ui-locale-a11y-sltfb3",
+      "assignees": []
+    },
+    {
+      "number": 4,
+      "title": "board grammar fix, CLI check, trustee spoil-decryption relay",
+      "state": "closed",
+      "draft": true,
+      "head": "c69473f242c9848847c3e899016c562e51a325e4",
+      "head_ref": "claude/quietvote-board-cli-1",
+      "base": "a5573a4495ff9b8f884d4a9d5d9a456fae647d03",
+      "base_ref": "claude/quietvote-finish-1",
+      "assignees": []
+    },
+    {
+      "number": 5,
+      "title": "docs: fix contradicted citations, claims-lint cleanup, status alignment",
+      "state": "closed",
+      "draft": true,
+      "head": "5341f6f66d237e0bba6a6d68efcc11ace5c8ac6c",
+      "head_ref": "claude/quietvote-docs-1",
+      "base": "cc73db417de20e7afc00aad3cefc97fae8d481ad",
+      "base_ref": "claude/quietvote-finish-1",
+      "assignees": []
+    }
+  ],
+  "open_issues": [
+    {
+      "number": 94,
+      "title": "[QV-M10] Release documentation, full test qualification, and external audit gate (G9)",
+      "body": "Sync README, wiki, threat/privacy/compatibility docs, generate release dossier, run full verification and hosted CI, and document remaining external security review/release-ceremony requirements.",
+      "assignees": []
+    },
+    {
+      "number": 93,
+      "title": "[QV-M09] Independent AI security and bug audit + regression fixes",
+      "body": "Perform adversarial security and bug audit across crypto, replay, eligibility, privacy/metadata, XSS/CSP, DoS, storage, and serialization; fix confirmed in-scope defects with regression tests.",
+      "assignees": []
+    },
+    {
+      "number": 92,
+      "title": "[QV-M08] Large-election stress benchmarks and deterministic seeded fuzz testing",
+      "body": "Execute reproducible protocol/server stress benchmarks and deterministic seeded fuzzing across all 8 required attack/parser/state surfaces, preserving seeds and fixing discovered defects.",
+      "assignees": []
+    },
+    {
+      "number": 91,
+      "title": "[QV-M07] Reconcile main into PR #71, audit remote branches, and update traceability",
+      "body": "Audit all remote branches against PR #71 while preserving PR #27 and donor branches, reconcile main demo fixes, update trace/links.json, and track owner decision D-100 (retroactive DCO) and QV-30 formal approvals.",
+      "assignees": []
+    },
+    {
+      "number": 89,
+      "title": "[QV-M05] Production browser qualification, CSP/ES2020 verification, and multi-engine testing",
+      "body": "Qualify @quietvote/web bundle budgets, ES2020 floor, SRI/CSP, 18+ E2E journeys, and multi-engine checks. Explicitly mark Native Tor Browser, Safari, Edge, and physical mobile devices if unavailable in sandbox.",
+      "assignees": []
+    },
+    {
+      "number": 88,
+      "title": "[Owner Decision] Unresolved protocol/storage contracts (QV-09 shared bucket, derived records, REQ-026 custody, Governance v1)",
+      "body": "Tracks owner-gated contract work: QV-09 vs QV-29 logging.ip=off shared anonymous bucket, export-derived-record RFC, invite-token-width RFC, QV-18 REQ-026 durable cross-process custody, B3-06 signed freshness, B3-27 manifest display zone, and Governance v1.",
+      "assignees": []
+    },
+    {
+      "number": 86,
+      "title": "[Owner Decision] Verifier differential items (D-92..D-96) and manifest parity (B1-08)",
+      "body": "Owner/protocol decisions D-92, D-93, D-94, D-95 (PY-01), D-96 (PY-02), and conditional ADR-027 B1-08 field-level rules remain pending owner approval before altering protocol semantics.",
+      "assignees": []
+    }
+  ],
+  "review_threads": {
+    "71": [],
+    "97": []
+  },
+  "review_submissions": {
+    "27": [],
+    "71": [],
+    "96": [],
+    "97": []
+  },
+  "checks": {
+    "27": [
+      {
+        "name": "test trustee+crypto (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443774"
+      },
+      {
+        "name": "test cli+board (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443486"
+      },
+      {
+        "name": "test server+web (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443372"
+      },
+      {
+        "name": "typecheck and supply-chain gates",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443366"
+      },
+      {
+        "name": "test cli+board (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443334"
+      },
+      {
+        "name": "test server+web (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443298"
+      },
+      {
+        "name": "test trustee+crypto (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443190"
+      },
+      {
+        "name": "vectors, Python verifier and production build",
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443170"
+      },
+      {
+        "name": "test protocol+verifier (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443143"
+      },
+      {
+        "name": "test protocol+verifier (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254443112"
+      },
+      {
+        "name": "production browser journeys, CSP and automated a11y",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522724/job/130254442944"
+      },
+      {
+        "name": "pseudo-locale-visual",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522664/job/130254442624"
+      },
+      {
+        "name": "claims lint (non-blocking, node 22, ubuntu)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/42938522562/job/130254442451"
+      }
+    ],
+    "71": [
+      {
+        "name": "optional coverage report (${{ inputs.coverage_workspace }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079310604"
+      },
+      {
+        "name": "test cli+board (node 24, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309579"
+      },
+      {
+        "name": "test cli+board (node 24, windows-2025)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309562"
+      },
+      {
+        "name": "test protocol+verifier (node 24, windows-2025)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309535"
+      },
+      {
+        "name": "test cli+board (node 22, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309529"
+      },
+      {
+        "name": "test server+web (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309518"
+      },
+      {
+        "name": "test trustee+crypto (node 22, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309511"
+      },
+      {
+        "name": "test trustee+crypto (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309488"
+      },
+      {
+        "name": "test cli+board (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309475"
+      },
+      {
+        "name": "test protocol+verifier (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309473"
+      },
+      {
+        "name": "test protocol+verifier (node 22, windows-2025)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309470"
+      },
+      {
+        "name": "test server+web (node 22, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309467"
+      },
+      {
+        "name": "test server+web (node 22, windows-2025)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309462"
+      },
+      {
+        "name": "test protocol+verifier (node 22, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309458"
+      },
+      {
+        "name": "test protocol+verifier (node 24, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309455"
+      },
+      {
+        "name": "test trustee+crypto (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309452"
+      },
+      {
+        "name": "test server+web (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309444"
+      },
+      {
+        "name": "test server+web (node 24, windows-2025)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309441"
+      },
+      {
+        "name": "test server+web (node 24, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309436"
+      },
+      {
+        "name": "test trustee+crypto (node 24, windows-2025)",
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309423"
+      },
+      {
+        "name": "test trustee+crypto (node 24, macos-15)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309420"
+      },
+      {
+        "name": "test cli+board (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309415"
+      },
+      {
+        "name": "test protocol+verifier (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309388"
+      },
+      {
+        "name": "test trustee+crypto (node 22, windows-2025)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309386"
+      },
+      {
+        "name": "pseudo-locale-visual",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749713/job/156079309372"
+      },
+      {
+        "name": "Test demo",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749692/job/156079309298"
+      },
+      {
+        "name": "typecheck and supply-chain gates",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309256"
+      },
+      {
+        "name": "docs links and requirement traceability (blocking)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749730/job/156079309242"
+      },
+      {
+        "name": "test cli+board (node 22, windows-2025)",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309226"
+      },
+      {
+        "name": "production browser journeys, CSP and automated a11y",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309190"
+      },
+      {
+        "name": "DCO and commit format",
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749694/job/156079309118"
+      },
+      {
+        "name": "claims lint (non-blocking, node 22, ubuntu)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749730/job/156079309081"
+      },
+      {
+        "name": "vectors, Python verifier and production build",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749715/job/156079309050"
+      },
+      {
+        "name": "repository secret scan",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/50582749696/job/156079308910"
+      },
+      {
+        "name": "Mergify Merge Queue",
+        "status": "completed",
+        "conclusion": "neutral",
+        "sha": "fe83e83efb74705cb7b762ca43e770728a420ceb",
+        "url": "https://github.com/djshellshoxxx/quietvote/runs/156079298673"
+      }
+    ],
+    "96": [
+      {
+        "name": "Mergify Merge Queue",
+        "status": "completed",
+        "conclusion": "neutral",
+        "sha": "9aa33ab8180f1d9d0698e2f0eb9c134144cafb38",
+        "url": "https://github.com/djshellshoxxx/quietvote/runs/149673057669"
+      }
+    ],
+    "97": [
+      {
+        "name": "optional coverage report (${{ inputs.coverage_workspace }})",
+        "status": "completed",
+        "conclusion": "skipped",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354789547"
+      },
+      {
+        "name": "claims lint (non-blocking, node 22, ubuntu)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359410/job/153354787688"
+      },
+      {
+        "name": "test cli+board (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787587"
+      },
+      {
+        "name": "test trustee+crypto (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787528"
+      },
+      {
+        "name": "test protocol+verifier (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787485"
+      },
+      {
+        "name": "test server+web (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787400"
+      },
+      {
+        "name": "test cli+board (node 22, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787288"
+      },
+      {
+        "name": "typecheck and supply-chain gates",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787215"
+      },
+      {
+        "name": "test server+web (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787194"
+      },
+      {
+        "name": "vectors, Python verifier and production build",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787192"
+      },
+      {
+        "name": "test trustee+crypto (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787182"
+      },
+      {
+        "name": "docs links and requirement traceability (blocking)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359410/job/153354787143"
+      },
+      {
+        "name": "test protocol+verifier (node 24, ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354787087"
+      },
+      {
+        "name": "production browser journeys, CSP and automated a11y",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359393/job/153354786528"
+      },
+      {
+        "name": "pseudo-locale-visual",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359383/job/153354786341"
+      },
+      {
+        "name": "DCO and commit format",
+        "status": "completed",
+        "conclusion": "failure",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359453/job/153354786319"
+      },
+      {
+        "name": "fmt, clippy, tests, mock guard (ubuntu)",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359524/job/153354786232"
+      },
+      {
+        "name": "repository secret scan",
+        "status": "completed",
+        "conclusion": "success",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/actions/runs/49778359388/job/153354785712"
+      },
+      {
+        "name": "Mergify Merge Queue",
+        "status": "completed",
+        "conclusion": "neutral",
+        "sha": "000d8e79958eb0584911abb3fef13fff43ff209c",
+        "url": "https://github.com/djshellshoxxx/quietvote/runs/153354769399"
+      }
+    ]
+  },
+  "assignments": {
+    "prior_pr_assignees": [],
+    "prior_issue_assignees": [],
+    "latest_app_handoff": "https://github.com/djshellshoxxx/quietvote/pull/71#issuecomment-7880729408",
+    "comments_71_read": 167,
+    "root": "integration and app/SDK coordination; docs/sdk, decision packet, current receipt",
+    "worker1": "stack_ci: workflows/scripts/stack assessment",
+    "worker2": "portable_core: rust/protocol/verifiers/conformance",
+    "worker3": "dependency_review: independent dependency/contracts review and proposed Rust ADR"
+  },
+  "limits": [
+    "Empty GitHub assignee/review lists do not establish absence of external workers; expected-head publication guards concurrent changes.",
+    "Initial snapshot is shared; ref and check refreshes at publication/merge boundaries remain required.",
+    "DCO failures and absent formal protocol/security approvals remain gates; no attestation inferred.",
+    "Checks are tied to their head/base context; no pass transferred to composed source."
+  ],
+  "publication_refresh": {
+    "main": "0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f",
+    "pr97_published_milestone": "4eba67ac957737294f47da910f4f2629e4d5aad7",
+    "pr71": "498989627b8bcf9f6676f136342f570bfbe8851d",
+    "composition": "6ff2a4b6f895380de45ef5c197c215d5c8ccd5f5",
+    "composition_tree": "5f3afbb1fad4c1b98c317161828665f1f31f5706",
+    "app_resolution_source": "fbb4f636c46f271d77613e71900181da69bbec7c",
+    "app_file_sha256": "12a0c93d37832b9a62c31156c1d424b5375f5e232d503f231e8fa35dc0d07691",
+    "scope": "publication-boundary refresh; original full inventory retained"
+  }
+}

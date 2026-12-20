@@ -1,0 +1,155 @@
+{
+  "format": "qv-governance-export/1",
+  "rules": [
+    {
+      "body": {
+        "proto": "qv-governance/1",
+        "kind": "group-rules",
+        "identity_key": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+        "group_id": "5D618BE366EDB8484D7CBB817ABA7927E9C509670E93BC12C671F5CAC843FF9F",
+        "version": 1,
+        "steward_keys": [
+          "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+          "ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c",
+          "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1"
+        ],
+        "policy": {
+          "stewards": {
+            "approval": {
+              "k": 2,
+              "n": 3
+            },
+            "term_days": 365,
+            "max_consecutive_terms": 2
+          },
+          "enrollment": {
+            "approval": "steward",
+            "invite_ttl_hours": 336,
+            "vouches": 0,
+            "label_policy": "pseudonym_ok"
+          },
+          "proposals": {
+            "who": "any_member",
+            "sponsors_required": 0,
+            "min_review_hours": 168,
+            "max_open_per_member": 3,
+            "max_text_chars": 20000
+          },
+          "elections": {
+            "min_notice_hours": 72,
+            "min_voting_hours": 72,
+            "max_voting_hours": 720,
+            "revoting": "allowed",
+            "trustees": {
+              "min_n": 5,
+              "min_t": 3,
+              "independence": "require"
+            },
+            "roll_churn_alarm_bp": 1000,
+            "extension": {
+              "allowed_if": "quorum_unmet",
+              "max_hours": 72,
+              "max_times": 1
+            }
+          },
+          "decision_classes": {
+            "ordinary": {
+              "quorum_bp": 2000,
+              "threshold": {
+                "num": 1,
+                "den": 2,
+                "cmp": "gt",
+                "base": "yes_no"
+              },
+              "min_review_hours": 168,
+              "min_voting_hours": 72
+            },
+            "bylaw": {
+              "quorum_bp": 4000,
+              "threshold": {
+                "num": 2,
+                "den": 3,
+                "cmp": "gte",
+                "base": "yes_no"
+              },
+              "min_review_hours": 336,
+              "min_voting_hours": 168
+            },
+            "rules": {
+              "quorum_bp": 5000,
+              "threshold": {
+                "num": 2,
+                "den": 3,
+                "cmp": "gte",
+                "base": "yes_no"
+              },
+              "min_review_hours": 336,
+              "min_voting_hours": 168
+            },
+            "entrenched": {
+              "quorum_bp": 6000,
+              "threshold": {
+                "num": 3,
+                "den": 4,
+                "cmp": "gte",
+                "base": "yes_no"
+              },
+              "min_review_hours": 504,
+              "min_voting_hours": 240
+            }
+          },
+          "tie_break": {
+            "yes_no": "status_quo",
+            "multi_winner": "drand_lot"
+          },
+          "disputes": {
+            "window_hours": 168,
+            "arbiters": {
+              "count": 3,
+              "selection": "sortition",
+              "exclude": [
+                "stewards",
+                "trustees",
+                "proposers",
+                "challengers"
+              ]
+            },
+            "grounds": [
+              "G1_MISSING_BALLOT",
+              "G2_VERIFY_FAIL",
+              "G3_ROLL_ERROR",
+              "G4_PROCEDURE",
+              "G5_CONFLICT",
+              "G6_OTHER"
+            ]
+          },
+          "halt": {
+            "authority": "stewards_k_or_trustees_t",
+            "max_hours_each": 72,
+            "max_halts": 2,
+            "max_total_hours": 168
+          },
+          "disclosure": {
+            "roll_labels": "members",
+            "result_detail": "full_counts"
+          },
+          "retention_profile": "default-v1"
+        }
+      },
+      "sigs": [
+        {
+          "key": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394",
+          "sig": "9987e3ce098a9b294eaba0a7dbb5870f3612bac42bf98c572e3292eae6d95bed80e444a4707b41c52d6970805b280aae85ffae324d1be3b036bf06cb06774b0d"
+        },
+        {
+          "key": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+          "sig": "72f6150fe2a3b8beb1a49d7fcae830f370eb8243b8f36e7cb770ef37c04b8761fb4e15ed790e166a303e48d4d34a5eefd6b2c8e7eef008926a52fcbc7b8aa90d"
+        },
+        {
+          "key": "ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1",
+          "sig": "ff9108e9f7c7da3405d43f2c12c55e8cefb4acb91c9cd13f021e25f0c13219054b62f02d6f4c2fb16acfd9c92ba8332bdde1c7904200fe98ab6ff549486a1605"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qv:protocol:schema:manifest:v1",
+  "title": "QuietVote election manifest body (suite qv1-r255-sha2)",
+  "description": "Structural schema for the election manifest body that is hashed as h256('manifest', JCS(manifest)) and signed by the coordinator (QV-16 5.6.1). Closed objects: unknown fields are rejected (E_SCHEMA). Cross-field rules that JSON Schema 2020-12 cannot express (n equals trustee count, t <= n, time ordering, unique ids, k < n for k-of-n, NFC text, real calendar dates, roll-size dependence) are NOT encoded here; they are listed in x-qv-semantic-only and must be enforced by the implementation. The implementation (packages/protocol/src/manifest.ts validateManifest) is the reference when this schema and it disagree; see protocol/schemas/DISAGREEMENTS.md. Status: implemented in PR #71 (draft, not merged to main). Canonical encoding for hashing: JCS (RFC 8785) of this body; the schema does not define the encoding.",
+  "x-qv-source": [
+    "packages/protocol/src/schema.ts:186-237 (manifestSchema: field set, types, bounds, closed objects)",
+    "packages/protocol/src/schema.ts:24-29 (ID_RE, OPT_ID_RE, WITNESS_NAME_RE, TS_RE, PROTO)",
+    "packages/protocol/src/schema.ts:31-84 (check(): hex, int, str, enum, lit, arr, obj; obj rejects unknown keys at :69)",
+    "packages/protocol/src/manifest.ts:54-57 (validateManifest: proto check gives E_VERSION before schema; check() gives E_SCHEMA)",
+    "packages/protocol/src/manifest.ts:63-69 (free text NFC and bidi check); manifest.ts:71 (n/t check)",
+    "packages/protocol/src/manifest.ts:72-91 (trustee index order and key checks; coordinator; witnesses X-23)",
+    "packages/protocol/src/manifest.ts:93-95 (timestamps and time ordering)",
+    "packages/protocol/src/manifest.ts:99-131 (contest rules per method, tie_break, rule)",
+    "packages/protocol/src/manifest.ts:133-142 (quorum, roll.root/size, privacy_ack floor, max_per_voter)",
+    "packages/protocol/src/types.ts:34-71 (Manifest and ManifestContest interfaces)",
+    "docs/16-crypto-protocol.md:201-262 (5.5 canonical serialization and versioning; 5.6.1 manifest body and field rules)",
+    "docs/16-crypto-protocol.md:223 (suite string, proto registry, E_VERSION for unknown proto)",
+    "test-vectors/v1/protocol/manifest/manifest.json (vectors manifest-valid and negatives; see fixtures/manifest/*.expect.json)"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proto", "type", "election_id", "title", "created", "voting_open", "voting_close", "clock_skew_s",
+    "contests", "roll", "trustees", "n", "t", "coordinator", "ballots", "bb"
+  ],
+  "properties": {
+    "proto": {
+      "description": "Protocol and suite identifier. Only this value is accepted by suite v1 (manifest.ts:57). A different string is E_VERSION; a non-string is E_SCHEMA.",
+      "const": "qv1-r255-sha2"
+    },
+    "type": {
+      "const": "manifest"
+    },
+    "election_id": {
+      "description": "16 random bytes, lowercase hex (QV-16 5.6.1).",
+      "$ref": "#/$defs/hex16"
+    },
+    "title": {
+      "$ref": "#/$defs/free_text_256"
+    },
+    "created": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "voting_open": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "voting_close": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "clock_skew_s": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+    },
+    "contests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/contest"
+      }
+    },
+    "quorum": {
+      "$ref": "#/$defs/quorum"
+    },
+    "roll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "weights"],
+      "properties": {
+        "scheme": { "const": "ed25519-roll-v1" },
+        "weights": { "const": "uniform" },
+        "root": { "$ref": "#/$defs/hex32" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 1048576 }
+      },
+      "dependentRequired": {
+        "root": ["size"],
+        "size": ["root"]
+      }
+    },
+    "trustees": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "name", "sign_pk"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 1, "maximum": 32 },
+          "name": { "$ref": "#/$defs/trustee_name" },
+          "sign_pk": { "$ref": "#/$defs/hex32" }
+        }
+      }
+    },
+    "n": { "type": "integer", "minimum": 1, "maximum": 32 },
+    "t": { "type": "integer", "minimum": 1, "maximum": 32 },
+    "coordinator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keys", "m"],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/hex32" }
+        },
+        "m": { "type": "integer", "minimum": 1, "maximum": 8 }
+      }
+    },
+    "ballots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_per_voter", "max_spoils_per_voter"],
+      "properties": {
+        "max_per_voter": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "max_spoils_per_voter": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
+    "bb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["log_id", "log_pk", "witness_quorum"],
+      "properties": {
+        "log_id": { "$ref": "#/$defs/hex32" },
+        "log_pk": { "$ref": "#/$defs/hex32" },
+        "witness_quorum": { "type": "integer", "minimum": 0, "maximum": 32 },
+        "witnesses": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "pk"],
+            "properties": {
+              "name": { "$ref": "#/$defs/witness_name" },
+              "pk": { "$ref": "#/$defs/hex32" }
+            }
+          }
+        }
+      }
+    },
+    "min_counted_ballots": {
+      "description": "QV-ADR-021 floor. Absent means the implementation default (5 if roll >= 8, else 3; roll-size dependent, so not fixed here).",
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 1048576
+    },
+    "privacy_ack": {
+      "type": "boolean"
+    },
+    "spoil_trustee_decrypt": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "description": "manifest.ts:141: when the effective floor is below 10 (absent floor defaults to 3 or 5, both below 10), privacy_ack must be true.",
+      "if": { "not": { "required": ["min_counted_ballots"] } },
+      "then": { "required": ["privacy_ack"], "properties": { "privacy_ack": { "const": true } } }
+    },
+    {
+      "description": "manifest.ts:141: explicit floor below 10 requires privacy_ack true.",
+      "if": { "required": ["min_counted_ballots"], "properties": { "min_counted_ballots": { "maximum": 9 } } },
+      "then": { "required": ["privacy_ack"], "properties": { "privacy_ack": { "const": true } } }
+    }
+  ],
+  "x-qv-semantic-only": [
+    "manifest.ts:71 n equals trustees.length and t <= n",
+    "manifest.ts:75 trustee index is 1..n in order",
+    "manifest.ts:76-78 trustee sign_pk unique and strict Ed25519 point (key validity is not expressible)",
+    "manifest.ts:79-80 coordinator keys unique, m <= keys.length, strict points",
+    "manifest.ts:86-90 witness names and keys distinct; witness pk not log_pk; witness_quorum <= witnesses.length",
+    "manifest.ts:93-95 timestamps are real calendar instants in the exact YYYY-MM-DDTHH:MM:SSZ form (regex is necessary but not sufficient)",
+    "manifest.ts:95 created <= voting_open < voting_close",
+    "manifest.ts:99 contest ids unique; option ids unique within contest",
+    "manifest.ts:121 selection_limit < option count for k-of-n; 1 <= k",
+    "manifest.ts:118 and 122 winners <= option count (approval, k-of-n)",
+    "manifest.ts:126 rule.num <= rule.den",
+    "manifest.ts:68 free text is NFC (Unicode normalization is not expressible)",
+    "schema.ts:39 length limits are UTF-16 code units in TS (v.length); JSON Schema maxLength counts code points",
+    "manifest.ts:130 status-quo tie_break.option must be one of the contest's option ids",
+    "manifest.ts:141 roll-size dependence of the default floor (encoded only as privacy_ack required when no floor)",
+    "manifest.ts:136 quorum fraction num <= den"
+  ],
+  "$defs": {
+    "hex16": { "type": "string", "pattern": "^[0-9a-f]{32}(?![\\s\\S])" },
+    "hex32": { "type": "string", "pattern": "^[0-9a-f]{64}(?![\\s\\S])" },
+    "bidi_free": { "pattern": "^(?![\\s\\S]*[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069])" },
+    "free_text_256": {
+      "description": "manifest.ts:63-69 free text: no bidi controls (NFC is semantic-only). Length is code points here, UTF-16 units in TS.",
+      "type": "string",
+      "maxLength": 256,
+      "allOf": [{ "$ref": "#/$defs/bidi_free" }]
+    },
+    "trustee_name": {
+      "type": "string",
+      "maxLength": 64,
+      "allOf": [{ "$ref": "#/$defs/bidi_free" }]
+    },
+    "witness_name": {
+      "description": "schema.ts:27 WITNESS_NAME_RE (no JS \\s whitespace or line terminator, no '+', 1-64; the class lists ECMAScript WhiteSpace and LineTerminator explicitly, D-12); manifest.ts:85 reserved 'quietvote/' prefix; bidi check at manifest.ts:69.",
+      "type": "string",
+      "maxLength": 64,
+      "allOf": [
+        { "pattern": "^[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff+]{1,64}(?![\\s\\S])" },
+        { "pattern": "^(?!quietvote/)" },
+        { "$ref": "#/$defs/bidi_free" }
+      ]
+    },
+    "id": {
+      "description": "schema.ts:24 ID_RE.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(?![\\s\\S])"
+    },
+    "timestamp": {
+      "description": "schema.ts:28 TS_RE (shape only). Real-date validity is semantic-only (manifest.ts:13-19 validTs).",
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z(?![\\s\\S])"
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "label": { "$ref": "#/$defs/free_text_256" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "num", "den", "basis", "strict"],
+      "properties": {
+        "type": { "const": "threshold" },
+        "num": { "type": "integer", "minimum": 0, "maximum": 1073741824 },
+        "den": { "type": "integer", "minimum": 1, "maximum": 1073741824 },
+        "basis": { "enum": ["yes+no", "counted"] },
+        "strict": { "type": "boolean" }
+      }
+    },
+    "tie_break": {
+      "description": "manifest.ts:128 beacon is rejected in suite v1 (E_MANIFEST). schema.ts:196 still lists beacon; this schema follows the implementation's accept/reject behaviour (see DISAGREEMENTS.md).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["status-quo", "declare-tie", "lexicographic"] },
+        "option": { "$ref": "#/$defs/id" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "status-quo" } } },
+          "then": { "required": ["option"] },
+          "else": { "not": { "required": ["option"] } }
+        }
+      ]
+    },
+    "contest": {
+      "description": "manifest.ts:99-132 per-method rules. schema.ts:186-205 field set and bounds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "method", "options", "min_selections", "tie_break"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/free_text_256" },
+        "method": { "enum": ["yes-no", "single-choice", "approval", "k-of-n"] },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 255,
+          "items": { "$ref": "#/$defs/option" }
+        },
+        "min_selections": { "const": 0 },
+        "tie_break": { "$ref": "#/$defs/tie_break" },
+        "selection_limit": { "type": "integer", "minimum": 1, "maximum": 254 },
+        "winners": { "type": "integer", "minimum": 1, "maximum": 254 },
+        "rule": { "$ref": "#/$defs/rule" }
+      },
+      "allOf": [
+        {
+          "description": "manifest.ts:107-110 yes-no: exactly options yes then no.",
+          "if": { "properties": { "method": { "const": "yes-no" } }, "required": ["method"] },
+          "then": {
+            "required": ["selection_limit", "rule"],
+            "properties": {
+              "selection_limit": { "const": 1 },
+              "options": {
+                "minItems": 2,
+                "maxItems": 2,
+                "prefixItems": [{ "properties": { "id": { "const": "yes" } } }, { "properties": { "id": { "const": "no" } } }]
+              }
+            },
+            "not": { "required": ["winners"] }
+          }
+        },
+        {
+          "description": "manifest.ts:117-119 single-choice: at least 2 options, selection_limit 1, winners absent or 1.",
+          "if": { "properties": { "method": { "const": "single-choice" } }, "required": ["method"] },
+          "then": {
+            "required": ["selection_limit"],
+            "properties": {
+              "selection_limit": { "const": 1 },
+              "winners": { "const": 1 },
+              "options": { "minItems": 2 }
+            }
+          }
+        },
+        {
+          "description": "manifest.ts:121 approval has no selection_limit.",
+          "if": { "properties": { "method": { "const": "approval" } }, "required": ["method"] },
+          "then": { "not": { "required": ["selection_limit"] } }
+        },
+        {
+          "description": "manifest.ts:123-124 k-of-n requires selection_limit (1 <= k < n is semantic-only).",
+          "if": { "properties": { "method": { "const": "k-of-n" } }, "required": ["method"] },
+          "then": { "required": ["selection_limit"] }
+        },
+        {
+          "description": "manifest.ts:136 rule only for yes-no.",
+          "if": { "not": { "properties": { "method": { "const": "yes-no" } }, "required": ["method"] } },
+          "then": { "not": { "required": ["rule"] } }
+        },
+        {
+          "description": "manifest.ts:127-131 status-quo tie-break only for yes-no.",
+          "if": { "properties": { "tie_break": { "properties": { "type": { "const": "status-quo" } }, "required": ["type"] } }, "required": ["tie_break"] },
+          "then": { "properties": { "method": { "const": "yes-no" } } }
+        }
+      ]
+    },
+    "quorum": {
+      "description": "manifest.ts:133-138 fraction (num, den, basis roll, no value) or count (value, no num/den/basis). num <= den is semantic-only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["fraction", "count"] },
+        "basis": { "const": "roll" },
+        "num": { "type": "integer", "minimum": 0, "maximum": 1073741824 },
+        "den": { "type": "integer", "minimum": 1, "maximum": 1073741824 },
+        "value": { "type": "integer", "minimum": 0, "maximum": 1048576 }
+      },
+      "if": { "properties": { "type": { "const": "fraction" } }, "required": ["type"] },
+      "then": {
+        "required": ["num", "den", "basis"],
+        "not": { "required": ["value"] }
+      },
+      "else": {
+        "required": ["value"],
+        "not": { "anyOf": [{ "required": ["num"] }, { "required": ["den"] }, { "required": ["basis"] }] }
+      }
+    }
+  }
+}

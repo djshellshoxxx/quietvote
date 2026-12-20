@@ -146,6 +146,9 @@ try {
   await page.getByRole('heading', { name: tr.t('qv.help.title'), exact: true }).waitFor();
   // Navigation retains prior announcements. The pending operation must not change
   // either region after its response arrives on the new route.
+  // Route start announces "Loading..." through Announcer.say, which writes after 30 ms (A8-11); let that settle so the
+  // snapshot holds only announcements that belong to the new route, not one still in flight.
+  await page.waitForTimeout(50);
   const liveBefore = await page.locator('#live-polite, #live-urgent').allTextContents();
   assert.equal(liveBefore.length, 2);
   const response = page.waitForResponse((r) => r.url().endsWith('/spoil-shares') && r.request().method() === 'POST');

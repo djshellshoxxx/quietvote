@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/format",
+  "rule": "export profile literal (governance.ts:169)",
+  "derived_from": "genesis"
+}

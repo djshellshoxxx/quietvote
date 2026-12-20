@@ -1,0 +1,178 @@
+seq	pushed	assembly	source_branch	source_commit	subject
+1	c4efd47afbc0	49f9607a677d	qv/a1-build	3d367c8	docs(engineering): record A1 build and test baseline at PR #71 head
+2	f208a981fc9b	37152778b0eb	qv/a0-matrix	acc6638	feat(engineering): generate completion matrix from trace matrix
+3	942c0874f219	655639dcd76c	qv/a0-matrix	8ce7bea	fix(engineering): address completion-matrix review findings
+4	e2db7c4d047d	03e3d7aa2b48	qv/a2-consolidate	9af78d0	docs(engineering): record A2 consolidation merge, branch audit and gates
+5	4e636fc5342a	d584b7e1d88b	qv/a2-consolidate	abf93e5	docs(engineering): correct A2 PR27 residual verdicts and counts
+6	7f53e78343cc	6f7f835ce1c4	qv/a8-ux-audit	f3fae2c	docs(a8): static UX and accessibility audit of voter ballot journey
+7	192d5655a179	128c789873b4	qv/a8-ux-audit	4627124	docs(a8): revise UX audit after independent review
+8	9a8bfeaf811d	e9ce27003f88	qv/s1-security-audit	6b405a0	docs(security): S1 static adversarial review of PR #71 source
+9	8902479c297f	343cd2059e37	qv/s1-security-audit	517c88c	docs(security): revise S1 review after two independent reviews
+10	5b3df311c047	c88c3fabc1c4	qv/s1-security-audit	4890c2a	docs(security): correct S1 rev2 cites, provenance and candidate gaps
+11	69c5d8c3d01d	e127c5aae1f5	qv/a9-browser	c9487c9	docs(engineering): record A9 browser e2e qualification on Chromium 158
+12	5b78c7be861f	b16b2f7ab939	qv/fix-s2-06	3be1372	test(server): invite issuance after roll_commit must be refused (red)
+13	577150075f77	b006a4449c3e	qv/fix-s2-06	5db0dfc	test(server): drive S2-06 fixture through counted ballots to TALLYING
+14	d65b21270f21	a3d270638e0f	qv/fix-s2-06	350b77b	fix(server): refuse invite issuance once the roll is committed (S2-06)
+15	0822c5b2775e	1a6bc29684b5	qv/fix-s2-06	852bded	test(server): S2-06 control for CLOSED below the counted-ballot floor
+16	10b3e4ee7eee	50144d050265	qv/fix-s2-06	4135605	docs(engineering): A4 S2-06 report, invite issuance after roll_commit
+17	006d9314037d	354e84c745fb	qv/fix-s2-06	1aaf628	test(server): S2-06 idempotent replay after roll_commit, doc residuals
+18	d3b0ba19b7f5	a53a69aeae0a	qv/fix-s1-01	61e8ea6	test(protocol,server): red tests for S1-01 placeholder ciphertext reuse
+19	826f7040a751	5665717d92a3	qv/fix-s1-01	99878c8	fix(protocol): collect placeholder alphas in collectAlphas (S1-01)
+20	751dc2228c20	f76aa8343a3a	qv/fix-s1-01	27dae27	test(protocol,server): fix optional ph typing in S1-01 test helpers
+21	b5aefe9454d9	e36d9e81f4b0	qv/fix-s1-01	3ceb5c6	docs(engineering): A5 S1-01 report, placeholder ciphertext reuse
+22	80b97805bfd2	81c3dfae4dd2	qv/fix-s1-01	60bd6d7	test(verifier-py): red for S1-01 placeholder alphas in spoil check
+23	629a74bf67b9	0bf46b322255	qv/fix-s1-01	e2a5e45	fix(verifier-py): include ph ciphertexts in spoil/cast alpha overlap
+24	3fac813aa9cf	88ccd1e8df2d	qv/fix-s1-01	0a478d7	test(server): S1-01 replay after restart, publish-mode spoil-after-cast
+25	5f2c0f696cb0	2190c19b9d50	qv/fix-s1-01	7d3464d	docs(protocol): cite S1-01 (not S1-02) in collectAlphas comment
+26	aaf33b8ba65d	bd0a6ad037c2	qv/fix-s1-01	97fdd6d	docs(engineering): S1-01 review follow-ups (red counts, parity)
+27	64ef57a3146b	3dc3a929c488	qv/a8-lane-a	f7e7b55	test(web): red join-field error association (A8-07)
+28	217c71b7cf6c	12854b2e3136	qv/a8-lane-a	26328ef	fix(web): show join-address error next to the field (A8-07, A8-08)
+29	14de48d8aa88	8d0664b0c87a	qv/a8-lane-a	d17c10e	test(web): red over-selection inline error and counter (A8-01, A8-02)
+30	8ff46b826a71	2b75fb3f937e	qv/a8-lane-a	2caee19	test(web): scope A8-02 counter assertion to the single polite region
+31	1e11317184f6	1b19a5f2a676	qv/a8-lane-a	0cd0367	fix(web): inline over-selection refusal, linked selection limit (A8-01)
+32	8a17256c7b91	9ef7bf78bf0e	qv/a8-lane-a	2d6eeb9	test(web): red audit result announcement (A8-10)
+33	b83ded1b44f0	7e57ca10f86d	qv/a8-lane-a	9f90c46	revert(web): red audit result announcement test (A8-10)
+34	dda928266d75	c3ac9e4509f8	qv/a8-lane-a	454a56e	test(web): red loading status and slow text (A8-11)
+35	2d9de57302df	f11e6781e2f8	qv/a8-lane-a	b2bc31e	test(web): announce loading state via the shared polite region (A8-11)
+36	a30fa0ce2410	3d055f367e03	qv/a8-lane-a	bfb4b0c	fix(web): announce loading and show the slow-connection text (A8-11)
+37	9eef2aed1a95	4c39f59e5a90	qv/a8-lane-a	752c641	test(web): red per-contest Change controls and review focus (A8-06)
+38	d6575cd5d4a6	67b34ab27917	qv/a8-lane-a	990a419	test(web): compare Change names without bidi isolates (A8-06)
+39	079716ac6e55	be7529b90b60	qv/a8-lane-a	89ff378	fix(web): per-contest Change controls and review heading focus (A8-06)
+40	d8d551ebfbcb	045ee4e3fa31	qv/a8-lane-a	607dce6	fix(web): keep review table within 320 CSS px (A8-06)
+41	87e5f778132d	c5aa1c4e67b1	qv/a8-lane-a	bb2d746	test(web): red final-minute closing announcement (A8-05, QV-13-REQ-094)
+42	2cd25b6a877b	3f54773bd22d	qv/a8-lane-a	7b401f7	fix(web): announce the final minute of voting (A8-05, QV-13-REQ-094)
+43	ba8761a51624	1427a261eebb	qv/a8-lane-a	95bd6af	test(web): red Election ID reminder at the sealed step (A8-05)
+44	1b494f1d69b2	a11b30173897	qv/a8-lane-a	d9041ad	fix(web): show the Election ID reminder once at the sealed step (A8-05)
+45	01c7535a1bd9	67f274501ad9	qv/a8-lane-a	e99ba4a	docs(engineering): A8 lane A report (UX/accessibility, app.ts)
+46	332a999520b8	46f42e9f14db	qv/a8-lane-a	652c9f5	test(web): red closing notices on re-entry, cast and lock
+47	5510571b26e8	9d1006d68fff	qv/a8-lane-a	7b8dbcb	fix(web): closing notices fire once, stop on cast/lock (A8-05)
+48	33fe632cfda8	004e9b69a6d3	qv/a8-lane-a	d5b6e41	test(web): loading text does not outlive its route (A8-11)
+49	fe342a9ee584	1887b624fcee	qv/a8-lane-a	21fe4c2	test(web): drop unused import in closing lifecycle test
+50	42ad6f2c2358	7bd1e40c0aba	qv/a8-lane-a	2de1a93	docs(engineering): A8 lane A round 2 report (closing, owner list)
+51	b866d30289b3	51e08cc6c4f4	qv/a8-lane-b	99a9a68	test(web): red for duplicate-ballot copy claiming counted (A8-13)
+52	c078f262e707	15526ccb9d8d	qv/a8-lane-b	b40958a	fix(web): duplicate-ballot copy no longer claims it was counted (A8-13)
+53	99fb1cd10167	d408dbd8ab51	qv/a8-lane-b	4a5fe8e	test(web): red for overclaim copy on explainer, title, review (A8-12)
+54	5de2da665e96	c963c1a5b706	qv/a8-lane-b	cd516df	fix(web): overclaim copy on explainer, home title, review (A8-12)
+55	e89fd096636e	06309c287daa	qv/a8-lane-b	d1968b9	test(web): red for receipt standing pin example (A8-15)
+56	eeb943cab7e6	b0eeca0caa99	qv/a8-lane-b	64c48de	fix(web): receipt standing pin hint shows an example value (A8-15)
+57	17be7b06a97c	9cf226b31dad	qv/a8-lane-b	2531874	test(web): red for high-contrast --err token (A8-23)
+58	ceea387bb606	7ae768edbdda	qv/a8-lane-b	ba1c455	fix(web): high-contrast --err so error border meets 3:1 (A8-23)
+59	5d011dda2f1f	4304c0a2a97c	qv/a8-lane-b	3746705	docs(a8): lane B report for UX copy, readability and contrast
+60	ee172d828932	df2684128c51	qv/a8-lane-b	5de1430	test(web): red for pin example printed as label prefix (A8-15)
+61	bfe177c4666c	f41ceea6bc0f	qv/a8-lane-b	da97548	fix(web): keep pin label short; example moves to its hint (A8-15)
+62	4588b6a013d6	52db36a69859	qv/a8-lane-b	eea3236	test(web): red for "free software" wording in touched copy
+63	585c5a92baf9	23f753a7e720	qv/a8-lane-b	2205f54	fix(web): explainer step 3 names a verifier, not free software
+64	784f2832a34e	ff34b6fb80f9	qv/a8-lane-b	abc2afc	test(web): red for review-choice lifetime copy (round 2 MAJOR-3)
+65	3c79037d9fc7	43e21bb97266	qv/a8-lane-b	a82e0e3	fix(web): review copy states real choice lifetime; e2e storage check
+66	876f0c960d63	ea58f9f5a5b1	qv/a8-lane-b	3819e99	test(web): drop unused import in standing panel test (round 2)
+67	06814c144397	ce065192c5b6	qv/a8-lane-b	98a73a7	docs(a8): lane B round 2 report (pin hint, wording, review lifetime)
+68	f4ee148388cd	9803a0ad0afe	qv/a8-lane-b	ce50598	test(web): e2e storage check detects escaped labels and plants a control
+69	5748fc596a1c	ac82060d8618	qv/fuzz-ts	93268b4	test(crypto): seeded QV-JSON fuzz (red: sparse array emits invalid JSON)
+70	d72e1d8368aa	b6086ddd65c0	qv/fuzz-ts	266ae54	fix(crypto): refuse sparse arrays in canonicalize (green)
+71	8757d91bcb08	6bb6cb4520f8	qv/fuzz-ts	1b4207e	test(crypto): seeded hex/u64 fuzz (red: u64 leaks RangeError)
+72	35cc02b37924	6c628e0c0602	qv/fuzz-ts	b5bd91d	fix(crypto): u64 refuses non-integer numbers with E_ARG (green)
+73	762ef33c97ea	d676196d9534	qv/fuzz-ts	ab9a9b4	test(protocol): seeded manifest/schema fuzz (red: -0 accepted as int)
+74	9d6b49f75865	e6710b96890d	qv/fuzz-ts	7b5f18a	fix(protocol): schema int refuses -0 (green)
+75	afeb4003a26f	44b7587005ce	qv/fuzz-ts	fa5a9ce	test(protocol): seeded verifier fuzz; open BLOCKER A10-B1 as todo
+76	874bb87dca2f	e57f0e980e78	qv/fuzz-ts	95caa99	test(crypto,protocol): determinism tests for seeded fuzz targets
+77	7172eb8466dd	0c7331d34b3a	qv/fuzz-ts	436ba8d	chore(crypto): fix typecheck in JSON fuzz test
+78	8535878a1984	ab9b2f4a5069	qv/fuzz-ts	4043167	docs(engineering): A10 seeded fuzz report; rename manifest helper
+79	d893c8bd05e1	30c774ab6b6c	qv/fuzz-ts	b80266f	test(crypto): u64 reference-domain fuzz (red: null/string/-0 leak)
+80	943fa6dc8d89	8bb7e40c8a91	qv/fuzz-ts	8e721e6	fix(crypto): u64 accepts only bigint or safe non-negative-zero number
+81	2d2967233c1e	3d94b70ea1b2	qv/fuzz-ts	266938e	test(crypto): independent RFC 8785 member-order oracle in JSON fuzz
+82	b6ce465b8fbd	e3c55e794855	qv/fuzz-ts	0ba2866	test(protocol): cross-field manifest refusal fuzz (n, t, coordinator)
+83	67caf26a3676	c45c8de826bb	qv/fuzz-ts	5d96dcd	test(protocol): print verifier verdict digest in fuzz summary
+84	76450375ed06	8b881b5e75e9	qv/fuzz-ts	b244d89	test(crypto): pin QV_FUZZ_CASES and QV_FUZZ_SEED environment bounds
+85	7341cf204c5f	e683be317af4	qv/fuzz-ts	25e5952	docs(engineering): round-2 A10 fuzz report and B1 record
+86	d561766d5032	1ae203977077	qv/fuzz-ts	e890f3e	test(crypto): member-order pool separates UTF-16 from code-point order
+87	f27b71561706	2d0d913cb3c4	qv/fuzz-ts	1853449	docs(engineering): round-3 A10 fuzz corrections and python u64 note
+88	68e0919b7e53	c33e625b1989	qv/b1-spec-reconcile	f06bbc2	feat(protocol): spec dependency graph and normative lint tools
+89	d4a1e89cb6c7	c4d111960bc1	qv/b1-spec-reconcile	db4503a	docs(protocol): spec reconciliation report and owner questions
+90	9c5e930fec09	7ce4bf64bc0c	qv/b1-spec-reconcile	40072ec	test(protocol): red tests for ranges, CLI args, anchoring, fences
+91	dee5c5da13be	39dd507849e0	qv/b1-spec-reconcile	bc4d3fa	fix(protocol): apply review fixes to spec-graph and normative-lint
+92	f8ef672bd91a	1243fe0e6d3b	qv/b1-spec-reconcile	e5161d2	docs(protocol): apply review fixes to reconciliation report
+93	ff6a4ae6e5c0	515cbe84da29	qv/b2a-schemas	afc590b	feat(protocol): error-code and check-id registry schemas (B2A M1)
+94	374a7b935139	50aa2f43064d	qv/b2a-schemas	c273345	feat(protocol): election manifest schema with fixtures (B2A M2)
+95	f445c99fbef1	dc853ad6629d	qv/b2a-schemas	69c3037	test(protocol): valid manifest variants and 44-fixture cross-check
+96	4fb7c205dfbe	44513fc00794	qv/b2a-schemas	d3ac389	feat(protocol): draft group policy and governance-rules schemas (B2A M3)
+97	d7ea727a3ca6	8e32977ffac4	qv/b2a-schemas	6b84242	feat(protocol): election lifecycle state machine with validator (B2A M4)
+98	e5a873559b15	6f25358a1d06	qv/b2a-schemas	afdd41b	docs(protocol): schema gaps and owner decision records (B2A M5)
+99	4651365da782	2878e354c969	qv/b2a-schemas	4b1a8c2	test(protocol): red tests and fixtures for B2A review items 1-4, 8, 14
+100	7b096905f0ac	8bc147b2e62c	qv/b2a-schemas	ed99ae2	fix(protocol): JS whitespace, end anchors, closed check-id enum (review)
+101	5a17c98467a5	be19e806f205	qv/b2a-schemas	f249437	fix(protocol): validator and generator hardening (review 3, 4, 8, 12)
+102	6f256a818782	5a64f00df02d	qv/b2a-schemas	3595b96	fix(protocol): lifecycle citations, conflicts, control notes (review)
+103	566125d72100	1151f1eeabd0	qv/b2a-schemas	d6ff23f	docs(protocol): licence wording and D-04/D-06/D-09/D-12/D-13 records
+104	99df4bdfeccc	4ebe14456cc9	qv/b3-verifier-diff	0e09cbb	docs(decisions): owner decision records for #86 and #88; differential
+105	0daffaf3e686	ee235c4e1c78	qv/b3-verifier-diff	55984fc	docs(decisions): apply B3 review findings; refresh differential fixtures
+106	60d6dc8829b4	bf401c0457aa	qv/b5-rust-core	4d70f7e	chore(rust): add experimental workspace skeleton
+107	ff4335bb9970	cb48c79b5b3a	qv/b5-rust-core	b7e7e89	feat(rust): typed ErrorCode and CheckId with fixture drift guards
+108	405fd1623d3b	f0eb62c58f79	qv/b5-rust-core	65ceb9b	feat(rust): manifest digest verifier and qv-conformance CLI
+109	6be1576539f9	864dfd57dc5c	qv/b5-rust-core	d7e4ffe	feat(rust): crypto trait definitions and feature-gated insecure mock
+110	91b574de08da	b25bc226edb5	qv/b5-rust-core	0333a52	test(rust): failing tests for symlink escape in digest verifier
+111	e50181e00124	c8b60ce9f3e8	qv/b5-rust-core	b084d5b	fix(rust): reject symlinks and non-regular files in digest verifier
+112	4e86aa8ad1b0	813b6fa471d3	qv/b5-rust-core	2656426	test(rust): failing tests for control characters in manifest paths
+113	9896bfaa9a84	bff7214a83aa	qv/b5-rust-core	ac08ac5	fix(rust): reject control and bidi characters in manifest paths
+114	2bc3eafb7484	08be39ab0fa9	qv/b5-rust-core	9aa89da	test(rust): failing test for bounded manifest read
+115	5dc8ff119d01	4cdeee745d52	qv/b5-rust-core	6531d5a	fix(rust): bound manifest read; add --max-manifest-bytes (16 MiB)
+116	d76b17a94981	8d78ef504d65	qv/b5-rust-core	acb64c5	test(rust): failing tests for manifest path allowlist and limits
+117	d4917c52fce5	e372028669c2	qv/b5-rust-core	66feef0	fix(rust): restrict manifest paths to an allowlist with length rules
+118	46d32d84d21e	17561abf0121	qv/b5-rust-core	9462888	test(rust): failing guard test for mock release bypasses
+119	75c1c621065a	33c71b194248	qv/b5-rust-core	bdd4b1e	fix(rust): build.rs release refusal for the test-only mock; graph check
+120	9ed1261ffc8e	2567288eb45a	qv/b5-rust-core	ca6bcd1	test(rust): failing known-answer test for mock hash backed by sha2
+121	9a5181b95bbc	778818a54865	qv/b5-rust-core	0bbb875	fix(rust): back the insecure test mock hash with sha2 SHA-256
+122	a69993af13b8	cd5268c3ff4a	qv/b5-rust-core	2a72c94	test(rust): drift guard calls real comparison; pin registry digest
+123	35d5683559e0	aeeabdae5b92	qv/b5-rust-core	0c38b1e	docs(rust): truthful README, error-code family note, mock notices
+124	e69187b63c2e	2d23f08f8957	qv/b5-rust-core	729d6a9	test(rust): assert open flags equal libc no-follow, nonblock values
+125	67729f3e3566	4590a8376b56	qv/b5-rust-core	46c8004	fix(rust): use libc O_NOFOLLOW/O_NONBLOCK constants on all unix targets
+126	3e81becaf538	8f9febfb8180	qv/b5-rust-core	9608186	test(rust): failing tests for FIFO and symlink manifest arguments
+127	c8b57697332e	5d889ef62528	qv/b5-rust-core	24ff25a	fix(rust): refuse FIFO and symlink manifests; open without blocking
+128	6719c65ba13d	5085adf35918	qv/b5-rust-core	aca24f3	docs(rust): platform guarantees, accepted residual, libc provenance
+129	8a8c52d02964	0c9a17cfe5df	qv/b5-rust-core	4d4f319	docs(rust): state build.rs refusal scope in code (N4)
+130	ece68a6de05f	6e53f2f6a8e2	qv/b5-rust-core	979cc10	docs(rust): correct N4 scope: release-inheriting profiles ARE refused
+131	d7161f5298bd	38d6e572e684	qv/b5-rust-core	afcd9ba	chore(rust): cargo fmt on build.rs comment block
+132	cda1d05a2fa9	c7a1f82324be	qv/b5-rust-core	7bb7751	chore(rust): pin libc with an exact version requirement
+133	61884dd45f55	10be4ea4f320	qv/b5-fuzz	54daaaa	test(conformance): add seeded fuzz targets for manifest and paths
+134	cb53d996efa3	95382b2cc8c1	qv/b5-fuzz	46ab500	test(types): add seeded fuzz target for wire-name parsing
+135	0807adc62fba	7741a9f22441	qv/b5-fuzz	946f711	docs(rust): document seeded fuzz overrides and targets
+136	31523b57423d	f2638d5761fa	qv/b6-crypto-research	94e7f55	docs(research): crypto landscape, DR-CRYPTO-001, B7 qualification plan
+137	da150bc8facd	82eb19ec4910	qv/b6-crypto-research	1ca2f84	docs(research): remediate B6 crypto review findings
+138	1401a57f0189	f6b9d4af848c	qv/b6-crypto-research	a6df978	docs(research): B6 crypto review round 2 fixes
+139	7dba00d254c4	bb7169fbbb80	qv/b8-sdk-contracts	7f4679a	test(sdk): add failing suite for SDK doc citation checker
+140	5c3611746f09	bd80fd2b9dd3	qv/b8-sdk-contracts	0a99dcd	feat(sdk): add node-only citation checker for SDK docs
+141	d324233a45dc	e25d4eac5aa9	qv/b8-sdk-contracts	61c4eeb	docs(sdk): add portable SDK contract docs (draft, docs only)
+142	9bba7d4885c4	5f0cd3499854	qv/b8-sdk-contracts	4fa9c6f	test(sdk): red tests for checker fail-closed parsing and symlink escape
+143	121403ce3fba	9cf436419746	qv/b8-sdk-contracts	f2097f1	feat(sdk): fail-closed citation grammar, realpath symlink check
+144	0cd245b0c841	8db5b3ab150b	qv/b8-sdk-contracts	d9065fa	docs(sdk): apply B8 review round 1 fixes (blocker, cites, scratch paths)
+145	8f2d0fb1ae6c	748f1bd31839	qv/b9-compartments	a758392	test(arch): add failing tests for dependency-direction graph tool
+146	17e1be0d6c13	e1b677e6114c	qv/b9-compartments	359af4d	feat(arch): add dependency-direction graph tool
+147	896a693bc6f0	0ef737cbfa3b	qv/b9-compartments	fbf0ad1	test(arch): add failing test for forbid-import path exclusions
+148	14ba38df28d2	fdbccfe1ef20	qv/b9-compartments	fec7c47	feat(arch): honour excludePathPrefixes in forbid-import rules
+149	990ec9f916ee	fe63b82ac709	qv/b9-compartments	e9bdfc6	docs(arch): dependency rules and generated graph for PR #71 head
+150	8e2ed875cc89	6a8931f94662	qv/b9-compartments	91a3798	docs(arch): compartments and dependency rules as implemented at PR #71
+151	6ee505842420	c041c7512056	qv/b9-compartments	1fa5fa9	test(arch): review-round red tests for fail-closed scan and syntax gaps
+152	b5325edf943f	b7bc265b75e5	qv/b9-compartments	efe9429	fix(arch): fail closed on incomplete scans and close syntax/rule gaps
+153	ec6bbc3576b8	95552fb9f2fe	qv/b9-compartments	041c022	docs(arch): regenerate dependency graph with fail-closed tool (v2)
+154	1fb1e7aad1ab	331f042c4af6	qv/b9-compartments	8c9d116	docs(arch): correct citations and scope after review round
+155	6f36fd0afdf3	d21e0da5953a	integ/trial (sanitization)	e37bb0e	chore: replace machine-local scratch paths in docs and runner
+156	c844c155b434	767e539e44fa	qv/b8-repin	cf3961c	test(sdk-doc-check): red tests for --forbid-external, root default
+157	c14335cfde01	bbed69df6833	qv/b8-repin	6c8c14e	feat(sdk-doc-check): add --forbid-external; default root to repo root
+158	6c3bcb10bfea	fac48c3e4b9c	qv/b8-repin	63ce044	docs(sdk): re-pin branch citations to in-repo paths
+159	8adbd9399d0b	3ace97c6e199	qv/b8-repin	cf1ead8	docs(sdk): replace branch-pin tables with in-repo citation paragraph
+160	8adecae93d86	625102c38392	qv/b8-repin	abaa093	test(sdk-doc-check): red tests for bare line-number spans
+161	619927205684	d42fbcce894c	qv/b8-repin	001ee09	feat(sdk-doc-check): resolve bare line spans or fail closed
+162	3490ad4eaee0	5414e11a1824	qv/b8-repin	4fd655a	docs(sdk): full-path cites and corrected integration claims
+163	3dcc6cce9eaf	fa4a1a91ba36	qv/b8-repin	d6fb536	docs(sdk): G20 is partial: both sides observed, D-95 divergence recorded
+164	66c013b89adc	8bddd549cd6c	qv/b8-repin	1f04798	test(sdk-doc-check): red tests for prefixes, dashes, split and no-ext
+165	44cc5ed226b1	313c8fd7042c	qv/b8-repin	88ad5d5	feat(sdk-doc-check): detect all branch prefixes, fail closed on more
+166	939c9ee44b25	3c920c067ad6	qv/b8-repin	ba7be0f	docs(sdk): fix bare anchor, D-95 parity, citation rules
+167	2359b2429833	87d4ec8effc7	qv/b8-repin	fed17c0	docs(sdk): findings comparison is not stated in docs/34 section 10.3
+168	65d1b2f414bf	d06333c9684d	integration (new in this branch)	-	docs(protocol): differential TS build defaults to the repository root
+169	3709aa3b3f07	45896046b869	integration (new in this branch)	-	ci(rust): fmt, clippy, tests and mock guard for rust/ on one Linux job
+170	b8751049ea56	1658c18cd995	integration (new in this branch)	-	test(protocol): spec-graph reads main from a pinned git object (red)
+171	1a2fae73e3f6	d8a5a9aaec34	integration (new in this branch)	-	fix(protocol): spec-graph reads main from a pinned git object
+172	08659f9e6ec7	4c5307005f81	integration (new in this branch)	-	chore(protocol): drop AGPL SPDX headers from dep-graph files
+173	2f6f10f87178	59f4d86c2f0d	integration (new in this branch)	-	chore(security): allowlist identical public fixture keys in new fixtures
+174	fdaf3e51af1a	c25e93fe1205	integration (new in this branch)	-	docs(protocol): replace link to a file that is not in this tree
+175	e1a82e33d30b	bad6afc0d220	integration (new in this branch)	-	test(web): let the loading announcement settle in spoil-shares e2e
+176	456c055a99aa	e19e9a904199	integration (new in this branch)	-	docs: mark research and non-claim wording for the claims lint
+177	43f7571fc567	7f323bade7af	integration (new in this branch)	-	docs(engineering): replace machine-local scratch paths in lane reports

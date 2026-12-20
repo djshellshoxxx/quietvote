@@ -1,0 +1,5 @@
+{
+  "gap": "approval cannot exceed steward count (group-policy-draft.ts:116)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

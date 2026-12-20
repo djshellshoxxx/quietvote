@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/policy/decision_classes/entrenched/threshold/cmp",
+  "rule": "entrenched threshold must use gte (group-policy-draft.ts:132)",
+  "derived_from": "template-foundation"
+}

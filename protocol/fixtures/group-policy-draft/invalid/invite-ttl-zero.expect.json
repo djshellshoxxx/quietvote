@@ -1,0 +1,6 @@
+{
+  "keyword": "minimum",
+  "path": "/policy/enrollment/invite_ttl_hours",
+  "rule": "int(1,2160)",
+  "derived_from": "template-foundation"
+}

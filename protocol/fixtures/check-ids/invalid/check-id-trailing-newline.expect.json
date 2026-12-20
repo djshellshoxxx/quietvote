@@ -1,0 +1,5 @@
+{
+  "keyword": "pattern",
+  "path": "/checks/0",
+  "rule": "check id must end at end of input (D-06)"
+}

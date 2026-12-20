@@ -1,0 +1,6 @@
+{
+  "keyword": "maximum",
+  "path": "/n",
+  "rule": "n bounded 1..32",
+  "derived_from": "manifest-valid"
+}

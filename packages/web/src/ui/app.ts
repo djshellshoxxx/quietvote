@@ -109,9 +109,39 @@ export function startApp(env: AppEnv): void {
   const retrySessions = new Map<string, { manifestHash: string; voterPk: string; keyId: string; ctl: BallotController }>();
   // A response received after its view was left must still be offered once, even when receipt saving is off.
   // This holds only the public result in this document; signed retry bytes remain in the separate session controller.
+  /** The ballot code on whose sealed step the Election ID reminder was shown, per election, for this page session. */
+  const reminderShown = new Map<string, string>();
   const unseenCastReports = new Map<string, { manifestHash: string; keyId: string; report: CastReport }>();
   let keyGeneration = 0;
   let stopBallotView: (() => void) | undefined;
+  let closingTimers: ReturnType<typeof setTimeout>[] = [];
+  /** Closing notices already given in this page session, keyed by election and threshold: each threshold fires at most once. */
+  const closingGiven = new Set<string>();
+  const clearClosingNotices = (): void => { for (const timer of closingTimers) clearTimeout(timer); closingTimers = []; };
+  /**
+   * QV-13-REQ-094 closing notices (polite 60 s before the close, assertive 10 s before it).
+   * CLIENT-CLOCK ADVISORY ONLY: board time decides eligibility (QV-13-REQ-093; the log close bound is voting_close +/- clock_skew_s,
+   * docs/16:238, logcheck.ts:476). On a fast clock the notice can come early; on a slow clock it comes late or never; the
+   * "won't count" text is not checked against board time. Past thresholds are not scheduled. An unparseable close time is a
+   * silent no-op (the board's answer is still authoritative). Notices stop when the ballot is locked, when a submission starts,
+   * and when the route changes.
+   */
+  const scheduleClosingNotices = (key: string, closesAt: number): void => {
+    clearClosingNotices();
+    if (!Number.isFinite(closesAt)) return;
+    const now = Date.now();
+    if (now >= closesAt) return;
+    for (const [secondsBefore, urgent] of [[60, false], [10, true]] as const) {
+      const id = `${key}:${secondsBefore}`, at = closesAt - secondsBefore * 1000;
+      if (closingGiven.has(id) || at <= now) continue;
+      closingTimers.push(setTimeout(() => {
+        // The client's own reading of the close time has passed: say nothing more.
+        if (Date.now() >= closesAt) return;
+        closingGiven.add(id);
+        say.say(t('qv.ballot.closingSoon'), urgent);
+      }, at - now));
+    }
+  };
   let active: Loaded | undefined;
   const timer = new LockTimer(Date.now());
 
@@ -120,6 +150,7 @@ export function startApp(env: AppEnv): void {
   let keyLock: (() => void) | undefined;
   const lockAll = (): void => {
     keyGeneration++;
+    clearClosingNotices();
     storage.lockSigners();
     for (const s of signers.values()) s.lock();
     signers.clear();
@@ -406,6 +437,7 @@ export function startApp(env: AppEnv): void {
   function render(title: string, ...kids: Child[]): void {
     const view = ++renderEpoch, epoch = routeEpoch;
     repaint = undefined;
+    clearTimeout(slowLoad);
     const current = parseRoute(location.pathname);
     const election = current.name === 'election' ? active?.ctx?.manifest.title : undefined;
     document.title = election === undefined ? t('qv.shell.titleNoElection', { step: title }) : t('qv.shell.title', { step: title, election });
@@ -471,6 +503,7 @@ export function startApp(env: AppEnv): void {
   }
 
   let routeEpoch = 0;
+  let slowLoad: ReturnType<typeof setTimeout> | undefined;
   let routeAddress = location.href;
   let resultsEpoch = 0;
   const currentRoute = (epoch: number): boolean => epoch === routeEpoch;
@@ -478,6 +511,7 @@ export function startApp(env: AppEnv): void {
     stopVerification?.();
     stopVerification = undefined;
     stopBallotView?.(); stopBallotView = undefined;
+    clearClosingNotices();
     for (const [key, value] of retrySessions) {
       if (!value.ctl.retainPendingRetry()) retrySessions.delete(key);
     }
@@ -491,7 +525,16 @@ export function startApp(env: AppEnv): void {
     keyLock = undefined;
     // Retire invalidated controls synchronously; users may interact before the next route's reads finish.
     clear(main);
-    main.append(h('p', {}, t('qv.shell.loading')));
+    // A8-11: the loading text is announced in the shared polite region; after 8 seconds the text and the announcement say the work is still running.
+    const loading = h('p', {}, t('qv.shell.loading'));
+    main.append(loading);
+    say.say(t('qv.shell.loading'));
+    clearTimeout(slowLoad);
+    slowLoad = setTimeout(() => {
+      if (!currentRoute(epoch)) return;
+      loading.textContent = t('qv.shell.loadingSlow');
+      say.say(t('qv.shell.loadingSlow'), false, () => currentRoute(epoch));
+    }, 8000);
     const r: Route = parseRoute(location.pathname);
     if (r.name !== 'election') stopLive();
     nav.replaceChildren(link('/', t('qv.nav.home'), '', r), link('/new', t('qv.nav.create'), '', r), link('/verify', t('qv.nav.verify'), '', r), link('/help', t('qv.shell.helpLink'), '', r));
@@ -513,17 +556,26 @@ export function startApp(env: AppEnv): void {
   // ---------------------------------------------------------------- views
   function home(): void {
     const input = h('input', { type: 'text', autocomplete: 'off', spellcheck: false });
-    const err = h('p', { class: 'hint' });
+    // A8-07: the error is rendered next to the field, and the field references it (aria-invalid + aria-describedby).
+    const err = h('p', { id: nextId('home-err'), class: 'error' });
+    const fieldWrap = field(t('qv.home.openId'), input, t('qv.home.openIdHint'));
+    const hintRef = input.getAttribute('aria-describedby') ?? '';
+    const setRef = (ids: string): void => { if (ids) input.setAttribute('aria-describedby', ids); else input.removeAttribute('aria-describedby'); };
     render(t('qv.nav.home'), heading(t('qv.home.title')), h('p', {}, t('qv.home.intro')),
       h('section', { 'aria-labelledby': 'how-h' }, h('h2', { id: 'how-h' }, t('qv.how.title')), h('ol', {}, h('li', {}, t('qv.how.s1')), h('li', {}, t('qv.how.s2')), h('li', {}, t('qv.how.s3')))), h('p', {}, t('qv.home.haveLink')),
-      field(t('qv.home.openId'), input, t('qv.home.openIdHint')), err,
+      fieldWrap, err,
       btn(t('qv.home.open'), () => {
+        err.textContent = '';
+        input.removeAttribute('aria-invalid');
+        setRef(hintRef);
         try {
           const u = new URL((input as HTMLInputElement).value, location.href);
           if (u.origin !== location.origin || u.username || u.password || parseRoute(u.pathname).name !== 'election') throw new Error('invalid election address');
           go(u.pathname + u.hash);
         } catch {
           err.textContent = t('qv.home.badLink');
+          input.setAttribute('aria-invalid', 'true');
+          setRef([hintRef, err.id].filter(Boolean).join(' '));
           say.say(t('qv.home.badLink'), true);
         }
       }, { primary: true }));
@@ -974,6 +1026,10 @@ export function startApp(env: AppEnv): void {
       return render(t('qv.nav.vote'), ...head, h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock')));
     }
     const supersedes = lastOwnBallotCode(L.records, pkHex, bytesToHex(ctx.params.ctx), (env) => ed25519Verify(signer.publicKey, hexToBytes(env.sig, 64), castDigest(ctx.params.ctx, ballotCode(ctx.params.ctx, env.body))));
+    // docs/10:208: an unconfirmed Election ID gets one reminder at V6. A failed settings read reminds nobody.
+    const confirmedHere = await storage.current.getSettings().then((settings) => settings.confirmed[ctx.manifestHashHex] === true, () => true);
+    if (!currentRoute(epoch)) return;
+    scheduleClosingNotices(L.cacheKey, Date.parse(ctx.manifest.voting_close));
     const ctl = new BallotController({ ctx, apiElectionId: L.apiId, origin: L.origin, signer, api: L.api, sealer, storage: L.storage, rng: systemRng, logPk: L.logPk, supersedes: supersedes || NO_SUPERSEDES, clientBuild: env.build.id });
     storage.beginBallot();
     if (container) {
@@ -982,6 +1038,7 @@ export function startApp(env: AppEnv): void {
     const stop = ctl.subscribe((state) => {
       const receiptEvidence = state.kind === 'failed' && !state.retryCast && ctl.lastCast?.receipt !== undefined;
       if (state.kind !== 'cast' && !receiptEvidence) return;
+      clearClosingNotices(); // a submission has been decided: no more "submit now"
       ctl.discardSecrets();
       if (retrySessions.get(L.cacheKey)?.ctl === ctl) retrySessions.delete(L.cacheKey);
       stop();
@@ -994,6 +1051,8 @@ export function startApp(env: AppEnv): void {
     const draw = (editContestId?: string): void => {
       if (!currentRoute(epoch)) return;
       const s = ctl.state;
+      // A submission is in flight or has been decided (cast, or a failed cast that may be retried from its own view): no closing notices.
+      if (s.kind === 'casting' || s.kind === 'cast' || s.kind === 'failed') clearClosingNotices();
       if (signer.locked && s.kind !== 'casting' && s.kind !== 'cast' && !(s.kind === 'failed' && s.retryCast)) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
       ballotLock = (): void => { ctl.lockSession(); draw(); };
       const area = h('div', {});
@@ -1003,9 +1062,14 @@ export function startApp(env: AppEnv): void {
         const groups = ctx.manifest.contests.map((c) => {
           const multi = c.method === 'approval' || c.method === 'k-of-n';
           const max = maximumSelections(c);
+          // A8-02 (limit sentence linked from the fieldset) and A8-01 (inline refusal). The counter stays 'off': a second polite region conflicts with QV-13-REQ-021 and B3-18 (owner decision, see report).
           const counter = h('p', { class: 'hint', 'aria-live': 'off' });
           const upd = (): void => { counter.textContent = multi ? t('qv.ballot.counter', { selected: (sel[c.id] ?? []).length, max }) : ''; };
-          const fs = h('fieldset', {}, h('legend', {}, c.title), h('p', { class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')));
+          const limitId = nextId('limit'), refusalId = nextId('refusal');
+          const refusal = h('p', { id: refusalId, class: 'error', hidden: true });
+          const fs = h('fieldset', { 'aria-describedby': limitId }, h('legend', {}, c.title), h('p', { id: limitId, class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')), refusal);
+          const showRefusal = (text: string): void => { refusal.textContent = text; refusal.removeAttribute('hidden'); fs.setAttribute('aria-describedby', `${limitId} ${refusalId}`); };
+          const clearRefusal = (): void => { refusal.textContent = ''; refusal.setAttribute('hidden', ''); fs.setAttribute('aria-describedby', limitId); };
           if (c.id === editContestId) {
             fs.tabIndex = -1;
             editTarget = fs;
@@ -1013,7 +1077,19 @@ export function startApp(env: AppEnv): void {
           for (const o of c.options) {
             const inp = h('input', { type: multi ? 'checkbox' : 'radio', name: c.id, value: o.id, checked: (sel[c.id] ?? []).includes(o.id), onchange: (e: Event) => {
               const el = e.target as HTMLInputElement;
-              if (multi) { const cur = new Set(sel[c.id] ?? []); if (el.checked) { if (cur.size >= max) { el.checked = false; say.say(t('qv.err.E-VOT-OVERVOTE.body', { k: max, x: cur.size + 1 }), true); return; } cur.add(o.id); } else cur.delete(o.id); sel[c.id] = [...cur]; } else sel[c.id] = [o.id];
+              if (multi) {
+                const cur = new Set(sel[c.id] ?? []);
+                if (el.checked) {
+                  if (cur.size >= max) {
+                    el.checked = false;
+                    const message = t('qv.err.E-VOT-OVERVOTE.body', { k: max, x: cur.size + 1 });
+                    showRefusal(message); say.say(message, true); return;
+                  }
+                  cur.add(o.id);
+                } else cur.delete(o.id);
+                sel[c.id] = [...cur];
+              } else sel[c.id] = [o.id];
+              clearRefusal();
               upd();
             } });
             fs.append(h('label', { class: 'choice' }, inp, ' ', o.label));
@@ -1036,9 +1112,12 @@ export function startApp(env: AppEnv): void {
       } else if (s.kind === 'sealing') add(area, [h('p', {}, t('qv.ballot.sealing')), h('progress', { 'aria-label': t('qv.a11y.working') })]);
       else if (s.kind === 'sealed') {
         const disp = ctl.codeDisplay ?? '';
+        let reminderFor = reminderShown.get(L.cacheKey);
+        if (reminderFor === undefined && !confirmedHere) { reminderFor = disp; reminderShown.set(L.cacheKey, disp); }
+        const showReminder = !confirmedHere && reminderFor === disp;
         const castB = btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true, disabled: !canCast(s), id: 'cast-btn' });
         const testB = btn(t('qv.ballot.test'), async () => { const p = ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false }); draw(); await p; draw(); }, { primary: true, disabled: !canAudit(s), id: 'test-btn' });
-        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), saveCode(L, ctl.codeHex ?? ''),
+        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), saveCode(L, ctl.codeHex ?? ''),
           h('details', {}, h('summary', {}, t('qv.ballot.readSlowly')), h('p', {}, spokenForm(disp))),
           h('h2', {}, t('qv.ballot.choose')), h('p', {}, t('qv.vote.codeWhat')),
           h('div', { class: 'row equal' }, h('div', {}, castB, h('p', { class: 'hint' }, t('qv.ballot.castHelp'))), h('div', {}, testB, h('p', { class: 'hint' }, t('qv.ballot.testHelp')))),

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qv:protocol:schema:check-ids:v1",
+  "title": "QuietVote verifier named-check registry (chk.* ids and statuses)",
+  "description": "Shape of schemas/data/check-ids.json (a verbatim copy of PR #71 test-vectors/schema/check-ids.json). Lists the named verifier checks that negative verifier vectors must name in failed_checks (QV-34-REQ-007) and the three result statuses. The check ids are a closed enum equal to the docs/34 section 9.1 table (review item 3; drift-checked against PR #71 by validate_schemas.py when QV_PR71_ROOT is set). Status: copied from a draft PR; licence unresolved; see protocol/NOTICE.md.",
+  "x-qv-source": [
+    "test-vectors/schema/check-ids.json:1-20 (PR #71 891092bf; copied to schemas/data/check-ids.json)",
+    "docs/34-test-vectors-conformance.md:301-335 (section 9.1 named check registry; table rows 1-14 at :320-333)",
+    "docs/34-test-vectors-conformance.md:47 (QV-34-REQ-007: exact failing-check sets)"
+  ],
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["checks", "statuses"],
+  "properties": {
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "chk.manifest.hash",
+          "chk.manifest.sig",
+          "chk.keys.trustees",
+          "chk.board.append_only",
+          "chk.board.witness",
+          "chk.ballots.valid",
+          "chk.ballots.latest",
+          "chk.tally.aggregate",
+          "chk.tally.decrypt",
+          "chk.result.rules",
+          "chk.benaloh.spoiled",
+          "chk.receipts.sample",
+          "chk.encoding.canonical",
+          "chk.time.window"
+        ],
+        "pattern": "^chk\\.[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*(?![\\s\\S])"
+      }
+    },
+    "statuses": {
+      "const": ["pass", "fail", "not_run"]
+    }
+  }
+}

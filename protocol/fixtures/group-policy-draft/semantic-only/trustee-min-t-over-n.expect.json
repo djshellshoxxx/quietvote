@@ -1,0 +1,5 @@
+{
+  "gap": "trustee threshold cannot exceed count (group-policy-draft.ts:119)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

@@ -1,0 +1,5 @@
+{
+  "gap": "maximum voting cannot be below minimum (group-policy-draft.ts:118)",
+  "derived_from": "template-foundation",
+  "template_source": "packages/protocol/src/group-policy-draft.ts:152-185"
+}

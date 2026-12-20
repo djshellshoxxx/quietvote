@@ -1,0 +1,76 @@
+name: rust
+
+# Experimental Rust reference core (rust/). Fast per-push gate on one Linux job.
+# - PR and push triggers cover the Rust tree, the conformance spec and this workflow.
+# - First-party action only (pinned checkout); toolchain is the runner's preinstalled stable Rust.
+# - No dependency cache: the workspace has four small pinned crates; a cache action is not pinned
+#   here until a verified commit SHA is recorded (see docs/engineering/INTEGRATION.md).
+# - Cargo runs with --locked and an explicit job count (2) to bound memory.
+
+on:
+  pull_request:
+    paths:
+      - 'rust/**'
+      - 'docs/34-test-vectors-conformance.md'
+      - '.github/workflows/rust.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'rust/**'
+      - 'docs/34-test-vectors-conformance.md'
+      - '.github/workflows/rust.yml'
+  merge_group:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  rust:
+    name: fmt, clippy, tests, mock guard (ubuntu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Toolchain versions
+        run: |
+          rustc --version
+          cargo --version
+          cargo clippy --version
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy (default features)
+        run: cargo clippy -j 2 --locked --workspace --all-targets -- -D warnings
+      - name: Tests (default features)
+        run: cargo test -j 2 --locked --workspace
+      - name: Clippy and tests (test-only mock feature)
+        run: |
+          cargo clippy -j 2 --locked -p quietvote-crypto-mock-testonly --all-targets --features test-only-mock -- -D warnings
+          cargo test -j 2 --locked -p quietvote-crypto-mock-testonly --features test-only-mock
+      - name: Mock guard (release builds with the mock must be refused)
+        run: bash scripts/test-mock-guard.sh
+      - name: Mock absent from the release dependency graph
+        run: bash scripts/check-no-mock-in-graph.sh
+      - name: Conformance digest check on the bundled subset
+        run: |
+          F=crates/quietvote-conformance/fixtures/vectors
+          cargo run -j 2 --locked -q -p quietvote-conformance --bin qv-conformance -- verify --manifest "$F/MANIFEST.subset.json" --root "$F" > "$RUNNER_TEMP/verify1.txt"
+          cargo run -j 2 --locked -q -p quietvote-conformance --bin qv-conformance -- verify --manifest "$F/MANIFEST.subset.json" --root "$F" > "$RUNNER_TEMP/verify2.txt"
+          cmp "$RUNNER_TEMP/verify1.txt" "$RUNNER_TEMP/verify2.txt"
+          cat "$RUNNER_TEMP/verify1.txt"

@@ -1,0 +1,5 @@
+{
+  "keyword": "pattern",
+  "path": "/map/E_POINT_DECODE",
+  "rule": "registry id must end at end of input (D-06)"
+}

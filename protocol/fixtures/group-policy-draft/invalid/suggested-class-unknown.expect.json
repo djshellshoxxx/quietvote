@@ -1,0 +1,6 @@
+{
+  "keyword": "enum",
+  "path": "/suggested_election/decision_class",
+  "rule": "class enum",
+  "derived_from": "template-foundation"
+}

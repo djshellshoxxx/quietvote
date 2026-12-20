@@ -1,0 +1,25 @@
+Fixture provenance (QuietVote Rust reference core, experimental)
+
+Source repository state: QuietVote draft PR #71, head commit 891092bf3f4d3443f6e97ef4cdfe022d3211876c
+Source paths (byte-identical copies unless noted):
+  - test-vectors/MANIFEST.json                 -> fixtures/vectors/MANIFEST.json (upstream, full, not verified as a whole here)
+  - test-vectors/MANIFEST.json (subset)        -> fixtures/vectors/MANIFEST.subset.json (GENERATED: only the files below; digests equal upstream, checked by tests)
+  - test-vectors/README.md                     -> fixtures/vectors/README.md
+  - test-vectors/schema/error-codes.json       -> fixtures/vectors/schema/error-codes.json
+  - test-vectors/schema/check-ids.json         -> fixtures/vectors/schema/check-ids.json
+  - test-vectors/v1/canary/canary-election.json  -> fixtures/vectors/v1/canary/canary-election.json
+  - test-vectors/v1/canary/expected-report.json  -> fixtures/vectors/v1/canary/expected-report.json
+  - docs/34-test-vectors-conformance.md section 9.2 -> fixtures/registry/qv34-s9.2-error-codes.txt
+    (hand-extracted list of the 24 backticked ERR_* codes in section 9.2; one code per line; checked to match)
+
+Only 5 of 87 manifest entries are copied (full test-vectors is 2.84 MB, above the 2 MB budget).
+
+Licence: UNRESOLVED. The source repository has no licence selected on main; PR #71 carries
+AGPL-3.0 text. No licence is assumed here. These files are copied for conformance testing only.
+
+Vendored-text note: test-vectors/README.md (copied here) states "Licence: CC0-1.0". That is the
+upstream README's own claim. It is NOT adopted or confirmed by this project, and it does not
+resolve the repository licence, which remains unresolved and owner-gated.
+
+Mock note: quietvote-crypto-mock-testonly is a test double, not a cryptographic primitive. Its hash is
+SHA-256 from the pinned sha2 crate; its tag is SHA-256(key||message), which is length-extendable.

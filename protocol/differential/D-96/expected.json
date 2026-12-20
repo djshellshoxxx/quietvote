@@ -1,0 +1,178 @@
+{
+  "id": "D-96",
+  "cases": [
+    {
+      "name": "verify-no-tally",
+      "op": "verify",
+      "input": "input/bundle-no-tally.json"
+    },
+    {
+      "name": "verify-unknown-field-tally",
+      "op": "verify",
+      "input": "input/bundle-unknown-field-tally.json"
+    }
+  ],
+  "python": {
+    "verify-no-tally": {
+      "exit": 3,
+      "verdict": "INCOMPLETE",
+      "codes": [],
+      "checks": {
+        "chk.manifest.hash": "pass",
+        "chk.manifest.sig": "pass",
+        "chk.keys.trustees": "pass",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "pass",
+        "chk.ballots.latest": "pass",
+        "chk.tally.aggregate": "not_run",
+        "chk.tally.decrypt": "not_run",
+        "chk.result.rules": "not_run",
+        "chk.benaloh.spoiled": "pass",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "pass",
+        "chk.time.window": "pass"
+      },
+      "counts": {
+        "cast": 4,
+        "spoiled": 1,
+        "counted": 4
+      },
+      "has_results": false,
+      "has_recomputed_results": false,
+      "notes": [
+        "times unwitnessed (witness_quorum = 0)",
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
+    },
+    "verify-unknown-field-tally": {
+      "exit": 1,
+      "verdict": "FAIL",
+      "codes": [
+        "E_SCHEMA"
+      ],
+      "checks": {
+        "chk.manifest.hash": "pass",
+        "chk.manifest.sig": "pass",
+        "chk.keys.trustees": "pass",
+        "chk.board.append_only": "not_run",
+        "chk.board.witness": "not_run",
+        "chk.ballots.valid": "pass",
+        "chk.ballots.latest": "pass",
+        "chk.tally.aggregate": "not_run",
+        "chk.tally.decrypt": "not_run",
+        "chk.result.rules": "not_run",
+        "chk.benaloh.spoiled": "pass",
+        "chk.receipts.sample": "not_run",
+        "chk.encoding.canonical": "fail",
+        "chk.time.window": "pass"
+      },
+      "counts": {
+        "cast": 4,
+        "spoiled": 1,
+        "counted": 4
+      },
+      "has_results": false,
+      "has_recomputed_results": false,
+      "notes": [
+        "times unwitnessed (witness_quorum = 0)",
+        "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity"
+      ]
+    }
+  },
+  "typescript": {
+    "status": "EXECUTED",
+    "build": "TS_BUILD tree (npm ci + vendor:install), TypeScript verifier from packages/cli",
+    "observed": {
+      "verify-no-tally": {
+        "exit": 3,
+        "verdict": "INCOMPLETE",
+        "codes": [],
+        "findings": [],
+        "chk": {
+          "chk.manifest.hash": "pass",
+          "chk.manifest.sig": "pass",
+          "chk.keys.trustees": "pass",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "pass",
+          "chk.ballots.latest": "pass",
+          "chk.tally.aggregate": "not_run",
+          "chk.tally.decrypt": "not_run",
+          "chk.result.rules": "not_run",
+          "chk.benaloh.spoiled": "pass",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "pass",
+          "chk.time.window": "pass"
+        },
+        "counts": {
+          "cast": 4,
+          "spoiled": 1,
+          "counted": 4,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "election times are unwitnessed (no witness cosignatures checked)",
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      },
+      "verify-unknown-field-tally": {
+        "exit": 1,
+        "verdict": "FAIL",
+        "codes": [
+          "E_SCHEMA"
+        ],
+        "findings": [
+          {
+            "code": "E_SCHEMA",
+            "cls": "F",
+            "seq": 27,
+            "detail": "tally record: $.body.extra: unknown field"
+          }
+        ],
+        "chk": {
+          "chk.manifest.hash": "pass",
+          "chk.manifest.sig": "pass",
+          "chk.keys.trustees": "pass",
+          "chk.board.append_only": "not_run",
+          "chk.board.witness": "not_run",
+          "chk.ballots.valid": "pass",
+          "chk.ballots.latest": "pass",
+          "chk.tally.aggregate": "not_run",
+          "chk.tally.decrypt": "not_run",
+          "chk.result.rules": "not_run",
+          "chk.benaloh.spoiled": "pass",
+          "chk.receipts.sample": "not_run",
+          "chk.encoding.canonical": "fail",
+          "chk.time.window": "pass"
+        },
+        "counts": {
+          "cast": 4,
+          "spoiled": 1,
+          "counted": 4,
+          "ignored": {}
+        },
+        "has_results": false,
+        "caveats": [
+          "election times are unwitnessed (no witness cosignatures checked)",
+          "CONTENT-ONLY verification explicitly requested by the caller; PASS does not establish witnessed log integrity",
+          "V4 not run: the bundle has no board log export, so ordering/omission of log entries was not checked",
+          "manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only"
+        ]
+      }
+    },
+    "from_source": {
+      "verdict_from_source": "INCOMPLETE",
+      "codes_from_source": [],
+      "checks_from_source": "no tally: return done() at verify.ts:593 (tally checks not_run); verdict INCOMPLETE at verify.ts:193 (chk.tally.decrypt not_run). Malformed tally: F('E_SCHEMA') at verify.ts:429 -> FAIL",
+      "source": [
+        "packages/protocol/src/verify.ts:193",
+        "packages/protocol/src/verify.ts:429",
+        "packages/protocol/src/verify.ts:593"
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "B1-05",
+  "cases": [
+    {
+      "name": "schema-title-061c",
+      "op": "validate",
+      "input": "input/bundle-title-061c.json"
+    },
+    {
+      "name": "schema-title-202e",
+      "op": "validate",
+      "input": "input/bundle-title-202e.json"
+    }
+  ],
+  "python": {
+    "schema-title-061c": {
+      "schema": "accepted",
+      "exit": 0
+    },
+    "schema-title-202e": {
+      "schema": "rejected",
+      "code": "E_MANIFEST",
+      "detail": "E_MANIFEST: title: bidi control character",
+      "exit": 0
+    }
+  },
+  "typescript": {
+    "status": "EXECUTED",
+    "build": "TS_BUILD tree (npm ci + vendor:install), TypeScript verifier from packages/cli",
+    "observed": {
+      "schema-title-061c": {
+        "schema": "accepted",
+        "exit": 0
+      },
+      "schema-title-202e": {
+        "schema": "rejected",
+        "error": "E_MANIFEST",
+        "exit": 0
+      }
+    },
+    "from_source": {}
+  }
+}

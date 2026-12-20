@@ -1,0 +1,5 @@
+{
+  "keyword": "const",
+  "path": "/statuses",
+  "rule": "exactly pass, fail, not_run in that order"
+}

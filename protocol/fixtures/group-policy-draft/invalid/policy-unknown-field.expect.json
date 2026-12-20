@@ -1,0 +1,6 @@
+{
+  "keyword": "additionalProperties",
+  "path": "/policy",
+  "rule": "unknown policy field is E_RULES_SCHEMA (group-policy-draft.ts:97)",
+  "derived_from": "template-foundation"
+}

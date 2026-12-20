@@ -1,0 +1,11 @@
+{
+  "keyword": "pattern",
+  "path": "/election_id",
+  "rule": "E_SCHEMA: hex must be lowercase",
+  "vector": "test-vectors/v1/protocol/manifest/manifest.json#manifest-uppercase-hex",
+  "ts_expect": {
+    "ok": false,
+    "error": "E_SCHEMA"
+  },
+  "roll_size": 10
+}

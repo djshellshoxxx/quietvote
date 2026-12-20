@@ -1,0 +1,129 @@
+{
+  "format": "qv-group-policy-draft/1",
+  "policy": {
+    "stewards": {
+      "approval": {
+        "k": 2,
+        "n": 3
+      },
+      "term_days": 365,
+      "max_consecutive_terms": 2
+    },
+    "enrollment": {
+      "approval": "steward",
+      "invite_ttl_hours": 336,
+      "vouches": 0,
+      "label_policy": "pseudonym_ok"
+    },
+    "proposals": {
+      "who": "any_member",
+      "sponsors_required": 0,
+      "min_review_hours": 168,
+      "max_open_per_member": 3,
+      "max_text_chars": 20000
+    },
+    "elections": {
+      "min_notice_hours": 72,
+      "min_voting_hours": 72,
+      "max_voting_hours": 48,
+      "revoting": "allowed",
+      "trustees": {
+        "min_n": 5,
+        "min_t": 3,
+        "independence": "require"
+      },
+      "roll_churn_alarm_bp": 1000,
+      "extension": {
+        "allowed_if": "quorum_unmet",
+        "max_hours": 72,
+        "max_times": 1
+      }
+    },
+    "decision_classes": {
+      "ordinary": {
+        "quorum_bp": 2000,
+        "threshold": {
+          "num": 1,
+          "den": 2,
+          "cmp": "gt",
+          "base": "yes_no"
+        },
+        "min_review_hours": 168,
+        "min_voting_hours": 72
+      },
+      "bylaw": {
+        "quorum_bp": 4000,
+        "threshold": {
+          "num": 2,
+          "den": 3,
+          "cmp": "gte",
+          "base": "yes_no"
+        },
+        "min_review_hours": 336,
+        "min_voting_hours": 168
+      },
+      "rules": {
+        "quorum_bp": 5000,
+        "threshold": {
+          "num": 2,
+          "den": 3,
+          "cmp": "gte",
+          "base": "yes_no"
+        },
+        "min_review_hours": 336,
+        "min_voting_hours": 168
+      },
+      "entrenched": {
+        "quorum_bp": 6000,
+        "threshold": {
+          "num": 3,
+          "den": 4,
+          "cmp": "gte",
+          "base": "yes_no"
+        },
+        "min_review_hours": 504,
+        "min_voting_hours": 240
+      }
+    },
+    "tie_break": {
+      "yes_no": "status_quo",
+      "multi_winner": "drand_lot"
+    },
+    "disputes": {
+      "window_hours": 168,
+      "arbiters": {
+        "count": 3,
+        "selection": "sortition",
+        "exclude": [
+          "stewards",
+          "trustees",
+          "proposers",
+          "challengers"
+        ]
+      },
+      "grounds": [
+        "G1_MISSING_BALLOT",
+        "G2_VERIFY_FAIL",
+        "G3_ROLL_ERROR",
+        "G4_PROCEDURE",
+        "G5_CONFLICT",
+        "G6_OTHER"
+      ]
+    },
+    "halt": {
+      "authority": "stewards_k_or_trustees_t",
+      "max_hours_each": 72,
+      "max_halts": 2,
+      "max_total_hours": 168
+    },
+    "disclosure": {
+      "roll_labels": "members",
+      "result_detail": "full_counts"
+    },
+    "retention_profile": "default-v1"
+  },
+  "suggested_election": {
+    "decision_class": "ordinary",
+    "voting_hours": 168
+  }
+}

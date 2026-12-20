@@ -2,13 +2,15 @@ name: claims lint
 
 # Non-blocking: reports banned or overstated public claims (docs/claims/banned-phrases.txt).
 # Findings do not fail the workflow; see docs/claims/claims-register-v0.md.
-# Separate from ci.yml so docs-only changes (which skip ci.yml) are still linted.
+# Separate from ci.yml so docs-only changes still run documentation and contract checks.
 
 on:
   pull_request:
   push:
     branches:
       - main
+  merge_group:
+  workflow_dispatch:
 
 permissions: {}
 
@@ -45,7 +47,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          fetch-depth: 1
+          # The protocol tools use the immutable main and PR #71 baseline objects.
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -60,3 +63,53 @@ jobs:
         run: node --test scripts/release-dossier.test.mjs scripts/lint-release-notes.test.mjs
       - name: Check release note assurance wording
         run: node scripts/lint-release-notes.mjs
+      - name: Check SDK citations against this checkout
+        run: node protocol/tools/sdk-doc-check.mjs --forbid-external
+      - name: Test protocol tooling and lifecycle source parity
+        env:
+          QV_PR71_ROOT: ${{ github.workspace }}
+        run: node --test protocol/tools/*.test.mjs protocol/state/*.test.mjs
+      - name: Check the candidate specification dependency graph
+        run: node protocol/tools/spec-graph.mjs --main-file docs/SPEC-INDEX.md --strict
+      - name: Check the archived PR 71 package dependency graph
+        shell: bash
+        run: |
+          snapshot=$(mktemp -d)
+          trap 'rm -rf -- "$snapshot"' EXIT
+          baseline=$(node --input-type=module -e 'import { PR71_HEAD } from "./protocol/tools/spec-graph.mjs"; console.log(PR71_HEAD)')
+          git archive "$baseline" packages | tar -x -C "$snapshot"
+          status=0
+          node protocol/tools/dep-graph.mjs --root "$snapshot" --rules docs/architecture/dependency-rules.json > "$snapshot/graph.json" || status=$?
+          # A complete historical scan reports D-97. An incomplete scan always fails.
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          diff -u docs/architecture/dependency-graph.json "$snapshot/graph.json"
+
+  schemas:
+    name: schema fixtures and source crosschecks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      QV_PR71_ROOT: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install isolated schema tool dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/quietvote-schema"
+          "$RUNNER_TEMP/quietvote-schema/bin/python" -m pip install --require-hashes --only-binary=:all: -r .github/requirements-schema.txt
+      - name: Test the schema checker
+        run: |
+          "$RUNNER_TEMP/quietvote-schema/bin/python" -I -B -m unittest discover -s protocol/tools -p 'test_*.py'
+      - name: Validate schemas, pins and fixtures against this checkout
+        run: |
+          "$RUNNER_TEMP/quietvote-schema/bin/python" -I -B protocol/tools/validate_schemas.py --all --crosscheck

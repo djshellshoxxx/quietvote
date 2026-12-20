@@ -1,0 +1,6 @@
+{
+  "keyword": "minimum",
+  "path": "/policy/decision_classes/entrenched/quorum_bp",
+  "rule": "entrenched quorum >= 6000 (group-policy-draft.ts:131)",
+  "derived_from": "template-foundation"
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "quietvote.dep-rules/1",
+  "_note": "Evaluated by protocol/tools/dep-graph.mjs --rules. Sources: docs/08-architecture-deployment.md s5.1 (D1-D8) as quoted at PR #71 head 891092b, and scripts/check-deps.mjs APPROVED_EXCEPTIONS / deps-known-deviations.json there. Status is CURRENTLY-HOLDS or CURRENTLY-VIOLATED per the generated graph; violations are findings, not task failures.",
+  "rules": [
+    {
+      "id": "L1",
+      "type": "layer",
+      "text": "docs/08 s5.1 D1: imports flow strictly downward crypto < protocol < board < {server,web,cli,trustee,verifier}; L3 packages never import each other. Approved exception: cli -> verifier (D-85 / QV-ADR-027).",
+      "order": [
+        [
+          "crypto"
+        ],
+        [
+          "protocol"
+        ],
+        [
+          "board"
+        ],
+        [
+          "server",
+          "web",
+          "cli",
+          "trustee",
+          "verifier"
+        ]
+      ],
+      "exceptions": [
+        {
+          "from": "cli",
+          "to": "verifier",
+          "ref": "D-85 / QV-ADR-027"
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "type": "forbid-edge",
+      "text": "crypto and protocol and board must not import server, web, cli, trustee or verifier (protocol-core reuse).",
+      "from": [
+        "crypto",
+        "protocol",
+        "board"
+      ],
+      "to": [
+        "server",
+        "web",
+        "cli",
+        "trustee",
+        "verifier"
+      ]
+    },
+    {
+      "id": "P2",
+      "type": "allow-only",
+      "text": "crypto has no workspace dependency (docs/08 s5.1 D2: crypto runtime deps are @noble/* only).",
+      "from": "crypto",
+      "to": []
+    },
+    {
+      "id": "P3",
+      "type": "forbid-edge",
+      "text": "server is a leaf: no other package may import server (web, cli, trustee, verifier must not depend on server internals).",
+      "from": [
+        "crypto",
+        "protocol",
+        "board",
+        "web",
+        "cli",
+        "trustee",
+        "verifier"
+      ],
+      "to": [
+        "server"
+      ]
+    },
+    {
+      "id": "V1",
+      "type": "allow-only",
+      "text": "docs/08 s5.1 D5: verifier imports only board, crypto and protocol (never server, web, cli, trustee).",
+      "from": "verifier",
+      "to": [
+        "board",
+        "crypto",
+        "protocol"
+      ]
+    },
+    {
+      "id": "V2",
+      "type": "forbid-edge",
+      "text": "docs/08 s5.1 D5 explicit: verifier never imports server, web, cli or trustee.",
+      "from": [
+        "verifier"
+      ],
+      "to": [
+        "server",
+        "web",
+        "cli",
+        "trustee"
+      ]
+    },
+    {
+      "id": "D2-D3",
+      "type": "builtin-allowlist",
+      "text": "docs/08 s5.1 D2/D3: crypto, protocol and board use no node: built-ins. Allow-list: every package not listed here is a violation (including packages added later). Web is allowed Node only in build and i18n tooling (src/build/, src/i18n/extract.ts, src/i18n/catalog-lint.ts, scripts/).",
+      "specifiers": [
+        "node:"
+      ],
+      "allowed": [
+        {
+          "from": "server",
+          "reason": "Node server process (docs/08 s5 server/ L3 HTTP service)"
+        },
+        {
+          "from": "cli",
+          "reason": "voter/organizer CLI does file and process I/O (host-bound L3)"
+        },
+        {
+          "from": "trustee",
+          "reason": "offline trustee CLI does file and terminal I/O (QV-ADR-024 offline tooling)"
+        },
+        {
+          "from": "verifier",
+          "reason": "verifier reads bundle files (node:fs in src/main.ts and src/canary.ts)"
+        },
+        {
+          "from": "web",
+          "reason": "build and i18n tooling only; browser code must not use Node built-ins",
+          "paths": [
+            "packages/web/src/build/",
+            "packages/web/src/i18n/extract.ts",
+            "packages/web/src/i18n/catalog-lint.ts",
+            "packages/web/scripts/"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "type": "builtin-allowlist",
+      "text": "Subset of docs/08 s5.1 D4: only server may import node:sqlite, node:http, node:https. node:fs is not covered here (open, see DEPENDENCY-RULES.md section 4).",
+      "specifiers": [
+        "node:sqlite",
+        "node:http",
+        "node:https"
+      ],
+      "allowed": [
+        {
+          "from": "server",
+          "reason": "docs/08 D4: server is the only package allowed node:sqlite/http/https"
+        }
+      ]
+    }
+  ]
+}

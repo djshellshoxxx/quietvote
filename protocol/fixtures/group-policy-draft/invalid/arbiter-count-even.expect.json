@@ -1,0 +1,6 @@
+{
+  "keyword": "not",
+  "path": "/policy/disputes/arbiters/count",
+  "rule": "arbiter count must be odd (group-policy-draft.ts:121)",
+  "derived_from": "template-foundation"
+}

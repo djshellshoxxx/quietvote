@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/rules/0/body/kind",
+  "rule": "kind literal (governance.ts:85)",
+  "derived_from": "genesis"
+}

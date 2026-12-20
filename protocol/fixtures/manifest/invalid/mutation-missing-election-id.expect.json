@@ -1,0 +1,6 @@
+{
+  "keyword": "required",
+  "path": "",
+  "rule": "election_id is required",
+  "derived_from": "manifest-valid"
+}

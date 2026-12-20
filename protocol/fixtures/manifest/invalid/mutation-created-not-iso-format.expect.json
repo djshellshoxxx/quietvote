@@ -1,0 +1,6 @@
+{
+  "keyword": "pattern",
+  "path": "/created",
+  "rule": "timestamp shape YYYY-MM-DDTHH:MM:SSZ",
+  "derived_from": "manifest-valid"
+}

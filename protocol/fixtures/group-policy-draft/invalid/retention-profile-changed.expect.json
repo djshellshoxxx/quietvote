@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/policy/retention_profile",
+  "rule": "default-v1 literal",
+  "derived_from": "template-foundation"
+}

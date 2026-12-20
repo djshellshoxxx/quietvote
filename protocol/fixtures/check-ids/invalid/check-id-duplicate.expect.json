@@ -1,0 +1,4 @@
+{
+  "keyword": "uniqueItems",
+  "rule": "check ids are unique"
+}

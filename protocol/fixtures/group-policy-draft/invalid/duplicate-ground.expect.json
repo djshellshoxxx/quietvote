@@ -1,0 +1,6 @@
+{
+  "keyword": "uniqueItems",
+  "path": "/policy/disputes/grounds",
+  "rule": "duplicate ground (group-policy-draft.ts:123)",
+  "derived_from": "template-foundation"
+}

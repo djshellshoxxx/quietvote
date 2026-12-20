@@ -62,12 +62,35 @@ for (const event of ['pull_request', 'push']) {
     ]) assert.equal(selected(input, paths), true, input);
     assert.equal(selected('docs/30-engineering-standards.md', paths), false);
   });
+
+  test('Rust CI covers the checkout inputs to conformance on ' + event, () => {
+    const paths = pathsFor('rust.yml', event);
+    for (const input of [
+      'rust/Cargo.lock',
+      'rust/scripts/test-mock-guard.sh',
+      'rust/crates/quietvote-conformance/fixtures/vectors/MANIFEST.subset.json',
+      'docs/34-test-vectors-conformance.md',
+      '.github/workflows/rust.yml',
+    ]) assert.equal(selected(input, paths), true, input);
+    assert.equal(selected('docs/30-engineering-standards.md', paths), false);
+  });
 }
 
-test('pseudo-locale checks remain available for merge queues and manual qualification', () => {
-  const source = readFileSync(new URL('../workflows/pseudo-locale-visual.yml', import.meta.url), 'utf8');
-  assert.match(source, /^  merge_group:$/m);
-  assert.match(source, /^  workflow_dispatch:$/m);
+test('documentation, Rust and pseudo-locale checks are available in the merge queue and on demand', () => {
+  for (const workflow of ['claims-lint.yml', 'rust.yml', 'pseudo-locale-visual.yml']) {
+    const source = readFileSync(new URL('../workflows/' + workflow, import.meta.url), 'utf8');
+    assert.match(source, /^  merge_group:$/m, workflow);
+    assert.match(source, /^  workflow_dispatch:$/m, workflow);
+  }
+});
+
+test('docs-only PRs run SDK and schema checks with the checkout supplied for source parity', () => {
+  const source = readFileSync(new URL('../workflows/claims-lint.yml', import.meta.url), 'utf8');
+  assert.match(source, /^  pull_request:$/m);
+  assert.match(source, /^      QV_PR71_ROOT: \$\{\{ github\.workspace \}\}$/m);
+  assert.match(source, /run: node protocol\/tools\/sdk-doc-check\.mjs --forbid-external/);
+  assert.match(source, /protocol\/tools\/validate_schemas\.py --all --crosscheck/);
+  assert.match(source, /pip install --require-hashes --only-binary=:all: -r \.github\/requirements-schema\.txt/);
 });
 
 test('every CI dependency restore explicitly installs verified vendor bytes before execution', () => {

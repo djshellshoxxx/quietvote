@@ -1,0 +1,6 @@
+{
+  "keyword": "not",
+  "path": "/quorum",
+  "rule": "count forbids num",
+  "derived_from": "manifest-valid"
+}

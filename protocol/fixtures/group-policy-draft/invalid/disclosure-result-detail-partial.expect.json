@@ -1,0 +1,6 @@
+{
+  "keyword": "const",
+  "path": "/policy/disclosure/result_detail",
+  "rule": "full_counts literal",
+  "derived_from": "template-foundation"
+}

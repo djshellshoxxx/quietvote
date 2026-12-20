@@ -1,0 +1,5 @@
+{
+  "gap": "approval winners must not exceed option count (manifest.ts:118 and 122)",
+  "derived_from": "manifest-valid",
+  "roll_size": 10
+}

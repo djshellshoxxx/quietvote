@@ -1,0 +1,6 @@
+{
+  "keyword": "enum",
+  "path": "/quorum/type",
+  "rule": "quorum type fraction or count",
+  "derived_from": "manifest-valid"
+}
