@@ -1,0 +1,1258 @@
+{
+  "schema": "quietvote-engineering-run-state/v1",
+  "run_id": "quietvote-continuation-20261202",
+  "prompt_version": "2026-12-02",
+  "checkpoint_utc": "2026-12-03 05:04:49 UTC",
+  "status": "reviewed_repairs_draft_checkpoint_prepared_final_qualification_blocked",
+  "canonical_candidate": {
+    "pr": 71,
+    "branch": "codex/quietvote-comprehensive-consolidation",
+    "head_at_inventory": "f74883a756cbf24b2f215bd7bf8c055bbabd1997",
+    "instruction": "Read live PR71 head and latest publication receipt before further changes; this checkpoint precedes its own publication and is not an ownership lock.",
+    "latest_published_head_at_checkpoint": "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+    "latest_published_tree_at_checkpoint": "1330bdad6fe8f5cf1cbafa35a99852e2e71d2998",
+    "local_application_head": "e19d51aed35b13d7ccf77d257425219557997b48"
+  },
+  "main": {
+    "before": "aad54123144534478e4e0a70a6c10342dbbbba80",
+    "after": "aad54123144534478e4e0a70a6c10342dbbbba80",
+    "merges_by_this_continuation": 0,
+    "reconciled_into_local_candidate": true,
+    "local_merge_commit": "4ba9b0ea10b09d8f5d0826c09e0592545466fd4b",
+    "scope": "All15 non-README main imports preserved exactly; README overlap reconciles separate concept demo and experimental candidate."
+  },
+  "coordination": {
+    "owner": null,
+    "remote_lease": null,
+    "mechanism": "Fresh expected-head checks and non-force updates; this JSON is not an atomic lock.",
+    "instruction": "Inspect active ownership and live refs; never infer exclusivity from this file.",
+    "active_workers": []
+  },
+  "inventory": {
+    "full_reconciliation_run": "2026-12-01",
+    "next_full_reconciliation_run": "after five further changed-head reconciliations or an observed unexplained ref change",
+    "remote_branch_count": 84,
+    "ancestor_tips_at_initial_candidate": 75,
+    "open_prs_after": [
+      27,
+      71
+    ],
+    "branch_tip_oids": {
+      "chatgpt/quietvote-ci-action-pin-guard-20261104": "51851c10c5ac33cd89f05f9e0af44fd43b41b930",
+      "chatgpt/quietvote-s1-02-reverse-spoil-guard-20261114": "03f2f0c888be4a32081cf642a747b6cb1597e178",
+      "chatgpt/quietvote-trustee-fixture-paths-20261102": "a222037328e3aceed1b8c177002b5dc4652e3339",
+      "chatgpt/quietvote-visual-ci-repair-20261102": "980a5cd72c9b05bc8ce28a588376462ce85f8206",
+      "chatgpt/quietvote-visual-ci-signed-20261102": "06e089895d94dd1710afd5113fec2a01a235e979",
+      "chatgpt/zero-codex/audit-rate-config-20261110": "0dac28bd9c0bc11a7bb02d8d6d9b6b5264ae0ae9",
+      "chatgpt/zero-codex/board-reader-lengths-20261110": "0352bca8c1831d30be030dc1f8f266b761903ef9",
+      "chatgpt/zero-codex/crockford-display-grouping-20261110": "5ca8b530a06a3124e76c1bc93c0a81fcdd6e934a",
+      "chatgpt/zero-codex/docs-wiki-sections-20261110": "571c9f0d7c22ba6f047c497817a8609b5389e334",
+      "chatgpt/zero-codex/election-inspect-counters-20261110": "1cfc10d997e44b6b8b0127cd658851e18621f287",
+      "chatgpt/zero-codex/import-preabort-20261110": "67683185aa9d3d218c054f75f291ad24b5a770a4",
+      "chatgpt/zero-codex/job-start-recovery-20261110": "c4a89598058324fab970f99fc9abaabe8f647aa1",
+      "chatgpt/zero-codex/pool-delete-diagnostic-20261110": "5cf359224f4ae25993c4cc4b30fb659c1d4f0a64",
+      "chatgpt/zero-codex/seal-worker-lifecycle-20261110": "11c8ca23fbc5e70179cfbfc25f51bd71f5adb760",
+      "chatgpt/zero-codex/verifier-triage-20261110": "61ddc6dcc262d5a53ce5ecfac5347e2416212492",
+      "chatgpt/zero-codex-continuation-spec-20261109": "d5c79981870646cb79feee75f87bd68333bf5159",
+      "checkpoint/quietvote-ordinary-ux-20261024": "1b531b8f83eea607de07da847c4044c861964056",
+      "claude/clever-gates-uqd5p1": "fd23cb3a481328a2b6315ae34cc2ee589b31aead",
+      "claude/dazzling-cerf-n8ha3g": "d75d4a20c6b92c35ddfcbcdaeb4a1dbf1b7fba1d",
+      "claude/docs-screenshots": "e671fd1d9d19127ded0e0ea85e16d97d9d1bff2d",
+      "claude/exciting-hawking-r0evza": "8d6e0961be8f57bf3c124e7b979afbb5ed904582",
+      "claude/haiku-T01-baseline": "5c63db82979e7ba1647bdddea6dbef432da95177",
+      "claude/laughing-volta-61srfa": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+      "claude/quietvote-audit-board-cli-1": "8770aae07e5bb3897e2e64c2bbe14bf01ecc200c",
+      "claude/quietvote-audit-crypto-protocol-1": "55aff9ad1efab30c00eb145a46de3c2daabd6c26",
+      "claude/quietvote-audit-qa-1": "563eec8659184e32771244088d59acc5035fa798",
+      "claude/quietvote-audit-server-1": "6b3208551acdfa45313d85b67a9f4adf3e3f25a8",
+      "claude/quietvote-audit-trustee-1": "f0973a12b7bcdb81918679079bc3726c66b14c4c",
+      "claude/quietvote-audit-web-verifier-1": "e1421698626a4defd744a50ed2f9337066793d6e",
+      "claude/quietvote-board-cli-1": "c69473f242c9848847c3e899016c562e51a325e4",
+      "claude/quietvote-ci-gates-1": "57ba6cd779e7621603cd36179887379e942b5e63",
+      "claude/quietvote-cli-spoil-collect-1": "709729a5763c99940d075c3bc8e53b40b2fd95fb",
+      "claude/quietvote-complete-1": "fdc552aa0fb769116b25223e7d6e75dd70adc913",
+      "claude/quietvote-docs-1": "5341f6f66d237e0bba6a6d68efcc11ace5c8ac6c",
+      "claude/quietvote-finish-1": "e56403b6b30f5d438b2f5f04e7fd5b76e8626c6b",
+      "claude/quietvote-security-fixes-k616wx": "5382d5f89226a7464025480c3a6be606da79859a",
+      "claude/quietvote-spoil-wiring-1": "fe8b75e8cf4c3fbdef92500bc80130074c980da2",
+      "claude/quietvote-trustee-hardening-1": "f0423305cb4571b584a7b9454ed774d006663613",
+      "claude/quietvote-ui-locale-a11y-sltfb3": "424110d90e23dc443aa4498a4340973d3c8cb8b6",
+      "claude/quietvote-web-triage-1": "e9d4cd3416371c2c825ee855c5f84f39c4a53b2d",
+      "claude/quirky-curie-n5pxf5": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+      "claude/sharp-archimedes-tu76rh": "9a03414e0e826db292f9dd5728e4d3d2f0682784",
+      "claude/tender-maxwell-93ctiw": "8d6e0961be8f57bf3c124e7b979afbb5ed904582",
+      "claude/wonderful-hypatia-9yszin": "a5c903272c21bbf5f38787eea041ebd90a1f7f85",
+      "codex/quietvote-atomic-flows-20261127": "f7e055d839a369f27a1be2c7a2653340a74a4862",
+      "codex/quietvote-board-policy-anchor-20261117": "6875cd36c65427dbc0b877b356727a396b7f9581",
+      "codex/quietvote-board-verifier-20261127": "492bf4c1c3451fb2d3a65eebd95a1ded02a72a91",
+      "codex/quietvote-cli-workflows-20261127": "d38c55c3d6f0d8254967efea066cd282c4012553",
+      "codex/quietvote-completion-20261116": "5566c88c5e42d57fc1e50e2539d91aba16f2a30f",
+      "codex/quietvote-comprehensive-consolidation": "f74883a756cbf24b2f215bd7bf8c055bbabd1997",
+      "codex/quietvote-consolidation-20261120": "9d3292bf945a283e7ec3b549a603692a902dc0c9",
+      "codex/quietvote-consolidation-audit-20261104": "934357fd21a4a9e667e253fe00e0c0acab556560",
+      "codex/quietvote-continuation-20261127": "60e8f1790c129b9a1d19e5f16cf50e99cafcf241",
+      "codex/quietvote-continue-20261116": "86f85d52e195cf56d644c8a7af900133e8e9cc3e",
+      "codex/quietvote-current-audit-20261117": "7824e6178572c61dea133ba7e81d5e1b6a1b3234",
+      "codex/quietvote-feature-completion-20261127": "5ae96e927b2fa63bfe6ec6fe9004efa1bad8fcf7",
+      "codex/quietvote-finish-20261116": "0f98f88e1cda009c9a42b45dbb6ae9ed36cbbf85",
+      "codex/quietvote-lazy-integrity-20261117": "754c586aa65735d50514b543a62a5e3c96a4d138",
+      "codex/quietvote-lifecycle-storage-20261127": "c110e06bc584e642e9130a82f7a16493ad8b12e3",
+      "codex/quietvote-marker-equivocation-20261117": "4b88209afb5a6c8fba1df06e0af8d1c1ac21d15f",
+      "codex/quietvote-milestone-20261109": "ab84f16136184cb1fa0fa67b41e113424e134ba8",
+      "codex/quietvote-pinned-membership-20261118": "8b417c6c8b86a7a9a9454468bf16bec0baa8517b",
+      "codex/quietvote-platform-consolidation-20261118": "b239bc5a53098341ae634aca924dd8ccb8e2e719",
+      "codex/quietvote-product-guards-20261127": "6764bf231801a782a57b2778a344c6ab26063e9b",
+      "codex/quietvote-python-decrypter-validation-20261117": "0042967a76ef871d01f3726d1ff9331293e9a255",
+      "codex/quietvote-python-qvb-20261128": "7802bd0c9de9b476b2f36ee355eb0f2dfae908d6",
+      "codex/quietvote-python-tie-validation-20261117": "04171611e8c8d836ede49c30f0c6f0acc9d0da05",
+      "codex/quietvote-receipt-r11-automation-20261120": "1cab4ae130a4c1823b61e369557340ba4ec3842d",
+      "codex/quietvote-resume-20261116": "153ac6b2d066d4c4ed9b912ab3193477115eb872",
+      "codex/quietvote-reviewed-milestones-20261116": "66dcfafa885bdbd82cae808c33cebe0d7f8a21ab",
+      "codex/quietvote-revote-copy-20261117": "0653163a3cee2b230398a572723a028c0dda6d7d",
+      "codex/quietvote-teams-20261116": "c6a4df56351f560656377729df3a33192fe940b9",
+      "codex/quietvote-trustee-acceptance-20261116": "bc32cb2752bb07d133deb408ee5a8ee69a731c8e",
+      "codex/quietvote-web-checks-20261117": "ae17bd0c2a33427a77b2d71673ed55787c463c6c",
+      "demo/github-pages": "d71ace64ece00cd3847e1030ea4f442514bc1937",
+      "docs/readme-and-wiki": "29313c369aeda4f1ab2503ca3437c5bd22025a09",
+      "integration/qualified-stack-20261116": "c6a4df56351f560656377729df3a33192fe940b9",
+      "integration/quietvote-completion": "810e7375ef3697a88fe903840f33494453e6777e",
+      "integration/quietvote-consolidated-20261030": "aae414e6f303d277cf1c5f79d7e2a34c47c45f42",
+      "integration/quietvote-reviewed-20261117": "8686e625270826bc0776596a1bbaf434832f4afd",
+      "main": "aad54123144534478e4e0a70a6c10342dbbbba80",
+      "nodata/affectionate-archimedes-0pr6w5": "3350a1a4566eda73d6cfb331956bc05c9841518c",
+      "nodata/trusting-bohr-vnoa7n": "c2196a9c3ce48314a079c8ba8c1636ca2b142189",
+      "planning/future-cli-specs-20261110": "85a7d3e0a898adec0fba9b07ef492ff5d5c5ed20"
+    },
+    "ancestor_tips_after_demo_reconciliation": 76,
+    "historical_exception_count": 7,
+    "additional_nonancestor": {
+      "branch": "demo/github-pages",
+      "head": "d71ace64ece00cd3847e1030ea4f442514bc1937",
+      "disposition": "full tree equals separately squash-merged main5488f58; main reconciled into candidate"
+    },
+    "historical_open_prs_before_20261129_consolidation": 20,
+    "open_prs_at_start": [
+      27,
+      71
+    ],
+    "later_demo_followup": {
+      "pr": 83,
+      "branch": "demo/github-pages",
+      "head": "d71ace64ece00cd3847e1030ea4f442514bc1937",
+      "status": "separately_merged_and_reconciled",
+      "instruction": "Keep current main and source refs in the final expected-head check; both separately managed demo increments are preserved.",
+      "merge_commit": "5488f58139881e89705284aa1dc1279a8bccde5e"
+    },
+    "latest_reconciliation": "2026-12-02:84tip objects complete; current main reconciled by4ba9b0e, eight historical nonancestor refs retained"
+  },
+  "pr_preservation": [
+    {
+      "pr": 27,
+      "source_head": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+      "source_branch": "claude/laughing-volta-61srfa",
+      "disposition": "held_unique_history",
+      "replacement_pr": null
+    },
+    {
+      "pr": 43,
+      "source_head": "810e7375ef3697a88fe903840f33494453e6777e",
+      "source_branch": "integration/quietvote-completion",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 57,
+      "source_head": "fd23cb3a481328a2b6315ae34cc2ee589b31aead",
+      "source_branch": "claude/clever-gates-uqd5p1",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 60,
+      "source_head": "754c586aa65735d50514b543a62a5e3c96a4d138",
+      "source_branch": "codex/quietvote-lazy-integrity-20261117",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 61,
+      "source_head": "04171611e8c8d836ede49c30f0c6f0acc9d0da05",
+      "source_branch": "codex/quietvote-python-tie-validation-20261117",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 63,
+      "source_head": "0042967a76ef871d01f3726d1ff9331293e9a255",
+      "source_branch": "codex/quietvote-python-decrypter-validation-20261117",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 64,
+      "source_head": "4b88209afb5a6c8fba1df06e0af8d1c1ac21d15f",
+      "source_branch": "codex/quietvote-marker-equivocation-20261117",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 65,
+      "source_head": "0653163a3cee2b230398a572723a028c0dda6d7d",
+      "source_branch": "codex/quietvote-revote-copy-20261117",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 66,
+      "source_head": "ae17bd0c2a33427a77b2d71673ed55787c463c6c",
+      "source_branch": "codex/quietvote-web-checks-20261117",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 69,
+      "source_head": "b239bc5a53098341ae634aca924dd8ccb8e2e719",
+      "source_branch": "codex/quietvote-platform-consolidation-20261118",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 70,
+      "source_head": "8b417c6c8b86a7a9a9454468bf16bec0baa8517b",
+      "source_branch": "codex/quietvote-pinned-membership-20261118",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 71,
+      "source_head": "f74883a756cbf24b2f215bd7bf8c055bbabd1997",
+      "source_branch": "codex/quietvote-comprehensive-consolidation",
+      "disposition": "canonical_integration_candidate",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 74,
+      "source_head": "60e8f1790c129b9a1d19e5f16cf50e99cafcf241",
+      "source_branch": "codex/quietvote-continuation-20261127",
+      "disposition": "github_recognized_integration_into_candidate_base",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 75,
+      "source_head": "5ae96e927b2fa63bfe6ec6fe9004efa1bad8fcf7",
+      "source_branch": "codex/quietvote-feature-completion-20261127",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 76,
+      "source_head": "d38c55c3d6f0d8254967efea066cd282c4012553",
+      "source_branch": "codex/quietvote-cli-workflows-20261127",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 77,
+      "source_head": "6764bf231801a782a57b2778a344c6ab26063e9b",
+      "source_branch": "codex/quietvote-product-guards-20261127",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 78,
+      "source_head": "c110e06bc584e642e9130a82f7a16493ad8b12e3",
+      "source_branch": "codex/quietvote-lifecycle-storage-20261127",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 79,
+      "source_head": "f7e055d839a369f27a1be2c7a2653340a74a4862",
+      "source_branch": "codex/quietvote-atomic-flows-20261127",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 80,
+      "source_head": "492bf4c1c3451fb2d3a65eebd95a1ded02a72a91",
+      "source_branch": "codex/quietvote-board-verifier-20261127",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 81,
+      "source_head": "7802bd0c9de9b476b2f36ee355eb0f2dfae908d6",
+      "source_branch": "codex/quietvote-python-qvb-20261128",
+      "disposition": "closed_superseded",
+      "replacement_pr": 71
+    },
+    {
+      "pr": 82,
+      "source_head": "b855f9da53ce3d0add8992c81e6989bdf5d115b3",
+      "source_branch": "demo/github-pages",
+      "disposition": "separately_squash_merged_to_main_and_reconciled",
+      "merge_commit": "1eb4ae88838169f47ddb6db291db6e0742253dd8"
+    },
+    {
+      "pr": 83,
+      "source_head": "d71ace64ece00cd3847e1030ea4f442514bc1937",
+      "source_branch": "demo/github-pages",
+      "disposition": "separately_squash_merged_to_main_and_reconciled",
+      "merge_commit": "5488f58139881e89705284aa1dc1279a8bccde5e"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "QV-FINAL-QUALIFICATION-20261202",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "status": "blocked_current_source_compiler_server_and_browser",
+      "source": "b324c8c446f4396ca2c9abb73cb28d5cdfcdf2c2",
+      "evidence": [
+        "Final compiler attempts SIGKILL without TypeScript diagnostics on Node24 and22; no cause established",
+        "Final integrated server550pass/22fail/1platformskip;573reportedtests,exit1; no worker exit codes/signals in failure output",
+        "Isolated current registration-review8/8 pass,0skip; aggregate-only failure remains unexplained",
+        "SQLite-only a42862b full695pass and firstcycle7044084 full670pass remain separately qualified",
+        "Final browser2completejourneysfailed,thirdinterruptedafterrepeatedpagecrashes,15unexecuted;ownedsession130,aggregateexitunobserved;950sourcehashes unchanged"
+      ],
+      "next": "Preserve observed failures; capture finite worker/setup exitcode/signal details on current source, fix any demonstrated regression or restore execution capability, then require successful current-source typecheck/server/browser/native gates. No source assertions, timeouts or required checks may be weakened."
+    },
+    {
+      "id": "QV-RATE-LIMIT-CLOCK-20261202",
+      "requirements": [
+        "QV-09-REQ-012"
+      ],
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "status": "implemented_independently_reviewed_focused_pass_final_aggregate_failed",
+      "local_code_commit": "6802a20d7104f3f3d81da628c1988b07603b9b92",
+      "local_integration_commit": "e19d51aed35b13d7ccf77d257425219557997b48",
+      "paths": [
+        "packages/server/src/ratelimit.ts",
+        "packages/server/test/ratelimit-clock.test.ts",
+        "packages/server/NOTES.md"
+      ],
+      "evidence": [
+        "Original-source regressions1pass/4fail, including HTTP200where429required",
+        "Interim catch-up-header regressions4pass/3fail; final retry/reset includes pending backward gap",
+        "Author Node24 focused18/18; root exactNode22 new7/7; zero skips",
+        "Separate reviewer7/7 focused and12probe wrappers pass; wrappers include12000monotonic comparisons,20000conservation observations,200delay histories",
+        "Final reviewed blobs sourceb60d3afd6ef96d800474e0a160ddaacf4e5da913/test88d2299692bf993fde3f51248b2bfce266ce4eff/NOTES22bf23fe411d6fdc9affeb056aa8182b25cdefb1 match integration"
+      ],
+      "next": "Preserve clock/freshness/epoch boundaries. Compiler termination and current-source full/native/hosted qualification remain separate gates; section4.7 export/anonymous-bucket scopes remain incomplete."
+    },
+    {
+      "id": "QV-RATE-LIMIT-SCOPE-CONFORMANCE",
+      "requirements": [
+        "QV-09-REQ-012"
+      ],
+      "owner": null,
+      "status": "incomplete_documented_scope_mismatches",
+      "evidence": [
+        "QV-09 section4.7 specifies export2/hour/election; http.ts keysXby networkbucket and export-routes.ts/public-exports.ts have no separate hourly election admission",
+        "logging.ip=false is advertised while HTTPalwayspasses socket.remoteAddress to bucket keyer; specified single unauthenticated bucket is absent",
+        "Independent trace review corrected obsolete IPv6/64 note; current canonicalprefixis/56 perADR027N32(a)"
+      ],
+      "next": "Reconcile adopted rate/privacy/endpoint contracts, then implement bounded election/anonymous bucket admission with real HTTPcross-bucket/cross-election tests, preserved headers and no new persistent address data."
+    },
+    {
+      "id": "QV-SQLITE-STARTUP-PRAGMAS-20261202",
+      "requirements": [
+        "QV-28-REQ-003",
+        "QV-28-REQ-010",
+        "QV-28-REQ-015"
+      ],
+      "status": "implemented_independently_reviewed_integrated_full_server_pass_browser_pending",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "local_code_commit": "5d34f8c990f04d30fc049ae8ea7d1c8a588cc605",
+      "local_integration_commit": "a42862b876ae8d317229ba16520c148a5507e005",
+      "paths": [
+        "packages/server/src/db.ts",
+        "packages/server/test/db-pragmas.test.ts",
+        "packages/server/NOTES.md"
+      ],
+      "evidence": [
+        "Baseline new suite:7 pass/16 fail",
+        "Independent review found lost post-migration FK/trusted-schema checks; interim suite23 pass/2 fail; final checks restored",
+        "Final independent actual-SQLite25/25, adjacent Node24 DB/migration/archive139/139, exact Node22.23.5 DB38/38; zero skips",
+        "Root typecheck passes; final reviewed implementation/test/NOTES blobs match integrated source",
+        "Full integrated server695 pass/0fail/1Windows-onlyskip; clean source before/after"
+      ],
+      "next": "Keep auxiliary native connections, recovery policy and filesystem durability separate. Current-source hosted/native qualification remains required."
+    },
+    {
+      "id": "QV-BROWSER-APPEND-RESPONSE-20261202",
+      "status": "implemented_reviewed_deterministic_probe_isolated_and_full_browser_pass_hosted_pending",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "local_code_commit": "e20fc0e5ac814bae993f9ef1b3e30041fbf7df23",
+      "paths": [
+        "packages/web/e2e/verifier.ts"
+      ],
+      "evidence": [
+        "Actual HTTP/SSE ApiClient/LiveElection/FakeBoard probe: old URL-only matcher selects empty response; cursors21/21, records22, no errors, no new-end read",
+        "Body-qualified selector gets actual append response; cursors21/21/22, records22, no errors",
+        "Minimal actual browser predicate requires HTTP200 and appended sequence; next-read/chart/no-table assertions and all deadlines retained",
+        "Separate source review accepted; root typecheck passes; corrected Chromium143 verifier29/29 passes in54.961s",
+        "Final corrected full Chromium 143 runner: all 18 journeys pass, exit 0, no reported skips, 205.136 seconds"
+      ],
+      "next": "Use source-specific hosted results. Preserve the proven response-body condition and recorded earlier failures; no renderer-crash cause was established."
+    },
+    {
+      "id": "QV-TRACE-ACCURACY-20261202",
+      "status": "corrected_reviewed_structural_checks_pass",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "paths": [
+        "trace/links.json",
+        "trace/matrix.json",
+        "trace/summary.md",
+        "trace/gaps.md"
+      ],
+      "evidence": [
+        "Only QV-13-REQ-044, QV-18-REQ-012 and QV-18-REQ-054 manually changed",
+        "Corrected stale capability/scheduler absence claims; REQ-012 now partial for whole-disk rollback/native durability",
+        "All 730 requirements retained; generated drift adds only previously stale source links/locations outside assigned rows",
+        "Trace structural check and whitespace pass",
+        "SQLite cycle corrects only maintained QV-28-REQ-003/-010/-015 rows; all remain partial and retain literal specification/native/recovery gaps",
+        "Independent source review confirms actual migration backup/invariants and stable read-only handles; historical source evidence is not relabeled as current execution",
+        "Final seventh maintained row QV-09-REQ-012 downgradedpartial for demonstrated export/anonymous-bucket scope gaps; obsolete IPv6/64note corrected toactual/56"
+      ],
+      "next": "Keep trace classifications separate from actual tests and formal release coverage."
+    },
+    {
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "id": "QV-CHECKPOINT-NOTE-BINDING-20261202",
+      "requirements": [
+        "QV-18-REQ-012",
+        "QV-18-REQ-053",
+        "QV-18-REQ-054"
+      ],
+      "status": "implemented_independently_reviewed_local_qualification_pass_hosted_pending",
+      "local_code_commit": "a25787cd23dd5e37d6efc2749be97a3e02bb7b69",
+      "evidence": [
+        "Baseline five board negative and three server cases fail",
+        "All 9 new cases pass; integrated33 audit/scheduler cases pass",
+        "Complete board 90/90; root typecheck pass",
+        "Independent source review no remaining blocker"
+      ],
+      "next": "Qualify exact published source on required native/hosted matrix; preserve keyless reading and persistent quarantine."
+    },
+    {
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "id": "QV-13-REQ-044-ES2020",
+      "status": "implemented_reviewed_full_local_qualification_pass_hosted_pending",
+      "local_code_commit": "4560f5ee2f5e008c308a9aaddafd9c0d46f2581a",
+      "evidence": [
+        "Production-asset regression fails on old ES2022 output",
+        "Focused27/27; independent build 5/5; full web 556/556",
+        "Aggregate JavaScript 197072 gzip bytes<=204800; standalone verifier 205195 bytes<=409600; entry 56.8 KiB<=110KiB",
+        "Actual capability 8 scenarios and demo 9/9 pass on Chromium 158.0.8127.0",
+        "Final full production browser runner on Chromium 143 passes all 18 journeys after the test-only response-order correction"
+      ],
+      "next": "Inspect exact-source hosted jobs. Older APIs, supported version/device/Tor matrix, W15 and SubtleCrypto boundaries remain open."
+    },
+    {
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "id": "QV-PY-ARCHIVE-ERROR-BOUNDS",
+      "status": "exact_source_recovered_reviewed_full_local_qualification_pass_hosted_pending",
+      "local_code_commit": "79d6fba1e0e0fbb3f65d11de66970df5c9c15ac0",
+      "source_preimage": "2a0044c1b1a239ecc413ae28fd1738d1c394fa9e",
+      "source_postimage": "f64ac919c1c10fb231b60470a3f83b1e8ca65e5e",
+      "evidence": [
+        "Six raw-exception subcases reproduced before repair; positive controls pass",
+        "Archive12/12; all Python 274/274; frozen vectors 290/290 with0 NOT-IMPLEMENTED",
+        "Independent source/blob review and5new methods pass; import boundary26modules0findings"
+      ],
+      "next": "Preserve this exact repair; it does not recover the later17-path resource/proof/DKG kit."
+    },
+    {
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "id": "QV-CLI-ACTUAL-SERVER-PROCESS-20261202",
+      "status": "implemented_reviewed_linux_node22_node24_pass_native_windows_pending",
+      "local_code_commit": "4e14fc3d3328eeb2927aa514df152caccc8c1d00",
+      "evidence": [
+        "Shipped executable invoked asynchronously per command; production transport unchanged",
+        "Actual integrated case Node 24.22.3:1/1 in 33.467 s; Node 22.23.5:1/1 in 78.025 s",
+        "Unchanged120sbound, private-file/pin/no-overwrite/strict-refusal assertions",
+        "Plain Node 22 probe supports stale pooled-socket mechanism; exact historical Windows cause not proven"
+      ],
+      "next": "Inspect exact new-source Windows Node 22 CLI/board job; reproduce any concrete failure without weakening deadlines or custody."
+    },
+    {
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "id": "QV-MAIN-DEMO-RECONCILIATION-20261202",
+      "status": "locally_merged_independently_reviewed_browser_checks_pass",
+      "local_code_commit": "4ba9b0ea10b09d8f5d0826c09e0592545466fd4b",
+      "evidence": [
+        "All 15 non-README imported paths equal current main modes/blobs",
+        "README retains currentdemo branding and experimental candidate disclosures/license",
+        "Actualdemo 9/9 pass;84remote tips preserved; no new remote branch/PR/main promotion"
+      ],
+      "next": "Publish to existing draft with fresh expected head; preserve concurrent main changes."
+    },
+    {
+      "id": "QV-VOTER-BACKUP-CONFIRMATION",
+      "requirements": [
+        "QV-02-REQ-011",
+        "QV-04-REQ-006",
+        "QV-10-REQ-021"
+      ],
+      "status": "implemented_reviewed_local_qualification_pass_hosted_pending",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "local_code_commit": "089e5d3",
+      "original_lane_commit": "f8051c7f44cd42d3c9970f9401eab0dcb758ca59",
+      "evidence": [
+        "Actual app 25/25 before later announcement correction, including eight new backup cases",
+        "Independent helper 6/6",
+        "Focused announcement correction 17/17; independent accessibility 7/7 and selected app 3/3",
+        "Full composed web 555/555, zero skips",
+        "All 18 required production browser journeys pass, no reported skips",
+        "Final root TypeScript check passes",
+        "Catalog 9/9; locales remain unreviewed and unoffered"
+      ],
+      "next": "Use final composed web/browser/typecheck and exact-source hosted result; local acknowledgments do not establish external backup custody.",
+      "local_followup_commit": "a4755c10ae8f1ef57e043fec31dac22119c6ff81",
+      "original_lane_followup": "24f3c028b33299259417ac2f95efda34d2918f3a"
+    },
+    {
+      "id": "QV-13-REQ-044-CAPABILITY",
+      "status": "implemented_local_checks_pass_hosted_pending",
+      "local_code_commit": "0494b815d9d4073d131f74be544fe5456bdc9b26",
+      "evidence": [
+        "Focused bootstrap/split-origin 17/17",
+        "Build/lazy 11/11",
+        "Actual capability journey: eight scenarios pass",
+        "Full composed web 555/555 and all 18 required journeys pass",
+        "Final root TypeScript check passes"
+      ],
+      "next": "ES2020 output now aligned in4560f5e; runtime API/version/device/Tor and existing SubtleCrypto/W15 contracts remain separate. Use current-source hosted results.",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71
+    },
+    {
+      "id": "QV-28-REQ-020-SCHEDULED",
+      "status": "implemented_election_database_slice_local_checks_pass_hosted_pending",
+      "local_code_commit": "5b137cb",
+      "evidence": [
+        "Affected admin/scheduler24/24",
+        "Independent cancellation review corrected and tested",
+        "Healthy archive/imported reader bytes and keyless behavior preserved"
+      ],
+      "next": "Post-unclean-start and control-database integrity/failure policy remain separate unfinished work.",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71
+    },
+    {
+      "id": "QV-NATIVE-20261201",
+      "status": "recovered_exact_six_file_postimages_local_checks_pass_native_pending",
+      "local_code_commit": "c62d1fa",
+      "evidence": [
+        "Native migration/backup/preflight/archive93/93 on Linux",
+        "Full verifier65/65 serial on Linux",
+        "Separate native API/source review no remaining blocker"
+      ],
+      "next": "Inspect current-source Windows/macOS jobs; do not assume all earlier Windows failures are repaired.",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71
+    },
+    {
+      "id": "QV-PYTHON-KIT-20261130",
+      "status": "blocked_missing_exact_source",
+      "expected_file": "quietvote-strict-proof-fixture-qualification.zip",
+      "expected_sha256": "ce04e043d41ab34c2d4d6c659d625b1d1380192583908d57e3706b425cb5d06c",
+      "evidence": [
+        "Latest described kit absent from available files; older kits recovered only for independently matched native postimages",
+        "Latest comment7364405768 names17-path kit; exact archive and recorded projected trees/blobs unavailable. Only earlier archive.py postimage f64ac919 recovered exactly."
+      ],
+      "next": "Recover the exact latest17-path kit, compare full delta, preserve later protections and qualify all290 frozen identities; do not claim full kit recovered from the earlier archive slice.",
+      "owner": null,
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "previous_expected_file": "quietvote-corpus-traversal-integration.zip",
+      "previous_expected_sha256": "d469ac82d050d779b285580ae85156233fa167ee18c1a03719e80df639a2e87c"
+    },
+    {
+      "id": "QV-CI-20261129-LIFECYCLE",
+      "owner": null,
+      "status": "implemented_starting_head_hosted_checks_pass",
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "acceptance": [
+        "Explicit enabled and disabled npm lifecycle policy under inherited ignore-scripts=true",
+        "Precheck and posttest failure propagation preserved"
+      ],
+      "paths": [
+        "scripts/test-workspace.test.mjs"
+      ],
+      "local_code_commit": "9663c809c03c53cbb93fd69f9ba602d8ad46d29e",
+      "evidence": [
+        "Baseline: 4 pass / 1 fail",
+        "Fixed focused: 5/5",
+        "Author tooling: 176/176",
+        "Separate AI focused review: 1/1"
+      ],
+      "next": "Preserve this completed repair; later source still requires its own applicable qualification."
+    },
+    {
+      "id": "QV-CI-20261129-COPY",
+      "owner": null,
+      "status": "implemented_starting_head_hosted_checks_pass",
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "acceptance": [
+        "Generated COPY.md equals unchanged English catalog"
+      ],
+      "paths": [
+        "packages/web/COPY.md"
+      ],
+      "evidence": [
+        "Baseline: 1 pass / 1 fail",
+        "Fixed focused: 2/2",
+        "Full web: 527/527, zero failures/skips",
+        "TypeScript check passed"
+      ],
+      "next": "Preserve this completed repair; later source still requires its own applicable qualification."
+    },
+    {
+      "id": "T-334-OFFLINE-GUIDE",
+      "parent_task": "T-334",
+      "owner": null,
+      "status": "documentation_slice_complete_full_task_open",
+      "branch": "codex/quietvote-comprehensive-consolidation",
+      "pr": 71,
+      "acceptance": [
+        "Real TypeScript/Python QVB commands and exit codes documented",
+        "Different independent-pin capabilities and archive limits preserved",
+        "Implemented Python adapter no longer described as absent"
+      ],
+      "paths": [
+        "wiki/Auditor-and-Verifier-Guide.md",
+        "verifier-py/README.md"
+      ],
+      "evidence": [
+        "Python verify/adapter help checked",
+        "TypeScript actual entrypoint usage checked",
+        "Relative link validation passed"
+      ],
+      "next": "Do not count this as complete election qualification or full T-334 acceptance."
+    },
+    {
+      "id": "QV-CONSOLIDATE-20261129",
+      "owner": null,
+      "status": "complete",
+      "pr": 71,
+      "evidence": [
+        "19/20 exact open PR heads ancestral to initial cumulative candidate",
+        "Canonical PR71 fast-forward verified remotely",
+        "17 supersession closures and one GitHub-recognized candidate-base integration",
+        "2 remaining open PRs; 83 original branches retained"
+      ],
+      "next": "Use changed-head reconciliation; do not reopen retired PRs."
+    },
+    {
+      "id": "QV-DCO-PROVENANCE",
+      "owner": null,
+      "status": "blocked_owner_and_publication_identity",
+      "pr": 71,
+      "blocker": "Historical author/sign-off/subject findings; connector selects account author and cannot preserve Codex commit author; native git push has no credentials.",
+      "evidence": [
+        "Historical cumulative source: 341/560 commits flagged by existing checker; issue counts overlap",
+        "Local code-only Codex-authored commit passes 1/1",
+        "Never substitute account-matched sign-off without that contributor's attestation",
+        "Starting head032c152 hosted DCO:219/561 accepted;342 commits have one or more overlapping findings, not342 missing signatures.",
+        "Starting headf74883a hosted DCO:219/562 accepted;343 commits flagged with overlapping findings. Local source authorship stays genuine; connector mismatch remains explicit."
+      ],
+      "unblock": "Owner-approved truthful provenance resolution and an author-preserving publication path, without hiding historical failures.",
+      "next": "Revisit when provenance/identity capability changes, not on every poll."
+    },
+    {
+      "id": "QV-FORMAL-REVIEW",
+      "owner": null,
+      "status": "blocked_external",
+      "pr": 71,
+      "blocker": "No formal approvals; designated security reviewer absent. Sensitive main promotion requires formal approvals including security review.",
+      "unblock": "Required appointed reviewers provide applicable approvals on the actual candidate.",
+      "next": "AI engineering review does not substitute for this gate."
+    },
+    {
+      "id": "QV-LEGACY-27",
+      "owner": null,
+      "status": "held_unique_history",
+      "pr": 27,
+      "source_head": "2aaf0a01816afb256a804c23dd45de86eca2a993",
+      "blocker": "9 history commits outside cumulative ancestry; existing inventory identifies selective recovery and held/conflicting contracts.",
+      "next": "Preserve source and existing dispositions. Adopt only demonstrably unique, authorized, compatible work."
+    }
+  ],
+  "validation": {
+    "node": "24.22.3",
+    "additional_node": "22.23.5 exact Linux executable",
+    "python": "3.12.16 standard library only",
+    "npm_install": "npm ci --ignore-scripts; npm run vendor:install",
+    "vendor": "2 pinned packages; 132 verbatim files verified",
+    "chromium": "Local temporary143.0.7499.0 (earlier158.0.8127.0 also recorded); Playwright1.57 declares143.0.7499.4, so local143 binary is not exact pinned build. Hosted firstpub browser used143.0.7499.4. Unchanged repository launch flags.",
+    "application_source_commit": "e19d51aed35b13d7ccf77d257425219557997b48",
+    "code_tests": {
+      "typecheck": "Earlier first-cycle and DB-gate pass; final integrated Node24/22 attempts received SIGKILL without diagnostics and remain incomplete",
+      "board_full_pass": 90,
+      "board_fail": 0,
+      "board_skip": 0,
+      "audit_scheduler_pass": 33,
+      "audit_scheduler_fail": 0,
+      "audit_scheduler_skip": 0,
+      "web_focused_pass": 27,
+      "web_full_pass": 556,
+      "web_fail": 0,
+      "web_skip": 0,
+      "browser_capability_scenarios_pass": 8,
+      "demo_browser_pass": 9,
+      "required_browser_journeys": "Final source:failed/incomplete,2journeysfailed,1interrupted,15unexecuted;session130,aggregateexitunobserved. Earlier16/18failed and firstcycle18/18passed retained separately.",
+      "cli_actual_server_node24_pass": 1,
+      "cli_actual_server_node22_pass": 1,
+      "cli_actual_server_skip": 0,
+      "python_archive_pass": 12,
+      "python_unittest_pass": 274,
+      "python_unit_fail": 0,
+      "python_unit_skip": 0,
+      "python_vectors_pass": 290,
+      "python_vectors_fail": 0,
+      "python_vectors_not_implemented": 0,
+      "python_vector_unique_identities": 290,
+      "python_import_boundary": "26 runtime modules; 0 findings",
+      "dependency_audits": "Root and demo npm audit: exit0 and zero known vulnerabilities at every severity",
+      "lockfile": "pass; 35 registry entries and 8 workspace links",
+      "dependency_boundaries": "pass; 2 existing D-97 deviations reported",
+      "workflow_pins": "pass; 6 workflows",
+      "secret_scan": "Complete;0findings across1675textfiles before final evidence/source archival;8declaredbinary exclusions.",
+      "relative_links": "Pass;3195links in477files before final source-archive metadata",
+      "traceability": "Final structural check passed;7maintained rows corrected over all cycles,4since first publication;all730identities retained",
+      "claim_lint": "Zero findings across456files/45rules after final qualification/evidence updates",
+      "isolated_main_browser": "Chromium 158:14/14 substeps pass,14.134 s; failed aggregate preserved",
+      "isolated_verifier_browser": "Chromium 143:page crash at earlier verifier step,exit 1 in 8.735 s; did not reach prior 30-second timeout",
+      "corrected_isolated_verifier_browser": "Chromium143:29/29 pass, exit0 in54.961s; all deadlines retained",
+      "typecheck_after_browser_fixture": "pass",
+      "corrected_required_browser_journeys_pass": 18,
+      "corrected_required_browser_journeys_fail": 0,
+      "corrected_required_browser_reported_skips": 0,
+      "corrected_required_browser_duration_seconds": 205.136,
+      "sqlite_node24_adjacent_pass": 139,
+      "sqlite_node22_focused_pass": 38,
+      "sqlite_independent_new_suite_pass": 25,
+      "sqlite_focused_fail": 0,
+      "sqlite_focused_skip": 0,
+      "server_full_pass": 550,
+      "server_full_fail": 22,
+      "server_full_cancel": 0,
+      "server_full_skip": 1,
+      "server_full_duration_seconds": 268.828,
+      "sqlite_gate_stale_file_diagnostic": "Both actual delayed-read replacement cases pass;6.180s, zero page errors/crashes; correct change-before-click ordering observed. Does not replace failed aggregate.",
+      "sqlite_gate_organizer_diagnostic": "Exact unchanged ceremony case1/1 pass,0skip,5.140s; other3 cases unexecuted in diagnostic. Does not establish page-crash cause.",
+      "server_full_source": "b324c8c446f4396ca2c9abb73cb28d5cdfcdf2c2",
+      "ratelimit_node24_focused_pass": 18,
+      "ratelimit_node22_new_pass": 7,
+      "ratelimit_independent_focused_pass": 7,
+      "ratelimit_independent_probe_wrappers_pass": 12,
+      "ratelimit_focused_fail": 0,
+      "ratelimit_focused_skip": 0,
+      "server_full_gate": "FAILED;20file failures without exit details,2setup child failures without actualcode/signal; cause unproven",
+      "current_registration_diagnostic": "Single isolated current-source TAP run8/8 pass0skip; aggregate failure not reproduced; no baseline invocation"
+    },
+    "incomplete_attempts": [
+      "Initial archive 11 pass / 1 unchanged 90-second timeout; final12/12 and full 274/274 pass that case unchanged",
+      "Initial adjacent admin batch 14 pass / 2 fail during execution disruption; correct final integrated 33/33 pass",
+      "Original Node 22 diagnostic external 180-second cap; separate mechanism probe external 60-second cap; not successful qualification",
+      "Pinned Chromium download denied; actualtemporary Chromium 158used for recorded scenarios",
+      "Scratch disk exhaustion interrupted notes copy; reproducible retired caches removed, copy restored and final diff verified",
+      "InitialChromium 158 full runner17/18 with main journey targetcrash; isolated unchanged main 14/14 pass. FullChromium 14317/18 with verifier 30-second response timeout; isolated verifier page crash before that scenario. No OOM/product cause established. A distinct response-order fixture race was then proved by actual HTTP/SSE and fixed; corrected isolated verifier29/29 passes, final corrected full runner then passes all 18 on Chromium 143 in 205.136 seconds.",
+      "Temporary execution-server outage before baseline full-server preflight issued a test command; zero tests started in that preflight. Subsequent baseline and SQLite-gate complete runs both have zero exits and unchanged-source receipts.",
+      "SQLite-cycle full browser at a42862b:16/18 pass, all18 execute, exit1; stale-file replacement heading timeout before old read release and separate server page.goto crash; all949 scoped source hashes unchanged. Causes under bounded investigation.",
+      "Limiter-worker typecheck killed with exit137 and no TypeScript diagnostics during concurrent work; incomplete, not a typecheck pass. Serial integrated qualification required."
+    ],
+    "scope_note": "Focused counts overlap full suites and are not additive. Linux passes do not establish Windows/macOS, supported browser matrix or formal approval.",
+    "test_fixture_source_commit": "e20fc0e5ac814bae993f9ef1b3e30041fbf7df23",
+    "previous_application_source_commit": "4e14fc3d3328eeb2927aa514df152caccc8c1d00",
+    "application_source_tree": "da25d7ad99edbcfe2bcd92ef85751a20e15c7f14",
+    "first_cycle_full_server": {
+      "requested_head": "704408406587aa181193fc8305ab4afca6f00b48",
+      "requested_tree": "1330bdad6fe8f5cf1cbafa35a99852e2e71d2998",
+      "started_at_utc": "2026-12-03T03:37:07.265470+00:00",
+      "completed_at_utc": "2026-12-03T03:44:59.044411+00:00",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "exit": 0,
+      "elapsed_seconds": 471.557,
+      "source_unchanged": true,
+      "log_bytes": 69820,
+      "log_sha256": "97552547fc62d234e93a5616cde7cc0a27907b54c8d24f0c3f94f26dace63f4a",
+      "test_summary": {
+        "tests": 671,
+        "suites": 0,
+        "pass": 670,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 471125.175837
+      },
+      "skipped_cases": [
+        "\ufe63 Windows case aliases use native spelling without weakening lock exclusivity (0.08946ms) # SKIP"
+      ]
+    },
+    "sqlite_gate_full_server": {
+      "requested_head": "a42862b876ae8d317229ba16520c148a5507e005",
+      "requested_tree": "b12dd767319992b66a374e0ad6b5e8a5a5852090",
+      "started_at_utc": "2026-12-03T04:01:04.026177+00:00",
+      "completed_at_utc": "2026-12-03T04:08:45.580348+00:00",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "exit": 0,
+      "elapsed_seconds": 461.369,
+      "source_unchanged": true,
+      "log_bytes": 72241,
+      "log_sha256": "8f2946d3f323feef5d27a498075f03c71b0915e864bdd5083eb18bff90643157",
+      "test_summary": {
+        "tests": 696,
+        "suites": 0,
+        "pass": 695,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 460981.916926
+      },
+      "skipped_cases": [
+        "\ufe63 Windows case aliases use native spelling without weakening lock exclusivity (0.08837ms) # SKIP"
+      ]
+    },
+    "sqlite_gate_browser_attempt": {
+      "source_base": "a42862b876ae8d317229ba16520c148a5507e005",
+      "command": [
+        "bash",
+        ".github/scripts/run-browser-journeys.sh"
+      ],
+      "environment": {
+        "QV_REQUIRE_BROWSER": "1",
+        "QV_CHROMIUM": "/tmp/quietvote-browser-143/chromium"
+      },
+      "versions": {
+        "browser": "Chromium 143.0.7499.0",
+        "browser_sha256": "52bfc7e573cc3d0f1647ef4c10e646c47ae7bf5f9a7e8c0f7832abd961fb5c0c",
+        "browser_package_version": "143.0.4",
+        "node_playwright": {
+          "node": "v24.22.3",
+          "platform": "linux",
+          "arch": "x64",
+          "playwright": "1.57.0"
+        }
+      },
+      "started_at_utc": "2026-12-03T04:11:24.979113+00:00",
+      "finished_at_utc": "2026-12-03T04:15:01.512936+00:00",
+      "returncode": 1,
+      "elapsed_seconds": 216.5335185620006,
+      "source_unchanged": true,
+      "raw_log_sha256": "3d4a70c922cdb25d6abceefaaea832cab504472967076227620d778b250e549a",
+      "raw_log_bytes": 15184,
+      "journeys_started": [
+        "run",
+        "help",
+        "a11y",
+        "a11y-election",
+        "verifier",
+        "spoil-shares",
+        "server",
+        "registration",
+        "device-settings",
+        "vote-methods",
+        "split-origin",
+        "manifest-warnings",
+        "result-disclosures",
+        "display-time",
+        "receipt-standing",
+        "live-server",
+        "key-single-flight",
+        "browser-capabilities"
+      ],
+      "journeys_completed": 18,
+      "failed_journeys": [
+        "verifier",
+        "server"
+      ],
+      "skip_summaries": [
+        "\u2139 skipped 0",
+        "\u2139 skipped 0",
+        "\u2139 skipped 0",
+        "\u2139 skipped 0",
+        "\u2139 skipped 0"
+      ],
+      "qualification_passed": false
+    },
+    "sqlite_gate_file_replacement_diagnostic": {
+      "started_at_utc": "2026-12-03T04:19:18.775839+00:00",
+      "command": [
+        "node",
+        "/workspace/scratch/24e4ce23bd8c/stale-file-browser-diagnostic.mts"
+      ],
+      "environment": {
+        "QV_REQUIRE_BROWSER": "1",
+        "QV_CHROMIUM": "/tmp/quietvote-browser-143/chromium",
+        "DEBUG": "pw:browser"
+      },
+      "browser_version": "Chromium 143.0.7499.0",
+      "probe_sha256": "75358d2546d9d248ec03d5ea32f94dad671fc2dc4a36037e9a1d408b36836712",
+      "returncode": 0,
+      "elapsed_seconds": 6.17953493099958,
+      "finished_at_utc": "2026-12-03T04:19:25.061740+00:00",
+      "source_unchanged": true,
+      "raw_log_sha256": "0a994935f77527fd57bdb9c653cd4650280618f1ef5ab075d06b05c2cf0449c6",
+      "raw_log_bytes": 126978
+    },
+    "sqlite_gate_organizer_diagnostic": {
+      "started_at_utc": "2026-12-03T04:21:05.436202+00:00",
+      "command": [
+        "node",
+        "--test",
+        "--test-concurrency=1",
+        "--test-reporter=spec",
+        "--test-name-pattern=^production organizer reviews and sends ceremony packets to the real server$",
+        "packages/web/e2e/server.ts"
+      ],
+      "environment": {
+        "QV_REQUIRE_BROWSER": "1",
+        "QV_CHROMIUM": "/tmp/quietvote-browser-143/chromium",
+        "DEBUG": "pw:browser"
+      },
+      "browser_version": "Chromium 143.0.7499.0",
+      "unexecuted_cases": [
+        "signed client adapter authenticates real HTTP management requests",
+        "receipt code lookup authenticates a real server cast and its inclusion proof",
+        "production browser imports an enrolled key, casts and verifies a real server receipt"
+      ],
+      "returncode": 0,
+      "elapsed_seconds": 5.139845625999442,
+      "finished_at_utc": "2026-12-03T04:21:10.642804+00:00",
+      "source_unchanged": true,
+      "raw_log_sha256": "59efa955a72f63ac2b4c080ddd635b5a156d0aa297a7f2af6ed4b7bcb9bffd34",
+      "raw_log_bytes": 2649,
+      "test_summaries": [
+        "\u2139 tests 1",
+        "\u2139 suites 0",
+        "\u2139 pass 1",
+        "\u2139 fail 0",
+        "\u2139 cancelled 0",
+        "\u2139 skipped 0",
+        "\u2139 todo 0",
+        "\u2139 duration_ms 5042.587642"
+      ]
+    },
+    "final_typecheck_attempts": [
+      {
+        "command": [
+          "npm",
+          "run",
+          "typecheck"
+        ],
+        "head": "e19d51aed35b13d7ccf77d257425219557997b48",
+        "node": "v24.22.3",
+        "started_at_utc": "2026-12-03T04:27:00.918865+00:00",
+        "exit": 137,
+        "elapsed_seconds": 0.745,
+        "finished_at_utc": "2026-12-03T04:27:01.668115+00:00",
+        "log_sha256": "c4993da09640f719ef61e68be12048abd6e0ec28254a7ae809b9b4907112c128",
+        "source_unchanged": true
+      },
+      {
+        "command": [
+          "node",
+          "--max-old-space-size=512",
+          "node_modules/typescript/lib/tsc.js",
+          "-p",
+          "tsconfig.json",
+          "--noEmit"
+        ],
+        "head": "e19d51aed35b13d7ccf77d257425219557997b48",
+        "started_at_utc": "2026-12-03T04:28:41.732343+00:00",
+        "node": "v24.22.3",
+        "source_typecheck_options": "unchanged repository tsconfig.json; no emit",
+        "peak_rss_kib": 146472,
+        "exit": -9,
+        "elapsed_seconds": 0.808,
+        "finished_at_utc": "2026-12-03T04:28:42.544849+00:00",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "/workspace/scratch/24e4ce23bd8c/tooling-node22/package/bin/node",
+          "node_modules/typescript/lib/tsc.js",
+          "-p",
+          "tsconfig.json",
+          "--noEmit"
+        ],
+        "head": "e19d51aed35b13d7ccf77d257425219557997b48",
+        "started_at_utc": "2026-12-03T04:30:16.605930+00:00",
+        "node": "v22.23.5",
+        "peak_rss_kib": 123024,
+        "exit": -9,
+        "elapsed_seconds": 11.153,
+        "finished_at_utc": "2026-12-03T04:30:27.835885+00:00",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "final_integrated_server": {
+      "requested_head": "b324c8c446f4396ca2c9abb73cb28d5cdfcdf2c2",
+      "requested_tree": "ba3dbf9af45ad874b93743c4dc0a359b54bb9f18",
+      "started_at_utc": "2026-12-03T04:34:59.378626+00:00",
+      "completed_at_utc": "2026-12-03T04:39:28.898714+00:00",
+      "node": "v24.22.3",
+      "npm": "11.19.1",
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "exit": 1,
+      "elapsed_seconds": 269.266,
+      "source_unchanged": true,
+      "log_bytes": 62118,
+      "log_sha256": "cb23b243716417dd087d86d9e58741312cfe15387777ddf9acf64fb3d854e1aa",
+      "test_summary": {
+        "tests": 573,
+        "suites": 0,
+        "pass": 550,
+        "fail": 22,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "duration_ms": 268827.503079
+      },
+      "skipped_cases": [
+        "\ufe63 Windows case aliases use native spelling without weakening lock exclusivity (0.089822ms) # SKIP"
+      ],
+      "failure_summary": {
+        "file_level_failures_without_exit_or_signal": 20,
+        "unexpected_setup_child_exits_without_exit_or_signal": 2,
+        "reported_failure_signals": [],
+        "integrated_gate_passed": false,
+        "limitation": "The spec reporter supplies no exit code/signal for file failures; the crash helper drops those fields for the two named failures. The cause is unproven. No rerun performed."
+      }
+    },
+    "final_registration_diagnostic": {
+      "source": "6802a20d7104f3f3d81da628c1988b07603b9b92; application paths identical to integratede19d51a",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-concurrency=1",
+        "packages/server/test/registration-review.test.ts"
+      ],
+      "node": "24.22.3",
+      "pass": 8,
+      "fail": 0,
+      "skip": 0,
+      "exit": 0,
+      "elapsed_seconds": 2.473,
+      "source_unchanged": true,
+      "log_sha256": "f6193ead5f9f8b137a9bac76942855af779e7e2a08276c6ea5970ee8329af03b",
+      "baseline_run": false
+    },
+    "final_integrated_browser": {
+      "status": "interrupted_incomplete",
+      "started_at_utc": "2026-12-03T04:45:20.480306+00:00",
+      "post_stop_receipt_at_utc": "2026-12-03T04:52:48.307081+00:00",
+      "elapsed_at_post_stop_capture_seconds": 447.826775,
+      "versions": {
+        "actual_browser": "Chromium 143.0.7499.0",
+        "actual_browser_sha256": "52bfc7e573cc3d0f1647ef4c10e646c47ae7bf5f9a7e8c0f7832abd961fb5c0c",
+        "browser_version_note": "Temporary Chromium 143.0.7499.0 is in the same release line as declared 143.0.7499.4, not the exact pinned build.",
+        "node": "v24.22.3",
+        "playwright": "1.57.0",
+        "playwright_declared_chromium": {
+          "browserVersion": "143.0.7499.4",
+          "installByDefault": true,
+          "name": "chromium",
+          "revision": "1200"
+        }
+      },
+      "returncode": null,
+      "aggregate_returncode_observed": false,
+      "session_exit_code": 130,
+      "source_unchanged": true,
+      "raw_log_sha256": "37c6b3455e020c89106f998feb9e2b5acc16dc1fee94a4274691d4a521a35115",
+      "raw_log_bytes": 3743,
+      "journeys_started": [
+        "run",
+        "help",
+        "a11y"
+      ],
+      "journeys_completed": 2,
+      "failed_journeys": [
+        "run",
+        "help"
+      ],
+      "incomplete_journeys": [
+        "a11y"
+      ],
+      "unexecuted_journeys": [
+        "a11y-election",
+        "verifier",
+        "spoil-shares",
+        "server",
+        "registration",
+        "device-settings",
+        "vote-methods",
+        "split-origin",
+        "manifest-warnings",
+        "result-disclosures",
+        "display-time",
+        "receipt-standing",
+        "live-server",
+        "key-single-flight",
+        "browser-capabilities"
+      ],
+      "interruption": {
+        "authorization": "Parent directed stop after repeated page crashes across run/help/a11y made this execution unsuitable for useful qualification.",
+        "elapsed_note": "Elapsed value is measured at post-stop receipt capture, not an invented aggregate test duration; wrapper subprocess wait did not return a runner result before interruption.",
+        "method": "tools.write_stdin on owned session 10566 with ETX (U+0003)",
+        "no_pid_based_kill": true,
+        "no_product_or_test_deadline_changes": true,
+        "observed_tool_exit_code": 130,
+        "reason": "First journey organizer wait timed out at 30000 ms, later navigation crashed; Help eventually failed creating a page; a11y repeatedly recorded page crashes and then stopped making progress. Preserve failed/incomplete scope without rerun.",
+        "session_closed": true
+      },
+      "qualification_passed": false
+    }
+  },
+  "publication": {
+    "native_push": "unavailable: no authenticated local Git credential",
+    "path": "connected GitHub tree/commit/ref APIs for exact-tree draft checkpoint",
+    "local_source_commit": "e19d51aed35b13d7ccf77d257425219557997b48",
+    "local_main_reconciliation_commit": "4ba9b0ea10b09d8f5d0826c09e0592545466fd4b",
+    "expected_remote_parent": "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+    "additional_main_parent": null,
+    "receipt": "Read current continuation and live PR71 publication block for final SHA/tree; this checkpoint precedes its own publication.",
+    "author_gate": "Preserve genuine Codex source commits; connector-selected account author differs. No account-holder signoff is invented and this gate remains failed.",
+    "preserved_local_history": "docs/provenance/quietvote-continuation-20261202.bundle",
+    "preserved_local_tip": "671af965d5bea3a544d9d4b5f6d9492648a7ac81",
+    "source_bundle_sha256": "a9d893eac5ca203471dd5f0e472a5b6c98c03415d2a2c456e1a1141f21e99e35",
+    "source_bundle_bytes": 531955,
+    "bundle_verification": "git bundle verify and object import/unbundle pass; original source author metadata/signoffs and final verification evidence preserved; metadata commit follows preserved tip",
+    "previous_publication": {
+      "head": "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+      "matching_local_head": "704408406587aa181193fc8305ab4afca6f00b48",
+      "tree": "1330bdad6fe8f5cf1cbafa35a99852e2e71d2998",
+      "verification": "immutable Git readback, native fresh fetch and zero full-tree diff",
+      "publisher_dco": "DCO_AUTHOR_MISMATCH; genuine Codex signoff retained; no account-holder attestation invented"
+    },
+    "qualification": "Final integrated compiler incomplete, server aggregate failed and browser failed/incomplete. Draft preservation only; current-source hosted/native checks and all formal gates remain required.",
+    "verification_evidence": {
+      "path": "docs/provenance/quietvote-verification-evidence-20261202.zip",
+      "bytes": 492181,
+      "sha256": "9cc1a7eb4c1f82f9c85cf2588f36039b0758ef11b98544f0a8a07234952cf13d",
+      "evidence_files": 44,
+      "embedded_manifest": true,
+      "verification": "CRC, byte-for-byte originals,15log receipt hashes and baseline source Gitblob pass; bounded sensitive-content review found no credential patterns or environment dumps",
+      "limitations": "No standalone independent25-case DB-review artifact found; older worker logs lacking source/exit receipts marked explicitly; final server causes and aggregate-browser exit remain unobserved."
+    },
+    "bundle_prerequisites": [
+      "4110f7edf2eeb9634fc2f8dc494d3fdeca48d1c7",
+      "aad54123144534478e4e0a70a6c10342dbbbba80",
+      "f74883a756cbf24b2f215bd7bf8c055bbabd1997"
+    ]
+  },
+  "next_actions": [
+    "Read live PR #71 and latest exact-tree publication receipt, then inspect current-source hosted/native results, especially Windows Node 22 CLI/board. Preserve all earlier failed attempts.",
+    "Current integrated compiler attempts terminate withSIGKILL/noTSdiagnostic. Obtain successful current-source typecheck in a working executor/hosted job; do not count earlier passes or weaken options.",
+    "Investigate concrete new failures with regression-first fixes, unchanged custody/deadlines and independent review.",
+    "Recover exact latest Python 17-path kit, verify checksum/postimages and all 290 vector identities before claiming integration.",
+    "Resolve adopted QV-09 section4.7 export-per-election and no-IP-logging anonymous-bucket scope mismatches after contract/source reconciliation, with real admission/header regressions.",
+    "Select next adopted unowned feature slice without inventing governance/freshness/derived-author or unclean-start/control-database policy.",
+    "Preserve PR #27/all original branches, separate demo,held background-runtime work and formal provenance/review gates."
+  ],
+  "improvements": [
+    "Canonical existing PR71 replaces continuation stack",
+    "Delta-first inventory with full reconciliation every sixth run",
+    "Reuse verified locked environments",
+    "Batch source publication and use PR metadata for final receipt",
+    "Do not repeatedly rediscover unchanged owner blockers",
+    "Use fresh workers for useful handoffs within real runtime limits"
+  ],
+  "previous_checkpoint": {
+    "run_id": "quietvote-continuation-20261201",
+    "checkpoint_utc": "2026-12-01 11:19:38 UTC",
+    "status": "local_qualification_complete_publication_prepared"
+  },
+  "previous_validation": {
+    "node": "24.22.3",
+    "python": "3.12.14",
+    "npm_install": "npm ci --ignore-scripts --prefer-offline",
+    "vendor": "2 pinned packages;132 verbatim files verified",
+    "chromium": "143.0.7499.0 temporary binary outside repository; unchanged launch flags",
+    "code_tests": {
+      "native_focused_pass": 93,
+      "verifier_full_serial_pass": 65,
+      "server_affected_pass": 24,
+      "browser_capability_scenarios_pass": 8,
+      "tooling_pass": 176,
+      "workflow_tooling_pass": 22,
+      "typecheck": "pass on final application source a4755c1",
+      "web_pass": 555,
+      "web_fail": 0,
+      "web_skip": 0,
+      "required_browser_journeys_pass": 18,
+      "required_browser_reported_skips": 0,
+      "secret_scan": "complete, zero findings",
+      "relative_links": "pass",
+      "traceability": "pass",
+      "claim_lint": "zero findings"
+    },
+    "incomplete_attempts": [
+      "First parallel verifier archive child timeout; later full serial65/65 pass",
+      "Initial browser wrapper missing binary and initial lane typecheck exit137; later actual8cases and integrated typecheck pass",
+      "Full server attempt268 reported pass; execution became unavailable with no final summary; not a full-suite pass",
+      "First full web run: 552 pass, one live-region regression. Production fix uses shared guarded announcers; final complete rerun passes 555/555. Earlier 18-journey pass was repeated after correction and all 18 pass again."
+    ],
+    "scope_note": "Focused counts overlap complete suites and are not additive. Source-specific hosted/native qualification is separate. Main demo reconciliation does not change tested application files.",
+    "application_source_commit": "a4755c10ae8f1ef57e043fec31dac22119c6ff81",
+    "demo_reconciliation": "dfb98a8 preserves main5488f58; application packages/scripts/Python byte-identical to tested a4755c1"
+  },
+  "previous_main": {
+    "before": "019f4e789be2ff38a5fb2d348c3b225cc87cf296",
+    "after": "5488f58139881e89705284aa1dc1279a8bccde5e",
+    "merges_by_this_continuation": 0,
+    "external_merge": {
+      "pr": 82,
+      "scope": "separate concept demo",
+      "source_branch": "demo/github-pages",
+      "source_head": "b855f9da53ce3d0add8992c81e6989bdf5d115b3",
+      "tree_equivalent_to_main": true
+    },
+    "reconciled_into_local_candidate": true,
+    "external_followup": {
+      "pr": 83,
+      "scope": "demo Pages publishing-source correction",
+      "source_head": "d71ace64ece00cd3847e1030ea4f442514bc1937",
+      "merge_commit": "5488f58139881e89705284aa1dc1279a8bccde5e",
+      "tree_equivalent_to_main": true,
+      "reconciled_by_local_commit": "dfb98a86c88400dbf5330aac9b8fb54a0e23eae5"
+    }
+  }
+}
