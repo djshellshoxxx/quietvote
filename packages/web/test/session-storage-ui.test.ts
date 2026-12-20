@@ -309,6 +309,35 @@ async function unlock(): Promise<void> {
   field('Passphrase').value = passphrase; button('Unlock key').click();
   await until(() => hasButton('Download key file'));
 }
+
+test('review returns to the named contest with prior choices and keeps edits local', async () => {
+  const { durable } = await boot(false);
+  await durable.putKey(keySlot(id), wrapped.container);
+  await navigate('key'); await unlock(); await navigate('vote');
+  field('YES').toggle(true);
+  field('ANN').toggle(true);
+  button('Review my choices').click();
+
+  const heading = get((element) => element.tag === 'h2' && element.textContent === 'Review your choices', 'review heading');
+  assert.equal(focused, heading);
+  const table = get((element) => element.tag === 'table');
+  assert.equal(table.getAttribute('aria-labelledby'), heading.id);
+  assert.equal(table.getAttribute('translate'), 'no');
+  const changeChair = get((element) => element.tag === 'button'
+    && element.getAttribute('aria-label')?.replace(/[\u2066-\u2069]/g, '') === 'Change choice for Chair');
+  changeChair.click();
+
+  const chair = get((element) => element.tag === 'fieldset' && element.children[0]?.textContent === 'Chair');
+  assert.equal(focused, chair);
+  assert.equal(field('YES').checked, true);
+  assert.equal(field('ANN').checked, true);
+  field('BOB').toggle(true);
+  button('Review my choices').click();
+  const chairRow = get((element) => element.tag === 'tr' && element.children[0]?.textContent === 'Chair');
+  assert.equal(chairRow.children[1]?.children[0]?.textContent, 'BOB');
+  assert.equal(postCount(), 0);
+});
+
 async function sealAndSend(): Promise<void> {
   button('Review my choices').click(); button('Seal my ballot').click();
   await until(() => root.find((element) => element.id === 'cast-btn' && !element.disabled).length === 1);

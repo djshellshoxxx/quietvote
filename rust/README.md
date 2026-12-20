@@ -18,11 +18,11 @@ Crates are added under `crates/*` (workspace glob). Parallel work adds crates wi
 
 - No cryptographic protocol is implemented here. No custom primitives.
 - `sha2` (SHA-256) is used for two things only: comparing file digests in `qv-conformance`, and as the backing hash of the INSECURE test double.
-- The test double's tag is `SHA-256(key || message)`. This is a plain concatenation construction, length-extendable and forgeable by design. It exists only to exercise verify paths in tests.
+- The mock provides deterministic test data for exercising success and failure paths. It is unsuitable for authentication and must stay out of application and SDK dependency graphs.
 
 ## Trust assumptions
 
-- Manifest and vector inputs are untrusted until their digests match. Paths are validated before any filesystem access.
+- Supply a trusted manifest and a static, caller-controlled fixture root. The tool reports whether each vector file's digest matches its manifest entry. Relative entry paths are validated before opening vector files.
 - The verifier checks SHA-256 digests only. It does not check signatures, Merkle roots, or protocol semantics. 5 of 87 upstream manifest entries are present in the fixtures (full set is 2.84 MB).
 - The mock is a test double. Its guard is accidental-use protection, not a security boundary: anyone who controls the build environment can still build it. Guards: feature off by default; `compile_error!` and a `build.rs` refusal for `PROFILE=release` with the feature on; `scripts/test-mock-guard.sh` covers the env-var bypasses; `scripts/check-no-mock-in-graph.sh` asserts no workspace package depends on the mock.
 - Scope of the `build.rs` refusal (verified): it refuses whenever cargo reports `PROFILE=release` with the feature on. That includes custom profiles that inherit release (verified: `profile.dist.inherits="release"` is refused). It does NOT refuse custom profiles that inherit dev, even with `opt-level=3` (verified: `profile.perf.inherits="dev"` builds). Keeping the mock out of those is the operator's responsibility. No optimisation-level heuristic is implemented.
@@ -31,7 +31,7 @@ Crates are added under `crates/*` (workspace glob). Parallel work adds crates wi
 
 - Manifest paths: ASCII letters, digits, `.`, `_`, `-`, `/` only. Max 255 bytes per component, 1024 bytes total. No `.`, `..`, empty components, or absolute paths. Duplicates are detected on the ASCII-lowercase key. Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`) are rejected per component in any case and with any extension.
 - Symlinks are not followed: every component under the root is checked with lstat. A symlink or a non-directory intermediate component gives `FAIL ... io-error "symlink not followed: ..."`.
-- Files are opened with `O_NOFOLLOW | O_NONBLOCK` (libc constants, every unix target). The type and length are then checked on the open handle (fstat). FIFOs and devices are rejected without blocking.
+- On Unix vector files are opened with `O_NOFOLLOW | O_NONBLOCK`. The type and length are checked on the open handle. A non-regular file found during the path walk is refused before opening.
 - The manifest itself is opened the same way and must be a regular file; a symlink or FIFO manifest exits 2.
 - Bounds: manifest read limit `--max-manifest-bytes` (default 16 MiB, refused with exit 2); per-file limit `--max-file-bytes` (default 16 MiB, reported as `oversized`).
 - Output quotes every path (Debug formatting), so a path cannot inject report lines.
@@ -54,19 +54,19 @@ Crates are added under `crates/*` (workspace glob). Parallel work adds crates wi
 
 ## Build and gates
 
-Run from `rust/`. Heavy commands use `-j 2` and the shared machine lock.
+Run from `rust/`. Builds and tests use `--locked` and two jobs.
 
 ```
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -j 2 -- -D warnings
-cargo test --workspace -j 2
-cargo clippy -p quietvote-crypto-mock-testonly --all-targets --features test-only-mock -j 2 -- -D warnings
-cargo test -p quietvote-crypto-mock-testonly --features test-only-mock -j 2
+cargo clippy --locked --workspace --all-targets -j 2 -- -D warnings
+cargo test --locked --workspace -j 2
+cargo clippy --locked -p quietvote-crypto-mock-testonly --all-targets --features test-only-mock -j 2 -- -D warnings
+cargo test --locked -p quietvote-crypto-mock-testonly --features test-only-mock -j 2
 scripts/test-mock-guard.sh          # release + feature must FAIL, including both env bypasses; release without feature must PASS
-scripts/check-no-mock-in-graph.sh   # no workspace package depends on the mock
+scripts/check-no-mock-in-graph.sh   # verify normal edges across Cargo targets and features
 ```
 
-Manual release check: `cargo check --release -p quietvote-crypto-mock-testonly --features test-only-mock` must fail.
+Manual release check: `cargo check --locked --release -p quietvote-crypto-mock-testonly --features test-only-mock` must fail with the mock-specific release guard message.
 
 ## Seeded fuzz tests
 
@@ -78,25 +78,24 @@ Deterministic, run by plain `cargo test` (no extra dependencies, no network). Fi
 
 ## Toolchain
 
-- `rust-version = "1.97"`: verified only on rustc 1.97.0, the sole toolchain installed. Older MSRVs are `[UNVERIFIED]`.
-- `cargo-deny` and `cargo-audit` are not installed; no advisory or licence scan has been run.
+- `rust-version = "1.97"`. The dependency review used Rust and Cargo 1.97.0 on `x86_64-unknown-linux-gnu`. Other toolchains and targets remain unqualified.
+- The review records package licence metadata and verifies archive checksums. Advisory scanning and upstream code review remain open.
 
 ## Licence
 
-Unresolved. The repository has no licence selected on main. No `license` field is set. Crates are `publish = false`. Fixture provenance is in `crates/quietvote-conformance/fixtures/NOTICE`.
+Project licence resolution remains with the owner. Main at `0bce3a64` says no licence is selected, while the PR stack includes an AGPL licence file and declarations. The Rust manifests omit `license` and set `publish = false`. [Licence note](../docs/LICENSE-NOTE.md) · [Fixture provenance](crates/quietvote-conformance/fixtures/NOTICE)
 
 ## Dependencies and provenance
 
-All versions are exact pins (`=`). Resolved from crates.io; the full resolution is in `rust/Cargo.lock`.
+The four direct crates.io dependencies use exact `=` declarations. The locked graph, features, source checksums, published licence declarations, and review limits are recorded with the proposed decision. [Cargo.lock](Cargo.lock) · [Dependency review](../docs/engineering/DEPENDENCY-REVIEW-20261219.md) · [Proposed Rust dependency ADR](../docs/adr/rust-conformance-dependencies.md)
 
-| Crate | Version | Used by | Purpose | Docs consulted |
-|---|---|---|---|---|
-| `sha2` | =0.11.3 | `quietvote-conformance`, `quietvote-crypto-mock-testonly` | SHA-256 for digest checks; backing hash of the insecure test double | Context7 `/websites/rs_sha2_sha2` (ID from `resolve-library-id`, 2026-12-16) |
-| `hex` | =0.4.3 | `quietvote-conformance` | Lower-case hex encoding of digests | Context7 `/kokakiwi/rust-hex` (ID from `resolve-library-id`, 2026-12-16) |
-| `serde_json` | =1.0.157 | `quietvote-conformance` | Parse manifest and fixture JSON | Context7 `/serde-rs/json` (ID from `resolve-library-id`, 2026-12-16) |
-| `libc` | =0.2.191 | `quietvote-conformance` | Per-target `O_NOFOLLOW` and `O_NONBLOCK` constants for the unix open paths | Context7 `/rust-lang/libc` (ID from `resolve-library-id`; query-docs on 0.2.191: constants exported at crate root per target). Lock checksum `65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a` (crates.io) |
+| Exact pin | Workspace use | Documentation consulted in the original Rust lane |
+|---|---|---|
+| `sha2 = "=0.11.3"` | File digest checks in `quietvote-conformance` and the hash behind the test double | Context7 `/websites/rs_sha2_sha2` |
+| `hex = "=0.4.3"` | Lowercase digest display in `quietvote-conformance` | Context7 `/kokakiwi/rust-hex` |
+| `serde_json = "=1.0.157"` | Fixture manifest and test JSON parsing in `quietvote-conformance` | Context7 `/serde-rs/json` |
+| `libc = "=0.2.191"` | Per-target Unix open constants in `quietvote-conformance` | Context7 `/rust-lang/libc` |
 
-- The Context7 IDs were returned by `resolve-library-id` in this session. The API shapes were taken from `query-docs` results. Version-specific behaviour is not separately re-verified. `[UNVERIFIED]` for anything beyond those shapes.
-- No custom cryptography. `sha2` is not used for any protocol primitive.
-- Known limit (Windows aliasing, N5): a component such as `...` passes the allowlist (it is neither `.` nor `..`), and Windows may alias trailing-dot or trailing-space names and 8.3 short names. The reserved-name check does not cover these. Windows is not a supported target.
-- Not audited.
+The original lane used those documents to confirm API shapes. The 2026-12-19 review examined the published package metadata and executed Cargo on the pinned toolchain. This workspace remains experimental and unaudited.
+
+Windows remains unsupported. The lexical path allowlist permits trailing dots, and the Windows path aliasing and 8.3 short-name cases need platform-specific qualification before any support claim.

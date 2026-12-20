@@ -1,9 +1,9 @@
 #!/bin/bash
 # Fails if any package in the workspace depends on the test-only mock crate, with all
-# features enabled and normal (non-dev, non-build) dependency edges only.
+# features enabled on any target, using normal (non-dev, non-build) edges only.
 # Run from the rust/ directory.
 set -eu
-out=$(cargo tree --workspace --all-features -e normal -i quietvote-crypto-mock-testonly)
+out=$(cargo tree --locked --workspace --all-features --target all -e normal -i quietvote-crypto-mock-testonly)
 lines=$(printf '%s\n' "$out" | grep -c . || true)
 if [ "$lines" -ne 1 ]; then
   echo "FAIL: quietvote-crypto-mock-testonly has dependents:" >&2

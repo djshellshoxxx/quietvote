@@ -1,7 +1,7 @@
 # SDK layers L0-L5 (portable contract, draft)
 
 Status of this document: DRAFT, experimental, not reviewed. QuietVote is not for real or binding elections.
-Main at 0bce3a6 says no licence is selected (main at commit 0bce3a6, README.md line 91). This tree says AGPL-3.0-or-later (`README.md:164-166`). Nothing here adds a licence field.
+Main at 0bce3a6 says no licence is selected (main at commit 0bce3a6, README.md line 91). This tree says AGPL-3.0-or-later (`README.md:166-168`). Nothing here adds a licence field.
 Citation rules: see `INDEX.md`. All citations are in-repo `path:line`, checked by `protocol/tools/sdk-doc-check.mjs`; line numbers are valid at the commit carrying this document.
 
 Status values: EXISTS-IN-TS, EXISTS-IN-RUST, EXISTS-IN-PY, SPEC-ONLY, MISSING.
@@ -66,12 +66,12 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY; MISSING in Rust.
 | Python manifest / record checks | `verifier-py/qv_verifier/manifest.py`, `verifier-py/qv_verifier/election.py:103` (`_record_schema_ok`), `verifier-py/qv_verifier/election.py:155` (`record_msg`) | Python equivalents. |
 
 JSON Schema files (`manifest`, `group-policy-draft`, `governance-rules`, `check-ids`, `error-codes`) were added by the B2a lane. They are not in PR #71 or main@0bce3a6; in this tree they are at `protocol/schemas/`. Their status is `draft` per status line `protocol/schemas/GAPS.md:9` (`x-qv-status: draft`; ODR-01 heading at `protocol/schemas/GAPS.md:7`).
-Schema cross-check: 44 manifest fixtures, 29 agree, 15 documented gaps, 0 unexpected (`protocol/schemas/DISAGREEMENTS.md:10`). The 15 gaps are cross-field rules that JSON Schema cannot express (`protocol/schemas/DISAGREEMENTS.md:41`).
+The original B2a cross-check recorded 44 manifest fixtures, 29 agreements and 15 documented gaps (`protocol/schemas/DISAGREEMENTS.md:10`). The current stack receipt records 143 manifest/group-policy/governance cases with zero unexpected disagreements. Draft gaps remain explicit (`protocol/schemas/DISAGREEMENTS.md:41`); the current run does not freeze the schemas.
 Unit mismatch: TS counts UTF-16 code units, the schema counts code points (`protocol/schemas/DISAGREEMENTS.md:91-97`, D-05). Left open.
 
 Vectors: `test-vectors/v1/protocol/manifest/` (op `manifest.validate_hash`, 12 vectors); `test-vectors/v1/protocol/ballot/` (`ballot.verify` 13, `ballot.encrypt` 2).
 
-Status: EXISTS-IN-TS; EXISTS-IN-PY (partial); MISSING in Rust; JSON Schema files exist on b2a only.
+Status: EXISTS-IN-TS; EXISTS-IN-PY (partial); MISSING in Rust; draft JSON Schema files are integrated in this selected stack.
 
 ## L3 Deterministic verifier core (pure)
 

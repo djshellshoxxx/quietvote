@@ -1,5 +1,95 @@
 # Integration notes: two-team run stacked on PR #71
 
+## Current continuation — 2026-12-19 (Pacific)
+
+Continue the existing draft [#97](https://github.com/djshellshoxxx/quietvote/pull/97)
+on dependency [#71](https://github.com/djshellshoxxx/quietvote/pull/71). The
+[shared inventory](SHARED-INVENTORY-20261219.json) pins all 86 branch heads,
+PR heads, observed checks, review lists and assignments. Initial #97 was
+`000d8e79958eb0584911abb3fef13fff43ff209c`; #71 is
+`fe83e83efb74705cb7b762ca43e770728a420ceb`; main is
+`0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f`.
+
+The dependency composes without conflicts, tree
+`276d4278037bc4d7a7a276ecb0e9c2731df7dc77`. First published milestone
+[`4eba67ac`](https://github.com/djshellshoxxx/quietvote/commit/4eba67ac957737294f47da910f4f2629e4d5aad7)
+has #97 and current #71 as parents, exact tree
+`57fdee9c9b3eb19d27356b4f93627d654ee3ac1a`. Git fetch/readback confirmed
+that tree. The base remains the #71 branch; no PR was promoted to main.
+
+At the publication boundary #71 advanced to
+`498989627b8bcf9f6676f136342f570bfbe8851d`. The coordinator fetched that
+head and composed it locally as `6ff2a4b6`, tree
+`5f3afbb1fad4c1b98c317161828665f1f31f5706`. Its single `app.ts` conflict
+uses the app team's preserved resolution covered by its separate AI review at
+`fbb4f636c46f271d77613e71900181da69bbec7c`, recovered from its verified Git
+bundle. All five app/trustee file SHA-256 values exactly match the independent
+report. The app evidence archive hash and CRC pass. Read the
+[application receipt](../reports/APP-QUALIFICATION-20261219.md) for its source
+scope, failed aggregate web result and native/approval gates. The SDK tools,
+registries, lockfile and reviewed changes above remain intact.
+
+Three isolated workers owned CI/recovery assessment, portable-core conformance,
+and independent dependency/contracts review. One coordinator owns app/SDK
+integration. Their original local commits are `1dd8df2e` (CI), `66ed5608`
+(core) and `57e71995` (review/ADR); the corresponding integration cherry-picks
+are `7b338ea`, `fda9c1c` and `357a8da`. The dependency reviewer inspected both
+implementation commits and independently reran the named controls. These are
+separate AI engineering reviews, not appointed human/security approvals.
+
+### Result and objective evidence
+
+| Scope | Result and exact limit |
+| --- | --- |
+| TS/Python shared reports | **34/34 agree**: inherited 32-case content corpus plus default no-tally `INCOMPLETE` and witnessed `PASS` with all 14 checks. Exact result presence, check membership and no-evidence `not_run` states are enforced. Not complete all-feature parity. |
+| Focused behavior | **33 TS, 24 Python and 19 Rust tests pass** in their named scopes. Counts overlap other checks and are not added as unique tests. |
+| Recorded differential | **13 cases in seven groups**, both runs exit zero with byte-identical output, including the recorded approved capability difference. |
+| Rust controls | Live QV-34 drift check; three mock-specific release refusals, feature-off control, unrelated-failure negative probes; locked all-target normal mock graph; five-file digest output identical twice. Rust is a digest/types/traits core, not an election/proof verifier. |
+| CI coverage | Docs/SDK/tooling changes receive blocking citation, protocol/lifecycle and schema checks. Repeatable fixture differential is in main CI. Rust/QV-34 inputs trigger Rust CI; merge queue/manual runs are supported, and neither digest command failure can be masked. |
+| Dependency evidence | Exact direct pins, 26 lock nodes, 22 registry archive checksums matched, published licence expressions, features/target edges and trust limits recorded. ADR remains **Proposed**. No Rust advisory/upstream/legal approval claimed. |
+| Workflow/schema checks | Actionlint passed edited workflows; workflow controls, 95 protocol/lifecycle and 24 schema-tool tests pass; five schemas and 143 crosscheck rows have zero unexpected disagreements. |
+| Coordinator checks | Vendor install/check, links, strict SDK citations, claims and diff checks pass. `npm audit --omit=dev --audit-level=high --json` completed with zero reported production vulnerabilities. |
+| Full-root TypeScript | **Incomplete locally**: ordinary attempt printed `Killed`; serialized 512 MiB and, after composing the new app head, 768 MiB old-space attempts terminated with captured exit **137** and no compiler diagnostic. Cause is not established. Focused SDK script compilation passed. The app team's separate assembly records a bounded compiler pass; it does not replace a successful current-head full typecheck. |
+| Trustee/native integration | New #71 retains the exactly-one concurrent writer assertion at the durable boundary and adds true child-process conflict refusal, with no trustee production delta. Its independent 4/4 Linux proof is bound to file hashes that match this composition. The initial Windows failure remains historical; current-head native/full-matrix results are still required. |
+
+Reproduction and source scopes:
+[portable core](PORTABLE-CORE-20261219.md), [stack/CI](STACK-CI-20261219.md),
+[dependency and independent review](DEPENDENCY-REVIEW-20261219.md),
+[Rust dependency ADR](../adr/rust-conformance-dependencies.md),
+[SDK gate table](../sdk/SDK-CONFORMANCE-GATES.md).
+
+### Held decisions and integration gates
+
+The [decision packet](../decisions/DR-SDK-STACK-20261219.md) gives concrete
+options and acceptance evidence for public/core bundle boundaries, D-97 layering
+and version-policy mapping. It records proposals, not approvals. Accepted
+QV-ADR-027 defaults remain authorized; PY-01's TS flag/Python named refusal
+stays explicit. Error-family unification and other recorded owner policies
+remain held. No cryptographic construction, signed encoding, identifier or
+candidate vector was selected or changed by this continuation.
+
+Licensing conflicts, personal/author-matched DCO, dependency approval, version
+impact and the required two approvals including the appointed security reviewer
+remain gates. API publication records the connected account as publisher;
+commit prose preserves genuine Codex source attribution without inventing a
+personal owner sign-off. Historical attestations are untouched. The
+[SDK source bundle](../provenance/quietvote-sdk-continuation-20261219.bundle)
+preserves all three worker originals and the local composition through
+`6ff2a4b6` (38,760 bytes; SHA-256
+`72136c523061e63694525cee7af4881fa6f086819bc41618cf6682bc4e22970f`).
+It requires `000d8e79`, `4eba67ac` and `49898962`; `git bundle verify` passes.
+The later final evidence-only receipt lies outside its own bundle.
+
+No #27 patch was imported: the compatible slices are already represented or
+tracked in the existing ledger. Preserve that donor and its provenance. No
+discretionary fuzz, stress or broad QA campaign was launched. Existing mandatory
+hosted checks remain required. New-head results supersede earlier receipts only
+for the exact checkout they test; queued, skipped or cancelled checks are not
+passes. Merge dependency-first only after fresh head/base checks and formal
+gates permit; release and deployment stay separate.
+
+## Original #97 assembly receipt — historical source scope
+
 QuietVote is experimental software. It is not for real elections. Nothing in this branch changes that.
 
 This branch collects the work of two coordinated engineering teams (application and protocol/SDK) on top of the head of PR #71 (`891092bf3f4d3443f6e97ef4cdfe022d3211876c`). It is a **stacked draft PR**: its base is `codex/quietvote-comprehensive-consolidation`, so the diff shows only this run's work. Nothing here was merged from a historical donor branch. Donor branches were read, not merged (see `A2-consolidation.md`).

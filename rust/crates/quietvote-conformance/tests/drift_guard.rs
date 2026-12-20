@@ -1,4 +1,4 @@
-//! Drift guards: typed enums in `quietvote-types` must match the copied fixtures.
+//! Drift guards for the documented registries, copied fixtures and typed enums.
 
 use quietvote_types::{CheckId, ErrorCode};
 use serde_json::Value;
@@ -9,6 +9,23 @@ use std::str::FromStr;
 const ERROR_CODES_JSON: &[u8] = include_bytes!("../fixtures/vectors/schema/error-codes.json");
 const CHECK_IDS_JSON: &[u8] = include_bytes!("../fixtures/vectors/schema/check-ids.json");
 const REGISTRY_TXT: &str = include_str!("../fixtures/registry/qv34-s9.2-error-codes.txt");
+const QV34: &str = include_str!("../../../../docs/34-test-vectors-conformance.md");
+
+fn documented_section(section: &str) -> &'static str {
+    let heading = format!("\n### {section} ");
+    let (_, after_heading) = QV34.split_once(&heading).expect("QV-34 registry heading");
+    let (body, _) = after_heading
+        .split_once("\n### ")
+        .expect("next QV-34 subsection");
+    body
+}
+
+fn inline_names<'a>(text: &'a str, prefix: &'a str) -> impl Iterator<Item = &'a str> {
+    text.split('`')
+        .skip(1)
+        .step_by(2)
+        .filter(move |value| value.starts_with(prefix))
+}
 
 fn parse_json(bytes: &[u8]) -> Value {
     serde_json::from_slice(bytes).expect("fixture must be valid JSON")
@@ -82,6 +99,22 @@ fn check_ids_fixture_is_bijective_with_enum() {
         "enum has ids the fixture lacks: {extra_enum:?}"
     );
     assert_eq!(json.len(), 14, "fixture check count changed; review drift");
+}
+
+#[test]
+fn copied_registries_match_qv34() {
+    let checks: Vec<_> = documented_section("9.1")
+        .lines()
+        .filter(|line| line.trim_start().starts_with('|'))
+        .flat_map(|line| inline_names(line, "chk."))
+        .collect();
+    assert_eq!(checks, json_check_ids());
+
+    let mut documented: Vec<_> = inline_names(documented_section("9.2"), "ERR_").collect();
+    documented.sort_unstable();
+    let mut copied = registry_codes();
+    copied.sort_unstable();
+    assert_eq!(documented, copied);
 }
 
 #[test]

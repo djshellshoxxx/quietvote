@@ -35,7 +35,7 @@ Per-check status: `pass | fail | not_run` (`packages/protocol/src/verify.ts:26`;
 
 ## 4. Result types (SDK contract, proposed; SPEC-ONLY)
 
-No SDK result type exists in any branch. Proposed shape, derived from the TS and Rust surfaces above:
+No shared SDK `SdkError` result type is implemented in the selected stack. Proposed shape, derived from the TS and Rust surfaces above:
 
 1. Protocol rejection of an input (a single artifact or operation): `Result<T, SdkError>`, where `SdkError` carries (TS-only shape; see the BLOCKER in `SDK-CONTRACT.md` section 4: no Rust `E_*` representation exists)
    - `code`: a TS-family `E_*` value (canonical for the TS reference),
@@ -59,7 +59,7 @@ No SDK result type exists in any branch. Proposed shape, derived from the TS and
 |---|---|
 | TS codes and check ids | EXISTS-IN-TS |
 | Registry enums (Rust) | EXISTS-IN-RUST (types only; no error-producing code) |
-| Bridge map | EXISTS on b2a only (not on PR #71 or main) |
+| Bridge map | EXISTS in the selected #97 stack; not implemented as a Rust error-producing protocol adapter |
 | SDK result type | SPEC-ONLY (this document) |
 | No-panic rule enforcement | MISSING |
 | Code-family unification | OPEN (OD-03) |

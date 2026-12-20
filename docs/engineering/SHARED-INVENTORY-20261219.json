@@ -1856,5 +1856,15 @@
     "Initial snapshot is shared; ref and check refreshes at publication/merge boundaries remain required.",
     "DCO failures and absent formal protocol/security approvals remain gates; no attestation inferred.",
     "Checks are tied to their head/base context; no pass transferred to composed source."
-  ]
+  ],
+  "publication_refresh": {
+    "main": "0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f",
+    "pr97_published_milestone": "4eba67ac957737294f47da910f4f2629e4d5aad7",
+    "pr71": "498989627b8bcf9f6676f136342f570bfbe8851d",
+    "composition": "6ff2a4b6f895380de45ef5c197c215d5c8ccd5f5",
+    "composition_tree": "5f3afbb1fad4c1b98c317161828665f1f31f5706",
+    "app_resolution_source": "fbb4f636c46f271d77613e71900181da69bbec7c",
+    "app_file_sha256": "12a0c93d37832b9a62c31156c1d424b5375f5e232d503f231e8fa35dc0d07691",
+    "scope": "publication-boundary refresh; original full inventory retained"
+  }
 }

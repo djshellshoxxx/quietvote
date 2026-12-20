@@ -1,7 +1,7 @@
 name: rust
 
 # Experimental Rust reference core (rust/). Fast per-push gate on one Linux job.
-# - Runs only when rust/ or this file changes.
+# - PR and push triggers cover the Rust tree, the conformance spec and this workflow.
 # - First-party action only (pinned checkout); toolchain is the runner's preinstalled stable Rust.
 # - No dependency cache: the workspace has four small pinned crates; a cache action is not pinned
 #   here until a verified commit SHA is recorded (see docs/engineering/INTEGRATION.md).
@@ -11,13 +11,17 @@ on:
   pull_request:
     paths:
       - 'rust/**'
+      - 'docs/34-test-vectors-conformance.md'
       - '.github/workflows/rust.yml'
   push:
     branches:
       - main
     paths:
       - 'rust/**'
+      - 'docs/34-test-vectors-conformance.md'
       - '.github/workflows/rust.yml'
+  merge_group:
+  workflow_dispatch:
 
 permissions: {}
 
@@ -66,6 +70,7 @@ jobs:
       - name: Conformance digest check on the bundled subset
         run: |
           F=crates/quietvote-conformance/fixtures/vectors
-          cargo run -j 2 --locked -q -p quietvote-conformance --bin qv-conformance -- verify --manifest "$F/MANIFEST.subset.json" --root "$F" | tee /tmp/verify1.txt
-          cargo run -j 2 --locked -q -p quietvote-conformance --bin qv-conformance -- verify --manifest "$F/MANIFEST.subset.json" --root "$F" > /tmp/verify2.txt
-          cmp /tmp/verify1.txt /tmp/verify2.txt
+          cargo run -j 2 --locked -q -p quietvote-conformance --bin qv-conformance -- verify --manifest "$F/MANIFEST.subset.json" --root "$F" > "$RUNNER_TEMP/verify1.txt"
+          cargo run -j 2 --locked -q -p quietvote-conformance --bin qv-conformance -- verify --manifest "$F/MANIFEST.subset.json" --root "$F" > "$RUNNER_TEMP/verify2.txt"
+          cmp "$RUNNER_TEMP/verify1.txt" "$RUNNER_TEMP/verify2.txt"
+          cat "$RUNNER_TEMP/verify1.txt"

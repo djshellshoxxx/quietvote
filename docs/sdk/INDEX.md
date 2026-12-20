@@ -1,11 +1,13 @@
 # QuietVote SDK contracts: index
 
-Status: DRAFT, experimental. Not for real or binding elections. No licence is selected. No production readiness is claimed.
-Branch: `qv/b8-sdk-contracts` (base `main` 0bce3a6). Docs, plus one node-only citation checker.
+Status: DRAFT, experimental. Not for real or binding elections. Licence conflict unresolved; this document selects none. No production readiness is claimed.
+Integration: existing PR #97 on PR #71. Read the [current integration receipt](../engineering/INTEGRATION.md), [pinned inventory](../engineering/SHARED-INVENTORY-20261219.json) and [owner decision packet](../decisions/DR-SDK-STACK-20261219.md). The original source lane was `qv/b8-sdk-contracts`; its documents, schemas and tooling are now in this selected stack.
 
 ## Blocker
 
 Rust SDK result types for protocol rejections are unspecified until OD-03 (error-code family) and D-09 (TS `ErrorCode` vs registry) are decided. The Rust `ErrorCode` has 24 `ERR_*` variants and no `E_*` variant. See `SDK-CONTRACT.md` section 4 (BLOCKER row) and `SDK-ERROR-MODEL.md` sections 1 to 4.
+
+The Rust executable verifies vector-file digests; Rust tests check type-table consistency. It is not a Rust election/proof verifier. Traits and a test-only mock do not supply an available cryptographic provider. SDK maturity levels L1-L8 and architecture layers L0-L5 are separate naming schemes, not interchangeable completion claims.
 
 ## Documents
 
@@ -21,11 +23,11 @@ Rust SDK result types for protocol rejections are unspecified until OD-03 (error
 
 All citations are in-repo `path:line`, `path:N-M` or `path#LN` and point at the integrated tree. They are checked by `node protocol/tools/sdk-doc-check.mjs`. Branch-prefixed forms (a main, b2a, b3, b5 or b6 label before the colon) are retired; `--forbid-external` makes any that reappear fail the check. Line numbers are valid at the commit that carries this document. Anything that looks like a citation and does not parse is reported broken (fail closed).
 
-## Evidence (session-local, not durable)
+## Evidence and historical scope
 
-The files below live in the coordinator scratch directory and may be lost on reboot. Regenerate them with the commands given.
-- Python vector run (`SUMMARY total=290 pass=290 fail=0 not_implemented=0` in this task): from a PR #71 checkout at `891092b`, run `PYTHONDONTWRITEBYTECODE=1 python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1`.
-- B3 differential run (`outputs=IDENTICAL`): from the B3 branch, run `sh protocol/differential/run.sh`. It writes its evidence to a scratch path by default (`EVID` variable in `run.sh`).
+Current durable source-scoped summaries are in the [portable-core receipt](../engineering/PORTABLE-CORE-20261219.md), [CI receipt](../engineering/STACK-CI-20261219.md) and [dependency review](../engineering/DEPENDENCY-REVIEW-20261219.md). Original B8 scratch logs may be lost; their older totals are historical.
+- Historical Python vector result (`SUMMARY total=290 pass=290 fail=0 not_implemented=0`): recorded on PR #71 at `891092b`; not a fresh combined-head result. Reproduce there with `PYTHONDONTWRITEBYTECODE=1 python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1`.
+- Current differential: run `sh protocol/differential/run.sh` from the selected stack. It writes reports to a temporary path by default (`EVID` variable). Current shared-field comparison: `npm run verifiers:compare -- --json`.
 - Maturity levels L1 to L8 come from the project brief for this task. No repository file defines them.
 
 ## Checking citations

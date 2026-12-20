@@ -8,7 +8,7 @@ Scope: L1 (codec), L2 (validation) and L3 (verifier core) in `SDK-LAYERS.md`.
 For a fixed input byte string and fixed options, an implementation must produce:
 1. the same verdict (PASS / FAIL / INCOMPLETE) and the same per-check map (`packages/protocol/src/verify.ts:28-30`);
 2. the same counts and, when emitted, the same `results` (`packages/protocol/src/verify.ts:41`);
-3. byte-identical canonical serialisation of the report (RFC 8785 style under the QV-JSON profile, `packages/crypto/src/json.ts:207`, `packages/crypto/src/json.ts:245`);
+3. identical canonical serialization within one implementation for fixed input/options (QV-JSON functions at `packages/crypto/src/json.ts:207`, `packages/crypto/src/json.ts:245`); cross-language parity compares the specified fields, not an unspecified serialized finding order;
 4. the same exit code for the CLI (docs/34 says 0, 1 or 3: `docs/34-test-vectors-conformance.md:304-308`).
 
 Comparison basis in the spec: hex outputs byte-exact, error codes exact strings, check results exact maps, `details` informational and not compared (`docs/34-test-vectors-conformance.md:408`). Any SDK claim of determinism must use these comparison rules, not a stronger one.
@@ -41,10 +41,10 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 - `VERIFIER_ID` = `quietvote-protocol-verify/0.1.0` (`packages/protocol/src/verify.ts:54`). Python `IMPL_NAME` = `py-qv-verify`, version `0.1.0` (`verifier-py/qv_verifier/__init__.py:15-16`). The two reports differ by design in this field.
 - Proposed rule (not in any spec): any change to verifier output for an unchanged input bumps the verifier version. Recorded as OD-12 with the ordering question.
 
-## 5. Evidence that exists
+## 5. Evidence and source scope
 
-- Python differential run: `protocol/differential/run.sh:13-15` runs `run.py` twice and compares the two outputs byte for byte (`cmp -s`). Result recorded: `run1 exit=0 run2 exit=0 outputs=IDENTICAL` (session-local evidence, not durable; regenerate with `sh protocol/differential/run.sh` from the B3 branch, see `INDEX.md`). Both `run1.json` and `run2.json` have sha256 `c77269c461b3207de988a27f171d1e656ac86f6d9be697d2194fb430e2fb04ba` (same evidence directory).
-- Scope of that evidence: Python only, two runs on one machine. The TypeScript side is recorded as executed since 2026-12 review round 2 (`protocol/differential/README.md:24`; the build tree needs `npm ci`). Cross-implementation parity is NOT ESTABLISHED: the B3 run records a TS/Python divergence on D-95 schema-flag-true (TS accepts, Python rejects; `docs/decisions/INDEX.md:41`; DR-D-95 DEFECT-CANDIDATE, `docs/decisions/INDEX.md:15`).
+- Historical B8 Python-only evidence: `protocol/differential/run.sh:13-15` ran twice with identical output, sha256 `c77269c461b3207de988a27f171d1e656ac86f6d9be697d2194fb430e2fb04ba`. This session-local original receipt is not the current combined-source result.
+- Current stack: the recorded TS/Python differential passed all 13 cases in seven groups twice with byte-identical output. The separate shared-report comparison passes 34 cases, including default no-tally and witnessed known answers. See [the current receipt](../engineering/PORTABLE-CORE-20261219.md). D-95 schema-flag-true is an explicit approved capability difference: TS retains the feature behind its flag; Python returns its named unsupported refusal. No all-feature or finding-order parity is claimed.
 - The B3 index marks the register claim of a TS/Python difference as stale (`docs/decisions/INDEX.md:31`; fixture `protocol/differential/B1-05/`). Earlier register entries of such differences are at `docs/decisions/INDEX.md:50-62`. Any confirmed difference is semantic, not nondeterminism within one implementation.
 - Vector set: 258 vector objects in `vectors[]` across `test-vectors/v1` have unique `id` values (measured by this run, no duplicates). A vector run compares exact outputs (docs/34 s10.3).
 
@@ -54,7 +54,7 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 |---|---|---|
 | verdict, check map | exact | Spec: docs/34 s10.3. Python runner compares (`verifier-py/qv_verifier/runner.py:76`). |
 | counts | exact in election-report vectors | Python runner compares `counts` (`verifier-py/qv_verifier/runner.py:149`). |
-| results | only when `chk.result.rules` passes | Spec: `docs/35-second-verifier.md:47` (QV-35-REQ-003). Open: D-94 (`docs/plan/OPEN-DECISIONS.md:177`). |
+| results | only when `chk.result.rules` passes | Spec: `docs/35-second-verifier.md:47` (QV-35-REQ-003). Adopted D-94 behavior is recorded in `docs/decisions/INDEX.md:14`; the older open register is superseded. The current comparison checks both presence and value. |
 | findings | not specified | `docs/34-test-vectors-conformance.md:408` names only `details` as not compared; whether `findings` are compared is not stated there. [UNVERIFIED] Ordering OPEN (OD-12). |
 | details | not compared | `docs/34-test-vectors-conformance.md:408`. |
 
@@ -62,7 +62,7 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 
 | Rule | Status |
 |---|---|
-| No clock, RNG, network, filesystem in L1-L3 | Holds for TS and Python source as read. No automated gate yet (see `SDK-CONFORMANCE-GATES.md`, G9). |
-| Byte-identical output across runs | Shown for Python on one machine (section 5). |
-| Cross-implementation report parity | NOT YET AVAILABLE (TS side not executed). |
+| No clock, RNG, network, filesystem in L1-L3 | Direct-source observations above do not prove a capability-closed transitive import surface. D-97 and verify-only export boundaries remain explicit; G9 checks file digests, not this property. |
+| Byte-identical output across runs | Recorded TS/Python differential repeated identically on the tested host (section 5). |
+| Cross-implementation report parity | PARTIAL: 34 shared-report cases pass; feature scope and unspecified finding order remain explicit. |
 | Rust verifier determinism | MISSING (no verifier core in Rust). |

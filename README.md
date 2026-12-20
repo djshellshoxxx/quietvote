@@ -65,6 +65,8 @@ QuietVote is a proposed platform for organizations that want members to make col
 
 This branch contains a **consolidated experimental prototype** across eight TypeScript packages and a separate Python verifier. The specifications remain drafts. Security, protocol and authority-policy review are still required; this is **unaudited software, not for real elections**.
 
+The existing [stacked PR #97](https://github.com/djshellshoxxx/quietvote/pull/97) adds [portable protocol and SDK contracts](docs/sdk/INDEX.md) and a private [Rust reference workspace](rust/README.md). Rust currently supplies registry types, provider traits and vector-file digest checks; it does not implement an election or proof verifier. Its mock is explicitly test-only, and unavailable operations remain unsupported. The [current integration receipt](docs/engineering/INTEGRATION.md), [proposed dependency ADR](docs/adr/rust-conformance-dependencies.md) and [owner decision packet](docs/decisions/DR-SDK-STACK-20261219.md) record evidence and remaining limits. No SDK production, licensing or protocol approval is implied.
+
 ## Product direction
 
 QuietVote aims to support voluntary governance where:
