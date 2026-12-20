@@ -991,12 +991,13 @@ export function startApp(env: AppEnv): void {
       // Refresh only an already-open pending Vote view for this exact credential/context, never unrelated navigation.
       if (active?.cacheKey === L.cacheKey && routeNow.name === 'election' && routeNow.view === 'vote') void route();
     });
-    const draw = (): void => {
+    const draw = (editContestId?: string): void => {
       if (!currentRoute(epoch)) return;
       const s = ctl.state;
       if (signer.locked && s.kind !== 'casting' && s.kind !== 'cast' && !(s.kind === 'failed' && s.retryCast)) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
       ballotLock = (): void => { ctl.lockSession(); draw(); };
       const area = h('div', {});
+      let editTarget: HTMLElement | undefined;
       if (s.kind === 'selecting') {
         const sel: Record<string, string[]> = Object.assign(Object.create(null), s.selections);
         const groups = ctx.manifest.contests.map((c) => {
@@ -1005,6 +1006,10 @@ export function startApp(env: AppEnv): void {
           const counter = h('p', { class: 'hint', 'aria-live': 'off' });
           const upd = (): void => { counter.textContent = multi ? t('qv.ballot.counter', { selected: (sel[c.id] ?? []).length, max }) : ''; };
           const fs = h('fieldset', {}, h('legend', {}, c.title), h('p', { class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')));
+          if (c.id === editContestId) {
+            fs.tabIndex = -1;
+            editTarget = fs;
+          }
           for (const o of c.options) {
             const inp = h('input', { type: multi ? 'checkbox' : 'radio', name: c.id, value: o.id, checked: (sel[c.id] ?? []).includes(o.id), onchange: (e: Event) => {
               const el = e.target as HTMLInputElement;
@@ -1019,11 +1024,15 @@ export function startApp(env: AppEnv): void {
         });
         add(area, [...groups, btn(t('qv.ballot.review'), () => { ctl.select(sel); ctl.review(); draw(); }, { primary: true })]);
       } else if (s.kind === 'reviewing') {
-        const tbl = h('table', {}, h('caption', {}, t('qv.ballot.reviewTitle')), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.audit.contest')), h('th', { scope: 'col' }, t('qv.audit.choice')))),
-          h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.title), h('td', {}, (s.selections[c.id] ?? []).map((id) => c.options.find((o) => o.id === id)?.label ?? id).join(', ') || t('qv.ballot.noChoice'),
-            (s.selections[c.id] ?? []).length < maximumSelections(c) ? h('p', { class: 'hint' }, t('qv.ballot.undervote')) : null)))));
-        tbl.setAttribute('translate', 'no');
-        add(area, [h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), async () => { const p = ctl.seal(); draw(); await p; draw(); }, { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
+        const reviewHeading = heading(t('qv.ballot.reviewTitle'), 2);
+        reviewHeading.id = nextId('review');
+        const tbl = h('table', { 'aria-labelledby': reviewHeading.id, translate: 'no' },
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.audit.contest')), h('th', { scope: 'col' }, t('qv.audit.choice')))),
+          h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.title), h('td', {},
+            h('div', {}, (s.selections[c.id] ?? []).map((id) => c.options.find((o) => o.id === id)?.label ?? id).join(', ') || t('qv.ballot.noChoice')),
+            (s.selections[c.id] ?? []).length < maximumSelections(c) ? h('p', { class: 'hint' }, t('qv.ballot.undervote')) : null,
+            h('button', { type: 'button', class: 'btn', 'aria-label': t('qv.ballot.change', { contest: c.title }), onclick: () => { ctl.edit(); draw(c.id); } }, t('qv.ballot.changeShort')))))));
+        add(area, [reviewHeading, h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), async () => { const p = ctl.seal(); draw(); await p; draw(); }, { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
       } else if (s.kind === 'sealing') add(area, [h('p', {}, t('qv.ballot.sealing')), h('progress', { 'aria-label': t('qv.a11y.working') })]);
       else if (s.kind === 'sealed') {
         const disp = ctl.codeDisplay ?? '';
@@ -1070,7 +1079,7 @@ export function startApp(env: AppEnv): void {
           s.retryCast ? btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
       }
       render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), guaranteePanel(L)));
-      const nh = area.querySelector('.step-heading') as HTMLElement | null;
+      const nh = editTarget ?? area.querySelector<HTMLElement>('.step-heading');
       nh?.focus();
     };
     draw();
