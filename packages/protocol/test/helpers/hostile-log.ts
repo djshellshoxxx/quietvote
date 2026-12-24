@@ -276,6 +276,9 @@ export function hostileLogCases(): HostileCase[] {
   };
   at('signed-again', {});
   at('refs-ascending', { header: { refs: [1, 2] } });
+  // §5.1 gives refs no order: a voter who signs these must not make a verifier fail an honest log
+  at('refs-descending', { header: { refs: [2, 1] } });
+  at('refs-repeated', { header: { refs: [1, 1] } });
   at('refs-self', { header: { refs: [18] } }, FORMAT);
   at('refs-forward', { header: { refs: [1, 19] } }, FORMAT);
   at('author-alg-other', { header: { authorAlg: 'ml-dsa-44' } }, FORMAT);
@@ -320,13 +323,7 @@ export function undecidedLogCases(): { id: string; question: string; bundle: Ele
   const note = (id: string, question: string, lines: string): ReturnType<typeof undecidedLogCases>[number] =>
     ({ id, question, bundle, log: { board: { ...board, checkpoints: [head! + lines, ...rest] } } });
   const junk = (bytes: number): string => `\u2014 someone ${b64(new Uint8Array(bytes))}\n`;
-  const refs = (id: string, list: number[]): ReturnType<typeof undecidedLogCases>[number] => {
-    const v = relog(view(''), { 18: { header: { refs: list } } });
-    return { id, question: 'must header refs be ascending and unique (QV-18 §5.1: `[uint]`)?', bundle: v.bundle, log: { board: v.board } };
-  };
   return [
-    refs('entry-refs-descending', [2, 1]),
-    refs('entry-refs-repeated', [1, 1]),
     { id: 'export-extra-member', question: 'reject an unknown member of the export (QV-09 lets responses gain members, QV-34 check 13 closes schemas)?', bundle, log: { board: { ...board, note: '' } } },
     { id: 'export-entry-extra-member', question: 'the same for one entry of the export?', bundle,
       log: { board: { ...board, entries: (board['entries'] as Json[]).map((e, i) => (i === 18 ? { ...e, note: '' } : e)) } } },

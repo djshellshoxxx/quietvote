@@ -130,12 +130,18 @@ class TestHeader(unittest.TestCase):
                  dict(entry_type="pause"), dict(entry_type="resume"),
                  dict(entry_type="invalidate"), dict(entry_type="security_notice"),
                  dict(created_at=MAX_SAFE + 1), dict(body_len=(1 << 20) + 1),
-                 dict(refs=(2, 1)), dict(refs=(1, 1)), dict(refs=(MAX_SAFE + 1,)),
+                 dict(refs=(MAX_SAFE + 1,)),
                  dict(signature_size=63)]
         for args in cases:
             with self.subTest(args=args), self.assertRaises(QVError):
                 decode_header(header(**args))
         self.assertEqual(decode_header(header(created_at=MAX_SAFE))["created_at"], MAX_SAFE)
+
+    def test_header_references_have_no_order_rule(self):
+        # QV-18 §5.1 says only "optional seq numbers of entries this one depends on".
+        for refs in ((2, 1), (1, 1), (5, 0, 5)):
+            with self.subTest(refs=refs):
+                self.assertEqual(decode_header(header(refs=refs))["refs"], list(refs))
 
     def test_key_and_body_type_errors_are_named(self):
         for pk in (None, "00" * 32, b"x" * 31):

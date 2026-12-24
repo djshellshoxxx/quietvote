@@ -137,8 +137,6 @@ def decode_header(raw: bytes) -> dict:
         raise _error("unsupported entry type or author algorithm")
     if body_len > 1 << 20 or signature_length != 64:
         raise _error("body or signature length outside v1 limits")
-    if refs != sorted(set(refs)):
-        raise _error("header references must be unique and ascending")
     return {"v": version, "origin": origin, "type": entry_type,
             "author": author, "author_alg": algorithm, "author_nonce": nonce,
             "created_at": created_at, "body_len": body_len,

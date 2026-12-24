@@ -39,8 +39,13 @@ finding codes and fatality must match, not only verdicts and named checks. Chang
   unnamed record of an authorised author passed under them.
 * Per-type body limits follow the §5.2 table; five types had 1 KiB instead of 2 or 4 KiB.
 * A header above 2 KiB is still hashed into the tree, so it is one format error, not a fork.
-* The comparator prints input the specs do not decide as `undecided`: order of header `refs`,
-  extra members of the export, note limits, a second invalid log line, a sample without `voter`.
+* Header `refs` need no order and may repeat. QV-18 §5.1 says only "optional seq numbers of
+  entries this one depends on", and no other text adds a rule (QV-16, QV-34 and QV-35 are silent).
+  The old ascending-and-unique check let one voter, who signs that header, make this verifier
+  fail an honest log. Each ref must still be an earlier entry, and empty for `ballot_audit`.
+* The comparator prints input the specs do not decide as `undecided`: extra members of the
+  export, note limits, a second invalid log line, a sample without `voter`. See
+  `docs/engineering/LOG-VERIFIER-DECISIONS-20261224.md`.
 * An excluded non-monotone witness is a non-fatal `E_LOG_WITNESS` finding (X-29).
 
 ## Recovered archive text/shape refusal (2026-12-02)
