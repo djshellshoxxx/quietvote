@@ -280,8 +280,7 @@ not add control sequencing or authenticated freshness.
 
 ## Not implemented (known gaps)
 OpenAPI/JSON-Schema generation (imports, jobs, `/admin/*`, gossip and single-range `Range` are implemented, see the last section),
-proof-of-work challenges and L0-L3 load levels (queue shedding via `maxVerifyQueue` -> 503 BUSY exists), worker-thread proof
-verification (verification runs on the event loop under a per-election mutex), `merkle_node` table and `rebuild-projections`
+proof-of-work challenges and L0-L3 load levels (queue shedding via `maxVerifyQueue` -> 503 BUSY exists), `merkle_node` table and `rebuild-projections`
 command (tree is rebuilt from leaf hashes at open), encrypted backups, scheduled integrity checks, TLS termination, per-org quotas
 beyond election/voter/invitation counts, separate `witness` table (cosignature lines live in the stored checkpoint note; the event table exists).
 
@@ -1041,18 +1040,28 @@ requires a privacy-review label for log fields as well as metrics, and refuses i
 appear never depends on traffic; consistency proofs, `export.json` and all other routes keep the
 request counter only.
 
+## Ballot verification workers
+
+Proof checks take most of a ballot's append time, so they run in `verifyWorkers` threads (default cores - 1, at most 4; 0 =
+inline) before the election lock. A ballot is sent only after it passes the state checks; all of them run again under the
+lock. A worker's answer counts only with the request id and the digests of the exact body and parameters; a crash,
+timeout (`verifyTimeoutMs`), wrong answer or shutdown is a retryable 503 `BUSY` and nothing is appended. Waiting appends
+count toward `maxVerifyQueue`. Ballots are sequenced in verification order, not arrival order, so a close or pause can
+overtake a ballot still being verified, which is then refused. Test: `test/req-verify-pool.test.ts`.
+
 ## Requirement evidence tests (2026-12-24)
 
 `test/req-*.test.ts` hold direct evidence for QV-01-REQ-006, QV-28-REQ-001/002/006/009/016/021 and
 QV-18-REQ-011. Changes they forced: a failed `tally_aggregate` append no longer turns a committed
-`election_close` into a 500 (retried on next open); the launcher refuses `minFreeBytes` below 500 MiB
+`election_close` into a 500 (retried by the running server); the launcher refuses `minFreeBytes` below 500 MiB
 and names an outdated SQLite.
 
 Limits:
 
 - QV-18-REQ-011: every `included` response is covered by a checkpoint (same transaction), but 50
-  ballot appends/s was **not** reached: about 14/s on 4 x Xeon 2.30 GHz shared with other work, with
-  request-to-response p99 about 25 s from queueing. Run `QV_LOAD=1` on the target machine.
+  ballot appends/s was **not** reached. On 4 x Xeon 2.30 GHz shared with other work (load average 7-10),
+  500 ballots: inline 12.0 and 14.4/s (p99 31 and 24 s), 3 workers 20.4 and 14.7/s (p99 15 and 24 s).
+  Run `QV_LOAD=1` on an idle target machine.
 - QV-28-REQ-006: there is no `qv audit-schema` command; the column check is a test.
 - QV-28-REQ-009: the KEK is `<dataDir>/kek/kek.bin`, beside the databases, so a copy of the whole data
   directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
