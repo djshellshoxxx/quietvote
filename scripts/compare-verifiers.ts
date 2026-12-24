@@ -97,7 +97,9 @@ const composed = (c: Case): boolean => c.log !== undefined && c.undecided === un
   && (c.group === 'log-layer' || /^hostile-log\/(witness-times|heads|note|embedded)\//.test(c.id));
 const BOTH_CHECKS = 'a rejected tree head also fails chk.board.witness (pinned by the shipped board-checkpoint-fork canary)';
 const CLOSED_RECEIPTS = 'qv-verify refuses an export with an invalid embedded receipt (pinned by its archive tests; X-27 calls it class I)';
+const LAST_HEAD = 'only the last tree head lacks its quorum: qv-verify calls that INCOMPLETE, QV-18 §9.4 names no verdict';
 const composedDifferences: Record<string, string> = {
+  'hostile-log/witness-times/last-head-unwitnessed': LAST_HEAD,
   ...Object.fromEntries(['log-layer/log-head-root-edited', 'log-layer/log-head-missing-full-size', 'log-layer/equivocation-two-roots-same-size',
     'hostile-log/heads/two-roots-inside', 'hostile-log/heads/two-roots-beyond-the-export', 'hostile-log/heads/larger-than-the-export',
     'hostile-log/heads/other-root'].map((id) => [id, BOTH_CHECKS])),

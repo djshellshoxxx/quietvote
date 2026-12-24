@@ -250,6 +250,7 @@ export function hostileLogCases(): HostileCase[] {
   const times = (id: string, notes: string[], findings: string[] = [], failed: CheckId[] = []): void => add(`witness-times/${id}`, honest, { board: { ...honest.board, checkpoints: notes } }, findings, failed);
   times('cosigned-again-later', [setup, open, cosigned(close, [['w1', 0], ['w2', 0], ['w1', 60], ['w2', 60]]), tally]);
   times('cosigned-again-later-line-first', [setup, open, cosigned(close, [['w1', 60], ['w2', 60], ['w1', 0], ['w2', 0]]), tally]);
+  times('last-head-unwitnessed', [setup, open, close, cosigned(tally, [])]); // no gate needs it (QV-18 §9.4: "UI shows NOT WITNESSED")
   const twice = [cosigned(tally, [['w1', YEAR], ['w2', YEAR]]), tally];
   times('last-head-in-two-notes', [setup, open, close, ...twice]);
   times('last-head-in-two-notes-reversed', [setup, open, close, ...twice.reverse()]);
