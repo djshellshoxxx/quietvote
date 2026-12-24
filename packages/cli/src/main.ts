@@ -17,6 +17,7 @@ import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovern
 import { EXIT, type Io } from './io.ts';
 import { printable } from '@quietvote/verifier';
 import { cmdOnlineOrgExport } from './cmd-online-org-export.ts';
+import { cmdMirror } from './cmd-mirror.ts';
 import { cmdEquivocationVerify } from './cmd-equivocation.ts';
 import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
@@ -42,8 +43,10 @@ usage:
   qv migrate-archive <args...>      run the separate offline qv-migrate-archive command from PATH;
                                    stop the server first (help: qv migrate-archive --help)
   qv verify <bundle> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...
+            [--pin-file <note>]
                                    verify an election bundle (V1..V14); runs the canary self-test first
                                    extra author keys: at most 32 independently obtained public signing keys
+                                   --pin-file compares a tree head you saved earlier for this election (not updated)
   qv verify-receipt <receipt.json> --log-key <hex> --origin <origin> --leaf-hash <hex> [--json]
                                    verify signed promise and inclusion against external anchors (no witness/freshness verdict)
   qv missing-ballot report <saved-receipt.json> --log-key <hex> --origin <origin> --export <file> --out <report.json>
@@ -54,6 +57,10 @@ usage:
   qv equivocation verify <evidence.json> --log-key <hex> --origin <origin> [--json]
                                    offline qv-equivocation/v1 check; only a fork is conclusive (exit 0);
                                    unsigned-proof or unsupported kinds exit 3, never a pass
+  qv mirror --server <origin> --id <id> --log-key <hex> --dir <dir> [--max-entries <n>] [--read-key-file <file>] [--json]
+                                   copy one election log; refuse and keep evidence on fork, rollback or non-extension;
+                                   rerun to poll; checks tree growth and body digests only, not ballots or witnesses;
+                                   the saved head is a private local file, not durable checkpoint custody (REQ-026)
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -187,6 +194,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   trustee: cmdTrustee,
   'migrate-archive': cmdMigrateArchive,
   'missing-ballot': { report: cmdMissingBallotReport, verify: cmdMissingBallotVerify },
+  mirror: cmdMirror,
   equivocation: { verify: cmdEquivocationVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },

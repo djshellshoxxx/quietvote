@@ -43,6 +43,7 @@ function tree(t: { after(f: () => void): void }, o: { strict?: boolean; op?: str
 // MODE selects the defect; with no defect the fake answers every vector correctly.
 const FAKE = `
 const mode = process.argv[2];
+const claims = process.argv[3] ? process.argv[3].split(',') : [];
 let buffer = '';
 process.stdin.on('data', (d) => {
   buffer += d;
@@ -52,7 +53,7 @@ process.stdin.on('data', (d) => {
     const send = (v) => process.stdout.write(JSON.stringify(v) + '\\n');
     if (m.hello) {
       if (mode === 'no-handshake') process.exit(3);
-      send({ impl: 'fake', version: '0', protocol_versions: ['qv1'] });
+      send({ impl: 'fake-' + mode, version: '0', protocol_versions: ['qv1'], profiles: claims });
       continue;
     }
     const v = m.input.value;
@@ -172,4 +173,40 @@ test('usage errors exit 2', () => {
   for (const args of [[], ['--tree', 'x', '--profile', 'P9', '--', 'x'], ['--tree', 'x', '--profile', 'P0']]) {
     assert.equal(spawnSync(process.execPath, [RUN, ...args], { encoding: 'utf8' }).status, 2);
   }
+});
+
+test('several implementations in one call give a deterministic profile x implementation table', (t) => {
+  const dir = tree(t);
+  const fake = `${dir}.multi.cjs`;
+  writeFileSync(fake, FAKE);
+  t.after(() => { rmSync(fake, { force: true }); rmSync(`${fake}.json`, { force: true }); });
+  const call = (...extra: string[]) => spawnSync(process.execPath, [RUN, '--tree', join(dir, 'v1'), '--profile', 'P0,P1', '--out', `${fake}.json`,
+    '--date', '2026-01-01T00:00:00Z', ...extra, '--', process.execPath, fake, 'ok', ':::', process.execPath, fake, 'accept', ':::', process.execPath, fake, 'ok'], { encoding: 'utf8' });
+  const a = call();
+  assert.equal(a.status, 1, a.stderr);
+  const raw = readFileSync(`${fake}.json`, 'utf8');
+  const doc = JSON.parse(raw);
+  assert.deepEqual(Object.keys(doc.support), ['P0-primitives', 'P1-verifier']);
+  assert.deepEqual(doc.support['P0-primitives'], { 'fake-ok': 'pass', 'fake-accept': 'FAIL failed=1 missing=0 outside=0', 'fake-ok#3': 'pass' });
+  assert.equal(doc.reports.length, 6);
+  assert.match(a.stdout, /^profile +fake-ok +fake-accept +fake-ok#3$/m);
+  assert.equal(call('--report-only').status, 0);
+  assert.equal(readFileSync(`${fake}.json`, 'utf8'), raw);
+  assert.equal(call('--build-hash', 'x').status, 2);
+});
+
+test('check-claims: a lying adapter is an over-claim; an honest or silent one is not', (t) => {
+  const dir = tree(t);
+  const fake = `${dir}.claims.cjs`;
+  writeFileSync(fake, FAKE);
+  t.after(() => rmSync(fake, { force: true }));
+  const check = (mode: string, claims = '') => spawnSync(process.execPath,
+    [join(ROOT, 'scripts', 'conformance', 'check-claims.mjs'), '--tree', join(dir, 'v1'), '--', process.execPath, fake, mode, claims], { encoding: 'utf8' });
+  assert.equal(check('ok', 'P0,P1-verifier').status, 0);
+  assert.equal(check('unsupported').status, 0);
+  for (const [mode, claim] of [['accept', 'P0'], ['unsupported', 'P0'], ['crash', 'P1'], ['ok', 'P9'], ['no-handshake', 'P0']] as const) {
+    const r = check(mode, claim);
+    assert.equal(r.status, 1, `${mode} ${claim}: ${r.stdout}`);
+  }
+  assert.match(check('accept', 'P0').stdout, /OVER-CLAIM P0: failed=1/);
 });

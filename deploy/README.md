@@ -50,7 +50,8 @@ strict Ed25519 public keys as instance administrators, not private signing keys.
 The launcher does not generate operator identities or bootstrap organizations.
 
 Optional fields: `host`, `port`, `staticDir`, `adminKeys`, `registrationTokens`,
-`allowedOrigins`, `witnesses` (`name`, `publicKey`), `gossipPeers`, `rate`, and the
+`allowedOrigins`, `witnesses` (`name`, `publicKey`), `gossipPeers`, `rate`,
+`metrics`, `loadShedding`, and the
 integer operational limits listed in
 `packages/server/src/launcher-config.ts`. Public keys use 64 lowercase hex digits.
 Origins are exact HTTP(S) origins. Witness names/keys must be unique. Each `rate`
@@ -61,6 +62,20 @@ wrong types, fractional limits, and configuration files over 64 KiB fail before
 server assembly. Proxy `bucketHeader`, release signing seeds, callbacks and test
 seams are intentionally unavailable in this JSON interface. Set up proxy/TLS and
 static release integrity separately rather than trusting client-provided headers.
+
+### Metrics and load shedding
+
+`metrics` is off unless set. It takes exactly one of `port` (with optional `host`,
+`127.0.0.1` by default or `::1`) or `socketPath` (absolute), and serves `GET /metrics`
+on that separate listener only. Any other key or value is refused. A loopback port is
+readable by every local user; a socket is created with mode 0600, so only the server's
+user (and root) can read it. A socket left by a crash is replaced; a live socket or
+any other file at that path stops startup and is not removed. `socketPath` is POSIX
+only: on Windows it is refused, so use a loopback port. Do not proxy the listener.
+
+`loadShedding` (boolean, default `true`) controls the QV-29 §9 reduction of static,
+board/export read, registration and creation rate limits under load. `false` keeps the
+configured limits; the level is still reported at `/status`.
 
 Protect config files as secrets if they contain registration tokens (owner read
 only). `--check-config` performs syntax/type/policy/hard-bound validation only: it
