@@ -48,7 +48,9 @@ Base64url rule: not defined in `docs/16-crypto-protocol.md` [UNVERIFIED: no `bas
 
 Vectors: `test-vectors/v1/primitives/encoding/` (op `enc.canon_json`, 23 vectors in `vectors[]`, status candidate).
 
-Status: EXISTS-IN-TS; EXISTS-IN-PY; MISSING in Rust.
+Rust (`quietvote-core`, experimental): `parse` (`rust/crates/quietvote-core/src/qvjson.rs:37`), `canonicalize` (`rust/crates/quietvote-core/src/qvjson.rs:265`), `hex_decode` (`rust/crates/quietvote-core/src/encoding.rs:6`). NFC is partial: text outside a short always-NFC range list is refused as unsupported, so 22 of the 23 `enc.canon_json` vectors are answered. No base64url rule is defined by this.
+
+Status: EXISTS-IN-TS; EXISTS-IN-PY; EXISTS-IN-RUST (partial: NFC limit).
 
 ## L2 Records, envelopes, manifest validation
 
@@ -91,11 +93,12 @@ Status: EXISTS-IN-TS; EXISTS-IN-PY (partial); MISSING in Rust; draft JSON Schema
 | `completeSteps`, `VerificationSchedulingError` | `packages/protocol/src/cooperative.ts:34`, `packages/protocol/src/cooperative.ts:16` | Cooperative scheduling for browser callers. Cancellation rejects; never a partial report (`packages/protocol/src/verify.ts:71`). |
 
 Python: `verify_bundle(bundle, *, log, allow_no_log)` at `verifier-py/qv_verifier/election.py:206`; `run_tree` at `verifier-py/qv_verifier/runner.py:216`; op table `OPS` at `verifier-py/qv_verifier/ops.py:233-256`; `run_op` at `verifier-py/qv_verifier/ops.py:259`. The Python package calls itself a skeleton and "unaudited, NOT for real elections" (`verifier-py/qv_verifier/__init__.py:3`).
+Rust (`quietvote-core`, hash-only, not a verifier): `tree_hash`, `verify_inclusion`, `verify_consistency` (`rust/crates/quietvote-core/src/merkle.rs:33`, `rust/crates/quietvote-core/src/merkle.rs:46`, `rust/crates/quietvote-core/src/merkle.rs:72`); framed `H256`/`H512` (`rust/crates/quietvote-core/src/framed.rs:97`); and `check_board_structure_signatures_not_checked` (`rust/crates/quietvote-core/src/board.rs:267`), which compares a board export with its own stated size, root and body digests. It checks no signature and reports no check id or verdict.
 Rust: no verifier core. `rust/crates/quietvote-conformance/src/lib.rs:177` (`verify`) checks file SHA-256 digests only; the crate header says it "does not verify signatures, Merkle roots, or protocol semantics" (`rust/crates/quietvote-conformance/src/lib.rs:3-4`).
 
 Vectors exercising L3: 48 `log.verify_election` vectors in `test-vectors/v1/elections/log-layer-4v/vectors.json`; election bundles in `test-vectors/v1/elections/small-approval-20v/` and `tiny-yesno-3v/`; 28 mutation files in `test-vectors/v1/mutations/` (each pins the failing check set); 2 canary files in `test-vectors/v1/canary/`; and the protocol-op vectors listed under L1 to L2.
 
-Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust.
+Status: EXISTS-IN-TS; EXISTS-IN-PY (skeleton); MISSING in Rust (hash-only primitives are not a verifier core).
 
 ## L4 Crypto-API traits
 
@@ -127,7 +130,8 @@ Status: EXISTS-IN-TS (noble-backed); EXISTS-IN-RUST (traits only); Python primit
 | TS file reads | `packages/verifier/src/main.ts:4`, `packages/verifier/src/canary.ts:4` | `node:fs` imports. Adapters, not core. |
 | TS core has no I/O | `packages/protocol/src/verify.ts:109` | Comment says "No I/O, clock or randomness by default." No `node:fs` import in `packages/protocol/src` (grep). |
 | Rust file reads | `rust/crates/quietvote-conformance/src/lib.rs:177`, `rust/crates/quietvote-conformance/src/lib.rs:245` (`hash_bounded`) | Reads under a root with a size cap. |
+| Rust JSON Lines adapter (hash-only) | `rust/crates/quietvote-core/src/adapter.rs:143` | `hash.sha256`, `hash.sha512`, `hash.tagged` (`H256`/`H512`), `enc.canon_json`. Claims no profile; other ops give `ERR_UNSUPPORTED_OP`. |
 | Python JSON Lines adapter | `verifier-py/qv_verifier/adapter.py`; dispatched from `verifier-py/qv_verifier/cli.py:50` (subcommand `adapter`) | Protocol in `docs/34-test-vectors-conformance.md:398-405`. |
 | Network | `docs/34-test-vectors-conformance.md:410` | Runner has no network access. Core must not either. |
 
-Status: EXISTS (TS, Python, Rust digest tool); an SDK-level adapter contract is SPEC-ONLY (docs/34 s10.2 is the only spec).
+Status: EXISTS (TS, Python, Rust digest tool and hash-only adapter); an SDK-level adapter contract is SPEC-ONLY (docs/34 s10.2 is the only spec).

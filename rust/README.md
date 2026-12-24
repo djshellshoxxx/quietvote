@@ -26,12 +26,15 @@ Checked against the candidate vectors in `test-vectors/v1`. A passing known answ
 | Framed hash `hs` / `hs_nz` | preimage only | `ERR_UNSUPPORTED_OP` | 0 of the remaining 17 (needs scalar reduction) |
 | Strict QV-JSON and RFC 8785 | yes, with the NFC limit below | `enc.canon_json` | 22 of 23 |
 | RFC 9162 tree hash, inclusion and consistency checks | yes | none | no inclusion or consistency vectors exist as ops; tested on all trees up to 33 leaves |
+| Board export structure | library only: `board::check_board_structure_signatures_not_checked` | none | 13 board exports in `log-layer-4v` are consistent. **Signatures are not checked**, so this is not log verification |
 | Voter roll hashing | hashing only, keys **not** validated | `ERR_UNSUPPORTED_OP` | library reproduces 5 roots and 2 rejections; the small-order-key rejection is not implemented |
 | Signatures, ristretto255, proofs, DKG, ballots, tally, manifest, rules, election and log verification | no | `ERR_UNSUPPORTED_OP` | 0 |
 
 The adapter answers 44 of 258 operation vectors. It claims no conformance profile.
 
 - **NFC limit:** no Unicode tables are available without a new dependency. A string is accepted only if every character is in a short list of ranges that are always NFC (`crates/quietvote-core/src/nfc.rs`: Latin up to U+02FF, basic Greek and Cyrillic, Arabic letters without marks, Hiragana, common CJK, Hangul syllables, some punctuation, currency, fullwidth and emoticon ranges). Anything else is `unsupported`, including valid NFC text.
+- **Board check:** recomputes leaf hashes, size and root, compares bodies with header length and digest, and parses checkpoint note text. It skips author authorization, entry types, references, receipts, policy and witnesses. Where the TypeScript and Python note parsers differ it returns `ReferencesDisagree`.
+- **Guards:** `tests/label_drift.rs` compares the label registry with the QV-16 s5.4 table. `tests/python_parity.rs` compares the Rust and Python adapters and needs `python3`.
 - **Errors:** `CoreError` is local to this crate. Its wire strings repeat what the candidate vectors expect. It defines no mapping to the `ERR_*` registry (OD-03 open).
 - **Adapter:** `cargo run --locked -p quietvote-core --bin qv-rs-adapter`. No arguments and no file access. Request lines are limited to 1 MiB and JSON nesting to depth 32.
 
