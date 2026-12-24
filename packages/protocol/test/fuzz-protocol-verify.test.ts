@@ -167,8 +167,8 @@ test(`fuzz-protocol: hostile manifests, envelopes, and prototype-pollution input
     assert.equal(res.ok, false, `hostile manifest unexpectedly accepted at iter=${i}`);
   }
 
-  // Confirmed FINDING-01 characterization: contest id 'constructor' is valid per ID_RE & validateManifest,
-  // but buildBallot(..., {}) reads inherited sel['constructor'] (Object constructor) and throws TypeError.
+  // FINDING-01 regression: contest id 'constructor' is valid per ID_RE & validateManifest;
+  // buildBallot and verifyEnvelope must succeed cleanly without hitting Object.prototype.constructor.
   {
     const mWithCtor = clone(sim.manifest);
     mWithCtor.contests = [{
@@ -182,11 +182,13 @@ test(`fuzz-protocol: hostile manifests, envelopes, and prototype-pollution input
     assert.equal(validateManifest(mWithCtor, sim.rollHex.length).ok, true);
     const paramsWithCtor = { ...sim.params!, manifest: mWithCtor };
     const v0 = sim.voters[0]!;
-    assert.throws(
-      () => buildBallot(paramsWithCtor, v0.secretKey, v0.publicKey, NO_SUPERSEDES, {}, rng, 0),
-      TypeError,
-      'FINDING-01: unguarded sel[c.id] lookup hits Object.prototype.constructor',
-    );
+    const built = buildBallot(paramsWithCtor, v0.secretKey, v0.publicKey, NO_SUPERSEDES, {}, rng, 0);
+    assert.equal(built.ok, true, 'FINDING-01: buildBallot must succeed for contest id "constructor"');
+    if (built.ok) {
+      const cast = makeCast(paramsWithCtor, v0.secretKey, built.value);
+      const verified = verifyEnvelope(paramsWithCtor, rollSet, cast);
+      assert.equal(verified.ok, true, 'FINDING-01: verifyEnvelope must succeed for contest id "constructor"');
+    }
   }
 
   // 2. Hostile envelopes to verifyEnvelope

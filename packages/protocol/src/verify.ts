@@ -263,7 +263,11 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   for (const e of b.log as unknown[]) {
     if (opts.cooperative && log.length % 32 === 0) await checkpoint(opts.cooperative, { stage: 'log', completed: log.length, total: b.log.length });
     const x = e as { seq?: unknown; entry?: unknown } | null;
-    if (typeof x !== 'object' || x === null || typeof x.seq !== 'number' || !Number.isSafeInteger(x.seq) || x.seq <= prevSeq || x.seq < 0) {
+    if (
+      typeof x !== 'object' || x === null || Array.isArray(x) ||
+      !Object.hasOwn(x, 'seq') || !Object.hasOwn(x, 'entry') ||
+      typeof x.seq !== 'number' || !Number.isSafeInteger(x.seq) || Object.is(x.seq, -0) || x.seq <= prevSeq || x.seq < 0
+    ) {
       F('E_LOG_ORDER', 'log sequence numbers must be strictly increasing non-negative integers');
       return done();
     }
@@ -317,7 +321,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
       noteBad('E_SCHEMA', seq, 'entry is not an object');
       continue;
     }
-    if ('intent' in o) {
+    if (Object.hasOwn(o, 'intent')) {
       voterEntries.push({ seq, raw: entry });
       continue;
     }
@@ -325,6 +329,15 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     const type = body?.type;
     if (typeof body !== 'object' || body === null || typeof type !== 'string') {
       noteBad('E_SCHEMA', seq, 'unrecognised entry');
+      continue;
+    }
+    if (!Object.hasOwn(body, 'proto') || typeof body.proto !== 'string') {
+      if (type === 'tally') {
+        F('E_SCHEMA', 'tally record: $.body.proto: expected string', seq);
+        R.checks['chk.encoding.canonical'] = 'fail';
+      } else {
+        noteBad('E_SCHEMA', seq, 'missing or non-string proto');
+      }
       continue;
     }
     if (body.proto !== 'qv1-r255-sha2') {
@@ -370,6 +383,14 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
         const rec = entry as MultiSignedRecord<MarkerBody>;
         if (rec.body.name !== 'election-open' && (rec.body.manifest_hash !== undefined || rec.body.joint_key_seq !== undefined || rec.body.roll_commit_seq !== undefined)) {
           noteBad('E_SCHEMA', seq, `marker ${rec.body.name} must not carry election-open binding fields`);
+          break;
+        }
+        // K is exclusive to dkg-final; qmask is forbidden on non-dkg-final DKG markers (retained on election-open/close for QV-ADR-027/P10 parity).
+        if (
+          rec.body.name !== 'dkg-final' &&
+          (rec.body.K !== undefined || (rec.body.qmask !== undefined && rec.body.name.startsWith('dkg-')))
+        ) {
+          noteBad('E_SCHEMA', seq, `marker ${rec.body.name} must not carry dkg-final fields`);
           break;
         }
         if (rec.body.name === 'election-open' || rec.body.name === 'election-close') {
@@ -481,7 +502,11 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   const dkg: DkgOutcome = adj.value;
   for (const ev of dkg.events) F(ev.code, `trustee ${ev.who}: ${ev.detail}`, undefined, 'I');
   const fin = markers.get('dkg-final')!.body;
-  if (fin.qmask !== undefined && (fin.qmask !== dkg.qmask || fin.K !== H(pointToBytes(dkg.K)))) {
+  if (
+    (fin.qmask !== undefined && fin.qmask !== dkg.qmask) ||
+    (fin.K !== undefined && fin.K !== H(pointToBytes(dkg.K))) ||
+    (fin.qmask !== undefined && fin.K === undefined)
+  ) {
     F('E_DKG_FINAL', 'coordinator dkg-final differs from recomputed Q/K', undefined, 'L');
     R.checks['chk.keys.trustees'] = 'fail';
   }
@@ -544,6 +569,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   }
   if (!(mk['dkg-final'] < open.seq && open.seq < close.seq)) {
     F('E_MARKERS', 'marker order violated (dkg-final < election-open < election-close)');
+    R.checks['chk.time.window'] = 'fail';
     return done();
   }
   // ---- QV-ADR-015: election-open binds (manifest_hash, joint_key_seq, roll_commit_seq); every reference must point at the right EARLIER record (fail closed)
@@ -695,8 +721,15 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
 
   // ---- C5: spoiled ballots listed in the tally record
   let spoiledCompleted = 0;
+  const seenSpoiled = new Set<string>();
   for (const sp of tb.spoiled) {
     if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'spoiled', completed: spoiledCompleted++, total: tb.spoiled.length });
+    if (seenSpoiled.has(sp.code)) {
+      R.checks['chk.benaloh.spoiled'] = 'fail';
+      F('E_SPOIL_MISMATCH', 'duplicate spoiled ballot code in tally');
+      continue;
+    }
+    seenSpoiled.add(sp.code);
     const rec = an.spoiled.get(sp.code);
     if (rec === undefined) {
       R.checks['chk.benaloh.spoiled'] = 'fail';
@@ -742,6 +775,6 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
 
 function normalise(sel: Record<string, string[]>, m: Manifest): Record<string, string[]> {
   const o: Record<string, string[]> = {};
-  for (const c of m.contests) o[c.id] = sel[c.id] ?? [];
+  for (const c of m.contests) o[c.id] = Object.hasOwn(sel, c.id) ? (sel[c.id] ?? []) : [];
   return o;
 }
