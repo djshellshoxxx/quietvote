@@ -249,8 +249,11 @@ not add control sequencing or authenticated freshness.
   bucket (429 + Retry-After), `maxSseTotal` per process (503 BUSY). Streams end when the runtime is evicted/deleted or the server stops.
   Outbox is pruned 30 days after ARCHIVED (checked lazily on connect). The outbox is not otherwise size-capped (3 rows per entry).
 * **Webhooks** (`webhooks.ts`, `ssrf.ts`): `POST/GET /orgs/{org}/webhooks`, `DELETE /orgs/{org}/webhooks/{id}` (owner, signed, POST needs Idempotency-Key).
-  Body `{url, events[], election_id?}`; response includes the signing secret exactly once (`whsec_...`); URL and secret are sealed under the KEK in
-  `control.webhook`; the idempotency cache drops `secret` and `url`. Quota `maxWebhooksPerOrg` (10). Delivery: `POST` JSON with `QV-Webhook-Id`
+  Body `{url, events[], election_id?}`; response includes the signing secret exactly once (`whsec_...`); URL and secret are sealed in `control.webhook`
+  under the bound election's DEK, or under the KEK for organization-wide hooks and imported mirrors (no DEK). Startup
+  reseals older KEK-sealed election rows in one transaction; deleting an election deletes its hooks (with `webhook.delete`
+  audit rows). A full older copy of `control.sqlite` that still holds the wrapped DEK, plus the KEK, can still open them
+  (`test/req-webhook-sealing.test.ts`); the idempotency cache drops `secret` and `url`. Quota `maxWebhooksPerOrg` (10). Delivery: `POST` JSON with `QV-Webhook-Id`
   (stable across retries), `-Event`, `-Timestamp`, `-Signature: v1=hex(HMAC-SHA256(secret, "<ts>.<id>.<body>"))`. 2xx = delivered; 408/429/5xx/network/
   DNS failure = retry with exponential backoff (`webhookBackoffBaseMs` x2^n, cap `webhookMaxBackoffMs`, `webhookMaxAttempts` incl. first); other 4xx and
   3xx are permanent (redirects are NEVER followed). `webhookDisableAfter` consecutive failed deliveries disable the hook. Bounds: per-attempt deadline
@@ -1052,6 +1055,6 @@ Limits:
   request-to-response p99 about 25 s from queueing. Run `QV_LOAD=1` on the target machine.
 - QV-28-REQ-006: there is no `qv audit-schema` command; the column check is a test.
 - QV-28-REQ-009: the KEK is `<dataDir>/kek/kek.bin`, beside the databases, so a copy of the whole data
-  directory made before deletion can still decrypt. Webhook URLs and secrets, including those bound to
-  one election, are sealed with the KEK rather than the election DEK and are not erased with it.
+  directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
+  DEK and deleted with the election.
 - QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
