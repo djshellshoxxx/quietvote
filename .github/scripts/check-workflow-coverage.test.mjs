@@ -43,7 +43,7 @@ for (const event of ['pull_request', 'push']) {
       'package-lock.json', 'package.json', 'tsconfig.json',
       'VENDOR.lock', 'vendor/noble-curves/ed25519.js', 'vendor/noble-curves/README.md', 'scripts/vendor.mjs',
       'packages/crypto/src/hash.ts', 'packages/web/e2e/browser.ts',
-      'packages/web/COPY.md', 'docs/audit/2026-10-28/poc/B3/example.md',
+      'packages/web/COPY.md', 'docs/audit/2026-10-28/poc/B3/example.md', 'docs/data-inventory.json',
       'test-vectors/v1/README.md', '.github/scripts/check-workflow-coverage.test.mjs',
     ]) assert.equal(selected(input, paths), true, input);
     for (const input of ['README.md', 'docs/30-engineering-standards.md', 'wiki/FAQ.md']) {
