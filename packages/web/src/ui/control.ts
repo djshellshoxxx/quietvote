@@ -67,7 +67,7 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
     } catch (e) {
       if (!current()) return;
       // A refusal is final for these bytes; anything else may have arrived.
-      if (e instanceof ApiError && isDefiniteRefusal(e)) { pending = undefined; say('qv.console.rejected', true, d.error(e)); }
+      if (e instanceof ApiError && isDefiniteRefusal(e)) { pending = undefined; say('qv.console.rejected', true, h('code', {}, e.code)); }
       else say('qv.admin.uncertain', true);
       return;
     }

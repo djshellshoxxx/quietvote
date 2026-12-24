@@ -143,7 +143,8 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
     } catch (e) {
       if (!current()) return;
       // A refusal is final for these bytes, so the packet may be discarded. Anything else may have arrived.
-      if (e instanceof ApiError && isDefiniteRefusal(e)) { attempted = false; status('qv.console.rejected', true); result.append(d.error(e)); }
+      // The server code is shown, not the voter-facing error text, which speaks about ballots.
+      if (e instanceof ApiError && isDefiniteRefusal(e)) { attempted = false; status('qv.console.rejected', true); result.append(h('code', {}, e.code)); }
       else status('qv.admin.uncertain', true);
     }
   }); } }, t('qv.admin.submit'));
