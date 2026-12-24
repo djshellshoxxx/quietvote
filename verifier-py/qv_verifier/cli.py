@@ -5,13 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
 
 from . import IMPL_NAME, __version__
+from .api import UsageError, capabilities, verify_path
 from .runner import main_vectors
-from .election import verify_bundle
 from .errors import NotImplementedOp, QVError
-from .logio import load_json
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,9 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     verify.add_argument('--observed', help='JSON array of previously observed checkpoint notes')
     verify.add_argument('--witnesses', help='JSON array of trusted {name,pk} keys when absent from manifest')
     verify.add_argument('--extra-author-key', action='append', default=[], help='additional Ed25519 author key hex')
+    sub.add_parser('capabilities', help='list implemented operations and named unsupported features')
     args = ap.parse_args(argv)
     if args.cmd == "vectors":
         return main_vectors(args.dir, quiet=args.quiet, report_path=args.report)
+    if args.cmd == 'capabilities':
+        print(json.dumps(capabilities(), indent=2))
+        return 0
     if args.cmd == 'adapter':
         from .adapter import main_adapter
         return main_adapter(args.tree, content_only=args.content_only)
@@ -64,27 +66,11 @@ def main(argv: list[str] | None = None) -> int:
         return {'VERIFIED': 0, 'INVALID': 1, 'INCOMPLETE': 3}[report['status']]
     if args.cmd == 'verify':
         try:
-            path = Path(args.bundle)
-            if path.suffix.lower() == '.qvb':
-                from .archive import load_archive
-                if args.board:
-                    ap.error('a .qvb contains its own board; --board cannot replace archive evidence')
-                bundle = load_archive(path)
-            else:
-                bundle = load_json(path)
-            if not isinstance(bundle, dict):
-                raise QVError('E_SCHEMA', 'election bundle must be an object')
-            log = None
-            if args.board or 'board' in bundle:
-                log = {'board': load_json(Path(args.board)) if args.board else bundle['board']}
-                for field in ('receipts', 'observed', 'witnesses'):
-                    if getattr(args, field):
-                        log[field] = load_json(Path(getattr(args, field)))
-                if args.extra_author_key:
-                    log['extraAuthorKeys'] = args.extra_author_key
-            if log is None and (args.receipts or args.observed or args.witnesses or args.extra_author_key):
-                ap.error('log evidence options require --board or a bundled board export')
-            report = verify_bundle(bundle, log=log, allow_no_log=args.content_only)
+            report = verify_path(args.bundle, board=args.board, receipts=args.receipts,
+                                 observed=args.observed, witnesses=args.witnesses,
+                                 extra_author_keys=args.extra_author_key, allow_no_log=args.content_only)
+        except UsageError as exc:
+            ap.error(str(exc))
         except NotImplementedOp as exc:
             print(json.dumps({'status': 'NOT-IMPLEMENTED', 'detail': str(exc)}))
             return 3
