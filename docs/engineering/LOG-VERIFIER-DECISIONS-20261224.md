@@ -1,7 +1,7 @@
 # Log verifier decisions for the owner, 2026-12-24
 
-Experimental and unaudited. No behaviour was changed for these points: the approved text does not decide A to F, G waits for V13, and H is a cleanup. A to F
-come from comparing the verifiers on hostile log input; `npm run verifiers:compare` prints A, B, D and F on every run.
+Experimental and unaudited. No behaviour was changed for these points: the approved text does not decide A to F, I and J, G waits for V13, and H is a cleanup. A to F and I
+come from comparing the verifiers on hostile log input; `npm run verifiers:compare` prints A, B, D, F and I on every run.
 "TS" is `packages/protocol`, "qv-verify" is `packages/verifier` on top of it, "Python" is `verifier-py`.
 
 | # | Question | Options | Today | Risk | Recommendation |
@@ -13,5 +13,7 @@ come from comparing the verifiers on hostile log input; `npm run verifiers:compa
 | F | Only the last tree head lacks its witness quorum? (QV-18 §9.4: UI shows "NOT WITNESSED") | 1. PASS with that caveat; 2. INCOMPLETE | TS and Python PASS, qv-verify INCOMPLETE | 1 can present an unwitnessed end of the log as verified | 2 in all three |
 | G | Must a verifier apply the whole phase grammar? (QV-18 §5.2, §5.3 step 5, §13 step 5; terminal effects belong to the open V13 contract) | 1. all of it in both; 2. only the part each has now | qv-verify applies it. TS alone does not. Python passes an unnamed late record as `trustee_accept`, `trustee_decline`, `dkg_justification`, `keycheck`, `ceremony_abort`, `tally_aggregate`, `key_destruction` or `election_cancel` | A log with a late cancel or abort gets FAIL from one verifier and PASS from another | 1, as its own slice after V13 |
 | H | Is the static-roll waiver in the board grammar still wanted? (QV-16 §5.6 lets the manifest pin `roll.root`; QV-18 §5.2 and QV-34 line 482 put a `roll_commit` before the open in every election) | 1. remove the waiver; 2. repair it | `manifestDeclaresRoll` reads `roll` at the top level, but real records are `{body, sigs}`, so the waiver never applies and `roll_commit` is always required | None today, it fails closed. 2 would admit an open without the entry that its `roll_commit_seq` must name | 1 |
+| I | An unsigned `redactions` row that names no entry, or an entry twice? (QV-18 §12 gives the row a shape; §11.2 and §13 say nothing) | 1. ignore with a warning; 2. reject | TS and qv-verify PASS, Python FAIL (`E_LOG_FORMAT`) | 2 lets a relay fail an honest log with a row nobody signed; 1 accepts a careless export | 1 |
+| J | A manifest witness name with U+FEFF? (QV-16 has no name rule; C2SP forbids only Unicode spaces and `+`) | 1. accept in both; 2. refuse in both | TS refuses the manifest (`\s` in JavaScript includes U+FEFF), Python accepts it | Only an organiser can write such a name, but then the two verifiers disagree about the whole election | 2, together with control characters, at the next change of the signed schema |
 
 E (order of header `refs`) is closed: no text asks for an order, so Python dropped its rule. See `verifier-py/NOTES.md`.
