@@ -81,6 +81,9 @@ const bad = (message: string): Result<never> => err('QV_BOARD_BAD_PROOF', messag
  */
 export function assessMissingBallot(value: unknown, anchors: ReportAnchors, nowS: number): Result<MissingBallotAssessment> {
   try {
+    if (!Number.isSafeInteger(nowS) || nowS < 0 || Object.is(nowS, -0)) {
+      return bad('nowS must be a non-negative safe integer');
+    }
     const withFailed = isObject(value) && Object.hasOwn(value, 'failed_inclusion');
     if (!exactly(value, ['format', 'experimental', 'receipt', 'checkpoint_note', ...(withFailed ? ['failed_inclusion'] : [])]) ||
         value['format'] !== MISSING_BALLOT_FORMAT || value['experimental'] !== true || typeof value['checkpoint_note'] !== 'string') {

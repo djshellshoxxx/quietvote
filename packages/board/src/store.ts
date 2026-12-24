@@ -64,6 +64,7 @@ export class MemoryBoardStore implements BoardStore {
   appendEntry(e: StoredEntry): void {
     if (this.readOnly) throw new Error('store is read-only');
     if (e.seq !== this.entries.length) throw new Error('non-gapless append');
+    if (!(e.leafHash instanceof Uint8Array) || e.leafHash.length !== 32) throw new Error('leaf hash must be 32 bytes');
     const key = e.nonceKey;
     if (this.nonces.has(key)) throw new Error('duplicate nonce key');
     this.entries.push(copyEntry(e));
@@ -74,13 +75,21 @@ export class MemoryBoardStore implements BoardStore {
     return e ? copyEntry(e) : undefined;
   }
   leafHashes(start: number, end: number): Uint8Array[] {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < 0) {
+      throw new RangeError('leafHashes range must be non-negative safe integers');
+    }
+    if (start >= end) return [];
     return this.entries.slice(start, end).map((e) => e.leafHash.slice());
   }
   findByNonce(key: string): number | undefined {
     return this.nonces.get(key);
   }
   putCheckpoint(cp: StoredCheckpoint): void {
-    if (cp.root.length !== 32) throw new Error('checkpoint root must be 32 bytes');
+    if (this.readOnly) throw new Error('store is read-only');
+    if (!Number.isSafeInteger(cp.size) || Object.is(cp.size, -0) || cp.size < 0) {
+      throw new Error('checkpoint size must be a non-negative safe integer');
+    }
+    if (!(cp.root instanceof Uint8Array) || cp.root.length !== 32) throw new Error('checkpoint root must be 32 bytes');
     const old = this.cps.get(cp.size);
     if (old && !bytesEqual(old.root, cp.root)) throw new Error('conflicting checkpoint root');
     this.cps.set(cp.size, { ...cp, root: cp.root.slice() });
@@ -96,6 +105,7 @@ export class MemoryBoardStore implements BoardStore {
     return [...this.cps.values()].sort((a, b) => a.size - b.size).map((c) => ({ ...c, root: c.root.slice() }));
   }
   redactBody(seq: number): void {
+    if (this.readOnly) throw new Error('store is read-only');
     const e = this.entries[seq];
     if (e) e.body = null;
   }

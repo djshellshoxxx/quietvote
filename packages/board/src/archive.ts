@@ -22,6 +22,7 @@ export function readChecksummedArchive(buf: Uint8Array, limits: { maxFiles: numb
   for (const line of text.slice(0, -1).split('\n')) {
     const m = /^([0-9a-f]{64}) {2}([A-Za-z0-9._/-]{1,100})$/.exec(line);
     if (!m || sums.has(m[2]!)) throw new ArchiveError('BUNDLE_FORMAT', 'SHA256SUMS has a malformed or duplicate line');
+    if (m[2] === 'SHA256SUMS') throw new ArchiveError('BUNDLE_FORMAT', 'SHA256SUMS must not list itself');
     sums.set(m[2]!, m[1]!);
   }
   for (const [name, data] of files) {
