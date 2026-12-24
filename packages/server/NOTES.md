@@ -915,9 +915,14 @@ the sweep reports incomplete while continuing with later elections. Imported
 mirrors report failure under their existing non-signing policy. Clearing a
 quarantine now also requires a successful full SQLite check.
 
-This implements the scheduled **election-database** part of QV-28-REQ-020. It does
-not add unclean-start detection/audits, a control-database integrity/failure
-policy, or native crash-durability qualification. `auditLog` remains the log-only
+This implements the scheduled **election-database** part of QV-28-REQ-020.
+Unclean start: `instance_meta.server_run_state` is `running` from before startup
+recovery until a clean stop has drained all writers. A start that finds `running`
+sets `unclean_audit_pending` and, once listening, queues one full sweep
+(job trigger `unclean_start`); the flag clears only when no election was
+unavailable. A data directory from before this marker is not treated as unclean.
+It still does not add a control-database integrity/failure policy or native
+crash-durability qualification (`startup-kill.test.ts` covers process death only). `auditLog` remains the log-only
 recomputation helper; this extra SQLite check is composed by `selfAuditWork` and
 quarantine clearing. The first-diagnostic bound limits reported SQLite errors,
 not database scan duration; the checks use the existing synchronous SQLite API.

@@ -1060,6 +1060,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       const httpStopped = http.close();
       await Promise.all([gossipStopped, retentionStopped, jobsStopped, httpStopped, webhooks.idle()]);
       await pool.shutdown();
+      selfAudit.markStopped();
       control.close();
       releaseLock();
     })();
@@ -1070,6 +1071,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     async start() {
       if (stopped) throw new Error('server has stopped; build a new instance to restart');
       try {
+        selfAudit.markRunning();
         // Recover every live election's durable events even when no client reopens it after a crash.
         let after: string | undefined;
         for (;;) {
