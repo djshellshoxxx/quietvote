@@ -43,7 +43,7 @@ Minimum hardware (Phase 1, ≤ 10,000 voters/election): 1 vCPU, 1 GB RAM, 20 GB 
 2. Create unprivileged user `quietvote`; directories `/var/lib/quietvote` (0700), `/run/quietvote` (socket 0660 to proxy group).
 3. Generate the **STH signing key** on the host (Ed25519), store with 0600; export the public key into the instance descriptor. Back up offline (§7).
 4. Configure TLS (ACME) or Tor onion service (QV-26 §5); verify headers; disable access logs of IPs (QV-26 §6).
-5. Start service; run `quietvote doctor` (config lint: log policy, clock sync, file perms, disk space, backup configured, time source) — must pass before first election (QV-12-REQ-001).
+5. Start service; run `qv-server doctor` (config lint: log policy, clock sync, file perms, disk space, backup configured, time source) — must pass before first election (QV-12-REQ-001).
 6. Create instance admin credential: a signing key held by the organizer (no passwords), see §5.
 7. Publish `/.well-known/quietvote/instance` descriptor (version, build hash, STH key, log policy, support contact, operator-declared jurisdiction).
 8. Smoke test with a test election including Benaloh audit, then **delete** the test org (data export + secure delete).
@@ -177,7 +177,7 @@ Numerical targets are now proposed since the deployment assumption is fixed (sin
 ## 15. Requirements
 | ID | Requirement | Priority | Acceptance criteria | Verification |
 |---|---|---|---|---|
-| QV-12-REQ-001 | `quietvote doctor` shall validate log policy, perms, clock, disk, backup configuration, and refuse election opening on failure | Must | Misconfigured fixture fails with specific code | Integration |
+| QV-12-REQ-001 | `qv-server doctor` shall validate log policy, perms, clock, disk, backup configuration, and refuse election opening on failure | Must | Misconfigured fixture fails with specific code | Integration |
 | QV-12-REQ-002 | The server shall provide full org export and purge commands without operator-held secrets | Must | Export imported into a fresh instance yields identical verifier PASS | E2E |
 | QV-12-REQ-003 | No code path shall allow the operator to alter a manifest, add voters, or invalidate an election after signing | Must | Authorization tests; log shows only admin-signed changes | Security test |
 | QV-12-REQ-004 | The server shall fail closed on clock skew > 1 s and when restored log is behind a witnessed STH | Must | Fault-injection tests | Integration |
@@ -201,7 +201,7 @@ Operational data: aggregate metrics, config, rotated logs (no IPs). Controller: 
 | Ops dashboard leak | Misconfig | Metrics leak | Aggregates only | Low |
 
 ## 18. Interfaces and dependencies
-Upstream: QV-08 components, QV-11 gates, QV-31 field lists, QV-26 profiles. Downstream: QV-14 (support offering), QV-25 (policies). CLI: `quietvote doctor|export|purge|backup|restore|verify|rotate-sth-key`.
+Upstream: QV-08 components, QV-11 gates, QV-31 field lists, QV-26 profiles. Downstream: QV-14 (support offering), QV-25 (policies). CLI: `qv-server doctor`, `quietvote export|purge|backup`, `qv-backup restore`, `qv verify`, `quietvote rotate-sth-key`.
 
 ## 19. UX, accessibility, localization
 Admin tooling is CLI + generated static HTML status pages; CLI output machine-readable (`--json`) and screen-reader-friendly (no colour-only meaning). Admin guide translations are Could. Voter-facing outage notices are plain-language, localised, and accessible (QV-13).

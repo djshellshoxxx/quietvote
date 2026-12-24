@@ -7,13 +7,13 @@ import { join } from 'node:path';
 import { commandNames } from '../src/main.ts';
 import { ROOT } from './helpers.ts';
 
-/** Named by a document, not provided by `qv`. There is no `quietvote` executable; the server has `qv-server doctor`. */
+/** Named by a document, not provided by `qv`. There is no `quietvote` executable. */
 const NAMED_NOT_PROVIDED = [
-  'quietvote doctor', 'quietvote export', 'quietvote backup', 'quietvote restore', 'quietvote purge', 'quietvote verify',
+  'quietvote export', 'quietvote backup', 'quietvote purge', 'quietvote verify',
   'quietvote rotate-sth-key', 'quietvote import', 'quietvote serve', 'quietvote show', 'quietvote support-bundle',
   'quietvote verify-self', 'quietvote verify-spoiled',
-  'qv audit', 'qv audit-schema', 'qv ceremony', 'qv check-updates', 'qv export-org', 'qv import', 'qv init', 'qv kek',
-  'qv mirror-sync', 'qv rebuild-projections', 'qv restore-check', 'qv self-audit', 'qv verify-db', 
+  'qv audit', 'qv ceremony', 'qv check-updates', 'qv export-org', 'qv import', 'qv init', 'qv kek',
+  'qv mirror-sync', 'qv restore-check', 'qv self-audit', 'qv verify-db',
 ];
 /** Provided by `qv`, named by none of the documents read here (the built-in help does list them). */
 const PROVIDED_NOT_NAMED: string[] = [
