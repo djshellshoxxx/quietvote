@@ -20,6 +20,7 @@ import { cmdOnlineOrgExport } from './cmd-online-org-export.ts';
 import { cmdMirror } from './cmd-mirror.ts';
 import { cmdVerifyRelease } from './cmd-verify-release.ts';
 import { cmdVerifyClient } from './cmd-verify-client.ts';
+import { cmdWitnessServe } from './cmd-witness.ts';
 import { cmdEquivocationVerify } from './cmd-equivocation.ts';
 import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
@@ -68,6 +69,8 @@ usage:
   qv verify-client <url> --manifest <release-manifest.json> [--json]
                                    compare the web client a deployment serves with a local release manifest; https only
                                    (http on loopback); signatures are NOT checked: exit 3 bytes match, 1 difference
+  qv witness serve --config <file> --key <file> --state-dir <dir> [--port <n>] [--start-at-zero <origin>]...
+                                   run qv-server witness serve from PATH: cosign consistent checkpoints only
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -204,6 +207,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   mirror: cmdMirror,
   'verify-release': cmdVerifyRelease,
   'verify-client': cmdVerifyClient,
+  witness: { serve: cmdWitnessServe },
   equivocation: { verify: cmdEquivocationVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },

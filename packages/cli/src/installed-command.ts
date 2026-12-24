@@ -7,7 +7,7 @@ import { EXIT, type Io } from './io.ts';
 
 export interface InstalledProgram { command: string; prefix: string[] }
 export interface InstalledCommand {
-  binary: 'qv-trustee' | 'qv-migrate-archive';
+  binary: 'qv-trustee' | 'qv-migrate-archive' | 'qv-server';
   packageName: '@quietvote/trustee' | '@quietvote/server';
   unavailable: string;
 }

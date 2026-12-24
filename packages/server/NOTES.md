@@ -1051,3 +1051,15 @@ Limits:
   directory made before deletion can still decrypt. Webhook URLs and secrets, including those bound to
   one election, are sealed with the KEK rather than the election DEK and are not erased with it.
 - QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
+
+## Self-hosted witness and schema audit (QV-18-REQ-024, QV-28-REQ-006)
+
+- `qv witness serve` runs `qv-server witness serve` from PATH. POSIX only, loopback by default, plain HTTP: put it behind TLS.
+- Config: `{"name":"w.example","origins":[{"origin":"<checkpoint origin>","log_key":"<hex>"}]}`. Key: a `qv keygen --no-passphrase`
+  file, owner-only. The server's witness entry uses the same name and public key.
+- First enrolment of an origin needs `--start-at-zero <origin>` once. Never type it to get past a lost state file.
+  Restoring an old copy of `--state-dir` is not detectable: keep it out of roll-back backups.
+- After a crash, remove `<state-dir>/.qv-server.lock` once no witness process is running.
+- The server does not yet submit checkpoints itself (QV-18-REQ-021): something must carry them to the witness and post the
+  returned line to `POST /log/cosignatures`. No monitoring endpoint and no auto-enrolment.
+- `qv-server audit-schema --data-dir DIR` reads column names only; exit 1 on a finding.
