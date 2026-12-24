@@ -1372,7 +1372,7 @@ export function startApp(env: AppEnv): void {
             const text = opts.map((o) => `${label(o.id)} ${o.T}`).join(', ');
             const winners = res.outcome.kind === 'winners' ? res.outcome.winners ?? [] : [];
             return h('section', {}, h('h2', {}, userText(c?.title ?? res.contest)),
-              charts ? charts.renderBarChart({ t, rtl: tr.dir === 'rtl', h, nextId, userText }, c?.title ?? res.contest, { options: opts.map((o) => ({ id: o.id, label: label(o.id), count: o.T })), winners }) : null,
+              charts ? charts.renderBarChart({ t, rtl: tr.dir === 'rtl' }, c?.title ?? res.contest, { options: opts.map((o) => ({ id: o.id, label: label(o.id), count: o.T })), winners }, { h, nextId, userText }) : null,
               h('table', {}, h('caption', {}, userText(c?.title ?? res.contest)), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.results.option')), h('th', { scope: 'col' }, t('qv.results.count')))),
                 h('tbody', {}, ...opts.map((o) => h('tr', {}, h('th', { scope: 'row' }, userText(label(o.id))), h('td', {}, String(o.T), optionDisclosure(o.T, report.counts.counted, tr)))))),
               h('p', {}, t('qv.results.summary', { text })), h('p', {}, t('qv.results.participation', { count: res.participation })),

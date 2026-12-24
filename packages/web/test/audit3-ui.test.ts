@@ -90,7 +90,7 @@ test('B3-23: a malformed code is shown as is, never turned into a bogus link', (
 });
 
 test('B3-32: the chart figure has no role=group and is labelled by its figcaption', () => {
-  const fig = as<FakeNode>(renderBarChart({ t: (k) => k, rtl: false, h, nextId, userText }, 'T', { options: [{ id: 'a', label: 'A', count: 2 }, { id: 'b', label: 'B', count: 1 }] }) as unknown as FakeNode);
+  const fig = as<FakeNode>(renderBarChart({ t: (k) => k, rtl: false }, 'T', { options: [{ id: 'a', label: 'A', count: 2 }, { id: 'b', label: 'B', count: 1 }] }, { h, nextId, userText }) as unknown as FakeNode);
   assert.equal(fig.tag, 'figure');
   assert.equal(fig.getAttribute('role'), null);
   const cap = fig.find((n) => n.tag === 'figcaption')[0]!;
