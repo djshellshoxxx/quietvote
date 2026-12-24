@@ -2,7 +2,7 @@ name: ci
 
 # Speed policy (measured on run 41556033098: each "typecheck + test" cell spent 463 s in a serial
 # `npm run check` across 8 workspaces, bounded by single long tests):
-# - Workspace tests are split into 4 parallel shards balanced by measured duration.
+# - Workspace tests are split into 5 parallel shards balanced by measured duration (cli and server by file).
 # - Pull requests gate on Linux (node 22 floor + node 24 baseline). The 3-OS x 2-node matrix runs on
 #   main, merge queue, nightly, manual dispatch, or a PR carrying the `ci:full-matrix` label.
 # - Docs-only changes skip this workflow; files that tests read (audit evidence, COPY.md, vectors) still trigger it.
@@ -21,6 +21,7 @@ on:
       - '!wiki/**'
       - '!**/*.md'
       - 'docs/audit/**'
+      - 'docs/data-inventory.json'
       - 'packages/*/COPY.md'
       - 'test-vectors/**'
       - 'vendor/**'
@@ -34,6 +35,7 @@ on:
       - '!wiki/**'
       - '!**/*.md'
       - 'docs/audit/**'
+      - 'docs/data-inventory.json'
       - 'packages/*/COPY.md'
       - 'test-vectors/**'
       - 'vendor/**'
@@ -122,16 +124,21 @@ jobs:
         node:
           - 22
           - 24
-        # Balanced by measured CI duration (s): trustee 109, protocol 97, cli 80, server 58, board 47, web 32, verifier 26, crypto 4.
+        # Balanced for the slowest cell (windows-2025, node 22): seconds per workspace from hosted runs
+        # 50593890005 / 50594587956: server 997, cli 928, trustee 569, protocol 291, web 233, verifier 110,
+        # crypto 110, board 70. `name:i/N` runs part i of that workspace's test files (scripts/test-partition.mjs);
+        # .github/scripts/check-workflow-coverage.test.mjs proves every file runs in exactly one shard.
         shard:
-          - name: trustee+crypto
-            ws: 'trustee crypto'
-          - name: protocol+verifier
-            ws: 'protocol verifier'
-          - name: cli+board
-            ws: 'cli board'
-          - name: server+web
-            ws: 'server web'
+          - name: cli-1+board
+            ws: 'cli:1/2 board'
+          - name: cli-2+protocol
+            ws: 'cli:2/2 protocol'
+          - name: server-1+web
+            ws: 'server:1/2 web'
+          - name: server-2+verifier+crypto
+            ws: 'server:2/2 verifier crypto'
+          - name: trustee
+            ws: 'trustee'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -149,16 +156,19 @@ jobs:
         shell: bash
         run: |
           rc=0
-          for w in ${{ matrix.shard.ws }}; do
-            echo "::group::@quietvote/$w"
+          for entry in ${{ matrix.shard.ws }}; do
+            w="${entry%%:*}"
+            echo "::group::@quietvote/$entry"
             # Limit Windows Node 22 and 24 native-file suites to two concurrent test files.
             # This reduces simultaneous PowerShell startup pressure without changing any
             # native operation deadline, protected-file check, test, or failure outcome.
             args=()
+            if [[ "$entry" == *:* ]]; then args+=("--qv-partition=${entry#*:}"); fi
             if [[ "${{ matrix.os }}" == "windows-2025" && ( "$w" == "cli" || "$w" == "server" ) ]]; then
-              args=(-- --test-concurrency=2)
+              args+=(--test-concurrency=2)
             fi
-            npm test -w "@quietvote/$w" "${args[@]}" || { rc=1; echo "::error::@quietvote/$w tests failed"; }
+            if (( ${#args[@]} )); then args=(-- "${args[@]}"); fi
+            npm test -w "@quietvote/$w" "${args[@]}" || { rc=1; echo "::error::@quietvote/$entry tests failed"; }
             echo "::endgroup::"
           done
           exit $rc
@@ -237,6 +247,13 @@ jobs:
         run: python3 -I verifier-py/qv_verifier vectors test-vectors/v1
       - name: Production web build
         run: npm run build -w @quietvote/web
+      # QV-19-REQ-023, one-builder slice only: two separate build processes must emit identical bytes.
+      - name: Rebuild the web bundle twice and compare every byte
+        shell: bash
+        run: |
+          node packages/web/src/build/cli.ts "$RUNNER_TEMP/web-a"
+          node packages/web/src/build/cli.ts "$RUNNER_TEMP/web-b"
+          diff -r "$RUNNER_TEMP/web-a" "$RUNNER_TEMP/web-b"
       - name: Scoped i18n checks
         run: npm run i18n:check -w @quietvote/web
       - name: Dependency licence snapshot
