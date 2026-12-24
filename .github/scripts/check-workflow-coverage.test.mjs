@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @verifies QV-30-REQ-014 QV-30-REQ-015
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs';
 import { matchesGlob } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { partition } from '../../scripts/test-partition.mjs';
 
 // These tests inspect the repository's existing event/path-list layout, not
 // arbitrary YAML. A layout change fails explicitly for review; this helper is
@@ -109,10 +111,13 @@ test('Windows Node 22 and 24 native-file suites cap test-file fan-out but retain
   const testJob = source.split(/^  test:\n/m)[1]?.split(/^  [a-z][a-z0-9_-]*:\n/m)[0];
   assert.ok(testJob, 'review changed test-job layout');
   for (const exact of [
-    'for w in ${{ matrix.shard.ws }}; do',
+    'for entry in ${{ matrix.shard.ws }}; do',
+    'w="${entry%%:*}"',
+    'if [[ "$entry" == *:* ]]; then args+=("--qv-partition=${entry#*:}"); fi',
     'if [[ "${{ matrix.os }}" == "windows-2025" && ( "$w" == "cli" || "$w" == "server" ) ]]; then',
-    'args=(-- --test-concurrency=2)',
-    'npm test -w "@quietvote/$w" "${args[@]}" || { rc=1; echo "::error::@quietvote/$w tests failed"; }',
+    'args+=(--test-concurrency=2)',
+    'if (( ${#args[@]} )); then args=(-- "${args[@]}"); fi',
+    'npm test -w "@quietvote/$w" "${args[@]}" || { rc=1; echo "::error::@quietvote/$entry tests failed"; }',
     'exit $rc',
   ]) assert.ok(testJob.includes(exact), `CI coverage boundary changed: ${exact}`);
   assert.equal((testJob.match(/npm test -w/g) ?? []).length, 1, 'keep one shared authoritative test command');
@@ -144,4 +149,25 @@ test('coverage is explicit, bounded and non-gating, separate from the unchanged 
   assert.doesNotMatch(scripts, /\$\{\{/, 'inputs belong in env, never interpolated into shell code');
   assert.doesNotMatch(job, /--test-coverage-(?:lines|branches|functions)=/, 'reporting must not add or lower a threshold');
   assert.ok(job.indexOf('npm test -w') < job.indexOf('node scripts/coverage-report.mjs'), 'report after measurement, including failed outcomes');
+});
+
+test('the test shards run every workspace test file exactly once', () => {
+  const source = readFileSync(new URL('../workflows/ci.yml', import.meta.url), 'utf8');
+  const entries = [...source.matchAll(/^ {12}ws: '([^']+)'$/gm)].flatMap((match) => match[1].split(' '));
+  assert.ok(entries.length, 'review changed shard-matrix layout');
+  const packages = new URL('../../packages/', import.meta.url);
+  const workspaces = readdirSync(packages).filter((name) => existsSync(new URL(name + '/package.json', packages))
+    && JSON.parse(readFileSync(new URL(name + '/package.json', packages), 'utf8')).scripts?.test);
+  assert.deepEqual([...new Set(entries.map((entry) => entry.split(':')[0]))].sort(), workspaces.sort());
+  for (const workspace of workspaces) {
+    const own = entries.filter((entry) => entry.split(':')[0] === workspace);
+    if (own.length === 1 && own[0] === workspace) continue; // whole suite, one shard
+    const total = own.length;
+    assert.deepEqual(own.sort(), Array.from({ length: total }, (_, i) => `${workspace}:${i + 1}/${total}`), workspace);
+    const cwd = fileURLToPath(new URL(workspace + '/', packages));
+    const files = globSync('test/**/*.test.ts', { cwd }).map((file) => file.replaceAll('\\', '/')).sort();
+    const parts = own.map((_, i) => partition(workspace, files, i + 1, total));
+    assert.ok(parts.every((part) => part.length), workspace + ': empty part');
+    assert.deepEqual(parts.flat().sort(), files, workspace + ': parts must be complete and disjoint');
+  }
 });

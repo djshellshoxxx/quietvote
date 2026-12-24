@@ -71,7 +71,7 @@ test('real npm web precheck honors explicit lifecycle policy and preserves faile
     'packages/web/test/one.test.ts': "import {test} from 'node:test'; import {appendFileSync} from 'node:fs'; import assert from 'node:assert/strict'; import {value} from '../src/example.ts'; test('npm fixture', () => { assert.equal(value,1); appendFileSync('trace', 'test\\n'); });\n",
     'scripts/.fixture': '',
   });
-  for (const name of ['test-workspace.mjs', 'coverage-report.mjs']) copyFileSync(resolve(import.meta.dirname, name), join(root, 'scripts', name));
+  for (const name of ['test-workspace.mjs', 'test-partition.mjs', 'coverage-report.mjs']) copyFileSync(resolve(import.meta.dirname, name), join(root, 'scripts', name));
   const output = join(root, 'coverage.json');
   // npm test inherits the repository's ignore-scripts=true in CI. Select each
   // policy explicitly for this synthetic package; never enable hooks in the repository.
@@ -122,4 +122,25 @@ test('actual scheduling proves the old trailing concurrency cap is ignored and t
     '--test-reporter-destination=stdout', '--test-reporter-destination=' + destination]);
   assert.equal(after.status, 0, after.stderr + after.stdout);
   assert.deepEqual(JSON.parse(readFileSync(destination, 'utf8')), { maximum: 2, active: 0, completed: 4 });
+});
+
+test('--qv-partition runs each test file in exactly one part and rejects malformed or empty selections', (t) => {
+  const files = {};
+  for (const name of ['a', 'b', 'c', 'nested/d', 'e']) {
+    files[`test/${name}.test.ts`] = `import {test} from 'node:test'; test('case-${name.replace('/', '-')}', () => {});\n`;
+  }
+  const root = fixture(t, files);
+  const ran = (part) => {
+    const result = run(root, [launcher, `--qv-partition=${part}`]);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return [...result.stdout.matchAll(/case-[\w-]+/g)].map((match) => match[0]);
+  };
+  const first = ran('1/2'), second = ran('2/2');
+  assert.ok(first.length && second.length);
+  assert.deepEqual([...first, ...second].sort(), ['case-a', 'case-b', 'case-c', 'case-e', 'case-nested-d']);
+  for (const bad of [['--qv-partition=0/2'], ['--qv-partition=3/2'], ['--qv-partition=1'], ['--qv-partition=6/6'],
+    ['--qv-partition=1/2', '--qv-partition=2/2']]) {
+    const result = run(root, [launcher, ...bad]);
+    assert.notEqual(result.status, 0, bad.join(' ')); assert.doesNotMatch(result.stdout, /case-/);
+  }
 });
