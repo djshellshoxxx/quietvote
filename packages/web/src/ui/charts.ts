@@ -2,8 +2,8 @@
 // Text, not colour, carries the data: see flow/chart.ts for the accessibility rules and test/charts.test.ts for their checks.
 import { barSvg, chartModel, patternDefs, type ChartInput, type SvgNode } from '../flow/chart.ts';
 import type { MessageKey, Args } from '../i18n/index.ts';
-import { add, h, nextId } from './dom.ts';
-import { userText } from './user-text.ts';
+import type { h as createElement, nextId as createId } from './dom.ts';
+import type { userText as isolate } from './user-text.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -17,10 +17,15 @@ export function svgElement(n: SvgNode): SVGElement {
 export interface ChartEnv {
   t(key: MessageKey, args?: Args): string;
   rtl: boolean;
+  // The app passes its own DOM helpers: importing them here would split them out of the entry into a further chunk.
+  h: typeof createElement;
+  nextId: typeof createId;
+  userText: typeof isolate;
 }
 
 /** A figure with a labelled list of bars. Pair it with the data table (the text alternative) in the caller. */
 export function renderBarChart(env: ChartEnv, title: string, input: ChartInput): HTMLElement {
+  const { h, nextId, userText } = env;
   const m = chartModel(input);
   const prefix = nextId('qv-pat');
   const capId = nextId('qv-cap');
@@ -33,6 +38,6 @@ export function renderBarChart(env: ChartEnv, title: string, input: ChartInput):
       h('span', { class: 'qv-bar-value' }, value));
   });
   const fig = h('figure', { class: 'qv-chart', 'aria-labelledby': capId }, h('figcaption', { id: capId }, env.t('qv.results.chartLabel', { title })));
-  add(fig, [defs, h('ul', { class: 'qv-bars' }, ...rows)]);
+  fig.append(defs, h('ul', { class: 'qv-bars' }, ...rows));
   return fig;
 }
