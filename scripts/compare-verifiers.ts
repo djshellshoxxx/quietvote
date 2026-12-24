@@ -7,12 +7,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { verifyElection, type CheckId, type CheckStatus, type LogEvidence, type VerificationReport } from '@quietvote/protocol';
+import { compareReceiptChains } from './compare-verifiers-chain.ts';
 
 type Counts = Pick<VerificationReport['counts'], 'cast' | 'spoiled' | 'counted'>;
 type ExpectedReport = Pick<VerificationReport, 'verdict' | 'checks'> & { counts?: Counts; has_results?: boolean };
 type PythonReport = Pick<VerificationReport, 'verdict' | 'checks' | 'results'> & { counts: Counts; ctx_prefix?: string; codes: string[] };
 type Rejection = { verdict: string; error: string; failed_checks: string[] };
-type Group = 'shared' | 'log-layer';
+type Group = 'shared' | 'log-layer' | 'receipt-chain';
 type Case = {
   id: string; bundle: unknown; group?: Group; allowNoLog?: true; log?: LogEvidence; expected?: ExpectedReport;
   rejection?: Rejection;
@@ -166,9 +167,10 @@ for (let i = 0; i < cases.length; i++) {
   rows.push({ id: c.id, group: c.group ?? 'shared', scope, ts_verdict: ts.verdict, python_verdict: p.report?.verdict ?? 'THROW', compared, skipped, differences,
     ...(codeDifferences && { code_differences: codeDifferences }) });
 }
+rows.push(...compareReceiptChains(root));
 const failures = rows.filter((r) => r.differences.length);
 const verdictAgreements = rows.filter((r) => r.ts_verdict === r.python_verdict).length;
-const groups = Object.fromEntries((['shared', 'log-layer'] as const).map((group) => {
+const groups = Object.fromEntries((['shared', 'log-layer', 'receipt-chain'] as const).map((group) => {
   const members = rows.filter((r) => r.group === group);
   return [group, { cases: members.length, failures: members.filter((r) => r.differences.length).length }];
 }));
@@ -178,7 +180,7 @@ else {
   for (const row of failures) console.error(`${row.id}\n${row.differences.map((d) => `  ${d}`).join('\n')}`);
   console.log(`cross-verifier: ${rows.length - failures.length}/${rows.length} agree within shared capabilities; ${failures.length} disagree`);
   console.log(`Verdicts agree on ${verdictAgreements}/${rows.length}.`);
-  console.log(`Shared corpus ${groups['shared']!.cases} cases; log-layer evidence ${groups['log-layer']!.cases} cases; excluded ${excluded.length}.`);
+  console.log(`Shared corpus ${groups['shared']!.cases} cases; log-layer evidence ${groups['log-layer']!.cases} cases; receipt chain ${groups['receipt-chain']!.cases} cases; excluded ${excluded.length}.`);
   for (const row of rows.filter((r) => r.code_differences)) {
     console.log(`  note ${row.id}: finding codes differ (not a parity field): TS=${row.code_differences!.TS} Python=${row.code_differences!.Python}`);
   }
