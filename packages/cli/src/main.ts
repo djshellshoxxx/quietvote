@@ -11,6 +11,7 @@ import { cmdElectionSpoilCollect } from './cmd-spoil.ts';
 import { cmdKeygen } from './cmd-keygen.ts';
 import { cmdSelftest, cmdVerify } from './cmd-verify.ts';
 import { cmdVectorsCheck } from './cmd-vectors.ts';
+import { cmdVectorsAdapter } from './vectors-adapter.ts';
 import { cmdPolicyDraftTemplate, cmdPolicyDraftValidate } from './cmd-policy-draft.ts';
 import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovernanceVerify } from './cmd-governance.ts';
 import { EXIT, type Io } from './io.ts';
@@ -138,6 +139,8 @@ usage:
                                    all online commands accept --timeout-ms (1..120000, default 20000);
                                    server responses and downloads without election-export --verify remain unverified
   qv vectors check [dir] [--strict] [--json]
+  qv vectors adapter --tree <dir> [--content-only]
+                                   QV-34 conformance adapter: JSON Lines on stdin/stdout for scripts/conformance/run.mjs
   qv policy-draft template foundation|association|collective --out <draft.json> [--json]
   qv policy-draft validate <draft.json> [--json]
                                    unsigned policy planning only; no signatures, group authority or election binding;
@@ -169,7 +172,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },
   online: { ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
-  vectors: { check: cmdVectorsCheck },
+  vectors: { check: cmdVectorsCheck, adapter: cmdVectorsAdapter },
   'policy-draft': { template: cmdPolicyDraftTemplate, validate: cmdPolicyDraftValidate },
   governance: { prepare: cmdGovernancePrepare, sign: cmdGovernanceSign, export: cmdGovernanceExport, verify: cmdGovernanceVerify },
 };
