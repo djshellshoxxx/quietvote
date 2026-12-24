@@ -12,16 +12,16 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 
 | Spec | File | Reqs | Must | Must in scope | Must covered | Covered / in scope | Out of scope | Unassessed |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 0 | 0% | 0 | 0 |
-| QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 19 | 38% | 0 | 0 |
+| QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 2 | 33% | 0 | 0 |
+| QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 20 | 40% | 0 | 0 |
 | QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 3 | 23% | 0 | 0 |
 | QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 6 | 40% | 0 | 0 |
 | QV-05 | `docs/05-ballot-protocol.md` | 16 | 15 | 13 | 6 | 46% | 2 | 0 |
 | QV-06 | `docs/06-privacy-data-lifecycle.md` | 17 | 13 | 12 | 5 | 41% | 1 | 0 |
 | QV-07 | `docs/07-threat-model-security.md` | 76 | 63 | 51 | 23 | 45% | 12 | 0 |
-| QV-08 | `docs/08-architecture-deployment.md` | 35 | 26 | 25 | 8 | 32% | 1 | 0 |
+| QV-08 | `docs/08-architecture-deployment.md` | 35 | 26 | 25 | 10 | 40% | 1 | 0 |
 | QV-09 | `docs/09-api-data-contracts.md` | 20 | 17 | 17 | 11 | 64% | 0 | 0 |
-| QV-10 | `docs/10-user-experience.md` | 27 | 23 | 21 | 5 | 23% | 2 | 0 |
+| QV-10 | `docs/10-user-experience.md` | 27 | 23 | 21 | 6 | 28% | 2 | 0 |
 | QV-11 | `docs/11-testing-assurance.md` | 17 | 16 | 14 | 0 | 0% | 2 | 0 |
 | QV-12 | `docs/12-operations-administration.md` | 12 | 9 | 9 | 1 | 11% | 0 | 0 |
 | QV-13 | `docs/13-accessibility-localization.md` | 61 | 51 | 44 | 11 | 25% | 7 | 0 |
@@ -29,31 +29,31 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-16 | `docs/16-crypto-protocol.md` | 25 | 23 | 23 | 20 | 86% | 0 | 0 |
 | QV-17 | `docs/17-key-ceremony-trustees.md` | 27 | 20 | 20 | 8 | 40% | 0 | 0 |
 | QV-18 | `docs/18-bulletin-board-transparency.md` | 30 | 23 | 23 | 10 | 43% | 0 | 0 |
-| QV-19 | `docs/19-client-supply-chain.md` | 38 | 31 | 28 | 12 | 42% | 3 | 0 |
+| QV-19 | `docs/19-client-supply-chain.md` | 38 | 31 | 28 | 13 | 46% | 3 | 0 |
 | QV-20 | `docs/20-voting-methods.md` | 17 | 12 | 10 | 9 | 90% | 2 | 0 |
 | QV-24 | `docs/24-traceability-matrix.md` | 12 | 10 | 10 | 1 | 10% | 0 | 0 |
 | QV-25 | `docs/25-legal-compliance-licensing.md` | 9 | 6 | 5 | 0 | 0% | 1 | 0 |
-| QV-26 | `docs/26-network-metadata-privacy.md` | 15 | 10 | 9 | 0 | 0% | 1 | 0 |
+| QV-26 | `docs/26-network-metadata-privacy.md` | 15 | 10 | 9 | 1 | 11% | 1 | 0 |
 | QV-27 | `docs/27-project-governance-release.md` | 27 | 20 | 11 | 0 | 0% | 9 | 0 |
-| QV-28 | `docs/28-data-model-storage.md` | 21 | 18 | 18 | 3 | 16% | 0 | 0 |
+| QV-28 | `docs/28-data-model-storage.md` | 21 | 18 | 18 | 5 | 27% | 0 | 0 |
 | QV-29 | `docs/29-abuse-dos-prevention.md` | 25 | 20 | 19 | 4 | 21% | 1 | 0 |
-| QV-30 | `docs/30-engineering-standards.md` | 34 | 29 | 26 | 4 | 15% | 3 | 0 |
-| QV-31 | `docs/31-telemetry-observability.md` | 12 | 10 | 10 | 7 | 70% | 0 | 0 |
+| QV-30 | `docs/30-engineering-standards.md` | 34 | 29 | 26 | 5 | 19% | 3 | 0 |
+| QV-31 | `docs/31-telemetry-observability.md` | 12 | 10 | 10 | 8 | 80% | 0 | 0 |
 | QV-32 | `docs/32-federation-decentralization.md` | 8 | 3 | 1 | 0 | 0% | 2 | 0 |
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
-| QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 2 | 22% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 180 | 33% | 62 | 0 |
+| QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 3 | 33% | 2 | 0 |
+| **All** | | 730 | 592 | 530 | 193 | 36% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 290 |
-| `implemented_tested` | 193 |
+| `partial` | 316 |
+| `implemented_tested` | 207 |
 | `not_implemented` | 93 |
-| `implemented_untested` | 45 |
 | `process` | 36 |
 | `external` | 34 |
 | `deferred_out_of_v1` | 24 |
 | `blocked_decision` | 15 |
+| `implemented_untested` | 5 |
