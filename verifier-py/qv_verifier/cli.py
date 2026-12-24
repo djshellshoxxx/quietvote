@@ -8,6 +8,7 @@ import sys
 
 from . import IMPL_NAME, __version__
 from .api import UsageError, capabilities, verify_path
+from .recordfields import hex_field
 from .runner import main_vectors
 from .errors import NotImplementedOp, QVError
 
@@ -17,6 +18,11 @@ def main(argv: list[str] | None = None) -> int:
         prog="qv_verifier",
         description=f"{IMPL_NAME} {__version__}: independent QuietVote verifier "
         "(SKELETON, unaudited, not for real elections)",
+    )
+    ap.add_argument(
+        "--version",
+        action="version",
+        version=f"{IMPL_NAME} {__version__} (experimental, unaudited; not for real elections)",
     )
     sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("vectors", help="run a QV-34 vector tree (e.g. test-vectors/v1)")
@@ -34,12 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     rules.add_argument('--genesis-hash', required=True, help='independently obtained founding rule hash (lowercase hex)')
     verify = sub.add_parser('verify', help='verify an election JSON bundle or reference-server .qvb archive')
     verify.add_argument('bundle')
+    verify.add_argument('--manifest-hash', metavar='HEX', help='independently obtained manifest hash (64 lower-case hex digits)')
     verify.add_argument('--content-only', action='store_true', help='explicitly permit a scoped PASS without witnessed log integrity; supplied evidence is still checked')
     verify.add_argument('--board', help='board JSON export (qv-bundle/v1)')
     verify.add_argument('--receipts', help='JSON array of receipt samples')
     verify.add_argument('--observed', help='JSON array of previously observed checkpoint notes')
     verify.add_argument('--witnesses', help='JSON array of trusted {name,pk} keys when absent from manifest')
-    verify.add_argument('--extra-author-key', action='append', default=[], help='additional Ed25519 author key hex')
+    verify.add_argument('--extra-author-key', action='append', default=[], help='additional Ed25519 author key hex (up to 32, 64 lower-case hex digits)')
     sub.add_parser('capabilities', help='list implemented operations and named unsupported features')
     args = ap.parse_args(argv)
     if args.cmd == "vectors":
@@ -65,10 +72,15 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
         return {'VERIFIED': 0, 'INVALID': 1, 'INCOMPLETE': 3}[report['status']]
     if args.cmd == 'verify':
+        if args.manifest_hash is not None and not hex_field(args.manifest_hash, 32):
+            ap.error('--manifest-hash must be 64 lower-case hex digits')
+        if len(args.extra_author_key) > 32 or any(not hex_field(k, 32) for k in args.extra_author_key):
+            ap.error('at most 32 --extra-author-key values, each 64 lower-case hex digits')
         try:
             report = verify_path(args.bundle, board=args.board, receipts=args.receipts,
                                  observed=args.observed, witnesses=args.witnesses,
-                                 extra_author_keys=args.extra_author_key, allow_no_log=args.content_only)
+                                 extra_author_keys=args.extra_author_key, allow_no_log=args.content_only,
+                                 pinned_manifest_hash=args.manifest_hash)
         except UsageError as exc:
             ap.error(str(exc))
         except NotImplementedOp as exc:
