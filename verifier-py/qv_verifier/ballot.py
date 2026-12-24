@@ -139,7 +139,7 @@ def _require_keys(obj: Any, required: set[str], optional: set[str] = frozenset()
 
 
 def _require_hex(v: Any, rx: re.Pattern, what: str):
-    if not isinstance(v, str) or not rx.match(v):
+    if not isinstance(v, str) or rx.fullmatch(v) is None:
         raise QVError("E_SCHEMA", f"{what} is not lower-case hex of the required width")
 
 
@@ -189,8 +189,12 @@ def schema_envelope(env: Any) -> None:
         if "reveal" in env:
             _require_keys(env["reveal"], {"xi", "selections"}, what="reveal")
             _require_hex(env["reveal"]["xi"], HEX128, "reveal.xi")
-            if not isinstance(env["reveal"]["selections"], dict):
-                raise QVError("E_SCHEMA", "reveal.selections not an object")
+            sels = env["reveal"]["selections"]
+            if (not isinstance(sels, dict)
+                    or any(not isinstance(k, str) or not isinstance(v, list)
+                           or not all(isinstance(x, str) for x in v)
+                           for k, v in sels.items())):
+                raise QVError("E_SCHEMA", "reveal.selections must map contest IDs to arrays of strings")
     _require_hex(env["sig"], HEX128, "sig")
     _schema_body(env["body"])
 
@@ -239,6 +243,9 @@ def verify_envelope(manifest: dict, K: RPoint, ctx: bytes, roll: set[bytes], env
         msg = sig_spoil_msg(ctx, code, bytes.fromhex(env["reveal_digest"]))
     if not ed25519.verify(voter, msg, bytes.fromhex(env["sig"])):
         raise QVError("E_SIG", "ballot signature invalid")
+    if env["intent"] == "spoil" and "reveal" in env:
+        if H256("reveal", ctx, qvjson.jcs(env["reveal"])).hex() != env["reveal_digest"]:
+            raise QVError("E_SPOIL_MISMATCH", "reveal_digest does not match reveal")
     check_structure(manifest, body)  # 5
     pts = {}
     for c, e in _positions(body):  # 6
