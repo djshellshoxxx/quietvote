@@ -125,9 +125,8 @@ jobs:
         node:
           - 22
           - 24
-        # Balanced for the slowest cell (windows-2025, node 22): seconds per workspace from hosted runs
-        # 50593890005 / 50594587956: server 997, cli 928, trustee 569, protocol 291, web 233, verifier 110,
-        # crypto 110, board 70. `name:i/N` runs part i of that workspace's test files (scripts/test-partition.mjs);
+        # Balanced for windows-2025, the slowest system, by the measured seconds per file in
+        # scripts/test-partition.mjs. `name:i/N` runs part i of that workspace's test files;
         # .github/scripts/check-workflow-coverage.test.mjs proves every file runs in exactly one shard.
         shard:
           - name: cli-1+board
