@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
 const runner = new URL('./run-browser-journeys.sh', import.meta.url).pathname;
-const journeys = ['run', 'help', 'a11y', 'a11y-election', 'verifier', 'spoil-shares', 'server', 'registration', 'device-settings', 'vote-methods', 'split-origin', 'manifest-warnings', 'result-disclosures', 'display-time', 'receipt-standing', 'live-server', 'key-single-flight', 'browser-capabilities'];
+const journeys = ['run', 'help', 'a11y', 'a11y-election', 'verifier', 'spoil-shares', 'server', 'registration', 'device-settings', 'vote-methods', 'split-origin', 'manifest-warnings', 'result-disclosures', 'display-time', 'receipt-standing', 'live-server', 'key-single-flight', 'browser-capabilities', 'organizer-http.test'];
 function run({ failed = '', missingNode = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'qv-browser-runner-'));
   try {
