@@ -35,7 +35,12 @@ impl Value {
 
 /// Parse under the QV-JSON profile.
 pub fn parse(input: &[u8]) -> Result<Value, CoreError> {
-    let (value, unproven) = run(input, false)?;
+    parse_with_limit(input, MAX_INPUT_BYTES)
+}
+
+/// Parse under the QV-JSON profile with an explicit caller byte bound.
+pub(crate) fn parse_with_limit(input: &[u8], max_bytes: usize) -> Result<Value, CoreError> {
+    let (value, unproven) = run(input, false, max_bytes)?;
     // Checked last, so a definite structural rejection wins over "unsupported".
     if unproven {
         return Err(CoreError::Unsupported(Unsupported::UnprovenNfc));
@@ -46,11 +51,11 @@ pub fn parse(input: &[u8]) -> Result<Value, CoreError> {
 /// Parse an adapter request line: as [`parse`], but `null` is allowed and no
 /// NFC rule applies. Never use it for protocol artifacts.
 pub fn parse_transport(input: &[u8]) -> Result<Value, CoreError> {
-    run(input, true).map(|(value, _)| value)
+    run(input, true, MAX_INPUT_BYTES).map(|(value, _)| value)
 }
 
-fn run(input: &[u8], transport: bool) -> Result<(Value, bool), CoreError> {
-    if input.len() > MAX_INPUT_BYTES {
+fn run(input: &[u8], transport: bool, max_bytes: usize) -> Result<(Value, bool), CoreError> {
+    if input.len() > max_bytes {
         return Err(CoreError::Parse("input too large"));
     }
     let text = std::str::from_utf8(input).map_err(|_| CoreError::Parse("invalid UTF-8"))?;

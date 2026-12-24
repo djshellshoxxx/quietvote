@@ -28,6 +28,7 @@ pub mod board;
 pub mod encoding;
 mod error;
 pub mod framed;
+pub mod governance;
 pub mod merkle;
 mod nfc;
 pub mod qvjson;
