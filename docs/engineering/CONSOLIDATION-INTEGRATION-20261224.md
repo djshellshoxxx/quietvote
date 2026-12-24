@@ -15,8 +15,9 @@ consolidation baseline, the stacked integration graph, the Round-4 exclusive fil
 | `main` (`origin/main`) | Published default branch (through PR #95) | `0bce3a64e8ca35a274cbbfa9f96645cbe2f43a7f` (`0bce3a64`) | Ancestor of PR #71 (`0` commits behind PR #71; demo fixes already contained) |
 | PR #71 (`codex/quietvote-comprehensive-consolidation`) | Consolidation candidate base | `498989627b8bcf9f6676f136342f570bfbe8851d` (`49898962`) | Base of PR #97; contains `main` (`0bce3a64`) |
 | PR #97 (`nodata/modest-brahmagupta-kv0oiy`) | Portable protocol/SDK conformance stack | `d379f131ebe79640ec852a759da8906d272243b6` (`d379f131`) | `180` commits on PR #71 (`49898962`); base of PR #98 |
-| PR #98 (`nodata/charming-newton-gwl5ve`, Round-3 base) | Protocol, SDK, and app engineering round | `a199abac34d3891678925e12b1c564ad1ea56ece` (`a199aba`) | `92` commits on PR #97 (`d379f131`); base of Round-4 worktrees |
-| PR #96 (`docs/owner-crypto-direction-20261210`) | Owner cryptographic roadmap note | `9aa33ab8180f1d9d0698e2f0eb9c134144cafb38` (`9aa33ab`) | Already cherry-picked at `de9ee9a1f722d6eb52cea5e679024750bdd97f0a` (`de9ee9a`); `git diff 9aa33ab a199aba -- docs/future/CRYPTOGRAPHIC-ROADMAP.md` is empty |
+| PR #98 (`nodata/charming-newton-gwl5ve`, Round-3 start) | Initial Round-4 worktree fork point | `a199abac34d3891678925e12b1c564ad1ea56ece` (`a199aba`) | `92` commits on PR #97 (`d379f131`); initial fork point of the 7 isolated Round-4 swarm branches |
+| PR #98 (`nodata/charming-newton-gwl5ve`, current head) | Latest upstream PR #98 integration head | `66997469b80f2cffd4a1aef622a10e8b105e72c0` (`6699746`) | `+49` commits on `a199aba` (landed `web-organizer`, Python QV-34 P2 gate, `server-ops`, `cli-board`, `ci-trace`); base of `round4/consolidated` |
+| PR #96 (`docs/owner-crypto-direction-20261210`) | Owner cryptographic roadmap note | `9aa33ab8180f1d9d0698e2f0eb9c134144cafb38` (`9aa33ab`) | Already cherry-picked at `de9ee9a1f722d6eb52cea5e679024750bdd97f0a` (`de9ee9a`); `git diff 9aa33ab 6699746 -- docs/future/CRYPTOGRAPHIC-ROADMAP.md` is empty |
 | PR #27 (`claude/laughing-volta-61srfa`) | Historical donor / audit handoff branch | `2aaf0a01816afb256a804c23dd45de86eca2a993` (`2aaf0a0`) | Preserved intact; **0 uncaptured decision-free diffs**; never merged wholesale |
 
 ## 2. Dependency and integration graph
@@ -25,8 +26,8 @@ consolidation baseline, the stacked integration graph, the Round-4 exclusive fil
 flowchart LR
   MAIN["main 0bce3a64\n(PR #95 demo fixes)"] --> PR71["PR #71 49898962\n(consolidation base)"]
   PR71 --> PR97["PR #97 d379f131\n(+180 commits: portable core/SDK)"]
-  PR97 --> PR98["PR #98 a199aba\n(+92 commits: round-3 stack)"]
-  PR98 --> R4["Round-4 isolated lanes\n(round4/swarm-*)"]
+  PR97 --> PR98["PR #98 6699746\n(round-3 stack)"]
+  PR98 --> R4["round4/consolidated\n(7 merged Round-4 swarms)"]
 
   PR96["PR #96 9aa33ab\n(CRYPTOGRAPHIC-ROADMAP.md)"] -. "cherry-picked as de9ee9a\n(identical file in #98)" .-> PR98
   PR27["PR #27 2aaf0a0\n(donor handoff)"] -. "0 uncaptured decision-free diffs;\npreserved intact, never merged wholesale" .-> HOLD["Historical hold /\nowner gates"]
@@ -128,7 +129,8 @@ against the live `a199aba` source tree and present **strictly bounded options** 
        prefix check).
     3. **Roll root/size pairing:** TS [manifest.ts](../../packages/protocol/src/manifest.ts) (line 139) requires
        `roll.root` and `roll.size` to be either both present or both absent; Python
-       [manifest.py](../../verifier-py/qv_verifier/manifest.py) (lines 233–243) validates them independently.
+       [manifest.py](../../verifier-py/qv_verifier/manifest.py) (lines 233–243) validated them independently at `a199aba`.
+    - *Round-4 (`round4/consolidated`) status:* Spec-derived checks (`yes-no` forbids `winners`, non-`yes-no` forbids `rule`, `roll.root` requires `roll.size`, and manifest-level `bb.witnesses` rejects `quietvote/` prefix and `w.pk == bb.log_pk`) now match in Python [manifest.py](../../verifier-py/qv_verifier/manifest.py). Owner-gated numeric/string upper bounds and `roll.size`-without-`roll.root` remain open under `DR-B1-08` below.
 - **Bounded implementation options (owner decision required; not selected here):**
   - **Option A (adopt TS bounds as normative):** Codify the TS upper bounds, witness prefix/`log_pk` manifest checks,
     and `roll.root`/`roll.size` pairing in QV-16 and enforce them identically in `verifier-py/qv_verifier/manifest.py`.
@@ -260,6 +262,7 @@ against the live `a199aba` source tree and present **strictly bounded options** 
 | Core byte contract | [GOVERNANCE-CORE.md](../GOVERNANCE-CORE.md) | `qv-governance/1` `group-rules`, `qv-governance-export/1`, `GF`/`GH` domain-separated hashing, consecutive version chain (`1..64`), genesis vs previous-steward quorum, conservative `rules`/`entrenched` classifier, unsigned optional `ratification.manifest_hash`, bounded parser limits (`4 MiB` export, `64 KiB` body, `<= 128` envelopes) | Never accepted as a suite-v1 record; does not change signed election bytes; does not assert valid governed elections or elapsed review time |
 | TypeScript implementation | [governance.ts](../../packages/protocol/src/governance.ts) | `governanceHash`, `governanceGroupId`, `validateGroupRulesBody`, `groupRulesHash`, `groupRulesSignatureDigest`, `signGroupRules`, `verifyGroupRulesExport` with pure synchronous `verifyRatification` callback; returns `VERIFIED` / `INCOMPLETE` / `INVALID` and `E_RULES_*` codes | Rejects async/thenable callbacks; any unratified amendment yields `INCOMPLETE` while pinning `active_rules_hash` to the last consecutively ratified version |
 | Python independent verifier | [governance.py](../../verifier-py/qv_verifier/governance.py) + [cli.py](../../verifier-py/qv_verifier/cli.py) (lines 29–34, 53–66) | Independent pure-Python verification of `qv-governance/1` (`verify_group_rules_json`, `validate_policy`) and `qv_verifier governance verify <export> --identity-key <hex> --genesis-hash <hex>` CLI subcommand (exits `0` VERIFIED, `1` INVALID, `3` INCOMPLETE, `2` I/O/usage) | Checks pinned rule history only; never fabricates ratification evidence via CLI flags; does not emit an election verdict |
+| Rust pure-hash core (Round 4) | [governance.rs](../../rust/crates/quietvote-core/src/governance.rs) | Pure-hash `qv-governance/1` schema, `GF`/`GH` hash/digest helpers, version-chain and conservative amendment checks (`verify_rule_history_signatures_not_checked`) | Explicitly does **not** verify Ed25519 signatures (pending approved Rust crypto dependency ADR); never emits `VERIFIED` |
 
 - **Unimplemented / held governance backlog** (outside `qv-governance/1` above): governed-election manifest binding and
   independently verified ratification evidence, proposals/attachments (`QV-02-REQ-020..023`), member key
