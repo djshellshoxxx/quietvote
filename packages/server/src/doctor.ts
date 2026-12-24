@@ -118,7 +118,7 @@ export function runDoctor(options: ServerOptions): DoctorReport {
   const nowMs = cfg.now();
   const evidence: Evidence = { newestMs: 0, open: false, unaggregated: false, gossip: [] };
   const present = existsSync(cfg.dataDir);
-  const db = present ? databases(cfg.dataDir, evidence) : notRun('database', 'NO_DATA_DIR');
+  const db = present ? databases(cfg.dataDir, evidence) : fail('database', 'NO_DATA_DIR');
   const readable = db.status === 'pass';
   const checks: DoctorCheck[] = [
     logPolicy(),

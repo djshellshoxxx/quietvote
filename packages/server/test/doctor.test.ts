@@ -94,7 +94,8 @@ test('doctor reports a missing data directory without creating it, and rejects b
     assert.equal(doctorMain(['--config', config, '--json'], sink, sink), 1);
     const report = JSON.parse(out) as DoctorReport;
     assert.equal(report.ok, false);
-    assert.equal(code(report, 'database'), 'NO_DATA_DIR');
+    // On its own: file permissions, which also fail here, are not checked on Windows.
+    assert.deepEqual(report.checks.find((c) => c.check === 'database'), { check: 'database', status: 'fail', code: 'NO_DATA_DIR' });
     assert.equal(existsSync(dataDir), false);
     assert.doesNotMatch(out, /secret-token/);
     assert.ok(!out.includes(root) && !out.includes(inJson(root)));
