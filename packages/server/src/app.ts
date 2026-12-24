@@ -1112,6 +1112,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         loadTimer.unref();
         retention.start();
         selfAudit.start();
+        gossip.startup();
         return { ...a, url: a.socketPath === undefined ? `http://${a.host}:${a.port}` : '' };
       } catch (error) {
         await stop();
