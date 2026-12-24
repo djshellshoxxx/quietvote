@@ -915,11 +915,10 @@ export function startApp(env: AppEnv): void {
       clear(act);
       controls = [pass, show, file, recovery];
       setBusy(busy);
-      const unlock = (password: string) => unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
       if (have) {
         pass.autocomplete = 'current-password';
         add(act, [field(t('qv.key.passphrase'), pass), h('label', {}, show, ' ', t('qv.key.show')),
-          control(btn(t('qv.key.unlock'), () => run(async (current) => { const password = pass.value; clear(status); status.textContent = t('qv.key.working'); const u = await unlock(password); if (current()) status.textContent = ''; await finish(u.signer, current); }), { primary: true }))]);
+          control(btn(t('qv.key.unlock'), () => run(async (current) => { const password = pass.value; clear(status); status.textContent = t('qv.key.working'); const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession }); if (current()) status.textContent = ''; await finish(u.signer, current); }), { primary: true }))]);
         return;
       }
       const gen = control(btn(t('qv.key.generate'), () => { if (busy || !here()) return; pass.value = generatePassphrase(systemRng); show.checked = true; pass.type = 'text'; status.textContent = t('qv.key.generated', { words: pass.value }); }));
@@ -937,7 +936,7 @@ export function startApp(env: AppEnv): void {
             if (selectedMode === 'recovery') {
               const restored = await restoreFromRecovery({ storage: L.storage, slot, code: recovery.value, passphrase: password, onlyIfAbsent: true, canInstall: current });
               if (!current()) return;
-              const u = await unlock(password);
+              const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
               recovery.value = '';
               return await finish(u.signer, current, restored.publicKey);
             }
@@ -946,7 +945,7 @@ export function startApp(env: AppEnv): void {
               if (!f) { status.textContent = t('qv.key.importMissing'); return; }
               const imported = await importKeyFile({ storage: L.storage, slot, text: await f.text(), passphrase: password, deps: keyDeps(), onlyIfAbsent: true, canInstall: current });
               if (!current()) return;
-              const u = await unlock(password);
+              const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
               return await finish(u.signer, current, imported.publicKey);
             }
             const chk = checkPassphrase(password);
@@ -955,7 +954,7 @@ export function startApp(env: AppEnv): void {
             const k = await createKey({ storage: L.storage, slot, passphrase: password, onlyIfAbsent: true, canInstall: current });
             if (!current()) return;
             const persisted = await L.storage.requestPersistence();
-            const u = await unlock(password);
+            const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
             if (current()) status.textContent = `${t('qv.key.fingerprint', { words: k.fingerprint.join(' ') })} ${k.atFloor ? t('qv.key.floorWarn') : ''} ${persisted ? '' : t('qv.key.persistDenied')}`;
             await finish(u.signer, current);
         }), { primary: true }))]);
