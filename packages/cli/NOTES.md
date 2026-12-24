@@ -349,3 +349,15 @@ Purge is not built. It would need an organization removal/tombstone route (only
 per-election delete exists), a published reason code for operator removal, the
 ARCHIVED export-acknowledgement/notice conditions, and a decision on which hashes
 and pseudonymous keys are retained (QV-25).
+
+## Mirror (QV-08-REQ-025, partial)
+
+`qv mirror --server --id --log-key --dir` copies one election log and accepts a
+new tree head only if the saved entries plus newly served ones reproduce both the
+saved and the new root (no server proof is used). Rollback, fork (kept as
+`qv-equivocation/v1`), non-extension and body-digest mismatch exit 1 and keep
+evidence without replacing anything. `head.note` is an ordinary private file, not
+the durable checkpoint custody of QV-18-REQ-026: deleting or restoring `--dir`
+resets what is remembered. Not covered: exchange of tree heads between monitors,
+entry authority/ballot verification and re-serving (QV-18-REQ-025), polling
+(rerun it from a scheduler).
