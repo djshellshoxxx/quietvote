@@ -9,7 +9,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.shell.skip`: Skip to main content
 - `qv.shell.nav`: Main
 - `qv.shell.language`: Language
-- `qv.shell.privacyLink`: Privacy and limits
 - `qv.shell.helpLink`: Help and accessibility
 - `qv.shell.electionId`: Election ID
 - `qv.shell.copy`: Copy
@@ -100,6 +99,8 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.privacy.review` **[normative]**: This system has {status, select, reviewed {been independently reviewed by {reviewer} on {date}} other {not yet been independently reviewed}}.
 - `qv.privacy.why` **[normative]**: Why can't I just trust this?
 - `qv.privacy.whyBody` **[normative]**: This page is delivered by a server. A dishonest server could send you software that behaves differently. That is why the count can be checked by free software you run yourself, why you can test your ballot before casting it, and why you can compare this page with the official release.
+- `qv.privacy.claimed.head` **[normative]**: What this protects
+- `qv.privacy.g4.one` **[normative]**: This election allows one ballot. Once it is recorded, you cannot change your vote.
 
 ## Voting key (step 2)
 
@@ -596,6 +597,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 ## Navigation
 
+- `qv.nav.privacy`: Privacy and limits
 - `qv.nav.home`: Home
 - `qv.nav.rules`: Rules and privacy
 - `qv.nav.vote`: Vote
@@ -608,3 +610,17 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 ## Accessibility names
 
 - `qv.a11y.working`: Working
+
+## Who can see what
+
+- `qv.vis.title` **[normative]**: Who can see what
+- `qv.vis.public` **[normative]**: Everyone with the public record
+- `qv.vis.org` **[normative]**: Organizers
+- `qv.vis.trustees` **[normative]**: Trustees (acting together)
+- `qv.vis.server` **[normative]**: Server operator
+- `qv.vis.publicBody` **[normative]**: They see your voting key, your locked ballot, its code and when it was recorded.
+- `qv.vis.orgBody` **[normative]**: They run the election. They may know which voting key is yours.
+- `qv.vis.trusteesBody` **[normative]**: Enough of them together could open one ballot. By design they open only the total.
+- `qv.vis.serverBody` **[normative]**: Sees the public record and that your device connected to this site.
+- `qv.vis.who` **[normative]**: Who can see it once recorded: {who, list}.
+- `qv.vis.choice` **[normative]**: Your device locks your choice. After sending, only trustees acting together could open it.

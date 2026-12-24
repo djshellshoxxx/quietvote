@@ -50,6 +50,7 @@ import { pinnedPreloads } from '../util/pinned-preload.ts';
 import { adminPanel } from './admin.ts';
 import { manifestWarnings } from './manifest-warnings.ts';
 import { optionDisclosure, smallRollDisclosure } from './result-disclosures.ts';
+import { privacyLink, privacyPanel, whoCanSee } from './privacy-panel.ts';
 
 export interface AppEnv {
   root: HTMLElement;
@@ -536,6 +537,8 @@ export function startApp(env: AppEnv): void {
       say.say(t('qv.shell.loadingSlow'), false, () => currentRoute(epoch));
     }, 8000);
     const r: Route = parseRoute(location.pathname);
+    closePrivacy?.();
+    closePrivacy = undefined;
     if (r.name !== 'election') stopLive();
     nav.replaceChildren(link('/', t('qv.nav.home'), '', r), link('/new', t('qv.nav.create'), '', r), link('/verify', t('qv.nav.verify'), '', r), link('/help', t('qv.shell.helpLink'), '', r));
     try {
@@ -597,25 +600,31 @@ export function startApp(env: AppEnv): void {
       h('h2', {}, t('qv.help.report')), h('p', {}, t('qv.help.reportBody')), h('p', {}, t('qv.phish.neverask')));
   }
 
-  function guaranteePanel(L: Loaded | undefined): HTMLElement {
-    const m = L?.ctx?.manifest;
-    const t_ = m?.t ?? 3, n_ = m?.n ?? 5;
-    const names = m?.trustees.map((x) => x.name) ?? [];
-    const ncs: MessageKey[] = ['qv.privacy.nc2', 'qv.privacy.nc3', 'qv.privacy.nc4', 'qv.privacy.nc5', 'qv.privacy.nc6', 'qv.privacy.nc7'];
-    return h('section', { 'aria-labelledby': 'g-h' },
-      h('h2', { id: 'g-h' }, t('qv.privacy.headline')),
-      h('p', {}, t('qv.privacy.g1')), h('p', {}, t('qv.privacy.g2', { t: t_, n: n_, trustee_names: names })),
-      h('p', {}, t('qv.privacy.g3')), h('p', {}, t('qv.privacy.g4')), h('p', {}, t('qv.privacy.public')),
-      h('h3', {}, t('qv.privacy.notclaimed.head')),
-      h('ul', {}, h('li', {}, t('qv.privacy.nc1', { t: t_ })), ...ncs.map((k) => h('li', {}, t(k)))),
-      h('p', {}, t('qv.privacy.review', { status: 'other' })),
-      h('details', {}, h('summary', {}, t('qv.privacy.why')), h('p', {}, t('qv.privacy.whyBody'))));
-  }
-
+  let closePrivacy: (() => void) | undefined;
   function electionHeader(L: Loaded): HTMLElement {
     const idText = L.ctx ? electionIdOf(hexToBytes(L.ctx.manifestHashHex, 32)) : '';
+    closePrivacy?.();
+    const privacy = privacyLink(electionPath(L.apiId, 'rules') + location.hash, L.ctx?.manifest, tr);
+    closePrivacy = privacy.close;
     return h('header', { class: 'election-head' }, h('p', {}, L.ctx?.manifest.title ?? L.title),
-      idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null);
+      idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null, privacy.link);
+  }
+
+  /** QV-10-REQ-002: the panel appears on the first screen opened for an election, until the voter has confirmed reading it. */
+  const privacyShownAt = new Map<string, number>();
+  function firstEntryPanel(L: Loaded, epoch: number): HTMLElement | null {
+    const first = privacyShownAt.get(L.cacheKey) ?? epoch;
+    privacyShownAt.set(L.cacheKey, first);
+    if (first !== epoch) return null;
+    const box = h('div', { class: 'first-entry', hidden: true });
+    const hash = L.ctx?.manifestHashHex;
+    // An unreadable setting shows the panel: the safe direction.
+    void (async () => hash === undefined || (await storage.current.getSettings()).rulesSeen[hash] !== true)().catch(() => true).then((show) => {
+      if (!show || !currentRoute(epoch)) return;
+      box.append(privacyPanel(L.ctx?.manifest, tr));
+      box.hidden = false;
+    });
+    return box;
   }
 
   async function electionView(r: Extract<Route, { name: 'election' }>, epoch: number): Promise<void> {
@@ -643,7 +652,10 @@ export function startApp(env: AppEnv): void {
     const sub = r.view;
     const tabs = h('ul', { class: 'tabs' }, ...([...(['overview', 'rules', 'key', 'vote', 'receipt', 'results', 'admin'] as const), ...(L.ctx?.manifest.spoil_trustee_decrypt === true ? (['spoils'] as const) : [])]).map((v) =>
       h('li', {}, link(electionPath(r.id, v === 'overview' ? '' : v) + location.hash, t(({ overview: 'qv.nav.home', rules: 'qv.nav.rules', key: 'qv.key.title', vote: 'qv.nav.vote', receipt: 'qv.nav.receipt', results: 'qv.nav.results', admin: 'qv.nav.admin', spoils: 'qv.spoil.title' } as const)[v]), '', r))));
-    const head = [electionHeader(L), tabs, liveLine];
+    const head: Child[] = [electionHeader(L), tabs, liveLine];
+    // The rules page carries the panel itself.
+    if (sub === 'rules') privacyShownAt.set(L.cacheKey, epoch);
+    else head.push(firstEntryPanel(L, epoch));
     // Enrollment precedes DKG/roll commitment. This path cannot cast or claim roll membership.
     if (L.ctx === undefined && frag.token && ['overview', 'rules', 'key'].includes(sub)) {
       const summary = await L.api.election(L.apiId);
@@ -683,7 +695,7 @@ export function startApp(env: AppEnv): void {
             btn(t('qv.election.v1.none'), () => go(electionPath(r.id, 'rules') + location.hash))), msg),
         h('p', {}, link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules'))));
     }
-    if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), guaranteePanel(L),
+    if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), privacyPanel(ctx.manifest, tr),
       settingsChoice('qv.election.rulesAck', (s) => s.rulesSeen[ctx.manifestHashHex] === true,
         (s, checked) => ({ ...s, rulesSeen: { ...s.rulesSeen, [ctx.manifestHashHex]: checked } }), () => currentRoute(epoch)),
       h('p', { class: 'hint' }, t('qv.election.rulesAckHint')), link(electionPath(r.id, 'key') + location.hash, t('qv.shell.continue'), 'btn primary'));
@@ -1008,7 +1020,7 @@ export function startApp(env: AppEnv): void {
       }, { disabled: marker === undefined });
       render(t('qv.nav.vote'), ...head, title,
         detail, codeEl(/^[0-9a-f]{64}$/.test(code) ? ballotCodeDisplay(hexToBytes(code, 32)) : t('qv.receipt.pendingTitle')),
-        saveCode(L, code), retryOut, check, btn(clearLabel(), () => { void clearDevice(); }), out);
+        whoCanSee('recorded', tr), saveCode(L, code), retryOut, check, btn(clearLabel(), () => { void clearDevice(); }), out);
       if (session) stopBallotView = session.ctl.subscribe(drawRetry);
       drawRetry();
       return;
@@ -1117,7 +1129,7 @@ export function startApp(env: AppEnv): void {
         const showReminder = !confirmedHere && reminderFor === disp;
         const castB = btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true, disabled: !canCast(s), id: 'cast-btn' });
         const testB = btn(t('qv.ballot.test'), async () => { const p = ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false }); draw(); await p; draw(); }, { primary: true, disabled: !canAudit(s), id: 'test-btn' });
-        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), saveCode(L, ctl.codeHex ?? ''),
+        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), whoCanSee('recorded', tr), saveCode(L, ctl.codeHex ?? ''),
           h('details', {}, h('summary', {}, t('qv.ballot.readSlowly')), h('p', {}, spokenForm(disp))),
           h('h2', {}, t('qv.ballot.choose')), h('p', {}, t('qv.vote.codeWhat')),
           h('div', { class: 'row equal' }, h('div', {}, castB, h('p', { class: 'hint' }, t('qv.ballot.castHelp'))), h('div', {}, testB, h('p', { class: 'hint' }, t('qv.ballot.testHelp')))),
@@ -1143,7 +1155,7 @@ export function startApp(env: AppEnv): void {
         const titleKey = receiptTitle(s.outcome);
         add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t(titleKey)), rep?.codeDisplay ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay)) : null,
           rep?.seq !== undefined && loggedAt !== undefined && s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.logged', { time: loggedAt, seq: rep.seq })) : null,
-          s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.proves')) : s.outcome === 'PENDING_UNCONFIRMED' ? h('p', {}, t('qv.receipt.pendingBody')) : null, h('p', {}, t('qv.receipt.doesnt')), h('p', {}, t('qv.receipt.shared')),
+          s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.proves')) : s.outcome === 'PENDING_UNCONFIRMED' ? h('p', {}, t('qv.receipt.pendingBody')) : null, h('p', {}, t('qv.receipt.doesnt')), h('p', {}, t('qv.receipt.shared')), whoCanSee('recorded', tr),
           rep?.error ? errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, rep.error.ux, rep.error.requestId) : null,
           rep?.storageFailed ? errorBox('E-KEY-STORAGE') : null,
           rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
@@ -1157,7 +1169,7 @@ export function startApp(env: AppEnv): void {
           rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
           s.retryCast ? btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
       }
-      render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), guaranteePanel(L)));
+      render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), s.kind === 'selecting' || s.kind === 'reviewing' ? whoCanSee('choice', tr) : null, area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), privacyPanel(ctx.manifest, tr)));
       const nh = editTarget ?? area.querySelector<HTMLElement>('.step-heading');
       nh?.focus();
     };
@@ -1275,7 +1287,7 @@ export function startApp(env: AppEnv): void {
       checkButtons.push(button);
       return h('li', {}, codeEl(ballotCodeDisplay(hexToBytes(saved.code, 32), true)), ' ', button);
     });
-    render(t('qv.nav.receipt'), ...head, heading(t('qv.receipt.checkTitle')), h('p', {}, t('qv.receipt.proves')),
+    render(t('qv.nav.receipt'), ...head, heading(t('qv.receipt.checkTitle')), h('p', {}, t('qv.receipt.proves')), whoCanSee('recorded', tr),
       field(t('qv.receipt.enterCode'), codeInput), h('p', { class: 'hint' }, t('qv.receipt.codeHelp')),
       field(t('qv.receipt.standing.pin'), pin, t('qv.receipt.standing.pinHint')), field(t('qv.verify.authorKeys'), keys, t('qv.verify.authorKeysHint')),
       checkCode, field(t('qv.receipt.orFile'), file),

@@ -50,7 +50,7 @@ export const EN = {
   'qv.shell.nav': n('Main', 'Accessible name of the main navigation.'),
   'qv.shell.language': n('Language', 'Label of the language switcher.'),
   'qv.locale.saveFailed': n('Could not save your language preference on this device.', 'Live-region error shown if saving the selected UI language fails.'),
-  'qv.shell.privacyLink': n('Privacy and limits', 'Link to the guarantee panel.'),
+  'qv.nav.privacy': n('Privacy and limits', 'Link to the guarantee panel.'),
   'qv.shell.helpLink': n('Help and accessibility', 'Help link, same place on every page (WCAG 3.2.6).'),
   'qv.shell.electionId': n('Election ID', 'Label for the short fingerprint of an election.'),
   'qv.shell.copy': n('Copy', 'Copy-to-clipboard button.'),
@@ -619,6 +619,20 @@ export const EN = {
   'qv.org.enrollHelp': n('Use an existing organization ID, or create an organization with this key and the passphrase below. The server may require a registration token or refuse new organizations.', 'Organizer setup. Translations are machine-drafted and await native review.'),
   'qv.org.registrationToken': n('Organization registration token (if required)', 'Organizer setup. Translations are machine-drafted and await native review.'),
   'qv.org.enrollRetry': n('The request may have reached the server. Re-enter your passphrase and retry with the same organization details. Keep this page open.', 'Organizer setup. Translations are machine-drafted and await native review.'),
+  // ---- voter privacy, visibility, rules summary and diagnostics (QV-10-REQ-002/003/015, QV-02-REQ-033, B3-14)
+  'qv.privacy.claimed.head': g('What this protects', 'Heading of the claims list.'),
+  'qv.privacy.g4.one': g('This election allows one ballot. Once it is recorded, you cannot change your vote.', 'Guarantee 4 when max_per_voter is 1 (B3-14).'),
+  'qv.vis.title': g('Who can see what', 'Visibility legend heading.'),
+  'qv.vis.public': g('Everyone with the public record', 'Visibility class.'),
+  'qv.vis.org': g('Organizers', 'Visibility class.'),
+  'qv.vis.trustees': g('Trustees (acting together)', 'Visibility class.'),
+  'qv.vis.server': g('Server operator', 'Visibility class.'),
+  'qv.vis.publicBody': g('They see your voting key, your locked ballot, its code and when it was recorded.', 'What that class sees.'),
+  'qv.vis.orgBody': g('They run the election. They may know which voting key is yours.', 'What that class sees.'),
+  'qv.vis.trusteesBody': g('Enough of them together could open one ballot. By design they open only the total.', 'What that class sees.'),
+  'qv.vis.serverBody': g('Sees the public record and that your device connected to this site.', 'What that class sees.'),
+  'qv.vis.who': g('Who can see it once recorded: {who, list}.', 'Shown beside recorded items. who is a list of visibility classes.'),
+  'qv.vis.choice': g('Your device locks your choice. After sending, only trustees acting together could open it.', 'Shown beside the voter choice.'),
 } as const satisfies Record<string, CatalogEntry>;
 
 export type MessageKey = keyof typeof EN;
