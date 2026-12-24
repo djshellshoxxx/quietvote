@@ -30,17 +30,37 @@ const expand = (c: readonly CompactNode[]): Node[] => c.map((n): Node => {
 
 export const compactFormatter = (c: readonly CompactNode[]): CompiledFormatter => compiledFormatter(expand(c));
 
-/** Keep each source beside its compiled AST so split catalogs compress without repeating distant text. */
-export type CompiledCatalogEntry = string | readonly [string, readonly CompactNode[]] | null;
+/** A literal or plain-placeholder string; a compact AST that spells out its own source; or both when the AST cannot (apostrophes, styles). */
+export type CompiledCatalogEntry = string | readonly [string, readonly CompactNode[]] | { c: readonly CompactNode[] } | null;
+
+/** Text with simple `{name}` placeholders only. The build ships a bare string only where this equals the parsed message. */
+export const plain = (source: string): CompactNode[] =>
+  source.split(/\{(\w+)\}/).map((v, i): CompactNode => (i % 2 ? [0, v] : v)).filter((v) => v !== '');
+
+const fromSource = (source: string): CompiledFormatter => (args, options) => compactFormatter(plain(source))(args, options);
+
+const spell = (c: readonly CompactNode[]): string => c.map((n) => {
+  if (typeof n === 'string') return n;
+  if (n[0] === 0) return `{${n[1] as string}}`;
+  if (n[0] === 4) return '#';
+  return `{${n[1] as string}, plural, ${Object.entries(n[4] as Record<string, CompactNode[]>).map(([k, v]) => `${k} {${spell(v)}}`).join(' ')}}`;
+}).join('');
+
+/** Registers the formatter for a source that the AST spells out, and returns that source. */
+export function spelled(c: readonly CompactNode[]): string {
+  const source = spell(c);
+  formatters.set(source, compactFormatter(c));
+  return source;
+}
 
 export function registerCompiledCatalog(keys: readonly string[], entries: readonly CompiledCatalogEntry[]): Record<string, string> {
   if (keys.length !== entries.length) throw new Error('compiled catalog key count does not match');
   const messages: [string, string][] = [];
   entries.forEach((entry, index) => {
     if (entry === null) return;
-    const source = typeof entry === 'string' ? entry : entry[0];
+    const [source, nodes] = typeof entry === 'string' ? [entry, undefined] : 'c' in entry ? [spell(entry.c), entry.c] : entry;
     messages.push([keys[index]!, source]);
-    formatters.set(source, typeof entry === 'string' ? () => source : compactFormatter(entry[1]));
+    formatters.set(source, nodes === undefined ? fromSource(source) : compactFormatter(nodes));
   });
   return Object.fromEntries(messages);
 }
@@ -55,7 +75,7 @@ export function registerCompiledMessages(
     const source = typeof value === 'string' ? value : value.message;
     const formatter = byKey[key];
     if (formatter !== undefined) formatters.set(source, formatter);
-    else if (buildValidatedTextLiterals) formatters.set(source, () => source);
+    else if (buildValidatedTextLiterals && !formatters.has(source)) formatters.set(source, fromSource(source));
   }
 }
 
