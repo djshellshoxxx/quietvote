@@ -88,3 +88,6 @@ export function isRetryable(e: unknown): boolean {
   if (e instanceof ApiError && e.code === 'REVOTE_LIMIT') return false;
   return e instanceof ApiError && (e.retryable || e.code === NETWORK || e.code === TIMEOUT || e.status === 429 || e.status === 503);
 }
+
+/** The server answered and refused these bytes, so this attempt cannot have been accepted. */
+export const isDefiniteRefusal = (e: ApiError): boolean => [400, 403, 404, 409, 413, 422].includes(e.status);
