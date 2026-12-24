@@ -1,8 +1,11 @@
 // QV-06-REQ-005: a start on an old (restored) database applies retention before the server accepts any request.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { readLauncherConfig } from '../src/launcher-config.ts';
 import { World } from './helpers/world.ts';
 
 test('a 40-day-old database holds no expired invite data once start() returns', async () => {
@@ -25,4 +28,13 @@ test('a 40-day-old database holds no expired invite data once start() returns', 
     await w.start();
     assert.equal(kept(), 0);
   } finally { await w.stop(); }
+});
+
+test('the launcher refuses to switch retention off', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qv-retention-config-'));
+  try {
+    const path = join(dir, 'server.json');
+    writeFileSync(path, JSON.stringify({ dataDir: dir, publicUrl: 'http://127.0.0.1:8080', registrationMode: 'closed', retentionSweepMs: 0 }));
+    assert.throws(() => readLauncherConfig(path), /retentionSweepMs/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

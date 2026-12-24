@@ -111,6 +111,7 @@ export function readLauncherConfig(path: string): ServerOptions {
     try { resolveMetricsBind(m as MetricsOptions); } catch { invalid('metrics'); }
   }
   if (cfg['onion'] !== undefined) object(cfg['onion'], 'onion'); // fields and combinations are checked by resolveConfig below
+  if (cfg['retentionSweepMs'] === 0) invalid('retentionSweepMs'); // retention cannot be switched off (QV-06-REQ-004/005)
   if (cfg['loadShedding'] !== undefined && typeof cfg['loadShedding'] !== 'boolean') invalid('loadShedding');
   // All accepted JSON fields have been checked; run the service's existing hard-bound checks too.
   const options = cfg as unknown as ServerOptions;

@@ -1005,8 +1005,8 @@ This supersedes the `rebuild-projections` entry under "Not implemented". Experim
 
 ## Retention before the listener opens (2026-12-24)
 
-QV-06-REQ-005: `start()` runs one retention sweep after recovery and before it listens, also when
-`retentionSweepMs` is 0 (which now only disables the periodic sweeps). A single election that
+QV-06-REQ-005: `start()` runs one retention sweep after recovery and before it listens.
+`retentionSweepMs: 0` still disables all sweeps for embedding and tests; the launcher now refuses it. A single election that
 cannot be swept is counted in retention health and retried later; invite reads still purge it
 lazily. A sweep that cannot record its audit entry fails the start.
 

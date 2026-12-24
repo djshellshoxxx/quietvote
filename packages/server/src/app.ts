@@ -1103,7 +1103,9 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
           if (page.length < 100) break;
           after = page.at(-1)!.election_id;
         }
-        await retention.runOnce(); // QV-06-REQ-005: a restored database is purged before any request is accepted.
+        // QV-06-REQ-005: a restored database is purged before any request is accepted. Zero is the embedding/test
+        // seam that disables retention sweeps altogether; the launcher refuses it.
+        if (env.cfg.retentionSweepMs > 0) await retention.runOnce();
         const a = await http.listen();
         await telemetry?.listen();
         loadTimer = setInterval(() => load.tick(), 1000);
