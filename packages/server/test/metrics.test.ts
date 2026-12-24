@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, request, type Server } from 'node:http';
-import { createServer } from 'node:net';
+import { createServer, type Server as NetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LOG_ALLOWLIST } from '../src/logger.ts';
@@ -155,8 +155,8 @@ test('metrics over a Unix socket', { skip: process.platform === 'win32' ? 'Unix 
 });
 
 const posix = { skip: process.platform === 'win32' ? 'Unix sockets only' : false };
-const listening = (s: Server, path: string): Promise<void> => new Promise((resolve) => s.listen(path, () => resolve()));
-const closed = (s: Server): Promise<void> => new Promise((resolve) => s.close(() => resolve()));
+const listening = (s: NetServer, path: string): Promise<void> => new Promise((resolve) => s.listen(path, () => resolve()));
+const closed = (s: NetServer): Promise<void> => new Promise((resolve) => s.close(() => resolve()));
 
 test('a stale socket is replaced; a live socket, a file and a symlink are refused and left alone', posix, async () => {
   const dir = mkdtempSync(join(tmpdir(), 'qvm-'));
