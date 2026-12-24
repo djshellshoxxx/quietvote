@@ -17,7 +17,7 @@ from .logio import load_json
 from .ops import OPS
 
 FilePath = str | PathLike[str]
-ELECTION_OPERATIONS = ('log.verify_election', 'verify.election')
+ELECTION_OPERATIONS = ('log.verify_election', 'verify.election', 'verify.mutation')
 # Named limits. ``refusal`` is what a caller observes; "none" means no such operation exists.
 UNSUPPORTED = (
     ('manifest.spoil_trustee_decrypt=true', 'E_UNSUPPORTED', 'trustee-decryption spoil mode (QV-16 §5.13.4, PY-01)'),

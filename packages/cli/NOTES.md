@@ -369,3 +369,7 @@ too. The caller keeps one signed note per election and passes it; a larger saved
 size is a rollback finding and a non-prefix root a fork finding. Nothing is
 persisted or updated automatically (durable custody is owner-gated), so REQ-026
 is not met by this. `checkpoint-pin.ts` is still unconnected.
+
+## Release directory check (QV-19-REQ-025, partial)
+
+`qv verify-release <dir>` checks a downloaded directory against its `release-manifest.json` (`qv-release/1`, canonical JSON, closed schema): sizes and hashes of artifacts, client assets, `verifier.html`, SBOM and provenance files; missing, unlisted and non-regular files fail (exit 1). Maintainer signatures, Sigstore and provenance are **not checked**, so it never passes: matching hashes end as exit 3 with a refusal. URLs are not fetched.

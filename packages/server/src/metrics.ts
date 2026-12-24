@@ -20,6 +20,8 @@ export const METRIC_SCHEMA: Readonly<Record<string, MetricDef>> = {
   qv_db_size_bytes: def('gauge', [], 'Total size of database files.'),
   qv_wal_size_bytes: def('gauge', [], 'Total size of write-ahead logs.'),
   qv_disk_free_bytes: def('gauge', [], 'Free bytes on the data volume.'),
+  qv_sth_age_seconds: def('gauge', [], 'Age of the oldest latest checkpoint among open elections.'),
+  qv_backup_age_seconds: def('gauge', ['kind'], 'Age of the newest complete backup.'),
   qv_process_resident_memory_bytes: def('gauge', [], 'Resident memory.'),
   qv_process_cpu_seconds_total: def('counter', [], 'Process CPU time.'),
   qv_nodejs_eventloop_lag_seconds: def('gauge', [], 'Mean event loop delay since the previous scrape.'),
@@ -29,6 +31,21 @@ export const METRIC_SCHEMA: Readonly<Record<string, MetricDef>> = {
 
 export const MAX_SERIES = 200;
 export const DURATION_BUCKETS: readonly number[] = [0.05, 0.25, 1, 5];
+/**
+ * The only route templates with a duration histogram, so that which ones appear never depends on traffic. Seven routes,
+ * four status classes and seven lines each are 196 series. Ballot submission and the entry list share one template.
+ */
+export const HISTOGRAM_ROUTES: readonly string[] = [
+  '/api/v1/elections/:id/log/entries',
+  '/api/v1/elections/:id/log/entries/by-leaf/:leaf',
+  '/api/v1/elections/:id/log/proof/inclusion',
+  '/api/v1/elections/:id/log/checkpoint',
+  '/api/v1/elections/:id/registrations',
+  '/api/v1/elections/:id/export.qvb',
+  '(static)',
+];
+/** Exposed lines per histogram label set: the buckets, +Inf, sum and count. */
+const HISTOGRAM_LINES = DURATION_BUCKETS.length + 3;
 export const METHODS: readonly string[] = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'OTHER'];
 
 interface Series { labels: string; value: number; buckets: number[]; count: number }
@@ -56,13 +73,19 @@ export class MetricsRegistry {
     if (m === undefined) this.series.set(name, (m = new Map()));
     let s = m.get(text);
     if (s === undefined) {
-      if (m.size >= MAX_SERIES) {
+      // QV-31-REQ-007 bounds exposed series, not label sets.
+      if ((m.size + 1) * (type === 'histogram' ? HISTOGRAM_LINES : 1) > MAX_SERIES) {
         this.dropped++;
         return undefined;
       }
       m.set(text, (s = { labels: text, value: 0, buckets: DURATION_BUCKETS.map(() => 0), count: 0 }));
     }
     return s;
+  }
+
+  /** Forgets a metric whose value is no longer known: absent, never a stale or zero sample. */
+  clear(name: string): void {
+    this.series.delete(name);
   }
 
   inc(name: string, labels: Record<string, string> = {}, by = 1): void {

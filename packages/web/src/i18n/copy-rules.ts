@@ -37,7 +37,7 @@ const SCREENS: [string, string][] = [
   ['Election page (step 1)', 'qv.election'], ['Privacy panel (More details)', 'qv.privacy'], ['Voting key (step 2)', 'qv.key'], ['Ballot', 'qv.ballot'],
   ['Vote screen', 'qv.vote'], ['Double-check step (optional)', 'qv.audit'], ['Receipt', 'qv.receipt'], ['Results', 'qv.results'], ['Live updates', 'qv.live'], ['Errors', 'qv.err'],
   ['Anti-phishing', 'qv.phish'], ['Glossary', 'qv.glossary'], ['Step indicator', 'qv.step'], ['Device', 'qv.device'], ['Status chips', 'qv.status'],
-  ['Verify an election', 'qv.verify'], ['Organizer', 'qv.org'], ['Help', 'qv.help'], ['Navigation', 'qv.nav'], ['Accessibility names', 'qv.a11y'],
+  ['Verify an election', 'qv.verify'], ['Organizer', 'qv.org'], ['Organizer console', 'qv.console'], ['Help', 'qv.help'], ['Navigation', 'qv.nav'], ['Accessibility names', 'qv.a11y'],
   ['Who can see what', 'qv.vis'], ['Rules at a glance', 'qv.rules'], ['Diagnostics', 'qv.diag'],
 ];
 export function renderCopyDoc(): string {

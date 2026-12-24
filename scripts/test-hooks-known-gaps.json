@@ -1,0 +1,9 @@
+{
+  "note": "Test hooks reachable from production entry points today. Each one means QV-11-REQ-016 / QV-34-REQ-013 are not met. Remove entries as the hooks are removed; never add one to silence the check without review.",
+  "hooks": [
+    "export:crypto:.:constantRng",
+    "export:crypto:.:streamRng",
+    "export:crypto:.:vecrng",
+    "option:crypto:.:sealWithPassphrase.allowWeak"
+  ]
+}

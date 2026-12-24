@@ -245,6 +245,24 @@ jobs:
         run: npm run vectors:check
       - name: Python vector sweep (unsupported capabilities are reported)
         run: python3 -I verifier-py/qv_verifier vectors test-vectors/v1
+      # QV-34 section 10 runner, TypeScript reference, profile P2.
+      # Python P1 is not gated yet: its adapter fix has to land first; then add the same command for it here, blocking.
+      - name: QV-34 conformance runner (TypeScript, P2)
+        run: >-
+          node scripts/conformance/run.mjs --tree test-vectors/v1 --profile P2 --out conformance-report.json
+          -- node packages/cli/bin/qv.ts vectors adapter --tree test-vectors/v1 --content-only
+      - name: Upload the conformance report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: conformance-report
+          path: conformance-report.json
+          if-no-files-found: error
+      - name: No adapter claims a profile it does not pass (TypeScript, Python)
+        run: >-
+          node scripts/conformance/check-claims.mjs --tree test-vectors/v1
+          -- node packages/cli/bin/qv.ts vectors adapter --tree test-vectors/v1 --content-only
+          ::: python3 -I -B verifier-py/qv_verifier adapter --tree test-vectors/v1 --content-only
       - name: Production web build
         run: npm run build -w @quietvote/web
       # QV-19-REQ-023, one-builder slice only: two separate build processes must emit identical bytes.

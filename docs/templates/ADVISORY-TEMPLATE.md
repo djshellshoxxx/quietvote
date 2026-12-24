@@ -1,0 +1,27 @@
+<!-- QV-33 section 8 advisory format. Copy to advisories/QV-SA-YYYY-NNN.md, replace every [FILL] value, add a detached
+     signature (.asc or .minisig) made outside this repository, then run: node scripts/check-advisories.mjs -->
+# [FILL: QV-SA-YYYY-NNN] — [FILL: short title]
+
+- **Severity:** [FILL: Critical|High|Medium|Low, CVSS v4.0 score and vector, QV override]
+- **CVE:** [FILL: CVE id, "requested", or "none: reason"]
+- **CWE:** [FILL: CWE id]
+- **Published:** [FILL: YYYY-MM-DD] · **Reported:** [FILL: YYYY-MM-DD] · **Reporter(s):** [FILL: credit or "anonymous"]
+- **Affected components:** [FILL: packages and version range]
+- **Fixed versions:** [FILL: version and hash, or "none: reason"]
+- **Protocol versions affected:** [FILL: protocol ids, yes or no]
+- **Security properties affected:** [FILL: QV-07 properties]
+- **Summary:** [FILL: what is wrong, plainly]
+- **Impact:** [FILL: who is affected; what an attacker can and cannot do]
+- **Impact on active elections:** [FILL: affected states; can results be re-verified; pause, re-verify, revote or no action]
+- **Who must act:**
+  - Voters: [FILL]
+  - Stewards/organizers: [FILL]
+  - Trustees: [FILL]
+  - Operators/self-hosters: [FILL]
+- **Workaround / mitigation:** [FILL]
+- **Detection:** [FILL: how to tell whether it was exploited]
+- **Technical details:** [FILL]
+- **Timeline (UTC):** [FILL: reported, triaged, fix developed, pre-notification, release, advisory]
+- **Credits:** [FILL]
+- **References:** [FILL: commits, tests, related advisories]
+- **Post-mortem:** [FILL: Critical/High: link, or "due YYYY-MM-DD" within 30 days of Published; otherwise "not required"]

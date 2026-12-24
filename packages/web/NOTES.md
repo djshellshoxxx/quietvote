@@ -3,6 +3,20 @@
 Framework-free TypeScript SPA (QV-19). `npm run build -w @quietvote/web` -> `dist/` (hashed assets, SRI, CSP meta + `_headers`,
 `asset-manifest.json`, offline `verifier.html`). `npm run e2e -w @quietvote/web` uses the pinned Playwright development dependency and supported shared loader against `test/helpers/fake-board.ts`. Set `QV_REQUIRE_BROWSER=1` to fail on unavailable tooling, as CI does; only optional local runs may skip. Browser checks are separate from `npm test`.
 
+## Organizer console (2026-12-24)
+
+`/e/:id/admin` is `ui/organizer-console.ts`: the existing lifecycle packets (`ui/admin.ts`), a status summary
+(`flow/status.ts`), confirmed pause/resume/cancel/abort/invalidate with catalog reason codes (`flow/control.ts`,
+single-coordinator only) and invitation status, revoke and issue (`flow/invite-manage.ts`). The create view can list an
+existing organization's elections. Trustee packets pass `flow/relay.ts` (packet shape, trustee signatures, schema,
+election binding, secret-file refusal). Decryption proofs are still verified only by the server and the verifier.
+
+The public export omits decryption shares, so their count comes from the log route. A "verified" result here means record
+contents only, not board freshness or witnessing. Resume keeps the signed closing time. Not implemented here: CHALLENGED,
+extension, auto-scheduling, co-signing controls, audit-close and security notices. Older text below saying roll commitment
+or DKG markers are not wired is out of date. Tests: `test/organizer-console-ui.test.ts` and `e2e/organizer-http.test.ts`
+(real server, run by hand; not part of `npm test`). `e2e/live-server.ts` covers status and a confirmed pause in a browser.
+
 ## Voter privacy, rules summary and diagnostics (2026-12-24)
 
 * The guarantee panel (`ui/privacy-panel.ts`) shows on the first voter screen of an election until `rulesSeen` is set, and every

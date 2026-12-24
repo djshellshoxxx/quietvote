@@ -11,7 +11,7 @@
 | QV-01-REQ-003 | `implemented_untested` | check-deps D5 rejects server imports in the verifier; no network-disabled or package-absent run test. |
 | QV-01-REQ-004 | `partial` | No DB-dump scan test with marker plaintext, share bytes and IPs found; rate-limit buckets use IP in memory. |
 | QV-01-REQ-005 | `partial` | Server boundary tested; no evidence of E_PROTO rejection at every cross-module boundary. |
-| QV-01-REQ-006 | `implemented_untested` | No fault-injection test showing a failing append yields a failed request and no state change. |
+| QV-01-REQ-006 | `implemented_untested` | An injected commit failure during manifest publish returns 500 with no entry or state change; other append paths are not fault-injected. |
 | QV-02-REQ-001 | `partial` | No group object; orgs register an organizer public key with proof of possession. No marker test asserting DB/logs hold no secret key bytes. |
 | QV-02-REQ-002 | `not_implemented` | No GroupRules schema or E_RULES_INVALID in any package; only ElectionManifest validation exists (MAN validateManifest). |
 | QV-02-REQ-004 | `partial` | Manifest coordinator m-of-k keys (max 8) exist; no single-steward warning in manifest warnings[] or any UI. |
@@ -29,11 +29,10 @@
 | QV-02-REQ-023 | `not_implemented` | Manifest has no proposal_hash. The manifest itself is hash-pinned and immutable once signed. |
 | QV-02-REQ-030 | `partial` | Has contests, method params, times, roll root, trustees n/t, m-of-k signatures. Lacks rules hash and proposal hashes; joint key is a separate log entry. |
 | QV-02-REQ-032 | `partial` | Schema allows n<=32 and t=1; low t only yields W-* warnings, never rejects. No overlap declaration. Warnings are never rendered in the web UI. |
-| QV-02-REQ-033 | `partial` | Election page shows title, open/close, contest count, roll size; rules page shows privacy text only. No quorum, threshold, method, trustees, revoting, UTC listing. |
+| QV-02-REQ-033 | `partial` | rules-glance renders every listed item from the manifest argument only; snapshot test runs with TZ=UTC, the signed UTC instant is printed beside the local reading (display zone B3-27 is owner-gated). The plain-language review (QV-10) has not been done. |
 | QV-02-REQ-034 | `blocked_decision` | Ballots are gated by manifest times, but election_open/close entries are posted manually; automatic scheduler is owner decision D-91 (not in MVP). |
 | QV-02-REQ-047 | `implemented_untested` | Invite-to-voter link is not stored (server NOTES); voter_kid is a public key id. No schema review or red-team test asserting absence of a join. |
 | QV-02-REQ-060 | `not_implemented` | No challenge object, window, endpoint or log entry type; CHALLENGED exists only as an enum value with no producer (server NOTES). |
-| QV-02-REQ-061 | `partial` | Receipt chain verification and broken-promise evidence exist; no packaged missing-ballot report artifact or UI. |
 | QV-02-REQ-062 | `partial` | Coordinator m-of-k pause with maxHalts cap only; no trustee-initiated halt, no close-time extension (max_total_hours, RESUME-with-new-close not implemented; N-32). |
 | QV-02-REQ-063 | `not_implemented` | No arbiters, disputes or FINAL gate; TALLIED folds into AUDIT. |
 | QV-02-REQ-070 | `partial` | Election-level .qvb/export.json import as read-only mirror; no group-level export. Operator restore (.qvx) not implemented. |
@@ -108,28 +107,28 @@
 | QV-08-REQ-002 | `partial` | scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked. |
 | QV-08-REQ-003 | `implemented_untested` | check-deps enforces the noble allowlist and rejects Node built-ins in crypto in CI; no headless-browser crypto run. |
 | QV-08-REQ-004 | `partial` | check-deps rejects clock, randomness, process and node: reads in protocol, board and crypto src in CI ('purity: ... rejects ...' tests). The acceptance also asks a property test for byte-identical outputs, not shown here. |
-| QV-08-REQ-005 | `implemented_untested` | Test only scans IP/UA canaries; no schema classification test or fuzzed secrecy run. |
-| QV-08-REQ-008 | `implemented_untested` | synchronous=FULL and receipt after tx; no kill -9 / 10,000-trial fault-injection test. |
+| QV-08-REQ-005 | `implemented_untested` | Columns are classified and secret-shaped column names are refused; marker tests scan contents. Name-based only: no fuzzed secrecy run. |
+| QV-08-REQ-008 | `implemented_untested` | SIGKILL trials show every returned receipt survives reopen (process death only). fsync and power loss are not exercised; not 10,000 trials. |
 | QV-08-REQ-012 | `not_implemented` | No build, release job, Dockerfile or binary packaging in repo. |
 | QV-08-REQ-015 | `partial` | Default bind 127.0.0.1, no IP logging; no Unix socket, no packet-capture test; all onion clients share one bucket. |
 | QV-08-REQ-016 | `implemented_untested` | Outbound only webhooks/gossip with SSRF policy; no egress-deny integration test. |
-| QV-08-REQ-017 | `partial` | Window checks use server clock and manifest skew; no clock-skew self-check or refusal when clock is wrong. |
+| QV-08-REQ-017 | `partial` | Appends are refused while the clock is more than 1 s behind the last entry; no external time source or skew measurement. |
 | QV-08-REQ-018 | `partial` | Per-election DB files but all orgs share control.sqlite; no path-traversal/ID-guess test beyond cross-org 404. |
 | QV-08-REQ-020 | `not_implemented` | Only an import-verification bench exists; no bench/reference-10k, no CI gate. |
 | QV-08-REQ-021 | `partial` | 413 enforced, but default ballot cap 128 KiB not 64 KiB and verification runs on event loop under per-election mutex. |
 | QV-08-REQ-023 | `partial` | Open recomputes tree and quarantines (reads continue, appends 503); no refuse-to-serve and no E_BOARD_INTEGRITY code. |
-| QV-08-REQ-026 | `partial` | Client area; CLI takes a pinnedCheckpoint option, per-election persisted STH and fork alert in web/CLI not verified. |
+| QV-08-REQ-026 | `partial` | qv verify takes a tree head the caller saved and reports rollback (nothing persisted by the CLI); browser pins heads. CLI per-election persistence absent. |
 | QV-08-REQ-030 | `partial` | Online backup and offline restore refusing older history are tested ('restore refuses older history, ...'); restore has no expected-STH or --accept-rollback option. |
 | QV-08-REQ-031 | `partial` | Transactional, checksummed, recorded in schema_migration; no automatic pre-migration backup and no migration test from prior schemas. |
 | QV-09-REQ-001 | `partial` | Handwritten validators not generated schemas; no contract tests; extra routes exist (gossip, imports, admin); unknown route 404 tested. |
-| QV-09-REQ-002 | `not_implemented` | NOTES: OpenAPI/JSON-Schema generation not implemented. |
+| QV-09-REQ-002 | `partial` | openapi.json is generated from the server route table with drift and reviewed docs/09 endpoint comparison in CI; not generated from packages/protocol/schemas (none) and bodies are not described. |
 | QV-09-REQ-006 | `blocked_decision` | D-84/N-20: QV-Sig implemented instead, no /auth/*; owner default QV-08; spec text unamended, web still calls /auth. |
 | QV-09-REQ-012 | `partial` | Canonical IPv6 /56 and IPv4/mapped /24 prefixes feed daily-rotating, memory-only HMAC/token buckets. API class admission precedes body work; RateLimit-* headers and 429 Retry-After are emitted, with additional per-key, failure and SSE gates. Grouping, throttling/header, backward-clock accounting and IP/UA canary regressions exist. Literal section 4.7 gaps remain: export limits are per network bucket rather than per election, and logging.ip=off does not force a single unauthenticated bucket. Execution results remain bound to their recorded source and environment. |
 | QV-09-REQ-015 | `partial` | State preconditions enforced; export-acknowledged and 30-day grace rule not enforced (N-32b approved, not built). |
 | QV-09-REQ-017 | `implemented_untested` | Server uses its own clock; board accepts created_at within 86400 s skew; no skewed-client test. |
 | QV-10-REQ-001 | `partial` | Info is spread over overview/rules/review; election-zone time not shown (viewer zone passed twice, app.ts:395); no unit test. |
-| QV-10-REQ-002 | `partial` | Panel only on Rules tab; not shown on first entry; no qv.nav.privacy link on each voter screen; no snapshot test. |
-| QV-10-REQ-003 | `not_implemented` | Only one generic public-visibility sentence (qv.privacy.public); no four-class legend or per-item labelling. |
+| QV-10-REQ-002 | `partial` | Panel has claims and non-claims in one markup shape (tested), is shown on first entry and linked from the election header; no test drives first entry or the one-action reach on every voter screen. |
+| QV-10-REQ-003 | `partial` | Four-class legend tested; "who can see it" lines sit on the ballot, recorded and receipt screens; no test that every shown data item carries one. |
 | QV-10-REQ-004 | `partial` | Admin view is a stub with no edit controls; no corrected-copy action; no e2e asserting controls absent. |
 | QV-10-REQ-005 | `implemented_untested` | Cast/receipt views omit selections by construction; no DOM or screenshot assertion that option labels are absent after seal. |
 | QV-10-REQ-006 | `partial` | Six outcomes defined; tests found for accepted/pending/after-close/rejected; SUPERSEDED reachability by fault injection not confirmed. |
@@ -137,7 +136,6 @@
 | QV-10-REQ-009 | `partial` | Receipt file has proof data; displayed code shortened unless full requested; supersede status is derived live not a receipt field. |
 | QV-10-REQ-010 | `partial` | Works for stored receipts and uploaded receipt file; lookup by typed code alone absent; NotFound state not shown separately; fake-board e2e only. |
 | QV-10-REQ-011 | `partial` | Clear this device works (dialog-confirmed); no persistent shared-device toggle; drafts not persisted; confirmation screen offers it. |
-| QV-10-REQ-015 | `partial` | Zero third-party requests asserted; no Copy diagnostic info feature found. |
 | QV-10-REQ-017 | `implemented_untested` | Admin stub shows no mapping or participation; no e2e or privacy test on organizer screens. |
 | QV-10-REQ-018 | `partial` | Results show not-yet until signed tally; no trustee UI in web (CLI-only, ADR-024); stated-no-partial copy not verified. |
 | QV-10-REQ-019 | `partial` | datetime helpers tested but app passes viewer zone as election zone; no closing-race announcement; no countdown. |
@@ -158,12 +156,12 @@
 | QV-11-REQ-012 | `not_implemented` | No repro-check job and no signing; signing key ceremony is external. |
 | QV-11-REQ-013 | `partial` | Release-notes lint runs blocking in CI; claims lint is non-blocking; no banner-required check; no release exists. |
 | QV-11-REQ-016 | `not_implemented` | No release-build hook-absence test. |
-| QV-12-REQ-001 | `not_implemented` | No doctor command or opening gate. |
-| QV-12-REQ-002 | `partial` | Per-election export/import and delete exist; no org-level export/purge command. |
-| QV-12-REQ-003 | `partial` | Manifest only via signed log entry, but instance_admin keys pass org checks and can mint invites/edit drafts (no test). |
-| QV-12-REQ-004 | `partial` | Gossip rollback quarantine exists; no clock-skew check and no restore detection without peers (B2-07). |
+| QV-12-REQ-001 | `partial` | qv-server doctor (read-only) checks log allowlist, permissions, disk, database, backup age and clock against records. Clock offset not run; election opening is not refused on failure (owner decision). |
+| QV-12-REQ-002 | `partial` | Org export (qv online org-export) imports with identical verdicts; no org-level purge command. |
+| QV-12-REQ-003 | `partial` | Test shows an instance admin cannot alter a signed manifest, add voters or mint invites; "invalidate an election" is not tested. |
+| QV-12-REQ-004 | `partial` | Appends refused when the clock is >1 s behind the log; restore refuses older history; no external skew check, and a rolled-back log without peers or anchors is not detected in every case. |
 | QV-12-REQ-005 | `partial` | Offline verify/restore commands and restore-drill tests exist; backups are not encrypted to an operator-held offline key. |
-| QV-12-REQ-006 | `not_implemented` | No protocol-version check at start (PROTO_ID only advertised in /instance). |
+| QV-12-REQ-006 | `partial` | Appends are refused when the manifest names another protocol id. A validation change under the same id is not detected (version policy is owner-gated). |
 | QV-12-REQ-010 | `not_implemented` | No metrics endpoint or scrape lint. |
 | QV-12-REQ-011 | `not_implemented` | No alert rules or unit tests with synthetic data. |
 | QV-13-REQ-002 | `partial` | Landmarks/heading checks on 3 pages only; SPA needs JS for every page; only a noscript notice exists. |
@@ -184,7 +182,7 @@
 | QV-13-REQ-040 | `partial` | Only a noscript notice; read-only pages (results, receipts) need JS; no no-JS e2e. |
 | QV-13-REQ-041 | `partial` | JS gzip budgets tested (190.9 KiB); total transfer and per-catalog 20 kB not asserted from network trace. |
 | QV-13-REQ-044 | `partial` | An independent ES2015 bootstrap checks required capabilities before activating the integrity-pinned application module; refusal retains E-GEN-UNSUPPORTED and CLI guidance. Production scripts fit the ES2020 syntax floor. Capability and emitted-script tests cover these paths; the supported browser/version/device matrix and release-by-release Tor qualification remain outstanding. |
-| QV-13-REQ-047 | `partial` | CLI package: --json present; no --no-color or LANG localization found (grep). Not web; verify with CLI owner. |
+| QV-13-REQ-047 | `partial` | CLI and verifier emit no colour or escape sequences (tested); no --no-color flag and no LANG localisation. |
 | QV-13-REQ-063 | `partial` | Client side tested; server-rendered Accept-Language path not implemented. Only en offered. |
 | QV-13-REQ-066 | `not_implemented` | Manifest titles/options are plain strings (grep protocol src: no languages fields); protocol change needs owner. |
 | QV-13-REQ-067 | `implemented_untested` | Argument-only usage by construction; no lint for translator-visible examples. |
@@ -192,7 +190,7 @@
 | QV-13-REQ-071 | `partial` | Home/Help only; election/vote layouts untested under expansion. |
 | QV-13-REQ-073 | `not_implemented` | Roll import is hex keys only; no name handling or normalization. |
 | QV-13-REQ-081 | `partial` | Chart mirrored; no directional icons elsewhere verified; no visual test. |
-| QV-13-REQ-082 | `partial` | Codes/IDs wrapped in bdi dir=ltr; election-authored strings lack dir=auto/bdi. |
+| QV-13-REQ-082 | `partial` | Authored text is isolated in bdi with bidi controls stripped, linted for selected element types in four UI files; no mixed-direction corpus across all screens. |
 | QV-13-REQ-090 | `partial` | Instants exist; no display_time_zone field in protocol manifest (grep); protocol change needs owner. |
 | QV-13-REQ-091 | `partial` | Helper correct and tested; overview passes viewer zone as election zone so zones are never distinct. |
 | QV-13-REQ-092 | `partial` | zonedLocalToUtc exists but create view uses datetime-local plus isoUtc in browser zone; gap/fold not surfaced. |
@@ -221,8 +219,8 @@
 | QV-18-REQ-020 | `partial` | Manifest carries only quorum; witness list field undefined in QV-16 (PY-014); verifier takes witness keys from bundle (self-attested). |
 | QV-18-REQ-021 | `partial` | Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12). |
 | QV-18-REQ-023 | `partial` | Manifest has no none_acknowledged flag; server sets it from quorum===0. Server enforces open gate only. |
-| QV-18-REQ-026 | `partial` | Browser pins and checks; CLI only takes a user-supplied --pin-file. Error names differ from EQUIVOCATION_SUSPECTED. |
-| QV-18-REQ-027 | `partial` | Gossip is server-side only; clients and CLI do not cross-check a witness or mirror; offline evidence verifier for qv-equivocation/v1 unconfirmed. |
+| QV-18-REQ-026 | `partial` | Browser pins and checks; CLI compares only a head the caller supplies. Error names differ from EQUIVOCATION_SUSPECTED. |
+| QV-18-REQ-027 | `partial` | Portable equivocation evidence now verifies offline (qv CLI); clients do not cross-check a witness or mirror on their own. |
 | QV-18-REQ-030 | `partial` | Rate limiting tested; no-IP logging asserted only by config flag; no load test or DB/log IP scan. |
 | QV-18-REQ-031 | `partial` | Deletion limited to terminal states; no check of export acknowledgement or 30-day grace. |
 | QV-18-REQ-032 | `partial` | Server writes .qvb tar; qv-verify reads JSON only, not the tar (cli NOTES). No air-gapped container test. |
@@ -232,7 +230,7 @@
 | QV-19-REQ-002 | `implemented_untested` | check-deps D7-ALLOWLIST runs in CI (test 'production dependency outside the allowlist, and more than three packages, are violations'); no npm ls --omit=dev of the built client. |
 | QV-19-REQ-008 | `partial` | Export/recovery offered but not gated before voting; no restore-check; full backup browser journey missing (NOTES). |
 | QV-19-REQ-009 | `partial` | Lint and storage canary exist; no runtime DOM canary e2e; recovery display and generated passphrase appear in DOM by design. |
-| QV-19-REQ-013 | `partial` | Audit file downloadable; offline verifier handles bundles only, no audit-package input. |
+| QV-19-REQ-013 | `partial` | CLI audits a qv-audit/1 package offline. The test rebuilds the package shape itself rather than taking it from web/src/flow/audit.ts. |
 | QV-19-REQ-017 | `blocked_decision` | Held D-92..D-96: strict comparator scripts/compare-verifiers.ts intentionally exits 1. |
 | QV-19-REQ-020 | `partial` | Static graph pinned; lazy catalog/chart chunks and module worker lack SRI (NOTES). |
 | QV-19-REQ-021 | `partial` | Help about copy exists; explicit operator-risk wording and mitigations not verified. |
@@ -271,7 +269,7 @@
 | QV-26-REQ-060 | `partial` | Warnings for roll<8 and privacy_ack for min_counted<10 found; R1 roll<3 rejection not verified; result-page notice not found. |
 | QV-27-REQ-001 | `partial` | GOVERNANCE, MAINTAINERS, CODE_OF_CONDUCT, SECURITY and docs/RELEASE-KEYS.md exist; DEPRECATIONS.md is missing; no check for required files. |
 | QV-27-REQ-004 | `partial` | Decision log and spec-change template exist; no CI blocking protocol/dependency PRs without ADR reference. |
-| QV-27-REQ-006 | `partial` | Web and README only; CLI --version prints no banner; no server banner; no E2E check. |
+| QV-27-REQ-006 | `partial` | Web, README, qv --version and qv-verify --version carry the experimental banner; no server banner; release channels are not enforced by code. |
 | QV-27-REQ-007 | `partial` | Report-only release dossier refuses 'stable' without an audit artifact (test 'stable requires an actual G9 artifact ...'); no release workflow enforces it. |
 | QV-27-REQ-009 | `partial` | Release dossier lists the gates and hashes evidence; it grants no pass, and nothing attaches it to a release. |
 | QV-27-REQ-012 | `partial` | Policy text exists but contact, PVR and keys are placeholders; no quarterly report. |
@@ -285,7 +283,6 @@
 | QV-28-REQ-003 | `partial` | openDb checks all operational settings it configures before database claim/migration and retains final foreign-key/trusted-schema checks. File writers require WAL, requested FULL/NORMAL and secure_delete=ON; readers check only their connection protections, and exact :memory: schema helpers retain MEMORY. Both production election/control callers request FULL. Fault regressions cover refusal, closed handles and archive compatibility. Auxiliary native DatabaseSync handles are outside this gate; the literal every-connection requirement and native durability qualification remain incomplete. |
 | QV-28-REQ-005 | `partial` | Append, projection, entry+checkpoint events atomic; phase/alert rows written in later tx; no merkle_node table; no crash-injection test. |
 | QV-28-REQ-006 | `implemented_untested` | Only IP/UA canary scan tested; no qv audit-schema; sealed invite contacts remain until purge. |
-| QV-28-REQ-007 | `not_implemented` | No schema/columns.json and no CI check. |
 | QV-28-REQ-009 | `implemented_untested` | Wrapping and DEK-drop implemented; no test proves decrypt fails after erase; KEK file sits in same data dir. |
 | QV-28-REQ-010 | `partial` | Established upgrades validate identity and checksummed lineage, retain a verified SQLite online backup, and run pending SQL transactionally with before/after protected-row and recomputed tree/checkpoint-root checks. Tests cover backup refusal, rollback/crash boundaries and every shipped control/election migration prefix; explicit archive-copy migration also preserves stored data. Fixtures reconstruct embedded historical prefixes rather than run historical release binaries. Storage preservation is not a full signature/freshness audit or native power-loss qualification. |
 | QV-28-REQ-011 | `partial` | Offline verify and restore with regression floors are tested; RPO/RTO, independent mirrors and a qv-verify gate are not. |
@@ -293,7 +290,7 @@
 | QV-28-REQ-013 | `partial` | Invite purge and state-gated delete done; export-ack/30-day grace, 12-month backup retention, event-prune test missing. |
 | QV-28-REQ-014 | `partial` | Anonymous public export only; no operator bundle; built on main thread, no p99 append-latency test. |
 | QV-28-REQ-016 | `implemented_untested` | Free-space and maxLogBytes guards exist; tests disable them (minFreeBytes:0); no 5x-batch rule, no fault test. |
-| QV-28-REQ-017 | `not_implemented` | NOTES: command absent; projections rebuilt by replay at open only, no equality check. |
+| QV-28-REQ-017 | `partial` | qv-server rebuild-projections rebuilds from the log and compares the listed projection tables (tamper detected); check only, no repair, and the command name differs from the spec. |
 | QV-28-REQ-019 | `partial` | webhook_outbox.body keeps public P0 payload and idempotency cache stores responses; flagged deviation awaiting owner choice. |
 | QV-28-REQ-021 | `implemented_untested` | engines is >=22.18 (D-86); SQLite check present; no test of refusal on old runtime. |
 | QV-29-REQ-004 | `partial` | Bucket limits implemented with different defaults (auth 10/min); no PoW challenges. |
@@ -305,7 +302,7 @@
 | QV-29-REQ-013 | `partial` | No notifications; optional contact stored sealed for up to retention (7 d) not 24 h hash; deliver:true refused. |
 | QV-29-REQ-014 | `not_implemented` | No moderation actions implemented. |
 | QV-29-REQ-015 | `implemented_untested` | Holds by absence (no IP stored; admin list shows registry columns); no API authorization inventory test. |
-| QV-29-REQ-016 | `not_implemented` | Only queue-full 503 BUSY via maxVerifyQueue; no levels, hysteresis or /status. |
+| QV-29-REQ-016 | `partial` | Load levels, triggers, hysteresis, /status and priority order tested; §9 actions proof of work, emergency token, precomputed board and auto pause/extend are absent. |
 | QV-29-REQ-018 | `partial` | Absolute free-bytes and per-election byte caps exist (507); no 5% rule, operator alert or fault-injection test. |
 | QV-29-REQ-019 | `partial` | Queue bound 1000 with 503 BUSY; ballot proofs verify on main thread (workers only for imports); no L2 lag test. |
 | QV-29-REQ-021 | `not_implemented` | NOTES: RESUME with new close time and max_total_hours not implemented (N-32 c/d pending control-record design). |
@@ -333,14 +330,11 @@
 | QV-30-REQ-029 | `implemented_untested` | Template present; no enforcement or quarterly sample audit. |
 | QV-30-REQ-030 | `partial` | Benchmarks exist; no regression comparison or client bundle size gate. |
 | QV-30-REQ-033 | `implemented_untested` | Design avoids argv secrets; no test greps process args or exercises TTY no-echo. |
-| QV-31-REQ-002 | `not_implemented` | NOTES: not implemented. |
-| QV-31-REQ-003 | `implemented_untested` | No telemetry code exists; no network-capture test. |
-| QV-31-REQ-004 | `implemented_untested` | No analytics code found in web src; no static scan or capture test. |
-| QV-31-REQ-005 | `partial` | Only /healthz and /readyz (QV-08 names); no /integrity; no contract tests. |
-| QV-31-REQ-006 | `not_implemented` | No /metrics endpoint exists. |
-| QV-31-REQ-007 | `not_implemented` | No metrics. |
+| QV-31-REQ-002 | `partial` | Server test fails on unlisted metric, label or log field against the QV-31 tables; log fields carry no privacy-review label. |
+| QV-31-REQ-004 | `implemented_untested` | Built scripts are scanned for beacon, XHR and WebSocket APIs; no capture test shows fetch carries no diagnostics. |
+| QV-31-REQ-005 | `partial` | live, ready and integrity exist with contract and failure tests; ready has no clock check and integrity omits tree_size and sth_age_s. |
+| QV-31-REQ-007 | `partial` | 200 label sets per metric and no election or voter labels (tested); a histogram can exceed 200 exposed series because each label set adds bucket lines. |
 | QV-31-REQ-008 | `partial` | Minute rounding tested; logs go to stderr/sink with no rotation or retention config. |
-| QV-31-REQ-011 | `implemented_untested` | Responses are static; no differential test. |
 | QV-31-REQ-012 | `not_implemented` | No alert rules or metrics. |
 | QV-32-REQ-008 | `partial` | Lint bans "decentralised security/trust" phrasing only and is non-blocking; no federated mode documented. |
 | QV-33-REQ-001 | `partial` | File exists but contact, PGP, age, security.txt and staging entries are placeholders; no CI link-check. |
@@ -353,13 +347,12 @@
 | QV-34-REQ-003 | `partial` | README says external sets not imported verbatim; source URL, date and source hash incomplete; no import script. |
 | QV-34-REQ-006 | `partial` | Signature is the string 'unsigned'; no generator commit; Merkle root rule unreproducible (QV-ERR-PY-013). |
 | QV-34-REQ-007 | `partial` | Failed-check sets compared exactly; error codes not a fixed registry (QV-ERR-PY-001, -002, -004). |
-| QV-34-REQ-008 | `not_implemented` | qv vectors check is an in-process runner; no stdin/stdout JSON Lines adapter and no conformance-report.json. |
 | QV-34-REQ-009 | `partial` | 23 mutants cover about half of the 21 table classes; trustee key, entry drop/reorder, weak-FS, bidi, quorum, anchor missing. |
 | QV-34-REQ-010 | `partial` | Secret scan covers tracked vector files with exact reviewed exceptions; no test specific to test-vectors/** provenance (public-seed derivation). |
 | QV-34-REQ-011 | `partial` | Only v1 exists; no directory immutability policy check. |
 | QV-34-REQ-012 | `partial` | Test checks CR and size only despite its title; no lowercase-hex, timestamp or float lint. |
 | QV-34-REQ-013 | `partial` | Injectable RNG exists; no --no-test-hooks build or release-build assertion that injection is absent. |
-| QV-35-REQ-001 | `partial` | No imports of packages/ found by grep; no automated CI import scan. |
+| QV-35-REQ-001 | `partial` | CI scans verifier-py imports (check_imports.py, tested). That it was written from specifications alone is not machine-checkable. |
 | QV-35-REQ-003 | `blocked_decision` | Strict comparator: 24 of 27 cases agree; 3 differ pending D-92, D-93, D-94 (held). |
 | QV-35-REQ-005 | `blocked_decision` | Stop after manifest-signature failure is D-92; rules after published T mismatch is D-93; both held. |
 | QV-35-REQ-007 | `partial` | Python rejects non-canonical/small-order A and R; R policy still unpinned by any vector (QV-ERR-PY-011, Q-34-1). |

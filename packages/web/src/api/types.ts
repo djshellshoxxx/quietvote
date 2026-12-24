@@ -129,3 +129,23 @@ export interface SpoilSharePosted {
   j: number;
   code: string;
 }
+
+export interface InviteSummary {
+  invite_id: string;
+  state: string;
+  created_at: string;
+  expires_at: string | null;
+}
+export interface InviteList {
+  items: InviteSummary[];
+  next_cursor: string | null;
+}
+export interface OrganizationView {
+  org_id: string;
+  name: string;
+  created_at: string;
+}
+export interface OrganizationElections {
+  items: { election_id: string; title: string; state: string; access: string; created_at: string }[];
+  next_cursor: string | null;
+}

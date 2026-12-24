@@ -26,8 +26,12 @@ export interface LogFields {
   tree_size?: number;
 }
 
+/** Where each log field was privacy-reviewed; a new field needs an entry here and a row in QV-31 (QV-31-REQ-002). */
+export const LOG_FIELD_REVIEW: Readonly<Record<string, 'QV-31 4.2'>> = Object.fromEntries(
+  ['ts', 'level', 'event', 'route', 'status', 'dur_bucket', 'code', 'component', 'build', 'msg', 'epoch_no', 'tree_size'].map((k) => [k, 'QV-31 4.2'] as const));
+
 /** The only keys that may appear in a log line (QV-31 §4.2). */
-export const LOG_ALLOWLIST: ReadonlySet<string> = new Set(['ts', 'level', 'event', 'route', 'status', 'dur_bucket', 'code', 'component', 'build', 'msg', 'epoch_no', 'tree_size']);
+export const LOG_ALLOWLIST: ReadonlySet<string> = new Set(Object.keys(LOG_FIELD_REVIEW));
 
 /** LogFields keys that are accepted but never written. */
 const NOT_EMITTED = ['request_id', 'method', 'bytes_in', 'election_id', 'seq', 'entry_type'] as const;

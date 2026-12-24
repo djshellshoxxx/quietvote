@@ -427,8 +427,9 @@ Report: `docs/reports/security-review-2026-10-21.md`. Regression tests: `test/se
   duplicate valid lines do not change export generation. Valid newly attached names are reported for the requested checkpoint, including older checkpoints.
 * B3-03: `/verifier.html` uses its closed offline hash CSP only after the server recomputes the sole inline script/style hashes and matches the exact meta policy.
   It retains `frame-ancestors 'none'` and the normal response security headers. Other static assets keep the app policy.
-* **Still open:** B2-02 synchronous import verification and late duplicate detection; B2-05 signed control freshness/replay; B2-07 restore rollback detection
-  without external gossip; B2-10 invite expiry/oracle/idempotency contract; B2-11 invite-label/contact retention; B2-12 keyless duplicate receipts;
+* **Still open:** B2-02 synchronous import verification and late duplicate detection; B2-05 signed control freshness/replay; B2-07 is closed for
+  a restored older election database (runtime anchor) and, with gossip peers, for a public election's whole-disk
+  rollback; a whole-disk rollback of a non-public election or without external gossip stays undetected; B2-10 invite expiry/oracle/idempotency contract; B2-11 invite-label/contact retention; B2-12 keyless duplicate receipts;
   B2-16 request-log precision/fields and public free-text control reasons. These are not closed by historical branch integration.
 * **B3-01 remains blocked for owner protocol review:** server registration expects raw issued `invite_code` and PoP over `(election_id, pk)` (QV-09),
   while the web helper sends a token hash and invite-bound PoP (QV-19/QV-04). Neither acceptance set is broadened here.
@@ -1002,3 +1003,33 @@ This supersedes the `rebuild-projections` entry under "Not implemented". Experim
 - **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
   `test/openapi.test.ts` fails on drift, and `test/openapi-docs.test.ts` compares it with the docs/09 endpoint tables against
   a reviewed list of differences. Body schemas are not covered (QV-09-REQ-002 partial).
+
+## Retention before the listener opens (2026-12-24)
+
+QV-06-REQ-005: `start()` runs one retention sweep after recovery and before it listens.
+`retentionSweepMs: 0` still disables all sweeps for embedding and tests; the launcher now refuses it. A single election that
+cannot be swept is counted in retention health and retried later; invite reads still purge it
+lazily. A sweep that cannot record its audit entry fails the start.
+
+QV-28 older-database detection (B2-07) is already covered by the control-database runtime anchor
+and startup peer anchors (`runtime-anchor.test.ts`). It does not detect a whole-disk rollback of a
+non-public election or of an instance without gossip peers.
+
+## Onion-only listener (2026-12-24)
+
+`onion` (`src/onion.ts`) replaces the TCP listener with one Unix socket, mode 0600 or 0660 with a
+named group (`listenForGroup` in `metrics-socket.ts`). Settings that imply a clearnet path are
+refused; see `deploy/README.md` for limits. QV-26-REQ-010 is still partial: no dual-publish
+profile (`Onion-Location`) and no integration test with `tor`.
+
+## Alerts and telemetry lint (2026-12-24)
+
+`deploy/alerts.rules.yml` covers disk free, checkpoint age and backup age and lists three missing
+metrics; QV-12-REQ-011 stays partial. `qv_sth_age_seconds` is absent when no election is open or an
+open one cannot be read. `qv_backup_age_seconds{kind="full"}` uses the same manifest evidence as
+`doctor` (`backup-evidence.ts`); no incremental backups exist. The telemetry lint now
+requires a privacy-review label for log fields as well as metrics, and refuses identifier labels.
+`MAX_SERIES` caps exposed series per metric: a histogram label set counts as seven (four buckets,
++Inf, sum, count). Only the templates in `HISTOGRAM_ROUTES` get a duration histogram, so which routes
+appear never depends on traffic; consistency proofs, `export.json` and all other routes keep the
+request counter only.
