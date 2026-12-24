@@ -8,6 +8,7 @@ import { extname, join } from 'node:path';
 import { bytesToHex, streamRng } from '@quietvote/crypto';
 import { ballotCode, type CastEnvelope } from '@quietvote/protocol';
 import { buildSite, csp } from '../src/build/site.ts';
+import { EN } from '../src/i18n/en.ts';
 import { defaultDeps, parseContainer, serializeContainer, unwrapSeed, wrapSeed, FLOOR_PARAMS } from '../src/key/keystore.ts';
 import { FakeBoard, sharedSim } from '../test/helpers/fake-board.ts';
 import { launchBrowser } from './browser.ts';
@@ -121,6 +122,32 @@ try {
   await step('home shows How this works', async () => {
     await page.goto(origin + '/');
     await page.getByRole('heading', { name: 'How this works' }).waitFor({ timeout: 10000 });
+  });
+  await step('first entry shows the guarantees, non-claims and visibility legend before any ballot control', async () => {
+    // Overview, the invite landing page and a direct ballot link, each as a first visit on a clean device.
+    for (const view of ['', '/key', '/vote']) {
+      const context = await browser.newContext();
+      try {
+        const p = await context.newPage();
+        await p.goto(base + view);
+        const panel = p.locator('.first-entry .privacy-panel');
+        await panel.waitFor({ timeout: 30000 });
+        for (const key of ['qv.privacy.claimed.head', 'qv.privacy.notclaimed.head', 'qv.vis.title'] as const) {
+          if (!await panel.getByRole('heading', { name: EN[key].message, exact: true }).isVisible()) throw new Error(`${view}: ${key} heading is not visible`);
+        }
+        const lists = panel.locator('ul.privacy-list');
+        if (await lists.count() !== 2) throw new Error(`${view}: expected a guarantee list and a not-protected list`);
+        for (const [list, keys] of [[0, ['qv.privacy.g1', 'qv.privacy.g3', 'qv.privacy.public']],
+          [1, ['qv.privacy.nc2', 'qv.privacy.nc3', 'qv.privacy.nc4', 'qv.privacy.nc5', 'qv.privacy.nc6', 'qv.privacy.nc7']]] as const) {
+          for (const key of keys) if (!await lists.nth(list).getByText(EN[key].message, { exact: true }).isVisible()) throw new Error(`${view}: ${key} is not visible`);
+        }
+        for (const key of ['qv.vis.public', 'qv.vis.org', 'qv.vis.trustees', 'qv.vis.server'] as const) {
+          if (!await panel.locator('dl.visibility dt').getByText(EN[key].message, { exact: true }).isVisible()) throw new Error(`${view}: legend entry ${key} is not visible`);
+          if (!await panel.locator('dl.visibility').getByText(EN[`${key}Body`].message, { exact: true }).isVisible()) throw new Error(`${view}: legend text ${key} is not visible`);
+        }
+        if (await p.getByLabel('YES', { exact: true }).count() || await p.getByRole('button', { name: 'Seal my ballot' }).count()) throw new Error(`${view}: a ballot control is offered at first entry`);
+      } finally { await context.close(); }
+    }
   });
   await step('organizer: concurrent imports keep one key, download backup and prepare editable election settings', async () => {
     const context = await browser.newContext();

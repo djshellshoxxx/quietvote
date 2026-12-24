@@ -17,24 +17,10 @@
     },
     {
       "rule": "D3-RANDOM",
-      "file": "packages/web/src/api/signing.ts",
-      "specifier": "getRandomValues",
-      "ref": "QV-30-REQ-007",
-      "reason": "Default request-signing nonce source in the browser; callers may inject one. To be moved behind the @quietvote/crypto Rng by the web owner."
-    },
-    {
-      "rule": "D3-RANDOM",
       "file": "packages/web/src/bootstrap.ts",
       "specifier": "getRandomValues",
       "ref": "QV-13-REQ-044",
       "reason": "Capability probe in the pre-module ES2015 bootstrap, which cannot import packages; the bytes are discarded."
-    },
-    {
-      "rule": "D3-RANDOM",
-      "file": "packages/web/src/net/sse.ts",
-      "specifier": "getRandomValues",
-      "ref": "QV-30-REQ-007",
-      "reason": "Reconnect jitter, not secret material. To be moved behind an injected source by the web owner."
     },
     {
       "rule": "D7-ALLOWLIST",
