@@ -9,6 +9,7 @@ import type { MessageKey, Translator } from '../i18n/index.ts';
 import type { Signer } from '../key/signer.ts';
 import type { Confirm } from './confirm.ts';
 import { add, clear, h, nextId, type Announcer } from './dom.ts';
+import { button, labelled, passwordInput, setDisabled } from './form.ts';
 
 const KEYS: Record<WebControl, { name: MessageKey; effect: MessageKey }> = {
   pause: { name: 'qv.console.pause', effect: 'qv.console.pauseEffect' },
@@ -18,8 +19,8 @@ const KEYS: Record<WebControl, { name: MessageKey; effect: MessageKey }> = {
   invalidate: { name: 'qv.console.invalidate', effect: 'qv.console.invalidateEffect' },
 };
 const PROBLEMS: Record<ControlError['code'], MessageKey> = {
-  state: 'qv.console.control.state', reason: 'qv.console.control.reason', key: 'qv.console.control.key',
-  quorum: 'qv.console.control.quorum', stale: 'qv.console.control.state',
+  state: 'qv.admin.refused', reason: 'qv.console.control.reason', key: 'qv.admin.refused',
+  quorum: 'qv.console.control.quorum', stale: 'qv.admin.refused',
 };
 
 export interface ControlPanelDeps {
@@ -36,16 +37,15 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
   action.value = WEB_CONTROLS[0];
   const reason = h('select', {}, h('option', { value: '' }, t('qv.console.noReason')), ...CONTROL_REASONS.map((code) => h('option', { value: code }, code))) as HTMLSelectElement;
   reason.value = '';
-  const pass = h('input', { type: 'password', autocomplete: 'current-password' }) as HTMLInputElement;
+  const pass = passwordInput();
   const out = h('div', {});
-  const field = (key: MessageKey, input: HTMLElement): HTMLElement => { const i = nextId('control'); input.id = i; return h('div', { class: 'field' }, h('label', { for: i }, t(key)), input); };
   let busy = false, revision = 0, pending: PreparedControl | undefined;
   const say = (key: MessageKey, urgent = false, extra?: HTMLElement): void => {
     clear(out); add(out, [h('p', { class: urgent ? 'error' : 'hint' }, t(key)), extra]); d.say.say(t(key), urgent);
   };
   const update = (): void => {
-    for (const c of [action, reason, pass, review]) { if (busy || pending) c.setAttribute('disabled', ''); else c.removeAttribute('disabled'); }
-    for (const c of [retry, save, discard]) { if (busy || !pending) c.setAttribute('disabled', ''); else c.removeAttribute('disabled'); }
+    setDisabled([action, reason, pass, review], busy || pending !== undefined);
+    setDisabled([retry, save, discard], busy || pending === undefined);
     element.setAttribute('aria-busy', String(busy));
   };
   const run = async (fn: (current: () => boolean) => Promise<void>): Promise<void> => {
@@ -74,7 +74,7 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
     if (!current()) return;
     pending = undefined; say('qv.admin.accepted'); d.accepted();
   };
-  const review = h('button', { type: 'button', class: 'btn', onclick: () => { void run(async (current) => {
+  const review = button(t('qv.console.reviewControl'), () => { void run(async (current) => {
     if (pending) return;
     const phrase = pass.value; pass.value = '';
     const chosen = action.value as WebControl;
@@ -89,17 +89,17 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
       prepared = await prepareControl({ snapshot, action: chosen, reason: code, signer, current });
     } finally { signer.lock(); }
     if (!current()) return;
-    const ok = await d.confirm({ title: t(KEYS[chosen].name), lines: [snapshot.manifest.title, t(KEYS[chosen].effect), t('qv.console.publicRecord'), code ?? t('qv.console.noReason')], confirm: t('qv.console.confirm'), cancel: t('qv.key.cancel') });
+    const ok = await d.confirm({ title: t(KEYS[chosen].name), lines: [snapshot.manifest.title, t(KEYS[chosen].effect), t('qv.console.publicRecord'), code ?? t('qv.console.noReason')], confirm: t(KEYS[chosen].name), cancel: t('qv.key.cancel') });
     if (!current()) return;
     if (!ok) return void say('qv.console.notSent');
     pending = prepared;
     await send(current);
-  }); } }, t('qv.console.reviewControl'));
-  const retry = h('button', { type: 'button', class: 'btn', onclick: () => { void run(send); } }, t('qv.console.retrySame'));
-  const save = h('button', { type: 'button', class: 'btn', onclick: () => { if (pending) d.download(`quietvote-${d.apiId}-control.json`, JSON.stringify(pending.packet)); } }, t('qv.admin.save'));
-  const discard = h('button', { type: 'button', class: 'btn', onclick: () => { if (busy) return; pending = undefined; clear(out); update(); } }, t('qv.key.cancel'));
-  const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.controls')), h('p', {}, t('qv.console.controlsHelp')),
-    field('qv.console.controlAction', action), field('qv.console.reason', reason), field('qv.key.passphrase', pass), review,
+  }); });
+  const retry = button(t('qv.console.retrySame'), () => { void run(send); });
+  const save = button(t('qv.admin.save'), () => { if (pending) d.download(`quietvote-${d.apiId}-control.json`, JSON.stringify(pending.packet)); });
+  const discard = button(t('qv.key.cancel'), () => { if (busy) return; pending = undefined; clear(out); update(); });
+  const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.controls')),
+    labelled(t('qv.console.controls'), action), labelled(t('qv.console.reason'), reason), labelled(t('qv.key.passphrase'), pass), review,
     h('div', { class: 'row' }, retry, save, discard), out);
   update();
   return { element, invalidate: () => { revision++; pass.value = ''; } };
