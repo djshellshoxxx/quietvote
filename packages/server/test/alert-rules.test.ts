@@ -79,11 +79,18 @@ test('rules use only metrics the running server emits, and the missing list stay
     assert.equal((await waitJob(w, made.json.job_id, admin)).state, 'done');
     w.clock += 3_600_000;
     assert.ok((await value('qv_backup_age_seconds'))! >= 3600);
-    // issued_at is wall-clock time; place it an exact distance behind the injected clock.
+    // A quiet election: every entry is covered, so a day without traffic is not staleness.
+    w.clock += 86_400_000;
+    assert.equal(await value('qv_sth_age_seconds'), 0);
+    assert.ok(!firing(rules.find((r) => r.name === 'QuietVoteCheckpointStale')!.expr, await w.server.telemetry!.render()), 'quiet election');
+    // A stuck one: the newest entry has no checkpoint over it.
     const db = new DatabaseSync(join(w.dir, w.server.env.control.election(w.electionId)!.db_path));
-    db.prepare('UPDATE checkpoint SET issued_at=?').run(w.clock - 700_000);
+    const { seq, at } = db.prepare('SELECT seq, received_at AS at FROM log_entry ORDER BY seq DESC LIMIT 1').get() as { seq: number; at: number };
+    db.prepare('DELETE FROM checkpoint WHERE tree_size > ?').run(seq);
     db.close();
+    w.clock = at + 700_000;
     assert.equal(await value('qv_sth_age_seconds'), 700);
+    assert.ok(firing(rules.find((r) => r.name === 'QuietVoteCheckpointStale')!.expr, await w.server.telemetry!.render()), 'stuck election');
 
     const emitted = new Set((await render()).map((s) => s.name));
     for (const { expr } of rules) {
@@ -92,7 +99,7 @@ test('rules use only metrics the running server emits, and the missing list stay
         assert.ok(emitted.has(metric), `${metric} is not emitted`);
       }
     }
-    assert.equal(missing.length, 3);
+    assert.equal(missing.length, 2);
     for (const metric of missing) assert.ok(!Object.hasOwn(METRIC_SCHEMA, metric), `${metric} now exists: add its rule`);
 
     assert.equal((await w.close()).status, 201);

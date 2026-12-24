@@ -31,7 +31,7 @@ const INVENTORY: Record<Class, string[]> = {
   write: [
     `POST ${O}/elections`, `PUT ${E}/draft`, `PUT ${E}/pinned-roll`,
     `POST ${E}/invites`, `DELETE ${E}/invites/:invite`,
-    // QV-09 says export routes take an org key or instance admin; the server is stricter for the three that write.
+    // The three export routes that write refuse an instance admin (QV-09 §10.1).
     `POST ${E}/exports`, `POST ${E}/exports/:export/acknowledge`, `POST ${E}/exports/:export/deletion-notice`,
   ],
   owner: [`POST ${O}/keys`, `DELETE ${O}/keys/:keyid`, `POST ${O}/webhooks`, `DELETE ${O}/webhooks/:wh`],

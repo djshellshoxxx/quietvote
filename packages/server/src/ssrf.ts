@@ -198,6 +198,8 @@ export interface WebhookRequest {
   body: Buffer;
   timeoutMs: number;
   maxResponseBytes: number;
+  /** Defaults to POST. GET (no body) reads a witness's monitoring endpoint. */
+  method?: 'GET' | 'POST';
   /** Return the (bounded) response body; used by gossip, which needs the peer's answer. */
   captureBody?: boolean;
 }
@@ -227,8 +229,8 @@ export function httpsTransport(tls: { ca?: string | Buffer } = {}): WebhookTrans
       };
       const literal = isIP(r.url.hostname.replace(/^\[|\]$/g, '')) !== 0;
       const req = httpsRequest({
-        method: 'POST', hostname: r.url.hostname.replace(/^\[|\]$/g, ''), port: Number(r.url.port || 443), path: r.url.pathname + r.url.search,
-        headers: { ...r.headers, 'Content-Length': String(r.body.length), Connection: 'close' },
+        method: r.method ?? 'POST', hostname: r.url.hostname.replace(/^\[|\]$/g, ''), port: Number(r.url.port || 443), path: r.url.pathname + r.url.search,
+        headers: { ...r.headers, ...(r.method === 'GET' ? {} : { 'Content-Length': String(r.body.length) }), Connection: 'close' },
         agent: false, maxHeaderSize: 16 * 1024, rejectUnauthorized: true, minVersion: 'TLSv1.2',
         ...(literal ? {} : { servername: r.url.hostname }),
         ...(tls.ca !== undefined ? { ca: tls.ca } : {}),
