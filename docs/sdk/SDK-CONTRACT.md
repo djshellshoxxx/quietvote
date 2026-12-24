@@ -70,7 +70,7 @@ Unresolved items remain OPEN; accepted defaults retain their recorded authority 
 | OD-08 | Invite-token width | `docs/decisions/INDEX.md:20`: spec 160-bit, implementation 128-bit. OWNER-GATED. |
 | OD-09 | QV-18 REQ-026 durable checkpoint custody | `docs/decisions/INDEX.md:21`. OWNER-GATED. Affects L3 log checks (`packages/protocol/src/logcheck.ts:237`). |
 | OD-10 | B3-06 freshness; B3-27 manifest display zone; Governance v1 | `docs/decisions/INDEX.md:22-24`. OWNER-GATED. B3-27 would change what the signed manifest contains. |
-| OD-11 | CLI exit code 3 has three meanings | `verifier-py/qv_verifier/cli.py:64` (governance INCOMPLETE), `verifier-py/qv_verifier/cli.py:90` (NOT-IMPLEMENTED), `verifier-py/qv_verifier/cli.py:95` (verdict INCOMPLETE). Contract question: which meaning the SDK CLI keeps. |
+| OD-11 | CLI exit code 3 has three meanings | `verifier-py/qv_verifier/cli.py:66` (governance INCOMPLETE), `verifier-py/qv_verifier/cli.py:76` (NOT-IMPLEMENTED), `verifier-py/qv_verifier/cli.py:81` (verdict INCOMPLETE). Contract question: which meaning the SDK CLI keeps. |
 | OD-12 | Finding order and verifier output versioning | `docs/34-test-vectors-conformance.md:408` (details not compared). No ordering rule found. Ask owner whether output identity is versioned and whether finding order is part of it. |
 | OD-13 | Deprecation and append-only rule for codes and check ids | Proposed in section 2. No source. |
 | OD-14 | Maturity level definitions L1 to L8 | Brief-defined, not in repository. Owner to ratify or replace. |
