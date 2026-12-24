@@ -1,0 +1,20 @@
+# Prometheus alerting rules for the metrics qv-server emits (QV-12-REQ-011, QV-31-REQ-012). Experimental; this is
+# one of the six required alerts. Nothing here delivers notifications.
+#
+# NOT COVERED, because the server does not emit the metric QV-31 section 4.1 names for it:
+#   missing: qv_sth_age_seconds            (checkpoint age over 10 minutes during an open election)
+#   missing: qv_ballots_rejected_total     (ballot-reject rate spike; the spec also gives no threshold)
+#   missing: qv_backup_age_seconds         (backup older than 26 h, 2 h while open; `qv-server doctor` checks it on demand)
+#   missing: qv_cert_expiry_days           (certificate expires in under 14 days; TLS ends at the proxy)
+#   missing: qv_clock_offset_seconds       (clock offset over 500 ms)
+# Monitor these by other means until they exist.
+groups:
+  - name: quietvote
+    rules:
+      - alert: QuietVoteDiskFreeLow
+        # Replace 100e9 with the size in bytes of the data volume; the server reports free bytes only.
+        expr: qv_disk_free_bytes < 0.2 * 100e9
+        labels:
+          severity: page
+        annotations:
+          summary: Less than 20 percent of the QuietVote data volume is free.

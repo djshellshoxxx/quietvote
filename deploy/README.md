@@ -138,6 +138,12 @@ Limits:
 - The server sends no `Onion-Location`. The dual-publish profile is not provided.
 - Process output, logs and the operating system are outside this setting.
 
+## Alerts
+
+`alerts.rules.yml` is a Prometheus rules file for the metrics listener. It covers
+only the low-disk alert; its header lists the required alerts that have no metric
+yet. Set the data volume size in the expression before using it.
+
 ## Local smoke test
 
 Use a temporary absolute data path, loopback host, a loopback public origin, port
