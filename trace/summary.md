@@ -5,7 +5,7 @@
 > `@verifies` annotations. This is a link report, **not** an independent audit and not proof that
 > a linked test is sufficient. QuietVote is unaudited and not for real elections.
 
-Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests on 2026-11-11 at ab84f16; paths machine-checked; not an independent audit
+Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests on 2026-11-11 at ab84f16; paths machine-checked; not an independent audit; CI, supply-chain, privacy and backup rows re-checked on 2026-12-24
 
 "Must covered" = Must requirements whose status is `implemented_tested` with at least one existing test file linked.
 "In scope" excludes requirements that engineering alone cannot close (`external`, `process`, `deferred_out_of_v1`).
@@ -15,9 +15,9 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 0 | 0% | 0 | 0 |
 | QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 18 | 36% | 0 | 0 |
 | QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 3 | 23% | 0 | 0 |
-| QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 5 | 33% | 0 | 0 |
+| QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 6 | 40% | 0 | 0 |
 | QV-05 | `docs/05-ballot-protocol.md` | 16 | 15 | 13 | 6 | 46% | 2 | 0 |
-| QV-06 | `docs/06-privacy-data-lifecycle.md` | 17 | 13 | 12 | 2 | 16% | 1 | 0 |
+| QV-06 | `docs/06-privacy-data-lifecycle.md` | 17 | 13 | 12 | 5 | 41% | 1 | 0 |
 | QV-07 | `docs/07-threat-model-security.md` | 76 | 63 | 51 | 23 | 45% | 12 | 0 |
 | QV-08 | `docs/08-architecture-deployment.md` | 35 | 26 | 25 | 8 | 32% | 1 | 0 |
 | QV-09 | `docs/09-api-data-contracts.md` | 20 | 17 | 17 | 11 | 64% | 0 | 0 |
@@ -29,9 +29,9 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-16 | `docs/16-crypto-protocol.md` | 25 | 23 | 23 | 20 | 86% | 0 | 0 |
 | QV-17 | `docs/17-key-ceremony-trustees.md` | 27 | 20 | 20 | 8 | 40% | 0 | 0 |
 | QV-18 | `docs/18-bulletin-board-transparency.md` | 30 | 23 | 23 | 10 | 43% | 0 | 0 |
-| QV-19 | `docs/19-client-supply-chain.md` | 38 | 31 | 28 | 11 | 39% | 3 | 0 |
+| QV-19 | `docs/19-client-supply-chain.md` | 38 | 31 | 28 | 12 | 42% | 3 | 0 |
 | QV-20 | `docs/20-voting-methods.md` | 17 | 12 | 10 | 9 | 90% | 2 | 0 |
-| QV-24 | `docs/24-traceability-matrix.md` | 12 | 10 | 10 | 0 | 0% | 0 | 0 |
+| QV-24 | `docs/24-traceability-matrix.md` | 12 | 10 | 10 | 1 | 10% | 0 | 0 |
 | QV-25 | `docs/25-legal-compliance-licensing.md` | 9 | 6 | 5 | 0 | 0% | 1 | 0 |
 | QV-26 | `docs/26-network-metadata-privacy.md` | 15 | 10 | 9 | 0 | 0% | 1 | 0 |
 | QV-27 | `docs/27-project-governance-release.md` | 27 | 20 | 11 | 0 | 0% | 9 | 0 |
@@ -43,17 +43,17 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 1 | 8% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 2 | 22% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 164 | 30% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 170 | 32% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 251 |
-| `implemented_tested` | 173 |
-| `not_implemented` | 143 |
-| `implemented_untested` | 52 |
+| `partial` | 276 |
+| `implemented_tested` | 179 |
+| `not_implemented` | 117 |
+| `implemented_untested` | 49 |
 | `process` | 36 |
 | `external` | 34 |
 | `deferred_out_of_v1` | 24 |
-| `blocked_decision` | 17 |
+| `blocked_decision` | 15 |
