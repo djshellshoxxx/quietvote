@@ -296,3 +296,11 @@ production transport and connection policy are unchanged. Final combined-source
 execution passed the actual case on Linux Node 24.22.3 (33.467 seconds) and
 22.23.5 (78.025 seconds), one pass each and zero skips, under the unchanged
 120-second test bound. See the [continuation receipt](../../docs/audits/CONTINUATION_20261202.md).
+
+## Conformance adapter (QV-34 section 10.2)
+
+`qv vectors adapter --tree <dir> [--content-only]` serves the operations of `qv vectors check` (now in
+`src/vectors-ops.ts`) plus `verify.election`, `verify.mutation` and `log.verify_election` as JSON Lines. A crash inside
+an operation is `ERR_INTERNAL`, never a protocol code. File references reject traversal and symlinks; directory
+components are checked before opening, so a concurrent local writer to the tree is outside what this defends against.
+See `scripts/conformance/README.md` for the runner.
