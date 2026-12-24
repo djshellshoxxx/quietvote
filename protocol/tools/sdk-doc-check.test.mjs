@@ -470,3 +470,40 @@ test('an unbackticked branch-prefixed path is reported only under --forbid-exter
     f.cleanup();
   }
 });
+
+// ---- round 4: recursive subdirectory traversal ----
+
+test('checkCitations recurses into nested subdirectories under docsDir', () => {
+  const f = fixture();
+  try {
+    mkdirSync(join(f.docs, 'examples', 'deep'), { recursive: true });
+    writeFileSync(join(f.docs, 'top.md'), 'ok `packages/protocol/src/types.ts:1`\n');
+    writeFileSync(join(f.docs, 'examples', 'README.md'), 'ok `packages/protocol/src/types.ts:2`\n');
+    writeFileSync(join(f.docs, 'examples', 'deep', 'note.md'), 'bad `packages/protocol/src/types.ts:99`\n');
+    const r = checkCitations({ docsDir: f.docs, pr71Root: f.pr71 });
+    assert.equal(r.checked, 3);
+    assert.equal(r.broken.length, 1);
+    assert.equal(r.broken[0].file, join(f.docs, 'examples', 'deep', 'note.md'));
+    assert.match(r.broken[0].reason, /beyond end of file/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('CLI --forbid-external reports external citations inside nested subdirectories', () => {
+  const f = fixture();
+  try {
+    mkdirSync(join(f.docs, 'examples'), { recursive: true });
+    writeFileSync(join(f.docs, 'examples', 'README.md'), 'x `b5:rust/Cargo.toml:10`\n');
+    const r = spawnSync(process.execPath, [SCRIPT, '--forbid-external', f.docs], {
+      env: { ...process.env, QV_PR71_ROOT: f.pr71 },
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /examples\/README\.md:1/);
+    assert.match(r.stdout, /broken: 1/);
+  } finally {
+    f.cleanup();
+  }
+});
+

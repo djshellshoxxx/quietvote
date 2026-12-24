@@ -6,7 +6,8 @@
 //   target state that is still a defined state passes (review item 4; see protocol/NOTICE.md).
 
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_PATH = new URL("./election-lifecycle.json", import.meta.url);
 const EXTERNAL_KINDS = new Set(["external"]);
@@ -198,6 +199,6 @@ function main(argv) {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = main(process.argv);
 }
