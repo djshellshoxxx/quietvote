@@ -4,7 +4,7 @@ import { validateExtraAuthorKeys } from '@quietvote/protocol';
 import { readFileSync } from 'node:fs';
 import { formatReport, printable } from './format.ts';
 import { loadCorpus, runSelfTest, type Corpus } from './canary.ts';
-import { hashReport, verifyBundle } from './verify.ts';
+import { VERIFIER_TOOL, hashReport, verifyBundle } from './verify.ts';
 import type { VerifierReport } from './report.ts';
 
 export const EXIT = { ok: 0, fail: 1, usage: 2, incomplete: 3, input: 4 } as const;
@@ -37,7 +37,11 @@ export const exitCodeFor = (r: VerifierReport): number => (r.verdict === 'PASS' 
 
 export async function verifierMain(argv: string[], raw: VerifierIo): Promise<number> {
   const io: VerifierIo = { out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
-  const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]... [--pin-file <note>]\n       --pin-file compares a tree head saved earlier for this election (nothing is saved)\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n';
+  const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]... [--pin-file <note>]\n       --pin-file compares a tree head saved earlier for this election (nothing is saved)\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n       qv-verify --version\n';
+  if (argv.length === 1 && argv[0] === '--version') {
+    io.out(`${VERIFIER_TOOL.replace('quietvote-verifier/', 'qv-verify ')}\nExperimental — not for binding elections\n`);
+    return EXIT.ok;
+  }
   let json = false;
   let skip = false;
   let selftest = false;
