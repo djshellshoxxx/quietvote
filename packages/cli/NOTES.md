@@ -296,3 +296,12 @@ production transport and connection policy are unchanged. Final combined-source
 execution passed the actual case on Linux Node 24.22.3 (33.467 seconds) and
 22.23.5 (78.025 seconds), one pass each and zero skips, under the unchanged
 120-second test bound. See the [continuation receipt](../../docs/audits/CONTINUATION_20261202.md).
+
+## Missing-ballot report (QV-02-REQ-061, experimental draft)
+
+`qv missing-ballot report` takes a saved receipt (board form, `election-submit`
+report or web `qv-receipt/1`), pinned `--log-key`/`--origin` and an export; the
+tree head must be reproduced by the export's entries. `verify` checks a report
+offline. Exit 0: broken promise proven; 3: not yet due or insufficient evidence;
+1: invalid, or the entry is included (no report written); 4: unreadable input.
+The clock (local or `--at`) only separates "not yet due" from "insufficient".

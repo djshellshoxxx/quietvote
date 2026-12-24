@@ -14,6 +14,7 @@ import { cmdVectorsCheck } from './cmd-vectors.ts';
 import { cmdPolicyDraftTemplate, cmdPolicyDraftValidate } from './cmd-policy-draft.ts';
 import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovernanceVerify } from './cmd-governance.ts';
 import { EXIT, type Io } from './io.ts';
+import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
 import { ONLINE_EXPORTS } from './cmd-online-exports.ts';
 import { ONLINE_ORGS } from './cmd-online-org.ts';
@@ -41,6 +42,11 @@ usage:
                                    extra author keys: at most 32 independently obtained public signing keys
   qv verify-receipt <receipt.json> --log-key <hex> --origin <origin> --leaf-hash <hex> [--json]
                                    verify signed promise and inclusion against external anchors (no witness/freshness verdict)
+  qv missing-ballot report <saved-receipt.json> --log-key <hex> --origin <origin> --export <file> --out <report.json>
+                    [--checkpoint <note>] [--at <unix-s>] [--json]
+  qv missing-ballot verify <report.json> --log-key <hex> --origin <origin> [--at <unix-s>] [--json]
+                                   experimental draft report: receipt, signed tree head and failed-inclusion proof only;
+                                   exit 0 promise proven broken, 3 not yet due or insufficient, 1 invalid or not missing
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -165,6 +171,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   keygen: cmdKeygen,
   trustee: cmdTrustee,
   'migrate-archive': cmdMigrateArchive,
+  'missing-ballot': { report: cmdMissingBallotReport, verify: cmdMissingBallotVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },
