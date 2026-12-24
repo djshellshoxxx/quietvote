@@ -66,7 +66,9 @@ try {
 } catch (error) {
   if (launching) {
     try { await stop(); } catch { /* preserve the startup failure */ }
-    process.stderr.write('qv-server: startup failed\n');
+    // The one startup error with a fixed, content-free text: the operator has to know the runtime is too old.
+    const runtime = error instanceof Error && error.message === 'SQLite >= 3.37 (STRICT tables) required' ? `: ${error.message}` : '';
+    process.stderr.write(`qv-server: startup failed${runtime}\n`);
     process.exitCode = 1;
   } else {
     // Parser/configuration errors contain field names only, never configuration contents or secrets.

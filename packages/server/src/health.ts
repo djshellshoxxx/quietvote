@@ -4,6 +4,7 @@
 import { accessSync, constants, existsSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Env } from './env.ts';
+import { guardState } from './witness-watch.ts';
 import type { Reply, Route } from './http.ts';
 
 export type ReadyReason = 'db' | 'log' | 'disk' | 'key';
@@ -53,6 +54,10 @@ export function healthRoutes(env: Env, loadLevel: () => number): Route[] {
         return unready('db');
       }
     }),
-    route('/status', () => ({ status: 200, json: { load_level: `L${loadLevel()}` } })),
+    // `rollback_guard` appears only when witnesses or mirrors are configured (QV-18-REQ-053).
+    route('/status', () => {
+      const guard = guardState(env);
+      return { status: 200, json: { load_level: `L${loadLevel()}`, ...(guard === 'not_configured' ? {} : { rollback_guard: guard }) } };
+    }),
   ];
 }

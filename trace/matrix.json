@@ -8,12 +8,12 @@
     "total": 7,
     "must": 6,
     "must_in_scope": 6,
-    "must_covered": 0,
+    "must_covered": 2,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
      "partial": 4,
-     "implemented_untested": 2,
+     "implemented_tested": 2,
      "process": 1
     }
    },
@@ -23,15 +23,14 @@
     "total": 53,
     "must": 49,
     "must_in_scope": 49,
-    "must_covered": 19,
+    "must_covered": 20,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
      "partial": 21,
      "not_implemented": 11,
-     "implemented_tested": 19,
-     "blocked_decision": 1,
-     "implemented_untested": 1
+     "implemented_tested": 20,
+     "blocked_decision": 1
     }
    },
    {
@@ -110,10 +109,9 @@
     "must_unassessed": 0,
     "statuses": {
      "process": 9,
-     "partial": 29,
+     "partial": 33,
      "implemented_tested": 25,
      "external": 4,
-     "implemented_untested": 4,
      "blocked_decision": 1,
      "not_implemented": 4
     }
@@ -124,13 +122,13 @@
     "total": 35,
     "must": 26,
     "must_in_scope": 25,
-    "must_covered": 8,
+    "must_covered": 10,
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_untested": 5,
-     "partial": 15,
-     "implemented_tested": 9,
+     "partial": 17,
+     "implemented_tested": 11,
+     "implemented_untested": 1,
      "not_implemented": 5,
      "process": 1
     }
@@ -145,10 +143,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 4,
+     "partial": 6,
      "implemented_tested": 12,
      "blocked_decision": 1,
-     "implemented_untested": 2,
      "not_implemented": 1
     }
    },
@@ -158,13 +155,12 @@
     "total": 27,
     "must": 23,
     "must_in_scope": 21,
-    "must_covered": 5,
+    "must_covered": 6,
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 15,
-     "implemented_untested": 2,
-     "implemented_tested": 5,
+     "partial": 16,
+     "implemented_tested": 6,
      "not_implemented": 3,
      "deferred_out_of_v1": 1,
      "external": 1
@@ -213,10 +209,10 @@
     "must_unassessed": 0,
     "statuses": {
      "external": 7,
-     "partial": 25,
+     "partial": 32,
      "implemented_tested": 13,
-     "implemented_untested": 8,
-     "not_implemented": 8
+     "not_implemented": 8,
+     "implemented_untested": 1
     }
    },
    {
@@ -232,8 +228,7 @@
      "deferred_out_of_v1": 3,
      "process": 1,
      "external": 3,
-     "partial": 1,
-     "implemented_untested": 1
+     "partial": 2
     }
    },
    {
@@ -279,8 +274,7 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 10,
-     "implemented_untested": 1,
-     "partial": 16,
+     "partial": 17,
      "not_implemented": 2,
      "blocked_decision": 1
     }
@@ -291,13 +285,12 @@
     "total": 38,
     "must": 31,
     "must_in_scope": 28,
-    "must_covered": 12,
+    "must_covered": 13,
     "must_out_of_scope": 3,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 13,
-     "implemented_untested": 3,
-     "partial": 13,
+     "implemented_tested": 15,
+     "partial": 14,
      "blocked_decision": 1,
      "not_implemented": 5,
      "process": 3
@@ -346,9 +339,8 @@
     "must_unassessed": 0,
     "statuses": {
      "not_implemented": 3,
-     "partial": 3,
+     "partial": 4,
      "external": 1,
-     "implemented_untested": 1,
      "blocked_decision": 1
     }
    },
@@ -358,13 +350,13 @@
     "total": 15,
     "must": 10,
     "must_in_scope": 9,
-    "must_covered": 0,
+    "must_covered": 1,
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
      "partial": 7,
      "process": 1,
-     "implemented_untested": 1,
+     "implemented_tested": 1,
      "not_implemented": 6
     }
    },
@@ -378,12 +370,11 @@
     "must_out_of_scope": 9,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 10,
+     "partial": 11,
      "external": 8,
      "process": 4,
      "deferred_out_of_v1": 3,
-     "blocked_decision": 1,
-     "implemented_untested": 1
+     "blocked_decision": 1
     }
    },
    {
@@ -392,13 +383,12 @@
     "total": 21,
     "must": 18,
     "must_in_scope": 18,
-    "must_covered": 3,
+    "must_covered": 5,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_untested": 6,
-     "partial": 9,
-     "implemented_tested": 5,
+     "partial": 13,
+     "implemented_tested": 7,
      "not_implemented": 1
     }
    },
@@ -413,9 +403,8 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 4,
-     "partial": 9,
+     "partial": 10,
      "not_implemented": 10,
-     "implemented_untested": 1,
      "process": 1
     }
    },
@@ -425,16 +414,16 @@
     "total": 34,
     "must": 29,
     "must_in_scope": 26,
-    "must_covered": 4,
+    "must_covered": 5,
     "must_out_of_scope": 3,
     "must_unassessed": 0,
     "statuses": {
      "partial": 18,
      "not_implemented": 6,
-     "implemented_tested": 4,
+     "implemented_tested": 5,
      "external": 3,
      "deferred_out_of_v1": 1,
-     "implemented_untested": 2
+     "implemented_untested": 1
     }
    },
    {
@@ -443,12 +432,11 @@
     "total": 12,
     "must": 10,
     "must_in_scope": 10,
-    "must_covered": 7,
+    "must_covered": 8,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 7,
-     "implemented_untested": 1,
+     "implemented_tested": 8,
      "partial": 2,
      "not_implemented": 2
     }
@@ -505,15 +493,15 @@
     "total": 15,
     "must": 11,
     "must_in_scope": 9,
-    "must_covered": 2,
+    "must_covered": 3,
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
      "partial": 3,
-     "implemented_tested": 4,
+     "implemented_tested": 5,
      "blocked_decision": 4,
      "process": 1,
-     "implemented_untested": 2,
+     "implemented_untested": 1,
      "external": 1
     }
    }
@@ -522,18 +510,18 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 180,
+   "must_covered": 193,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 290,
-    "implemented_untested": 45,
+    "partial": 316,
+    "implemented_tested": 207,
     "process": 36,
     "not_implemented": 93,
-    "implemented_tested": 193,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
-    "external": 34
+    "external": 34,
+    "implemented_untested": 5
    }
   }
  },
@@ -583,8 +571,8 @@
    "file": "docs/01-capability-map.md",
    "line": 133,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/verifier/package.json",
@@ -592,10 +580,11 @@
     "scripts/check-deps.mjs"
    ],
    "tests": [
+    "packages/verifier/test/offline-isolated.test.ts",
     "packages/verifier/test/verifier.test.ts",
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps D5 rejects server imports in the verifier; no network-disabled or package-absent run test."
+   "note": "qv-verify passes a full-election export with the network disabled and no server, web, cli or trustee package present."
   },
   {
    "id": "QV-01-REQ-004",
@@ -639,17 +628,18 @@
    "file": "docs/01-capability-map.md",
    "line": 136,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/board/src/log.ts",
     "packages/server/src/http.ts"
    ],
    "tests": [
-    "packages/server/test/append-outbox-atomicity.test.ts"
+    "packages/server/test/append-outbox-atomicity.test.ts",
+    "packages/server/test/req-append-faults.test.ts"
    ],
-   "note": "An injected commit failure during manifest publish returns 500 with no entry or state change; other append paths are not fault-injected."
+   "note": "A commit failure is injected for every entry type a full election produces (and the server aggregate): the request fails and nothing changes. All appends share that transaction."
   },
   {
    "id": "QV-01-REQ-007",
@@ -1177,14 +1167,16 @@
    "file": "docs/02-product-requirements.md",
    "line": 139,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/app.ts"
    ],
-   "tests": [],
-   "note": "Invite-to-voter link is not stored (server NOTES); voter_kid is a public key id. No schema review or red-team test asserting absence of a join."
+   "tests": [
+    "packages/server/test/req-secrecy-and-unlinkability.test.ts"
+   ],
+   "note": "After a full run nothing stored or returned can open a ballot or join an invitation to a voter. Documented limit: hour-rounded registration times link them in an hour with one registration."
   },
   {
    "id": "QV-02-REQ-050",
@@ -2853,15 +2845,17 @@
    "file": "docs/07-threat-model-security.md",
    "line": 532,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/package.json",
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Server depends only on board/crypto/protocol and builds the tally draft from submitted shares; no static import check or test."
+   "tests": [
+    "packages/server/test/req-trustee-custody.test.ts"
+   ],
+   "note": "The server cannot import trustee code or secret-side functions and refuses a share carrying a secret; the steward console and operator tooling beyond the server are not covered, nor the whole API schema."
   },
   {
    "id": "QV-07-REQ-011",
@@ -2961,16 +2955,17 @@
    "file": "docs/07-threat-model-security.md",
    "line": 538,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/lifecycle.ts"
    ],
    "tests": [
+    "packages/server/test/req-trustee-custody.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "STALLED derived after stalledMaxSec; unit test checks transitions only; no HTTP-level stall scenario; trustee-continuity docs not checked."
+   "note": "Fewer than t trustees gives STALLED and no result over HTTP, with no fallback; the trustee-continuity plan document is missing."
   },
   {
    "id": "QV-07-REQ-017",
@@ -3263,7 +3258,7 @@
    "file": "docs/07-threat-model-security.md",
    "line": 558,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -3271,8 +3266,10 @@
     "packages/web/src/flow/election.ts",
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "checkRoll and /roll exist; no test references checkRoll; steward roll-count publication not implemented."
+   "tests": [
+    "packages/server/test/req-roll-check-and-client-clock.test.ts"
+   ],
+   "note": "Before OPEN the whole roll, its size and a key check work; the roll-check screen is not exercised and steward publication of the count is a process."
   },
   {
    "id": "QV-07-REQ-033",
@@ -3667,14 +3664,16 @@
    "file": "docs/07-threat-model-security.md",
    "line": 593,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/auth.ts"
    ],
-   "tests": [],
-   "note": "Only QV-Sig signed requests and one-time read keys exist; no route-inventory test asserting absence of credential endpoints."
+   "tests": [
+    "packages/server/test/req-route-inventory.test.ts"
+   ],
+   "note": "The complete route inventory has no password, reset or e-mail-link endpoint; this evidence does not test the REQ-013-style encryption of client key wrappers."
   },
   {
    "id": "QV-07-REQ-062",
@@ -4031,7 +4030,7 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 419,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -4039,9 +4038,10 @@
     "scripts/check-deps.mjs"
    ],
    "tests": [
-    "scripts/check-deps.test.mjs"
+    "scripts/check-deps.test.mjs",
+    "scripts/package-layout.test.mjs"
    ],
-   "note": "Eight packages; check-deps rejects a package directory missing from its layer table, but no test asserts that exactly these eight exist."
+   "note": "Exactly the eight packages exist (tested); check-deps passes only with pinned deviations, including protocol depending on board (D-97)."
   },
   {
    "id": "QV-08-REQ-002",
@@ -4068,7 +4068,7 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 421,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -4076,9 +4076,10 @@
     "scripts/check-deps.mjs"
    ],
    "tests": [
+    "packages/web/e2e/browser-capabilities.ts",
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps enforces the noble allowlist and rejects Node built-ins in crypto in CI; no headless-browser crypto run."
+   "note": "Runtime dependencies are allowlisted and the vector corpus gives the known answers in a browser; only what the vectors exercise is shown to run."
   },
   {
    "id": "QV-08-REQ-004",
@@ -4105,8 +4106,8 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 423,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/app.ts",
@@ -4115,9 +4116,10 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
+    "packages/server/test/req-secrecy-and-unlinkability.test.ts",
     "packages/server/test/startup-columns.test.ts"
    ],
-   "note": "Columns are classified and secret-shaped column names are refused; marker tests scan contents. Name-based only: no fuzzed secrecy run."
+   "note": "Columns classified, and generated voter, trustee, steward and invite secrets and ballot randomness are searched for in every file, row, response and log line."
   },
   {
    "id": "QV-08-REQ-006",
@@ -4292,8 +4294,8 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 434,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/gossip.ts",
@@ -4303,9 +4305,10 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
+    "packages/server/test/req-egress-default.test.ts",
     "packages/server/test/ssrf.test.ts"
    ],
-   "note": "Outbound only webhooks/gossip with SSRF policy; no egress-deny integration test."
+   "note": "Shipped configuration: every outbound entry point guarded, none attempted over a full election; built site loads nothing foreign and its CSP limits connections to self."
   },
   {
    "id": "QV-08-REQ-017",
@@ -4962,14 +4965,16 @@
    "file": "docs/09-api-data-contracts.md",
    "line": 205,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Server uses its own clock; board accepts created_at within 86400 s skew; no skewed-client test."
+   "tests": [
+    "packages/server/test/req-roll-check-and-client-clock.test.ts"
+   ],
+   "note": "A skewed voter clock does not change open, close or revote order; two specified time bounds do depend on client time."
   },
   {
    "id": "QV-09-REQ-018",
@@ -4995,15 +5000,17 @@
    "file": "docs/09-api-data-contracts.md",
    "line": 207,
    "priority": "Should",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/http.ts",
     "packages/server/src/sse.ts"
    ],
-   "tests": [],
-   "note": "node:http HTTP/1.1 and SSE only; no onion e2e."
+   "tests": [
+    "packages/server/test/onion-api.test.ts"
+   ],
+   "note": "A full election and the event stream work over HTTP/1.1 through the onion socket behind a byte relay; no Tor, and not every route."
   },
   {
    "id": "QV-09-REQ-020",
@@ -5097,8 +5104,8 @@
    "file": "docs/10-user-experience.md",
    "line": 93,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/ui/app.ts"
@@ -5107,7 +5114,7 @@
     "packages/web/e2e/run.ts",
     "packages/web/e2e/vote-methods.ts"
    ],
-   "note": "Cast/receipt views omit selections by construction; no DOM or screenshot assertion that option labels are absent after seal."
+   "note": "No option label in DOM, accessibility tree, URL, storage or console on the sealed and receipt screens; receipt markup is the same for different choices. One election shape in the browser journey."
   },
   {
    "id": "QV-10-REQ-006",
@@ -5327,14 +5334,16 @@
    "file": "docs/10-user-experience.md",
    "line": 105,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Organizer console exists; no test asserts that it shows no ballot-to-voter mapping or finer participation."
+   "tests": [
+    "packages/web/e2e/live-server.ts"
+   ],
+   "note": "The admin view lists no ballot mark or voter key with the election open; invitation and list views and the state after tally are not checked."
   },
   {
    "id": "QV-10-REQ-018",
@@ -6106,12 +6115,14 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 70,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "Nothing of the kind present; no static scan in CI."
+   "tests": [
+    "packages/web/test/content-policy.test.ts"
+   ],
+   "note": "Static scan of client and server sources for challenges; timed tests and the abuse-control methods are not checked."
   },
   {
    "id": "QV-13-REQ-009",
@@ -6201,14 +6212,16 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 123,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Code groups and Copy announcement coded; no test asserting SR output or announcement."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "Ballot code is spelled by group in the accessibility tree and Copy is announced; the organizer public key is not spelled by group, and no real screen reader was used."
   },
   {
    "id": "QV-13-REQ-024",
@@ -6251,12 +6264,14 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 131,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "None implemented; no test."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "No single printable key changes the checked screen; other screens are not covered."
   },
   {
    "id": "QV-13-REQ-032",
@@ -6264,14 +6279,16 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 132,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Native controls only; no label-in-name assertion."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "Label-in-name, no draggable control and no down-event trigger on the journey screens only."
   },
   {
    "id": "QV-13-REQ-033",
@@ -6315,14 +6332,16 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 135,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "autocomplete tokens set on key form (new/current-password); no test."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "Both orientations and passphrase autocomplete checked on the journey screens only; other identity fields are not."
   },
   {
    "id": "QV-13-REQ-036",
@@ -6663,16 +6682,17 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 233,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/i18n/catalog-lint.ts"
    ],
    "tests": [
+    "packages/web/test/content-policy.test.ts",
     "packages/web/test/i18n-lint.test.ts"
    ],
-   "note": "Argument-only usage by construction; no lint for translator-visible examples."
+   "note": "Catalog entries and translations are scanned against one fixture election text; runtime insertion of election data is not proven."
   },
   {
    "id": "QV-13-REQ-068",
@@ -6698,16 +6718,17 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 235,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/flow/receipt.ts"
    ],
    "tests": [
+    "packages/web/e2e/run.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "JSON.stringify outputs; no schema test in web."
+   "note": "Exported files match across locales; the receipt holds the dash that the checkpoint note format requires, so it is not pure ASCII."
   },
   {
    "id": "QV-13-REQ-070",
@@ -7098,14 +7119,17 @@
    "file": "docs/14-business-sustainability.md",
    "line": 117,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "docs/decision-log.md"
+    "docs/decision-log.md",
+    "scripts/check-no-chain.mjs"
    ],
-   "tests": [],
-   "note": "QV-ADR-012 records it; repo has no token/chain code, but nothing automated checks it."
+   "tests": [
+    "scripts/check-no-chain.test.mjs"
+   ],
+   "note": "Dependencies and contract files are scanned; funding terms are not something a test can show."
   },
   {
    "id": "QV-16-REQ-001",
@@ -8182,14 +8206,16 @@
    "file": "docs/18-bulletin-board-transparency.md",
    "line": 76,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Server signs a checkpoint inside every append transaction; no load or p99 timing test."
+   "tests": [
+    "packages/server/test/req-checkpoint-latency.test.ts"
+   ],
+   "note": "Only \"checkpoint before included\" is shown. The 50 per second and p99 assertions run only with QV_LOAD=1 and were not met (about 14 per second on a shared machine)."
   },
   {
    "id": "QV-18-REQ-012",
@@ -8636,8 +8662,8 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 275,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     ".github/workflows/ci.yml",
@@ -8645,9 +8671,10 @@
     "scripts/check-deps.mjs"
    ],
    "tests": [
-    "scripts/check-deps.test.mjs"
+    "scripts/check-deps.test.mjs",
+    "scripts/client-deps.test.mjs"
    ],
-   "note": "check-deps D7-ALLOWLIST runs in CI (test 'production dependency outside the allowlist, and more than three packages, are violations'); no npm ls --omit=dev of the built client."
+   "note": "npm ls --omit=dev and the esbuild inputs of the served bundles both equal the allowlist."
   },
   {
    "id": "QV-19-REQ-003",
@@ -8996,8 +9023,8 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 295,
    "priority": "Should",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/api/client.ts",
@@ -9011,7 +9038,7 @@
     "packages/web/test/split-origin-ui.test.ts",
     "packages/web/test/split-origin.test.ts"
    ],
-   "note": "Build accepts board connect origin; no two-origin e2e."
+   "note": "Two-origin browser journey: enrollment, ballot, receipt and organizer publication."
   },
   {
    "id": "QV-19-REQ-023",
@@ -9186,16 +9213,17 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 307,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/build/site.ts"
    ],
    "tests": [
+    "packages/server/test/req-egress-default.test.ts",
     "packages/web/test/security.test.ts"
    ],
-   "note": "No such code; no egress-deny default-config test."
+   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run."
   },
   {
    "id": "QV-19-REQ-035",
@@ -9835,12 +9863,14 @@
    "file": "docs/25-legal-compliance-licensing.md",
    "line": 131,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "No telemetry code found, but no network-capture or egress test."
+   "tests": [
+    "packages/server/test/req-egress-default.test.ts"
+   ],
+   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run."
   },
   {
    "id": "QV-25-REQ-008",
@@ -9971,16 +10001,17 @@
    "file": "docs/26-network-metadata-privacy.md",
    "line": 93,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/build/site.ts"
    ],
    "tests": [
+    "packages/web/e2e/live-server.ts",
     "packages/web/test/build.test.ts"
    ],
-   "note": "Static build is deterministic; no two-request server diff test."
+   "note": "The real static server returns identical HTML bytes to two different clients on five paths."
   },
   {
    "id": "QV-26-REQ-032",
@@ -10433,12 +10464,14 @@
    "file": "docs/27-project-governance-release.md",
    "line": 201,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "No telemetry code found; QV-19-REQ-034 egress-deny test and site audit absent."
+   "tests": [
+    "packages/server/test/req-egress-default.test.ts"
+   ],
+   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run."
   },
   {
    "id": "QV-27-REQ-024",
@@ -10500,7 +10533,7 @@
    "file": "docs/28-data-model-storage.md",
    "line": 39,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -10508,8 +10541,10 @@
     "packages/server/src/db.ts",
     "packages/server/src/electiondb.ts"
    ],
-   "tests": [],
-   "note": "node:sqlite and STRICT used; SQL lives in TS migration strings, no lint for concatenated SQL or table_list test."
+   "tests": [
+    "packages/server/test/req-storage.test.ts"
+   ],
+   "note": "No unreviewed dynamic SQL, no ORM, every table STRICT. Not checked: that schema SQL lives only in migrations and that all queries are prepared statements."
   },
   {
    "id": "QV-28-REQ-002",
@@ -10517,15 +10552,17 @@
    "file": "docs/28-data-model-storage.md",
    "line": 40,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/controldb.ts",
     "packages/server/src/pool.ts"
    ],
-   "tests": [],
-   "note": "Layout elections/<shard>/<id>.sqlite; no ATTACH in src; no automated grep/fuzz test."
+   "tests": [
+    "packages/server/test/req-storage.test.ts"
+   ],
+   "note": "One file per election plus control.sqlite, no ATTACH, cross-election lookups answer 404."
   },
   {
    "id": "QV-28-REQ-003",
@@ -10588,7 +10625,7 @@
    "file": "docs/28-data-model-storage.md",
    "line": 44,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -10597,9 +10634,10 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
-    "packages/server/test/privacy-markers.test.ts"
+    "packages/server/test/privacy-markers.test.ts",
+    "packages/server/test/req-never-stored.test.ts"
    ],
-   "note": "Only IP/UA canary scan tested; no qv audit-schema; sealed invite contacts remain until purge."
+   "note": "Canary identifiers and client secrets are not persisted or logged; there is no audit-schema command."
   },
   {
    "id": "QV-28-REQ-007",
@@ -10645,7 +10683,7 @@
    "file": "docs/28-data-model-storage.md",
    "line": 47,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -10655,9 +10693,10 @@
    ],
    "tests": [
     "packages/server/test/admin.test.ts",
-    "packages/server/test/delete-runtime-lifecycle.test.ts"
+    "packages/server/test/delete-runtime-lifecycle.test.ts",
+    "packages/server/test/req-crypto-erase.test.ts"
    ],
-   "note": "Wrapping and DEK-drop implemented; no test proves decrypt fails after erase; KEK file sits in same data dir."
+   "note": "Deleting an election removes its wrapped key and retained keys cannot open sealed data; webhook secrets use the instance key, and that key file sits beside the databases."
   },
   {
    "id": "QV-28-REQ-010",
@@ -10803,17 +10842,18 @@
    "file": "docs/28-data-model-storage.md",
    "line": 54,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/config.ts",
     "packages/server/src/election.ts"
    ],
    "tests": [
-    "packages/server/test/disk-guard.test.ts"
+    "packages/server/test/disk-guard.test.ts",
+    "packages/server/test/req-disk-reserve.test.ts"
    ],
-   "note": "Free-space and maxLogBytes guards exist; tests disable them (minFreeBytes:0); no 5x-batch rule, no fault test."
+   "note": "507 LOG_FULL with reads continuing under an injected free-space fault; the default and launcher floor is at least max(500 MiB, 5 x largest request). Code that embeds the server can still set minFreeBytes 0."
   },
   {
    "id": "QV-28-REQ-017",
@@ -10896,15 +10936,17 @@
    "file": "docs/28-data-model-storage.md",
    "line": 59,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/package.json",
     "packages/server/src/db.ts"
    ],
-   "tests": [],
-   "note": "engines is >=22.18 (D-86); SQLite check present; no test of refusal on old runtime."
+   "tests": [
+    "packages/server/test/req-runtime.test.ts"
+   ],
+   "note": "Start refuses SQLite older than 3.37 (tested); CI runs Node 22 and 24. engines is >=22.18 (D-86), not the >=22.16 the text states; refusal of an old Node.js is not tested."
   },
   {
    "id": "QV-29-REQ-001",
@@ -11137,16 +11179,17 @@
    "file": "docs/29-abuse-dos-prevention.md",
    "line": 247,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/ext-routes.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/req-route-inventory.test.ts"
    ],
-   "note": "Holds by absence (no IP stored; admin list shows registry columns); no API authorization inventory test."
+   "note": "Route inventory and per-caller authorization, no IP or device data in steward reads or logs; export download contents are not searched and the organizer UI is not covered by this test."
   },
   {
    "id": "QV-29-REQ-016",
@@ -11835,8 +11878,8 @@
    "file": "docs/30-engineering-standards.md",
    "line": 281,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/cli/src/common.ts",
@@ -11844,9 +11887,10 @@
    ],
    "tests": [
     "packages/cli/test/cli.test.ts",
+    "packages/cli/test/secret-handling.test.ts",
     "packages/trustee/test/cli-prompts.test.ts"
    ],
-   "note": "Design avoids argv secrets; no test greps process args or exercises TTY no-echo."
+   "note": "Argument lists and terminal echo are checked for qv and qv-trustee child processes; argv refusal is sampled (keygen, ballot encrypt, enroll, trustee keygen), other secrets have file or stdin options only."
   },
   {
    "id": "QV-30-REQ-034",
@@ -11921,14 +11965,15 @@
    "file": "docs/31-telemetry-observability.md",
    "line": 90,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [],
    "tests": [
+    "packages/web/e2e/run.ts",
     "packages/web/test/security.test.ts"
    ],
-   "note": "Built scripts are scanned for beacon, XHR and WebSocket APIs; no capture test shows fetch carries no diagnostics."
+   "note": "Traffic of the whole browser journey is captured and allowlisted, a script error sends nothing, and built scripts are scanned for beacon, XHR and WebSocket."
   },
   {
    "id": "QV-31-REQ-005",
@@ -12810,8 +12855,8 @@
    "file": "docs/35-second-verifier.md",
    "line": 53,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/check_imports.py",
@@ -12820,7 +12865,7 @@
    "tests": [
     "verifier-py/tests/test_import_boundary.py"
    ],
-   "note": "requirements.txt empty; no automated dependency check."
+   "note": "requirements.txt is empty and a tested static import check, run in CI, rejects third-party imports."
   },
   {
    "id": "QV-35-REQ-010",

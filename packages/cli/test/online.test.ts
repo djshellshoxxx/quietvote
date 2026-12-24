@@ -186,6 +186,24 @@ test('online rejects malformed and oversized entry input before contacting a ser
   }
 });
 
+test('a slow step between two requests cannot break the next one', async () => {
+  const server = createServer((_req, res) => res.end('{}'));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const argv = ['online', 'instance', '--server', `http://127.0.0.1:${(server.address() as { port: number }).port}`];
+    // Two requests open two connections; the client takes turns between them.
+    for (let i = 0; i < 2; i++) assert.equal((await qv(argv)).code, 0);
+    // Key derivation and Windows private files block the process like this, with no turn of the event loop before the
+    // next request. Past the server's idle limit (5 s, plus a grace second) a reused connection gave ECONNRESET.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, server.keepAliveTimeout + 1500);
+    const next = await qv(argv);
+    assert.equal(next.code, 0, next.err);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 test('online transport never retries ambiguous mutations or follows redirects', async () => {
   const dir = tmp();
   const packet = writeJson(dir, 'packet.json', { header: 'AAAA', body: '' });

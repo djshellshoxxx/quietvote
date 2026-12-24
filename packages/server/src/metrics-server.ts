@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { Env } from './env.ts';
 import { listenOwnerOnly } from './metrics-socket.ts';
-import { HISTOGRAM_ROUTES, METHODS, MetricsRegistry } from './metrics.ts';
+import { CoarseCounts, HISTOGRAM_ROUTES, METHODS, MetricsRegistry, REJECT_CODES, rejectClass } from './metrics.ts';
 import { latestBackup } from './backup-evidence.ts';
 
 export interface MetricsOptions {
@@ -78,29 +78,31 @@ async function databaseSizes(dataDir: string): Promise<{ db: number; wal: number
 }
 
 /**
- * When the least recently signed latest checkpoint among open elections was issued. Undefined when no election is open
- * or any open one cannot be read: a partial maximum would understate the age.
+ * When the longest-waiting entry that no checkpoint covers arrived, over open elections: `null` when every entry is
+ * covered. The server signs only on append (QV-18 §8, REQ-011), so a quiet election is fresh however old its last
+ * checkpoint is. Undefined when no election is open or any open one cannot be read: a partial view would understate it.
  */
-function oldestOpenCheckpoint(env: Env): number | undefined {
-  let oldest: number | undefined;
+function oldestUncovered(env: Env): number | null | undefined {
+  let open = false;
+  let oldest: number | null = null;
   let after: string | undefined;
   for (;;) {
     const page = env.control.listAllElections(undefined, after, 100);
     for (const row of page) {
       if (row.state !== 'OPEN') continue;
+      open = true;
       let db: DatabaseSync | undefined;
       try {
         db = new DatabaseSync(join(env.cfg.dataDir, row.db_path), { readOnly: true, allowExtension: false });
-        const at = db.prepare('SELECT issued_at FROM checkpoint ORDER BY tree_size DESC LIMIT 1').get()?.['issued_at'];
-        if (typeof at !== 'number') return undefined;
-        oldest = oldest === undefined ? at : Math.min(oldest, at);
+        const at = db.prepare('SELECT MIN(received_at) AS at FROM log_entry WHERE seq >= (SELECT COALESCE(MAX(tree_size), 0) FROM checkpoint)').get()!['at'];
+        if (typeof at === 'number') oldest = oldest === null ? at : Math.min(oldest, at);
       } catch {
         return undefined;
       } finally {
         db?.close();
       }
     }
-    if (page.length < 100) return oldest;
+    if (page.length < 100) return open ? oldest : undefined;
     after = page.at(-1)!.election_id;
   }
 }
@@ -111,6 +113,7 @@ export class Telemetry {
   private readonly src: MetricsSources;
   private readonly bind: MetricsOptions;
   private readonly lag = monitorEventLoopDelay({ resolution: 20 });
+  private readonly rejected = new CoarseCounts();
   private server: ReturnType<typeof createServer> | undefined;
 
   constructor(bind: MetricsOptions, src: MetricsSources) {
@@ -118,7 +121,7 @@ export class Telemetry {
     this.src = src;
     this.registry = new MetricsRegistry({
       route: [...src.routes, '(static)', '-'], status_class: ['2xx', '3xx', '4xx', '5xx'], method: METHODS, state: STATES,
-      version: [src.version], sink: ['log', 'metrics'], kind: ['full'],
+      version: [src.version], sink: ['log', 'metrics'], kind: ['full'], code: REJECT_CODES,
     });
   }
 
@@ -133,6 +136,12 @@ export class Telemetry {
     if (status === 429) this.registry.inc('qv_rate_limited_total', { route: template });
   }
 
+  /** A refused ballot or ballot_audit entry. Only the reason class is kept: no election, key or time beyond the minute. */
+  ballotRejected(code: string, reason?: unknown): void {
+    const kind = rejectClass(code, reason);
+    if (kind !== undefined) this.rejected.add(kind, this.src.env.nowMs());
+  }
+
   async render(): Promise<string> {
     const at = performance.now();
     if (this.sizes === undefined || at - this.sizes.at >= SIZE_CACHE_MS) this.sizes = { at, value: databaseSizes(this.src.env.cfg.dataDir) };
@@ -144,8 +153,9 @@ export class Telemetry {
     for (const s of STATES) r.set('qv_active_elections', byState[s] ?? 0, { state: s });
     const now = env.nowMs();
     r.clear('qv_sth_age_seconds');
-    const oldest = oldestOpenCheckpoint(env);
-    if (oldest !== undefined) r.set('qv_sth_age_seconds', Math.max(0, now - oldest) / 1000);
+    const oldest = oldestUncovered(env);
+    if (oldest !== undefined) r.set('qv_sth_age_seconds', oldest === null ? 0 : Math.max(0, now - oldest) / 1000);
+    for (const code of REJECT_CODES) r.set('qv_ballots_rejected_total', this.rejected.read(code, now), { code });
     r.clear('qv_backup_age_seconds');
     const backup = latestBackup(env.cfg.dataDir);
     if (backup?.complete) r.set('qv_backup_age_seconds', Math.max(0, now - backup.at) / 1000, { kind: 'full' });

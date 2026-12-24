@@ -50,7 +50,8 @@ export interface ServerOptions {
   /** Request header carrying a proxy-supplied bucket id (never a raw IP). */
   bucketHeader?: string;
   /** Trusted cosigners for checkpoints. */
-  witnesses?: { name: string; publicKey: string }[];
+  /** `url` is the witness's https monitoring base; with it the witness is asked by the rollback guard (QV-18-REQ-053). */
+  witnesses?: { name: string; publicKey: string; url?: string }[];
   rate?: Partial<RateConfig>;
   maxBallotBytes?: number;
   maxControlEntryBytes?: number;
@@ -131,7 +132,7 @@ export interface ServerOptions {
   jobRetentionMs?: number;
   /** HTTPS base URLs of gossip peers (mirrors, witnesses, other boards). Checked with the SSRF policy at start. */
   gossipPeers?: string[];
-  /** Outbound gossip period; 0 disables the timer (exchanges can still be run on demand). */
+  /** Period of outbound gossip and the witness rollback check, default 60 s; 0 disables the timer (start-up checks remain). */
   gossipIntervalMs?: number;
   /** Per-request deadline of an outbound gossip exchange. */
   gossipTimeoutMs?: number;
@@ -212,6 +213,12 @@ export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = proc
       throw new Error(`config gossipPeers: ${e instanceof TargetRejected ? `${e.code}: ${e.message}` : 'invalid url'}`);
     }
   }
+  for (const w of o.witnesses ?? []) {
+    if (w.url === undefined) continue;
+    try { parseTargetUrl(w.url); } catch (e) {
+      throw new Error(`config witnesses url: ${e instanceof TargetRejected ? `${e.code}: ${e.message}` : 'invalid url'}`);
+    }
+  }
   if (o.forceMigrateOpen !== undefined && typeof o.forceMigrateOpen !== 'boolean') throw new Error('config forceMigrateOpen must be boolean');
   return {
     dataDir: o.dataDir,
@@ -280,7 +287,7 @@ export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = proc
     importVerifyTimeoutMs: bound('importVerifyTimeoutMs', o.importVerifyTimeoutMs ?? 120_000, 3_600_000),
     jobRetentionMs: bound('jobRetentionMs', o.jobRetentionMs ?? 7 * 86_400_000, 90 * 86_400_000, 1000),
     gossipPeers: peers,
-    gossipIntervalMs: bound('gossipIntervalMs', o.gossipIntervalMs ?? 0, 86_400_000, 0),
+    gossipIntervalMs: bound('gossipIntervalMs', o.gossipIntervalMs ?? 60_000, 86_400_000, 0),
     gossipTimeoutMs: bound('gossipTimeoutMs', o.gossipTimeoutMs ?? 5_000, 30_000, 10),
     gossipSeenMax: bound('gossipSeenMax', o.gossipSeenMax ?? 5000, 100_000),
     gossipResolver: o.gossipResolver,

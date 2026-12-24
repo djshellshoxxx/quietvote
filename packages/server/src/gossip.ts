@@ -15,6 +15,7 @@ import {
 } from '@quietvote/board';
 import { parseQvJson, sha256, utf8 } from '@quietvote/crypto';
 import { gossipPeerId } from './gossip-health.ts';
+import { askWitnesses, guardConfigured, guardedWitnesses, noteConfirmation, GUARD_HEALTH_ID, type Judge } from './witness-watch.ts';
 import type { Env } from './env.ts';
 import type { ElectionRuntime } from './election.ts';
 import type { ElectionPool } from './pool.ts';
@@ -157,7 +158,14 @@ export function gossipAnswer(rt: ElectionRuntime, a: Assessment, theirSize: numb
  * leave signing disabled. Link-election identifiers are never disclosed to these public peers.
  */
 export async function acquireStartupAnchors(env: Env, rt: ElectionRuntime, freshlyCreated = false): Promise<boolean> {
-  if (rt.imported || rt.registry.access !== 'public' || env.cfg.gossipPeers.length === 0 || (rt.log.size === 0 && freshlyCreated)) return true;
+  if (rt.imported || !guardConfigured(env.cfg) || (rt.log.size === 0 && freshlyCreated)) return true;
+  // Witnesses first. No answer does not block signing (REQ-051); a counting answer that is ahead or different quarantines.
+  const witnessed = await askWitnesses(env, rt, ownSignedNote, witnessJudge(env));
+  if (rt.quarantineReason() !== undefined) return false;
+  if (rt.registry.access !== 'public' || env.cfg.gossipPeers.length === 0) {
+    if (rt.log.size > 0) noteConfirmation(env, rt.id, witnessed);
+    return true;
+  }
   // A restored pre-manifest draft may once have signed a later history. Without a stored signed head the existing
   // gossip protocol cannot query it without signing first, so a reopened empty log stays read-only.
   const note = rt.edb.store.latestCheckpoint()?.note;
@@ -193,8 +201,11 @@ export async function acquireStartupAnchors(env: Env, rt: ElectionRuntime, fresh
     }
   }
   if (!complete) env.logger.event('gossip_exchange', { outcome: 'error', error_code: 'GOSSIP_STARTUP_INCOMPLETE' });
+  noteConfirmation(env, rt.id, witnessed || (complete && rt.quarantineReason() === undefined));
   return complete;
 }
+
+const witnessJudge = (env: Env): Judge => (rt, cp, note) => ({ evidence: judge(env, rt, cp, note, 'outbound').assessment.evidence !== undefined });
 
 // ---------------------------------------------------------------------------------------------------- outbound
 
@@ -234,10 +245,10 @@ export class GossipService {
       }
     }
     this.peers = [...new Set(peers.map((p) => p.replace(/\/+$/, '')))];
-    env.control.configureGossipHealth(this.peers.map(gossipPeerId));
+    env.control.configureGossipHealth([...this.peers.map(gossipPeerId), ...(guardConfigured(env.cfg) ? [GUARD_HEALTH_ID] : [])]);
     this.resolver = env.cfg.gossipResolver ?? systemResolver;
     this.transport = env.cfg.gossipTransport ?? httpsTransport();
-    if (this.peers.length > 0 && env.cfg.gossipIntervalMs > 0) {
+    if (guardConfigured(env.cfg) && env.cfg.gossipIntervalMs > 0) {
       this.timer = setInterval(() => void this.runOnce().catch(() => undefined), env.cfg.gossipIntervalMs);
       this.timer.unref();
     }
@@ -250,9 +261,22 @@ export class GossipService {
     return this.current?.then(() => undefined, () => undefined) ?? Promise.resolve();
   }
 
-  /** One round over all public, non-draft elections. Re-entrant calls return immediately. */
+  /**
+   * Asks the witnesses about every election as soon as the server listens, without holding up start-up. Mirrors need no
+   * extra round here: an election asks them when it is first opened, before it signs.
+   */
+  startup(): void {
+    if (guardedWitnesses(this.env.cfg).length > 0) void this.runOnce().catch(() => undefined);
+  }
+
+  /** Resolves when the round in flight, if any, has finished. */
+  idle(): Promise<void> {
+    return this.current?.then(() => undefined, () => undefined) ?? Promise.resolve();
+  }
+
+  /** One round: witnesses are asked about every election, mirrors get public, non-draft ones. Re-entrant calls return. */
   runOnce(): Promise<GossipStats> {
-    if (this.running || this.stopped || this.peers.length === 0) return Promise.resolve(this.stats);
+    if (this.running || this.stopped || !guardConfigured(this.env.cfg)) return Promise.resolve(this.stats);
     const work = this.sweep();
     this.current = work;
     void work.finally(() => { if (this.current === work) this.current = undefined; }).catch(() => undefined);
@@ -265,6 +289,8 @@ export class GossipService {
     try {
       let after: string | undefined;
       let budget = 256; // elections per round
+      const slow = new Set<string>(); // witnesses that timed out in this round
+      const witnesses = guardedWitnesses(this.env.cfg).length > 0;
       for (;;) {
         const rows = this.env.control.listAllElections(undefined, after, 50);
         if (rows.length === 0) break;
@@ -275,15 +301,19 @@ export class GossipService {
             this.health('scheduler', null); // a bounded round completed successfully
             return this.stats;
           }
-          if (r.access !== 'public' || r.state === 'DRAFT') continue;
+          const mirrored = this.peers.length > 0 && r.access === 'public' && r.state !== 'DRAFT';
+          if (!mirrored && !witnesses) continue;
           const rt = await this.pool.get(r.election_id);
-          if (!rt) continue;
-          const note = rt.edb.store.latestCheckpoint()?.note;
-          if (note === undefined) continue;
-          for (const peer of this.peers) {
-            if (this.stopped) return this.stats;
-            await this.exchangeOne(rt, peer, note);
+          if (!rt || rt.imported) continue;
+          let confirmed = witnesses && await askWitnesses(this.env, rt, ownSignedNote, witnessJudge(this.env), slow);
+          const note = mirrored ? rt.edb.store.latestCheckpoint()?.note : undefined;
+          if (note !== undefined) {
+            for (const peer of this.peers) {
+              if (this.stopped) return this.stats;
+              if (await this.exchangeOne(rt, peer, note)) confirmed = true;
+            }
           }
+          if (rt.log.size > 0 && (witnesses || note !== undefined)) noteConfirmation(this.env, rt.id, confirmed && rt.quarantineReason() === undefined);
         }
       }
       this.health('scheduler', null);
@@ -305,7 +335,8 @@ export class GossipService {
     }
   }
 
-  private async exchangeOne(rt: ElectionRuntime, peer: string, note: string): Promise<void> {
+  /** True when the peer answered with only notes our key signed. */
+  private async exchangeOne(rt: ElectionRuntime, peer: string, note: string): Promise<boolean> {
     const url = `${peer}/api/v1/gossip/checkpoints`;
     const health = (error: string | null): void => this.health(gossipPeerId(peer), error);
     this.stats.sent++;
@@ -321,7 +352,7 @@ export class GossipService {
       if (r.truncated) {
         this.stats.badResponses++;
         health('GOSSIP_TRUNCATED');
-        return;
+        return false;
       }
       status = r.status;
       body = r.body;
@@ -329,12 +360,12 @@ export class GossipService {
       if (e instanceof TargetRejected) this.stats.blocked++;
       else this.stats.failed++;
       health(e instanceof TargetRejected ? 'GOSSIP_TARGET_BLOCKED' : 'GOSSIP_TRANSPORT_FAILED');
-      return;
+      return false;
     }
     if (status !== 200 && status !== 409) {
       this.stats.failed++;
       health('GOSSIP_HTTP_STATUS');
-      return;
+      return false;
     }
     let notes: string[] = [];
     try {
@@ -348,7 +379,7 @@ export class GossipService {
     } catch {
       this.stats.badResponses++;
       health('GOSSIP_BAD_RESPONSE');
-      return;
+      return false;
     }
     this.stats.ok++;
     if (status === 200 && notes.length === 0) this.stats.badResponses++;
@@ -363,7 +394,9 @@ export class GossipService {
       const j = judge(this.env, rt, cp, n, 'outbound');
       if (j.recorded) this.stats.evidence++;
     }
-    health(notes.length === 0 || valid !== notes.length ? 'GOSSIP_INVALID_NOTE' : null);
+    const ok = notes.length > 0 && valid === notes.length;
+    health(ok ? null : 'GOSSIP_INVALID_NOTE');
+    return ok;
   }
 }
 

@@ -76,7 +76,7 @@ process.stdin.on('data', (d) => {
 `;
 
 function run(dir: string, mode: string, profile = 'P0', extra: string[] = []): { code: number; report: any; raw: string } {
-  const fake = join(dir, '..', `${dir.split('/').at(-1)}.fake.cjs`);
+  const fake = `${dir}.fake.cjs`;
   writeFileSync(fake, FAKE);
   const out = `${fake}.report.json`;
   rmSync(out, { force: true });

@@ -1000,7 +1000,12 @@ export class ElectionRuntime {
     this.env.stats.appended++;
     this.env.logger.event('append', { seq, entry_type: h.type, outcome: 'ok', tree_size: seq + 1 }, h.type === 'ballot' || h.type === 'ballot_audit');
     const out = this.outcomeFor(seq, false);
-    if (h.type === 'election_close') await this.maybeAggregateLocked();
+    if (h.type === 'election_close') {
+      // QV-01-REQ-006: the close is durable and must be reported as such. A failed aggregate append changed nothing and
+      // is retried when the election is next opened.
+      try { await this.maybeAggregateLocked(); }
+      catch { this.env.logger.event('tally_aggregate', { outcome: 'error', note: 'retry_on_reopen' }); }
+    }
     if (this.st.state === 'ARCHIVED') {
       try { this.edb.makeReadOnly(); }
       catch (error) { this.close(); throw error; } // Never cache a writable archive after failed reader acquisition.

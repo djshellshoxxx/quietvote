@@ -84,9 +84,10 @@ export function readLauncherConfig(path: string): ServerOptions {
     const keys = new Set<string>();
     for (const value of cfg['witnesses']) {
       const w = object(value, 'witnesses');
-      if (Object.keys(w).some((k) => k !== 'name' && k !== 'publicKey') || typeof w['name'] !== 'string' ||
+      if (Object.keys(w).some((k) => k !== 'name' && k !== 'publicKey' && k !== 'url') || typeof w['name'] !== 'string' ||
           !/^[A-Za-z0-9._-]{1,128}$/.test(w['name'])) invalid('witnesses');
       publicKey(w['publicKey'], 'witnesses.publicKey');
+      if (w['url'] !== undefined && (typeof w['url'] !== 'string' || w['url'].length > 2048)) invalid('witnesses.url');
       if (names.has(w['name']) || keys.has(w['publicKey'] as string)) invalid('witnesses');
       names.add(w['name']); keys.add(w['publicKey'] as string);
     }
@@ -112,6 +113,8 @@ export function readLauncherConfig(path: string): ServerOptions {
   }
   if (cfg['onion'] !== undefined) object(cfg['onion'], 'onion'); // fields and combinations are checked by resolveConfig below
   if (cfg['retentionSweepMs'] === 0) invalid('retentionSweepMs'); // retention cannot be switched off (QV-06-REQ-004/005)
+  // QV-28-REQ-016: an operator may raise the free-space floor, never lower it (embedding and tests still can).
+  if (cfg['minFreeBytes'] !== undefined && (cfg['minFreeBytes'] as number) < 500 * 1024 * 1024) invalid('minFreeBytes');
   if (cfg['loadShedding'] !== undefined && typeof cfg['loadShedding'] !== 'boolean') invalid('loadShedding');
   // All accepted JSON fields have been checked; run the service's existing hard-bound checks too.
   const options = cfg as unknown as ServerOptions;

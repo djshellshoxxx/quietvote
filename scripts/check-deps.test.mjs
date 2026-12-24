@@ -301,9 +301,7 @@ test('the shipped known-deviation list is exactly the reviewed entries, each wit
   assert.deepEqual(shipped.map((k) => `${k.rule} ${k.file} ${k.specifier} ${k.ref}`), [
     'D1-EDGE packages/protocol/src/logcheck.ts @quietvote/board D-97',
     'D1-DECLARED packages/protocol/package.json @quietvote/board D-97',
-    'D3-RANDOM packages/web/src/api/signing.ts getRandomValues QV-30-REQ-007',
     'D3-RANDOM packages/web/src/bootstrap.ts getRandomValues QV-13-REQ-044',
-    'D3-RANDOM packages/web/src/net/sse.ts getRandomValues QV-30-REQ-007',
     'D7-ALLOWLIST packages/protocol/bench/tally-bench.ts @noble/curves/ed25519.js QV-01-REQ-002',
   ]);
   for (const k of shipped) assert.ok(k.reason.length > 20);

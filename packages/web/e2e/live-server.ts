@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// @verifies QV-10-REQ-017
+// @verifies QV-26-REQ-031
 // @verifies QV-09-REQ-010 QV-09-REQ-020
 // Built SPA and real server. Request gates delay connections; no API response, stream frame or signature is replaced.
 import assert from 'node:assert/strict';
@@ -7,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { bytesToHex, streamRng } from '@quietvote/crypto';
-import { expectedLogId, logOrigin, signRecord } from '@quietvote/protocol';
+import { ballotCode, expectedLogId, logOrigin, signRecord } from '@quietvote/protocol';
+import { ballotCodeDisplay } from '../src/util/crockford.ts';
 import { World } from '../../server/test/helpers/world.ts';
 import { buildSite } from '../src/build/site.ts';
 import { EN } from '../src/i18n/en.ts';
@@ -153,8 +156,37 @@ test('organizer admin view shows status and pauses voting only after confirmatio
   let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined, started = false;
   try {
     browser = await launchBrowser(); await buildSite(dist); await world.start(); started = true;
+    // QV-26-REQ-031: the real static server answers two different clients with the same bytes.
+    for (const path of ['/', `/e/${world.electionId}`, `/e/${world.electionId}/vote`, '/new', '/verifier.html']) {
+      const read = async (headers: Record<string, string>): Promise<Buffer> => {
+        const response = await fetch(`${world.base}${path}`, { headers });
+        assert.equal(response.status, 200, path); assert.match(response.headers.get('content-type') ?? '', /^text\/html/);
+        return Buffer.from(await response.arrayBuffer());
+      };
+      const first = await read({ 'user-agent': 'first', 'accept-language': 'en', cookie: 'visit=1' });
+      const second = await read({ 'user-agent': 'second', 'accept-language': 'ar', 'x-forwarded-for': '203.0.113.9' });
+      assert.ok(first.length > 200 && first.equals(second), `${path} differs between two requests`);
+    }
     await world.setupOrgAndElection(); await world.registerVoters();
     assert.equal((await world.publishManifest()).status, 201); await world.ceremony(); assert.equal((await world.open()).status, 201);
+    // QV-10-REQ-017: a real election with two ballots that choose differently, so a mapping would have something to show.
+    const contests = world.params.manifest.contests;
+    const pick = (n: number): Record<string, string[]> => Object.fromEntries(contests.map((c) => [c.id, [c.options[n]!.id]]));
+    for (const voter of [0, 1]) assert.equal((await world.cast(voter, pick(voter))).status, 201);
+    const casts = (await world.fetchLog()).filter((entry) => entry.rec?.intent === 'cast');
+    assert.equal(casts.length, 2);
+    // Anything that would identify one ballot: its code, its signature and its ciphertext.
+    const ballotMarks = casts.flatMap((entry) => {
+      const code = ballotCode(world.params.ctx, entry.rec.body);
+      return [bytesToHex(code), ballotCodeDisplay(code), ballotCodeDisplay(code, true), String(entry.rec.sig), String(entry.rec.body.contests[0].sel[0].a)];
+    });
+    assert.ok(ballotMarks.every((mark) => mark.length >= 16), 'every ballot marker is a real value');
+    const voterKeys = world.voters.map((voter) => bytesToHex(voter.publicKey));
+    const assertNoMapping = async (where: string): Promise<void> => {
+      const view = `${await page.content()}\n${await page.locator('body').ariaSnapshot()}`;
+      for (const mark of ballotMarks) assert.ok(!view.includes(mark), `${where}: a ballot is identifiable on an organizer screen`);
+      for (const key of voterKeys) assert.ok(!view.includes(key), `${where}: a named voter's participation is listed`);
+    };
     const passphrase = 'correct horse battery staple';
     const wrapped = await wrapSeed(world.coord[0]!.secretKey.slice(), passphrase, { ...defaultDeps(), rng: streamRng('admin-browser-key') }, FLOOR_PARAMS);
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); page.setDefaultTimeout(30_000);
@@ -176,6 +208,13 @@ test('organizer admin view shows status and pauses voting only after confirmatio
     const status = page.locator('section').filter({ has: page.getByRole('heading', { name: say('qv.org.dashboard'), exact: true }) });
     await status.getByText(say('qv.status.open'), { exact: true }).waitFor();
     assert.equal(await status.locator('[aria-current=step]').count(), 0, 'closing waits for the signed time');
+    // The console reports how many ballot records exist, which is no finer than the public record.
+    await status.getByText('2', { exact: true }).first().waitFor();
+    // Positive control: a planted ballot code is noticed.
+    await page.locator('main').evaluate((main, code) => main.setAttribute('data-probe', code), ballotMarks[1]!);
+    await assert.rejects(assertNoMapping('probe'), /ballot is identifiable/);
+    await page.locator('main').evaluate((main) => main.removeAttribute('data-probe'));
+    await assertNoMapping('open election');
 
     const controls = page.locator('section').filter({ has: page.getByRole('heading', { name: say('qv.console.controls'), exact: true }) });
     await controls.getByLabel(say('qv.console.reason'), { exact: true }).selectOption('AVAILABILITY');
@@ -194,6 +233,7 @@ test('organizer admin view shows status and pauses voting only after confirmatio
     await review.click();
     await dialog.getByRole('button', { name: say('qv.console.pause'), exact: true }).click();
     await status.getByText(say('qv.status.paused'), { exact: true }).waitFor();
+    await assertNoMapping('paused election');
 
     // Heuristics for this view only; not a conformance review.
     const audit = await page.evaluate(() => {
