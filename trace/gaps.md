@@ -7,7 +7,7 @@
 | ID | Status | Note |
 |---|---|---|
 | QV-01-REQ-001 | `partial` | Eight packages; check-deps enforces the QV-08 layer edges in CI (approved cli->verifier edge, two D-97 deviations). QV-01 module edges M1-M11 are not checked separately. |
-| QV-01-REQ-002 | `partial` | check-deps enforces crypto-only @noble imports for src and bin; packages/protocol/bench/tally-bench.ts still imports @noble and bench/ is not scanned. |
+| QV-01-REQ-002 | `partial` | check-deps enforces crypto-only @noble imports for src, bin and bench in CI; one listed deviation (protocol tally-bench reference measurement). |
 | QV-01-REQ-003 | `implemented_untested` | check-deps D5 rejects server imports in the verifier; no network-disabled or package-absent run test. |
 | QV-01-REQ-004 | `partial` | No DB-dump scan test with marker plaintext, share bytes and IPs found; rate-limit buckets use IP in memory. |
 | QV-01-REQ-005 | `partial` | Server boundary tested; no evidence of E_PROTO rejection at every cross-module boundary. |
@@ -82,7 +82,7 @@
 | QV-07-REQ-010 | `implemented_untested` | Server depends only on board/crypto/protocol and builds the tally draft from submitted shares; no static import check or test. |
 | QV-07-REQ-011 | `partial` | t=1 accepted with W-NO-THRESHOLD warning only; no single-trustee-degraded mode or steward acknowledgement. |
 | QV-07-REQ-016 | `implemented_untested` | STALLED derived after stalledMaxSec; unit test checks transitions only; no HTTP-level stall scenario; trustee-continuity docs not checked. |
-| QV-07-REQ-018 | `partial` | Math.random is no longer used in package src; getRandomValues is used directly in web outside crypto; no lint rule bans either. |
+| QV-07-REQ-018 | `partial` | No Math.random in package src (check-deps fails on it); web getRandomValues uses are listed deviations; node:crypto use in server/cli is not checked. |
 | QV-07-REQ-024 | `partial` | Uses a supersedes hash chain bound to ctx instead of numeric sequence numbers; replay, tamper and non-chaining rejection tested. |
 | QV-07-REQ-028 | `partial` | No release-hash check; V13 control entries always not_run; roll inclusion proofs per ballot via roll set rather than Merkle proofs. |
 | QV-07-REQ-030 | `partial` | Late ballots excluded; close is a manually posted election_close needing now>=voting_close; auto close is D-91. |
@@ -105,9 +105,9 @@
 | QV-07-REQ-093 | `partial` | Fuzz/property tests run in normal CI; no nightly long job, no coverage or mutation-score measurement. |
 | QV-07-REQ-094 | `partial` | Canary checks scattered across suites; no unified per-release suite covering exports and board entries. |
 | QV-08-REQ-001 | `implemented_untested` | Eight packages; check-deps rejects a package directory missing from its layer table, but no test asserts that exactly these eight exist. |
-| QV-08-REQ-002 | `partial` | scripts/check-deps.mjs runs in CI for D1, D2, D4-D7 with two listed D-97 deviations; D3 purity and D8 secret types are not checked, and no dependency-cruiser config. |
+| QV-08-REQ-002 | `partial` | scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked. |
 | QV-08-REQ-003 | `implemented_untested` | check-deps enforces the noble allowlist and rejects Node built-ins in crypto in CI; no headless-browser crypto run. |
-| QV-08-REQ-004 | `implemented_untested` | Clock and store injected; no lint forbidding Date.now/Math.random/node imports, no property test. |
+| QV-08-REQ-004 | `partial` | check-deps rejects clock, randomness, process and node: reads in protocol, board and crypto src in CI ('purity: ... rejects ...' tests). The acceptance also asks a property test for byte-identical outputs, not shown here. |
 | QV-08-REQ-005 | `implemented_untested` | Test only scans IP/UA canaries; no schema classification test or fuzzed secrecy run. |
 | QV-08-REQ-008 | `implemented_untested` | synchronous=FULL and receipt after tx; no kill -9 / 10,000-trial fault-injection test. |
 | QV-08-REQ-012 | `not_implemented` | No build, release job, Dockerfile or binary packaging in repo. |
@@ -317,7 +317,7 @@
 | QV-30-REQ-004 | `partial` | check-deps enforces the @noble boundary; web uses getRandomValues and a protocol bench imports @noble (bench not scanned); WebCrypto use is not linted. |
 | QV-30-REQ-005 | `not_implemented` | No branded secret type or inspect/JSON redaction test found. |
 | QV-30-REQ-006 | `partial` | ctEqual exists and is used; no lint rule or fixtures banning direct equality. |
-| QV-30-REQ-007 | `partial` | Injected rng exists; web signing, onboarding and sse call getRandomValues outside crypto; no lint. |
+| QV-30-REQ-007 | `partial` | check-deps rejects Math.random and getRandomValues in every package src outside crypto/src/rng.ts; three web getRandomValues uses are listed deviations. getRandomBytes-style Node calls are not checked. |
 | QV-30-REQ-008 | `partial` | Registry test of labels exists; concatenation-collision fuzz test not found. |
 | QV-30-REQ-011 | `partial` | Error registry and server negative tests exist; no contract test over every route. |
 | QV-30-REQ-012 | `partial` | No 10^7-input nightly fuzz or time bounds; only property and canary tests. |

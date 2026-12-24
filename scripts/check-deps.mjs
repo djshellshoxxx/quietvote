@@ -20,6 +20,9 @@
 //   D7-ALLOWLIST    production dependency outside the allowlist (QV-ADR-024, QV-19 P1 / REQ-002), more than 3 production
 //                   packages (QV-ADR-P19-4), @noble/* imported by a package other than crypto (QV-ADR-024 point 1),
 //                   or a dev dependency outside the dev set (QV-19 P2, QV-ADR-026)
+//   D3-CLOCK        crypto/protocol/board src reads the clock (Date.now, argless new Date, performance.now)
+//   D3-PROCESS      crypto/protocol/board src reads `process`
+//   D3-RANDOM       any package src calls Math.random or getRandomValues outside packages/crypto/src/rng.ts
 //   D7-DEVPROD      dev-only tool imported from shipping code, or imported from tooling but declared only as a production dep
 //
 // Interpretation notes (also in the task report):
@@ -330,6 +333,43 @@ function findSpecifiers(src) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
+// Purity (D3, QV-08-REQ-004): clock, randomness and `process` are injected, never read.
+// ---------------------------------------------------------------------------------------------------------------------------
+
+// crypto, protocol and board src may not read the clock or `process`.
+const PURE_PACKAGES = new Set(['crypto', 'protocol', 'board']);
+// No package src calls Math.random or getRandomValues, except the one CSPRNG wrapper.
+const CSPRNG_FILE = 'packages/crypto/src/rng.ts';
+
+/**
+ * Returns [{ rule, what, line }] for direct reads of ambient state. Token based: comments and strings do not count;
+ * aliases (`const d = Date`) and computed access (`Math['random']`) are not followed.
+ */
+export function findImpurities(src) {
+  const tokens = tokenize(src);
+  const found = [];
+  const is = (tok, v) => tok !== undefined && (tok.t === 'punct' || tok.t === 'id') && tok.v === v;
+  const member = (k, name) => is(tokens[k + 1], '.') && is(tokens[k + 2], name);
+  for (let k = 0; k < tokens.length; k += 1) {
+    const tok = tokens[k];
+    if (tok.t !== 'id') continue;
+    const add = (rule, what) => found.push({ rule, what, line: tok.line });
+    if (tok.v === 'Math' && member(k, 'random')) add('D3-RANDOM', 'Math.random');
+    else if (tok.v === 'getRandomValues') add('D3-RANDOM', 'getRandomValues');
+    else if (tok.v === 'Date' && member(k, 'now')) add('D3-CLOCK', 'Date.now');
+    else if (tok.v === 'performance' && member(k, 'now')) add('D3-CLOCK', 'performance.now');
+    else if (tok.v === 'Date' && is(tokens[k - 1], 'new') && (!is(tokens[k + 1], '(') || is(tokens[k + 2], ')'))) add('D3-CLOCK', 'new Date()');
+    else if (tok.v === 'Date' && !is(tokens[k - 1], 'new') && is(tokens[k + 1], '(') && is(tokens[k + 2], ')')) add('D3-CLOCK', 'Date()');
+    else if (tok.v === 'process') {
+      const qualified = is(tokens[k - 1], '.');
+      const global = !qualified || is(tokens[k - 2], 'globalThis');
+      if (global && (is(tokens[k + 1], '.') || is(tokens[k + 1], '[') || is(tokens[k - 1], 'typeof') || qualified)) add('D3-PROCESS', 'process');
+    }
+  }
+  return found;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
 // Repository scan.
 // ---------------------------------------------------------------------------------------------------------------------------
 
@@ -507,7 +547,17 @@ export function checkRepo(root) {
       const isTooling = toolingRules.some((rule) => (rule.endsWith('/') ? inPkg.startsWith(rule) : inPkg === rule));
       let specs;
       try {
-        specs = findSpecifiers(readFileSync(file, 'utf8'));
+        const source = readFileSync(file, 'utf8');
+        if (inPkg.startsWith('src/')) {
+          for (const hit of findImpurities(source)) {
+            const random = hit.rule === 'D3-RANDOM';
+            if (random ? fileRel === CSPRNG_FILE : !PURE_PACKAGES.has(name)) continue;
+            add(hit.rule, fileRel, hit.line, random
+              ? `${hit.what} outside ${CSPRNG_FILE}; take randomness from an injected Rng (QV-30-REQ-007)`
+              : `${hit.what} in ${name}: D3/QV-08-REQ-004 require injected inputs`, { specifier: hit.what });
+          }
+        }
+        specs = findSpecifiers(source);
       } catch (error) {
         throw new Error(`cannot scan ${fileRel}: ${error.message}`);
       }
@@ -598,6 +648,24 @@ export function checkRepo(root) {
           } else if (PROD_ONLY_IMPORTERS[dep] !== undefined && !PROD_ONLY_IMPORTERS[dep].includes(name)) {
             add('D7-ALLOWLIST', ...where, `${dep} may only be imported by ${PROD_ONLY_IMPORTERS[dep].join(', ')} (QV-ADR-024 point 1)`, { specifier: s });
           }
+        }
+      }
+    }
+  }
+
+  // bench/ is not shipped, so only the "@noble is imported by crypto alone" rule applies there.
+  for (const pkg of Object.values(pkgs)) {
+    const files = [];
+    walk(join(pkg.dir, 'bench'), files);
+    for (const file of files.sort()) {
+      if (!/\.(ts|mts|cts|js|mjs|cjs)$/.test(file)) continue;
+      stats.files += 1;
+      for (const spec of findSpecifiers(readFileSync(file, 'utf8'))) {
+        stats.imports += 1;
+        if (spec.specifier === null) continue;
+        const allowed = PROD_ONLY_IMPORTERS[thirdPartyName(spec.specifier)];
+        if (allowed !== undefined && !allowed.includes(pkg.name)) {
+          add('D7-ALLOWLIST', rel(file), spec.line, `${spec.specifier} may only be imported by ${allowed.join(', ')} (QV-ADR-024 point 1)`, { specifier: spec.specifier });
         }
       }
     }
