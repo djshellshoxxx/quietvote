@@ -427,8 +427,9 @@ Report: `docs/reports/security-review-2026-10-21.md`. Regression tests: `test/se
   duplicate valid lines do not change export generation. Valid newly attached names are reported for the requested checkpoint, including older checkpoints.
 * B3-03: `/verifier.html` uses its closed offline hash CSP only after the server recomputes the sole inline script/style hashes and matches the exact meta policy.
   It retains `frame-ancestors 'none'` and the normal response security headers. Other static assets keep the app policy.
-* **Still open:** B2-02 synchronous import verification and late duplicate detection; B2-05 signed control freshness/replay; B2-07 restore rollback detection
-  without external gossip; B2-10 invite expiry/oracle/idempotency contract; B2-11 invite-label/contact retention; B2-12 keyless duplicate receipts;
+* **Still open:** B2-02 synchronous import verification and late duplicate detection; B2-05 signed control freshness/replay; B2-07 is closed for
+  a restored older election database (runtime anchor) and, with gossip peers, for a public election's whole-disk
+  rollback; a whole-disk rollback of a non-public election or without external gossip stays undetected; B2-10 invite expiry/oracle/idempotency contract; B2-11 invite-label/contact retention; B2-12 keyless duplicate receipts;
   B2-16 request-log precision/fields and public free-text control reasons. These are not closed by historical branch integration.
 * **B3-01 remains blocked for owner protocol review:** server registration expects raw issued `invite_code` and PoP over `(election_id, pk)` (QV-09),
   while the web helper sends a token hash and invite-bound PoP (QV-19/QV-04). Neither acceptance set is broadened here.
@@ -1023,10 +1024,12 @@ profile (`Onion-Location`) and no integration test with `tor`.
 
 ## Alerts and telemetry lint (2026-12-24)
 
-`deploy/alerts.rules.yml` holds the one QV-12-REQ-011 alert expressible with emitted metrics
-(disk free) and lists five missing metrics; QV-12-REQ-011 stays partial. The telemetry lint now
+`deploy/alerts.rules.yml` covers disk free, checkpoint age and backup age and lists three missing
+metrics; QV-12-REQ-011 stays partial. `qv_sth_age_seconds` is absent when no election is open or an
+open one cannot be read. `qv_backup_age_seconds{kind="full"}` uses the same manifest evidence as
+`doctor` (`backup-evidence.ts`); no incremental backups exist. The telemetry lint now
 requires a privacy-review label for log fields as well as metrics, and refuses identifier labels.
 `MAX_SERIES` caps exposed series per metric: a histogram label set counts as seven (four buckets,
-+Inf, sum, count), so at most 28 route/status combinations get a duration histogram. Which ones is
-first come, first served; later ones are dropped and counted in
-`qv_telemetry_dropped_fields_total{sink="metrics"}`.
++Inf, sum, count). Only the templates in `HISTOGRAM_ROUTES` get a duration histogram, so which routes
+appear never depends on traffic; consistency proofs, `export.json` and all other routes keep the
+request counter only.

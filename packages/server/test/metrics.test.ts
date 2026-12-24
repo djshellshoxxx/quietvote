@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { LOG_ALLOWLIST, LOG_FIELD_REVIEW } from '../src/logger.ts';
 import { resolveMetricsBind } from '../src/metrics-server.ts';
 import { listenOwnerOnly } from '../src/metrics-socket.ts';
-import { MAX_SERIES, METRIC_SCHEMA, MetricsRegistry } from '../src/metrics.ts';
+import { HISTOGRAM_ROUTES, MAX_SERIES, METRIC_SCHEMA, MetricsRegistry } from '../src/metrics.ts';
 import { World } from './helpers/world.ts';
 
 const DOC = readFileSync(new URL('../../../docs/31-telemetry-observability.md', import.meta.url), 'utf8');
@@ -97,6 +97,27 @@ test('the series cap counts every exposed line, including histogram buckets, sum
   observe(0);
   assert.equal(r.dropped, 1, 'an admitted label set keeps updating at the limit');
   assert.match(r.render(), /qv_http_request_duration_seconds_count\{route="\/r0",status_class="2xx"\} 2\n/);
+});
+
+test('duration histograms cover a fixed route list, so junk requests cannot displace ballot submission', async () => {
+  const w = new World({ seed: 'metrics-histogram', n: 3, t: 2, voters: 0, server: { metrics: { port: 0 } } });
+  await w.start();
+  try {
+    const telemetry = w.server.telemetry!;
+    const routes = w.server.http.routes.map((r) => r.path);
+    for (const route of HISTOGRAM_ROUTES) assert.ok(route === '(static)' || routes.includes(route), `${route} is a real template`);
+    for (const route of [...routes, '-']) for (const status of [200, 304, 404, 500]) {
+      if (!HISTOGRAM_ROUTES.includes(route)) telemetry.request(`GET ${route}`, 'GET', status, 10);
+    }
+    for (const route of HISTOGRAM_ROUTES) for (const status of [200, 304, 404, 500]) telemetry.request(`POST ${route}`, 'POST', status, 10);
+    const page = await telemetry.render();
+    const lines = page.split('\n').filter((l) => l.startsWith('qv_http_request_duration_seconds_'));
+    assert.equal(lines.length, HISTOGRAM_ROUTES.length * 4 * 7);
+    assert.ok(lines.length <= MAX_SERIES);
+    assert.match(page, /qv_http_request_duration_seconds_count\{route="\/api\/v1\/elections\/:id\/log\/entries",status_class="5xx"\} 1\n/);
+    assert.doesNotMatch(page, /duration_seconds_count\{route="\/healthz"/);
+    assert.match(page, /qv_http_requests_total\{route="\/healthz",status_class="4xx"/, 'other routes keep the request counter');
+  } finally { await w.stop(); }
 });
 
 test('metrics bind: off by default, loopback or Unix socket only', () => {

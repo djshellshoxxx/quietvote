@@ -1,10 +1,8 @@
-# Prometheus alerting rules for the metrics qv-server emits (QV-12-REQ-011, QV-31-REQ-012). Experimental; this is
-# one of the six required alerts. Nothing here delivers notifications.
+# Prometheus alerting rules for the metrics qv-server emits (QV-12-REQ-011, QV-31-REQ-012). Experimental; these
+# cover three of the six required alerts. Nothing here delivers notifications.
 #
 # NOT COVERED, because the server does not emit the metric QV-31 section 4.1 names for it:
-#   missing: qv_sth_age_seconds            (checkpoint age over 10 minutes during an open election)
 #   missing: qv_ballots_rejected_total     (ballot-reject rate spike; the spec also gives no threshold)
-#   missing: qv_backup_age_seconds         (backup older than 26 h, 2 h while open; `qv-server doctor` checks it on demand)
 #   missing: qv_cert_expiry_days           (certificate expires in under 14 days; TLS ends at the proxy)
 #   missing: qv_clock_offset_seconds       (clock offset over 500 ms)
 # Monitor these by other means until they exist.
@@ -18,3 +16,24 @@ groups:
           severity: page
         annotations:
           summary: Less than 20 percent of the QuietVote data volume is free.
+      - alert: QuietVoteCheckpointStale
+        # The server signs a checkpoint only when an entry is appended, so an open election with no activity also fires.
+        # The second half fires when an election is open and its checkpoint age cannot be read.
+        expr: qv_sth_age_seconds > 600 or absent(qv_sth_age_seconds) and on() sum(qv_active_elections{state="OPEN"}) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: An open election has no signed checkpoint from the last 10 minutes.
+      - alert: QuietVoteBackupStale
+        # Also fires when no complete backup exists.
+        expr: qv_backup_age_seconds{kind="full"} > 93600 or absent(qv_backup_age_seconds{kind="full"})
+        labels:
+          severity: page
+        annotations:
+          summary: No complete full backup in the last 26 hours.
+      - alert: QuietVoteBackupStaleOpenElection
+        expr: qv_backup_age_seconds{kind="full"} > 7200 and on() sum(qv_active_elections{state=~"OPEN|PAUSED"}) > 0
+        labels:
+          severity: page
+        annotations:
+          summary: No complete full backup in the last 2 hours while an election is open.

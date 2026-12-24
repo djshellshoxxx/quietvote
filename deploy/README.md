@@ -141,8 +141,9 @@ Limits:
 ## Alerts
 
 `alerts.rules.yml` is a Prometheus rules file for the metrics listener. It covers
-only the low-disk alert; its header lists the required alerts that have no metric
-yet. Set the data volume size in the expression before using it.
+the low-disk, stale-checkpoint and old-backup alerts; its header lists the
+required alerts that have no metric yet. Set the data volume size in the disk
+expression before using it.
 
 ## Local smoke test
 

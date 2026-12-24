@@ -4,10 +4,12 @@ import { statfsSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { isAbsolute, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { Env } from './env.ts';
 import { listenOwnerOnly } from './metrics-socket.ts';
-import { METHODS, MetricsRegistry } from './metrics.ts';
+import { HISTOGRAM_ROUTES, METHODS, MetricsRegistry } from './metrics.ts';
+import { latestBackup } from './backup-evidence.ts';
 
 export interface MetricsOptions {
   /** TCP port on a loopback address (0 picks a free one). Exactly one of `port` and `socketPath`. */
@@ -75,6 +77,34 @@ async function databaseSizes(dataDir: string): Promise<{ db: number; wal: number
   return total;
 }
 
+/**
+ * When the least recently signed latest checkpoint among open elections was issued. Undefined when no election is open
+ * or any open one cannot be read: a partial maximum would understate the age.
+ */
+function oldestOpenCheckpoint(env: Env): number | undefined {
+  let oldest: number | undefined;
+  let after: string | undefined;
+  for (;;) {
+    const page = env.control.listAllElections(undefined, after, 100);
+    for (const row of page) {
+      if (row.state !== 'OPEN') continue;
+      let db: DatabaseSync | undefined;
+      try {
+        db = new DatabaseSync(join(env.cfg.dataDir, row.db_path), { readOnly: true, allowExtension: false });
+        const at = db.prepare('SELECT issued_at FROM checkpoint ORDER BY tree_size DESC LIMIT 1').get()?.['issued_at'];
+        if (typeof at !== 'number') return undefined;
+        oldest = oldest === undefined ? at : Math.min(oldest, at);
+      } catch {
+        return undefined;
+      } finally {
+        db?.close();
+      }
+    }
+    if (page.length < 100) return oldest;
+    after = page.at(-1)!.election_id;
+  }
+}
+
 export class Telemetry {
   private sizes: { at: number; value: Promise<{ db: number; wal: number }> } | undefined;
   readonly registry: MetricsRegistry;
@@ -88,7 +118,7 @@ export class Telemetry {
     this.src = src;
     this.registry = new MetricsRegistry({
       route: [...src.routes, '(static)', '-'], status_class: ['2xx', '3xx', '4xx', '5xx'], method: METHODS, state: STATES,
-      version: [src.version], sink: ['log', 'metrics'],
+      version: [src.version], sink: ['log', 'metrics'], kind: ['full'],
     });
   }
 
@@ -97,7 +127,9 @@ export class Telemetry {
     const template = route.slice(route.indexOf(' ') + 1);
     const status_class = `${Math.floor(status / 100)}xx`;
     this.registry.inc('qv_http_requests_total', { route: template, status_class, method: METHODS.includes(method) ? method : 'OTHER' });
-    this.registry.observe('qv_http_request_duration_seconds', Math.max(0, ms) / 1000, { route: template, status_class });
+    if (HISTOGRAM_ROUTES.includes(template)) {
+      this.registry.observe('qv_http_request_duration_seconds', Math.max(0, ms) / 1000, { route: template, status_class });
+    }
     if (status === 429) this.registry.inc('qv_rate_limited_total', { route: template });
   }
 
@@ -110,6 +142,13 @@ export class Telemetry {
     r.set('qv_log_entries_total', env.stats.appended);
     const byState = env.control.electionsByState();
     for (const s of STATES) r.set('qv_active_elections', byState[s] ?? 0, { state: s });
+    const now = env.nowMs();
+    r.clear('qv_sth_age_seconds');
+    const oldest = oldestOpenCheckpoint(env);
+    if (oldest !== undefined) r.set('qv_sth_age_seconds', Math.max(0, now - oldest) / 1000);
+    r.clear('qv_backup_age_seconds');
+    const backup = latestBackup(env.cfg.dataDir);
+    if (backup?.complete) r.set('qv_backup_age_seconds', Math.max(0, now - backup.at) / 1000, { kind: 'full' });
     r.set('qv_db_size_bytes', db);
     r.set('qv_wal_size_bytes', wal);
     try {
