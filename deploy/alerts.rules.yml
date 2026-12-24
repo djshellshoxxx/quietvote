@@ -2,10 +2,12 @@
 # cover three of the six required alerts. Nothing here delivers notifications.
 #
 # NOT COVERED, because the server does not emit the metric QV-31 section 4.1 names for it:
-#   missing: qv_ballots_rejected_total     (ballot-reject rate spike; the spec also gives no threshold)
 #   missing: qv_cert_expiry_days           (certificate expires in under 14 days; TLS ends at the proxy)
-#   missing: qv_clock_offset_seconds       (clock offset over 500 ms)
+#   missing: qv_clock_offset_seconds       (clock offset over 500 ms; the server has no reference clock)
 # Monitor these by other means until they exist.
+#
+# Emitted but without a rule: qv_ballots_rejected_total (ballot-reject rate spike). The spec gives no threshold; the
+# counter moves in steps of 5 per reason class, so set one above that for your election size.
 groups:
   - name: quietvote
     rules:
@@ -17,13 +19,13 @@ groups:
         annotations:
           summary: Less than 20 percent of the QuietVote data volume is free.
       - alert: QuietVoteCheckpointStale
-        # The server signs a checkpoint only when an entry is appended, so an open election with no activity also fires.
-        # The second half fires when an election is open and its checkpoint age cannot be read.
+        # The value is how long an entry has waited for a checkpoint; a quiet election with everything covered reads 0.
+        # The second half fires when an election is open and the value cannot be read.
         expr: qv_sth_age_seconds > 600 or absent(qv_sth_age_seconds) and on() sum(qv_active_elections{state="OPEN"}) > 0
         labels:
           severity: page
         annotations:
-          summary: An open election has no signed checkpoint from the last 10 minutes.
+          summary: An open election has had an entry without a signed checkpoint for 10 minutes.
       - alert: QuietVoteBackupStale
         # Also fires when no complete backup exists.
         expr: qv_backup_age_seconds{kind="full"} > 93600 or absent(qv_backup_age_seconds{kind="full"})
