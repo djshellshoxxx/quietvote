@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { utf8 } from '@quietvote/crypto';
 import { open as unseal, seal } from '../src/kek.ts';
 import { signDelivery } from '../src/webhooks.ts';
-import type { WebhookRequest } from '../src/webhooks.ts';
+import type { WebhookRequest } from '../src/ssrf.ts';
 import { World } from './helpers/world.ts';
 
 interface Row { webhook_id: string; election_id: string | null; url_enc: Uint8Array; secret_enc: Uint8Array }
