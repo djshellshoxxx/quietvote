@@ -4,6 +4,7 @@ import { validateExtraAuthorKeys } from '@quietvote/protocol';
 import { readFileSync } from 'node:fs';
 import { formatReport, printable } from './format.ts';
 import { loadCorpus, runSelfTest, type Corpus } from './canary.ts';
+import { verifierCapabilities } from './capabilities.ts';
 import { hashReport, verifyBundle } from './verify.ts';
 import type { VerifierReport } from './report.ts';
 
@@ -37,7 +38,15 @@ export const exitCodeFor = (r: VerifierReport): number => (r.verdict === 'PASS' 
 
 export async function verifierMain(argv: string[], raw: VerifierIo): Promise<number> {
   const io: VerifierIo = { out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
-  const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n';
+  const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n       qv-verify --capabilities [--json]\n';
+  if (argv.includes('--capabilities')) {
+    if (argv.some((a) => a !== '--capabilities' && a !== '--json')) { io.err(usage); return EXIT.usage; }
+    const c = verifierCapabilities();
+    io.out(argv.includes('--json') ? JSON.stringify(c, null, 2) + '\n'
+      : [`${c.implementation} ${c.version}: ${c.status}`, ...c.operations.map((o) => `operation: ${o}`), ...c.inputs.map((i) => `input: ${i}`),
+        ...c.unsupported.map((u) => `unsupported: ${u.feature} (${u.refusal}): ${u.detail}`)].join('\n') + '\n');
+    return EXIT.ok;
+  }
   let json = false;
   let skip = false;
   let selftest = false;
