@@ -287,7 +287,7 @@ export const PT_BR = {
   'qv.receipt.check': 'Conferir',
   'qv.receipt.included': 'Incluída no registro público na entrada nº {seq} (tamanho do registro: {size}).',
   'qv.receipt.consistent': 'O registro é coerente com a versão que você viu antes.',
-  'qv.receipt.notFound': 'Não encontrada (ainda). Uma cédula nova pode levar até um minuto para aparecer. Tente de novo em instantes.',
+  'qv.receipt.notFound': 'Não encontrada (ainda). Uma cédula nova pode levar até um minuto para aparecer. Tente de novo em instantes. Isso não prova que foi deixada de fora.',
   'qv.receipt.stored': 'Recibos salvos neste dispositivo',
   'qv.receipt.none': 'Nenhum recibo está salvo neste dispositivo.',
   'qv.receipt.remember': 'Lembrar recibos neste dispositivo',

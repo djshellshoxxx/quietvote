@@ -101,7 +101,7 @@ try {
   console.log('ok - uploaded and typed receipts share truthful code-bound tally status');
 
   await enter('ab'.repeat(32)); assert.equal(await panel.count(), 0); await check();
-  await page.getByText('Not found (yet). A new ballot can take up to a minute to appear. Try again shortly.', { exact: true }).waitFor();
+  await page.getByText('Not found (yet). A new ballot can take up to a minute to appear. Try again shortly. This does not prove it was left out.', { exact: true }).waitFor();
   assert.equal(await panel.count(), 0);
   console.log('ok - a new missing code removes previous replacement status');
 

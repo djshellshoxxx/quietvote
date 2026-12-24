@@ -287,7 +287,7 @@ export const DE = {
   'qv.receipt.check': 'Prüfen',
   'qv.receipt.included': 'Im öffentlichen Protokoll enthalten, Eintrag Nr. {seq} (Protokollgröße {size}).',
   'qv.receipt.consistent': 'Das Protokoll stimmt mit der Version überein, die Sie zuvor gesehen haben.',
-  'qv.receipt.notFound': 'Noch nicht gefunden. Ein neuer Stimmzettel kann bis zu einer Minute brauchen, bis er erscheint. Versuchen Sie es gleich noch einmal.',
+  'qv.receipt.notFound': 'Noch nicht gefunden. Ein neuer Stimmzettel kann bis zu einer Minute brauchen, bis er erscheint. Versuchen Sie es gleich noch einmal. Das beweist nicht, dass er ausgelassen wurde.',
   'qv.receipt.stored': 'Auf diesem Gerät gespeicherte Belege',
   'qv.receipt.none': 'Auf diesem Gerät sind keine Belege gespeichert.',
   'qv.receipt.remember': 'Belege auf diesem Gerät merken',

@@ -261,7 +261,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.check`: Check
 - `qv.receipt.included`: Included in the public record at entry #{seq} (record size {size}).
 - `qv.receipt.consistent`: The record is consistent with the version you saw before.
-- `qv.receipt.notFound`: Not found (yet). A new ballot can take up to a minute to appear. Try again shortly.
+- `qv.receipt.notFound`: Not found (yet). A new ballot can take up to a minute to appear. Try again shortly. This does not prove it was left out.
 - `qv.receipt.stored`: Receipts saved on this device
 - `qv.receipt.none`: No receipts are saved on this device.
 - `qv.receipt.remember`: Remember receipts on this device

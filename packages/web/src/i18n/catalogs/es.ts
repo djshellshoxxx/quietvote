@@ -287,7 +287,7 @@ export const ES = {
   'qv.receipt.check': 'Comprobar',
   'qv.receipt.included': 'Incluida en el registro público en la entrada n.º {seq} (tamaño del registro: {size}).',
   'qv.receipt.consistent': 'El registro es coherente con la versión que vio antes.',
-  'qv.receipt.notFound': 'No encontrada todavía. Una papeleta nueva puede tardar hasta un minuto en aparecer. Intente de nuevo en un momento.',
+  'qv.receipt.notFound': 'No encontrada todavía. Una papeleta nueva puede tardar hasta un minuto en aparecer. Intente de nuevo en un momento. Esto no prueba que se haya omitido.',
   'qv.receipt.stored': 'Recibos guardados en este dispositivo',
   'qv.receipt.none': 'No hay recibos guardados en este dispositivo.',
   'qv.receipt.remember': 'Recordar los recibos en este dispositivo',

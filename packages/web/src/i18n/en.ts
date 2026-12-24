@@ -304,7 +304,7 @@ export const EN = {
   'qv.receipt.check': n('Check', 'Button.'),
   'qv.receipt.included': n('Included in the public record at entry #{seq} (record size {size}).', 'V9 result.'),
   'qv.receipt.consistent': n('The record is consistent with the version you saw before.', 'V9 result.'),
-  'qv.receipt.notFound': n('Not found (yet). A new ballot can take up to a minute to appear. Try again shortly.', 'V9 result.'),
+  'qv.receipt.notFound': n('Not found (yet). A new ballot can take up to a minute to appear. Try again shortly. This does not prove it was left out.', 'V9 result.'),
   'qv.receipt.stored': n('Receipts saved on this device', 'Heading.'),
   'qv.receipt.none': n('No receipts are saved on this device.', 'Empty state.'),
   'qv.receipt.remember': n('Remember receipts on this device', 'Checkbox.'),

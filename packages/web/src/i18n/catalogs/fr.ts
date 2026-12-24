@@ -287,7 +287,7 @@ export const FR = {
   'qv.receipt.check': 'Vérifier',
   'qv.receipt.included': 'Inclus dans le registre public à l’entrée n° {seq} (taille du registre : {size}).',
   'qv.receipt.consistent': 'Le registre est cohérent avec la version que vous avez vue auparavant.',
-  'qv.receipt.notFound': 'Introuvable (pour l’instant). Un nouveau bulletin peut mettre jusqu’à une minute à apparaître. Réessayez dans un instant.',
+  'qv.receipt.notFound': 'Introuvable (pour l’instant). Un nouveau bulletin peut mettre jusqu’à une minute à apparaître. Réessayez dans un instant. Cela ne prouve pas qu’il a été écarté.',
   'qv.receipt.stored': 'Reçus enregistrés sur cet appareil',
   'qv.receipt.none': 'Aucun reçu n’est enregistré sur cet appareil.',
   'qv.receipt.remember': 'Conserver les reçus sur cet appareil',
