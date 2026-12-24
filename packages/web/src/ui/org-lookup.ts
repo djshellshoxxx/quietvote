@@ -35,6 +35,6 @@ export function organizationLookup(d: {
     } finally { busy = false; check.removeAttribute('disabled'); element.setAttribute('aria-busy', 'false'); }
   });
   const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.org.check')),
-    labelled(t('qv.console.org.id'), orgId), labelled(t('qv.key.passphrase'), pass), check, out);
+    labelled(t('qv.console.org.id'), orgId), labelled(`${t('qv.key.passphrase')} (${t('qv.console.org.check')})`, pass), check, out);
   return { element, lock: () => { pass.value = ''; } };
 }

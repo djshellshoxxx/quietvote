@@ -46,6 +46,7 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
   const update = (): void => {
     setDisabled([action, reason, pass, review], busy || pending !== undefined);
     setDisabled([retry, save, discard], busy || pending === undefined);
+    if (pending === undefined) held.setAttribute('hidden', ''); else held.removeAttribute('hidden');
     element.setAttribute('aria-busy', String(busy));
   };
   const run = async (fn: (current: () => boolean) => Promise<void>): Promise<void> => {
@@ -98,9 +99,11 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
   const retry = button(t('qv.console.retrySame'), () => { void run(send); });
   const save = button(t('qv.admin.save'), () => { if (pending) d.download(`quietvote-${d.apiId}-control.json`, JSON.stringify(pending.packet)); });
   const discard = button(t('qv.key.cancel'), () => { if (busy) return; pending = undefined; clear(out); update(); });
+  // Shown only while a signed packet is held, so the page does not offer two idle sets of these buttons.
+  const held = h('div', { class: 'row', hidden: true }, retry, save, discard);
   const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.controls')),
-    labelled(t('qv.console.controls'), action), labelled(t('qv.console.reason'), reason), labelled(t('qv.key.passphrase'), pass), review,
-    h('div', { class: 'row' }, retry, save, discard), out);
+    labelled(t('qv.console.controls'), action), labelled(t('qv.console.reason'), reason), labelled(`${t('qv.key.passphrase')} (${t('qv.console.controls')})`, pass), review,
+    held, out);
   update();
   return { element, invalidate: () => { revision++; pass.value = ''; } };
 }

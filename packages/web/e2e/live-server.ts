@@ -181,7 +181,8 @@ test('organizer admin view shows status and pauses voting only after confirmatio
     await controls.getByLabel(say('qv.console.reason'), { exact: true }).selectOption('AVAILABILITY');
     const review = controls.getByRole('button', { name: say('qv.console.reviewControl'), exact: true });
     const dialog = page.getByRole('dialog', { name: say('qv.console.pause'), exact: true });
-    await controls.getByLabel(say('qv.key.passphrase'), { exact: true }).fill(passphrase);
+    const controlPass = controls.getByLabel(`${say('qv.key.passphrase')} (${say('qv.console.controls')})`, { exact: true });
+    await controlPass.fill(passphrase);
     await review.focus(); await page.keyboard.press('Enter');
     await dialog.getByText(say('qv.console.pauseEffect'), { exact: true }).waitFor();
     assert.equal(await dialog.getByRole('button', { name: say('qv.key.cancel'), exact: true }).evaluate((e) => document.activeElement === e), true, 'the safe choice is focused');
@@ -189,7 +190,7 @@ test('organizer admin view shows status and pauses voting only after confirmatio
     await controls.getByText(say('qv.console.notSent'), { exact: true }).waitFor();
     await dialog.waitFor({ state: 'detached' });
 
-    await controls.getByLabel(say('qv.key.passphrase'), { exact: true }).fill(passphrase);
+    await controlPass.fill(passphrase);
     await review.click();
     await dialog.getByRole('button', { name: say('qv.console.pause'), exact: true }).click();
     await status.getByText(say('qv.status.paused'), { exact: true }).waitFor();

@@ -80,7 +80,7 @@ export function invitePanel(d: InvitePanelDeps): { element: HTMLElement; invalid
   };
   const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.invite.title')));
   add(element, [
-    labelled(t('qv.key.passphrase'), pass),
+    labelled(`${t('qv.key.passphrase')} (${t('qv.console.invite.title')})`, pass),
     action('qv.console.invite.show', show),
     action('qv.console.invite.revoke', async (client, current) => { if (await revokeAll(client, current)) await show(client, current); }),
     labelled(t('qv.org.inviteCount'), count),
