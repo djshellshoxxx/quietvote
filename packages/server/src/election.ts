@@ -1002,9 +1002,9 @@ export class ElectionRuntime {
     const out = this.outcomeFor(seq, false);
     if (h.type === 'election_close') {
       // QV-01-REQ-006: the close is durable and must be reported as such. A failed aggregate append changed nothing and
-      // is retried when the election is next opened.
+      // is retried by the pool's periodic tick.
       try { await this.maybeAggregateLocked(); }
-      catch { this.env.logger.event('tally_aggregate', { outcome: 'error', note: 'retry_on_reopen' }); }
+      catch { this.env.logger.event('tally_aggregate', { outcome: 'error', note: 'retry_pending' }); }
     }
     if (this.st.state === 'ARCHIVED') {
       try { this.edb.makeReadOnly(); }
@@ -1417,7 +1417,15 @@ export class ElectionRuntime {
   }
 
   /** Posts the tally-aggregate entry once the close checkpoint is witnessed (QV-18 §9.4). Caller holds the mutex. */
+  /** Set by the pool, which schedules the retry. */
+  onAggregateFailed: (() => void) | undefined;
+
   async maybeAggregateLocked(): Promise<void> {
+    try { await this.appendAggregateLocked(); }
+    catch (error) { this.onAggregateFailed?.(); throw error; }
+  }
+
+  private async appendAggregateLocked(): Promise<void> {
     const st = this.st;
     if (st.aggregateSeq !== undefined) return; // at most one aggregate per election: never double-count
     if (this.state !== 'CLOSED' || st.closeSeq === undefined || this.srvKeys === undefined || st.params === undefined || st.manifest === undefined) return;

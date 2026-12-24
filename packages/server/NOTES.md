@@ -518,6 +518,10 @@ Report: `docs/reports/security-review-2026-10-21.md`. Regression tests: `test/se
   refuses on the replayed `logState`. Test: `test/delete-authoritative-state.test.ts`.
 * **Tally aggregate**: `maybeAggregateLocked` is a no-op once `aggregateSeq` is set (no second aggregate). A close that is durable
   but has no aggregate (crash in between) is retried when the election is loaded. Test: `test/tally-crash-window.test.ts`.
+  A failed aggregate append is also retried by the 1 s tick (backoff 1 s doubling to 60 s, memory only); startup opens
+  every `CLOSED` election, so a restart completes it too. `qv-server doctor` fails `tally_aggregate`
+  (`TALLY_AGGREGATE_MISSING`) while a local election is `CLOSED` without one, which also covers a below-floor election and
+  one awaiting a witness cosignature. Test: `test/req-aggregate-retry.test.ts`.
 
 ## S1-02 reverse spoil/cast guard (2026-11-14; AI-assisted, pending CI)
 

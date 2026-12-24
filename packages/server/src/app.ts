@@ -1108,7 +1108,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         if (env.cfg.retentionSweepMs > 0) await retention.runOnce();
         const a = await http.listen();
         await telemetry?.listen();
-        loadTimer = setInterval(() => load.tick(), 1000);
+        loadTimer = setInterval(() => { load.tick(); void pool.retryAggregates(); }, 1000);
         loadTimer.unref();
         retention.start();
         selfAudit.start();
