@@ -19,9 +19,27 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+RemoveIPC=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# MemoryDenyWriteExecute is not set: Node compiles code at run time and would not start.
 CapabilityBoundingSet=
 AmbientCapabilities=
 SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+# The onion profile hands its socket to the proxy's group (socketGid), which needs chown.
+SystemCallFilter=@chown
 SystemCallErrorNumber=EPERM
 SystemCallArchitectures=native
 # Loopback only, in and out. Add one IPAddressAllow= line per configured witness, gossip peer or webhook address.

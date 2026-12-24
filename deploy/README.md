@@ -199,6 +199,12 @@ webhook is unreachable until its address has an `IPAddressAllow=` line. Compose
 does **not** restrict outbound traffic (a published port needs a bridge network);
 restrict it at the host if it matters.
 
+CI scores the unit with `systemd-analyze security --offline=true` and fails
+above 2.5. The score is a count of sandbox settings, not a finding about the
+server. The CI step reads the file; it does not start the unit. The onion profile
+also needs the unit to have a writable socket directory (for example
+`RuntimeDirectory=quietvote`), which it does not set.
+
 The image and the unit create files readable by the server user only. Files that
 an earlier image created keep their old mode.
 

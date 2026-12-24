@@ -2241,12 +2241,14 @@
    "note": "deploy/Dockerfile runs as node on a Debian slim base that has a shell; no read-only smoke test or image scan. Buildable now."
   },
   "QV-08-REQ-014": {
-   "status": "not_implemented",
+   "status": "implemented_tested",
    "impl": [
     "deploy/quietvote.service"
    ],
-   "tests": [],
-   "note": "deploy/quietvote.service exists with basic hardening; nothing runs systemd-analyze security on it. Buildable now."
+   "tests": [
+    "scripts/deploy.test.mjs"
+   ],
+   "note": "The reference unit scores 1.3 on systemd 255 and CI fails above 2.5 (offline analysis of the file, not a running unit)."
   },
   "QV-08-REQ-015": {
    "status": "partial",

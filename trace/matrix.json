@@ -127,9 +127,9 @@
     "must_unassessed": 0,
     "statuses": {
      "partial": 17,
-     "implemented_tested": 11,
+     "implemented_tested": 12,
      "implemented_untested": 1,
-     "not_implemented": 5,
+     "not_implemented": 4,
      "process": 1
     }
    },
@@ -515,9 +515,9 @@
    "must_unassessed": 0,
    "statuses": {
     "partial": 324,
-    "implemented_tested": 209,
+    "implemented_tested": 210,
     "process": 36,
-    "not_implemented": 83,
+    "not_implemented": 82,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -4302,14 +4302,16 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 432,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "deploy/quietvote.service"
    ],
-   "tests": [],
-   "note": "deploy/quietvote.service exists with basic hardening; nothing runs systemd-analyze security on it. Buildable now."
+   "tests": [
+    "scripts/deploy.test.mjs"
+   ],
+   "note": "The reference unit scores 1.3 on systemd 255 and CI fails above 2.5 (offline analysis of the file, not a running unit)."
   },
   {
    "id": "QV-08-REQ-015",
