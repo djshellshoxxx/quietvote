@@ -100,7 +100,7 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
   const save = button(t('qv.admin.save'), () => { if (pending) d.download(`quietvote-${d.apiId}-control.json`, JSON.stringify(pending.packet)); });
   const discard = button(t('qv.key.cancel'), () => { if (busy) return; pending = undefined; clear(out); update(); });
   // Shown only while a signed packet is held, so the page does not offer two idle sets of these buttons.
-  const held = h('div', { class: 'row', hidden: true }, retry, save, discard);
+  const held = h('div', { hidden: true }, h('div', { class: 'row' }, retry, save, discard));
   const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.controls')),
     labelled(t('qv.console.controls'), action), labelled(t('qv.console.reason'), reason), labelled(`${t('qv.key.passphrase')} (${t('qv.console.controls')})`, pass), review,
     held, out);
