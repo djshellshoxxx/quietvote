@@ -440,16 +440,23 @@ test('outbound: the interval timer runs rounds on its own and stops with the ser
   assert.equal(sent.length, n, 'no rounds after stop');
 });
 
-test('outbound: the accepted default keeps periodic gossip disabled even with configured peers', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval'] });
-  sent.length = 0; dns.clear(); dns.set('good.example', ['93.184.216.34']);
-  const w = await mk('g-timer-default', { ...peerOpts(['https://good.example']), retentionSweepMs: 0 }, 2);
-  try {
-    assert.equal(w.server.env.cfg.gossipIntervalMs, 0);
-    t.mock.timers.tick(120_000);
-    assert.equal(w.server.gossip.stats.runs, 0);
-    assert.equal(sent.length, 0);
-  } finally { await w.stop(); t.mock.timers.reset(); }
+test('outbound: the default asks configured peers every 60 s (QV-18-REQ-053); 0 turns the timer off', async (t) => {
+  for (const [interval, rounds] of [[undefined, true], [0, false]] as const) {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    sent.length = 0; dns.clear(); dns.set('good.example', ['93.184.216.34']);
+    const w = await mk('g-timer-default', { ...peerOpts(['https://good.example']), retentionSweepMs: 0,
+      ...(interval === undefined ? {} : { gossipIntervalMs: interval }) }, 2);
+    try {
+      assert.equal(w.server.env.cfg.gossipIntervalMs, interval ?? 60_000);
+      await new Promise<void>((done) => setImmediate(done)); // let the start-up round finish
+      const before = w.server.gossip.stats.runs;
+      t.mock.timers.tick(59_000);
+      assert.equal(w.server.gossip.stats.runs, before);
+      t.mock.timers.tick(1_000);
+      assert.equal(w.server.gossip.stats.runs > before, rounds);
+      if (!rounds) assert.equal(w.server.gossip.stats.runs, 0);
+    } finally { await w.stop(); t.mock.timers.reset(); }
+  }
 });
 
 test('outbound: an ahead peer quarantines through the configured interval and emits the persistent alert', { timeout: 30_000 }, async (t) => {

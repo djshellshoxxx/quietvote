@@ -31,9 +31,9 @@ Product analytics (none exist: no analytics, ADR-009); billing metrics (QV-14); 
 | `qv_http_requests_total` | counter | `route` (template), `status_class` (2xx/4xx/5xx), `method` | route templates only; e.g. `/api/v1/elections/:id/ballots` |
 | `qv_http_request_duration_seconds` | histogram | `route`, `status_class` | buckets fixed |
 | `qv_ballots_accepted_total` | counter | `method` (voting method), `phase` (1/2/3) | no election id label (per-election counts are public in the log anyway) |
-| `qv_ballots_rejected_total` | counter | `code` (E_ENCODING, E_PROOF, E_AUTH, E_SUPERSEDED, E_CLOSED, E_RATE) | QV-20 §13 |
+| `qv_ballots_rejected_total` | counter | `code` (E_ENCODING, E_PROOF, E_AUTH, E_SUPERSEDED, E_CLOSED, E_RATE) | QV-20 §13; reference server publishes completed minutes only, rounded down to a multiple of 5 |
 | `qv_log_entries_total`, `qv_log_tree_size` | counter/gauge | none | public information |
-| `qv_sth_age_seconds` | gauge | none | |
+| `qv_sth_age_seconds` | gauge | none | reference server: how long the oldest entry not yet covered by a checkpoint has waited, 0 when all are (the log is signed on append only) |
 | `qv_sth_sign_duration_seconds` | histogram | none | |
 | `qv_epoch_pending_ballots` | gauge | none | QV-26 epoch batching; rounding to 10 recommended |
 | `qv_db_size_bytes`, `qv_wal_size_bytes`, `qv_disk_free_bytes` | gauge | none | |

@@ -28,17 +28,18 @@
    "note": "check-deps enforces crypto-only @noble imports for src, bin and bench in CI; one listed deviation (protocol tally-bench reference measurement)."
   },
   "QV-01-REQ-003": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/verifier/package.json",
     "packages/verifier/src/bundle.ts",
     "scripts/check-deps.mjs"
    ],
    "tests": [
+    "packages/verifier/test/offline-isolated.test.ts",
     "packages/verifier/test/verifier.test.ts",
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps D5 rejects server imports in the verifier; no network-disabled or package-absent run test."
+   "note": "qv-verify passes a full-election export with the network disabled and no server, web, cli or trustee package present."
   },
   "QV-01-REQ-004": {
    "status": "partial",
@@ -63,15 +64,16 @@
    "note": "Server boundary tested; no evidence of E_PROTO rejection at every cross-module boundary."
   },
   "QV-01-REQ-006": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/board/src/log.ts",
     "packages/server/src/http.ts"
    ],
    "tests": [
-    "packages/server/test/append-outbox-atomicity.test.ts"
+    "packages/server/test/append-outbox-atomicity.test.ts",
+    "packages/server/test/req-append-faults.test.ts"
    ],
-   "note": "An injected commit failure during manifest publish returns 500 with no entry or state change; other append paths are not fault-injected."
+   "note": "A commit failure is injected for every entry type a full election produces (and the server aggregate): the request fails and nothing changes. All appends share that transaction."
   },
   "QV-01-REQ-007": {
    "status": "process",
@@ -372,12 +374,14 @@
    "note": "Non-claim nc4 and public-facts string shown on vote screen; UX test S6 not located."
   },
   "QV-02-REQ-047": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/app.ts"
    ],
-   "tests": [],
-   "note": "Invite-to-voter link is not stored (server NOTES); voter_kid is a public key id. No schema review or red-team test asserting absence of a join."
+   "tests": [
+    "packages/server/test/req-secrecy-and-unlinkability.test.ts"
+   ],
+   "note": "After a full run nothing stored or returned can open a ballot or join an invitation to a voter. Documented limit: hour-rounded registration times link them in an hour with one registration."
   },
   "QV-02-REQ-050": {
    "status": "implemented_tested",
@@ -1352,13 +1356,15 @@
    "note": "Tests cite audit finding IDs (SRV-, BC-, TR-, CP-), not QV-SA advisory IDs; coverage of all High+ not tracked."
   },
   "QV-07-REQ-010": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/package.json",
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Server depends only on board/crypto/protocol and builds the tally draft from submitted shares; no static import check or test."
+   "tests": [
+    "packages/server/test/req-trustee-custody.test.ts"
+   ],
+   "note": "The server cannot import trustee code or secret-side functions and refuses a share carrying a secret; the steward console and operator tooling beyond the server are not covered, nor the whole API schema."
   },
   "QV-07-REQ-011": {
    "status": "partial",
@@ -1418,14 +1424,15 @@
    "note": "Attestation written to a local file, not posted as key_destruction entry; no default audit-window retention enforcement."
   },
   "QV-07-REQ-016": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/lifecycle.ts"
    ],
    "tests": [
+    "packages/server/test/req-trustee-custody.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "STALLED derived after stalledMaxSec; unit test checks transitions only; no HTTP-level stall scenario; trustee-continuity docs not checked."
+   "note": "Fewer than t trustees gives STALLED and no result over HTTP, with no fallback; the trustee-continuity plan document is missing."
   },
   "QV-07-REQ-017": {
    "status": "partial",
@@ -1605,14 +1612,16 @@
    "note": "No roll amendment path exists (equivalent to max 0)."
   },
   "QV-07-REQ-032": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/app.ts",
     "packages/web/src/flow/election.ts",
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "checkRoll and /roll exist; no test references checkRoll; steward roll-count publication not implemented."
+   "tests": [
+    "packages/server/test/req-roll-check-and-client-clock.test.ts"
+   ],
+   "note": "Before OPEN the whole roll, its size and a key check work; the roll-check screen is not exercised and steward publication of the count is a process."
   },
   "QV-07-REQ-033": {
    "status": "partial",
@@ -1848,12 +1857,14 @@
    "note": "Secret-scan workflow runs on every PR and pushes to main (tests in scripts/secret-scan.test.mjs). Whether a finding blocks merge depends on branch protection, not evidenced in the tree; pattern-based scan only."
   },
   "QV-07-REQ-061": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/auth.ts"
    ],
-   "tests": [],
-   "note": "Only QV-Sig signed requests and one-time read keys exist; no route-inventory test asserting absence of credential endpoints."
+   "tests": [
+    "packages/server/test/req-route-inventory.test.ts"
+   ],
+   "note": "The complete route inventory has no password, reset or e-mail-link endpoint; this evidence does not test the REQ-013-style encryption of client key wrappers."
   },
   "QV-07-REQ-062": {
    "status": "implemented_tested",
@@ -2050,15 +2061,16 @@
    "note": "Canary checks scattered across suites; no unified per-release suite covering exports and board entries."
   },
   "QV-08-REQ-001": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/",
     "scripts/check-deps.mjs"
    ],
    "tests": [
-    "scripts/check-deps.test.mjs"
+    "scripts/check-deps.test.mjs",
+    "scripts/package-layout.test.mjs"
    ],
-   "note": "Eight packages; check-deps rejects a package directory missing from its layer table, but no test asserts that exactly these eight exist."
+   "note": "Exactly the eight packages exist (tested); check-deps passes only with pinned deviations, including protocol depending on board (D-97)."
   },
   "QV-08-REQ-002": {
    "status": "partial",
@@ -2073,15 +2085,16 @@
    "note": "scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked."
   },
   "QV-08-REQ-003": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/crypto/package.json",
     "scripts/check-deps.mjs"
    ],
    "tests": [
+    "packages/web/e2e/browser-capabilities.ts",
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps enforces the noble allowlist and rejects Node built-ins in crypto in CI; no headless-browser crypto run."
+   "note": "Runtime dependencies are allowlisted and the vector corpus gives the known answers in a browser; only what the vectors exercise is shown to run."
   },
   "QV-08-REQ-004": {
    "status": "partial",
@@ -2096,7 +2109,7 @@
    "note": "check-deps rejects clock, randomness, process and node: reads in protocol, board and crypto src in CI ('purity: ... rejects ...' tests). The acceptance also asks a property test for byte-identical outputs, not shown here."
   },
   "QV-08-REQ-005": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/app.ts",
     "packages/server/src/electiondb.ts",
@@ -2104,9 +2117,10 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
+    "packages/server/test/req-secrecy-and-unlinkability.test.ts",
     "packages/server/test/startup-columns.test.ts"
    ],
-   "note": "Columns are classified and secret-shaped column names are refused; marker tests scan contents. Name-based only: no fuzzed secrecy run."
+   "note": "Columns classified, and generated voter, trustee, steward and invite secrets and ballot randomness are searched for in every file, row, response and log line."
   },
   "QV-08-REQ-006": {
    "status": "implemented_tested",
@@ -2206,7 +2220,7 @@
    "note": "Default bind 127.0.0.1, no IP logging; no Unix socket, no packet-capture test; all onion clients share one bucket."
   },
   "QV-08-REQ-016": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/gossip.ts",
     "packages/server/src/http.ts",
@@ -2215,9 +2229,10 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
+    "packages/server/test/req-egress-default.test.ts",
     "packages/server/test/ssrf.test.ts"
    ],
-   "note": "Outbound only webhooks/gossip with SSRF policy; no egress-deny integration test."
+   "note": "Shipped configuration: every outbound entry point guarded, none attempted over a full election; built site loads nothing foreign and its CSP limits connections to self."
   },
   "QV-08-REQ-017": {
    "status": "partial",
@@ -2597,12 +2612,14 @@
    "note": ""
   },
   "QV-09-REQ-017": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Server uses its own clock; board accepts created_at within 86400 s skew; no skewed-client test."
+   "tests": [
+    "packages/server/test/req-roll-check-and-client-clock.test.ts"
+   ],
+   "note": "A skewed voter clock does not change open, close or revote order; two specified time bounds do depend on client time."
   },
   "QV-09-REQ-018": {
    "status": "implemented_tested",
@@ -2616,13 +2633,15 @@
    "note": "open, token and closed modes each tested; a refused registration stores nothing."
   },
   "QV-09-REQ-019": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/http.ts",
     "packages/server/src/sse.ts"
    ],
-   "tests": [],
-   "note": "node:http HTTP/1.1 and SSE only; no onion e2e."
+   "tests": [
+    "packages/server/test/onion-api.test.ts"
+   ],
+   "note": "A full election and the event stream work over HTTP/1.1 through the onion socket behind a byte relay; no Tor, and not every route."
   },
   "QV-09-REQ-020": {
    "status": "not_implemented",
@@ -2671,14 +2690,15 @@
    "note": "Admin view is a stub with no edit controls; no corrected-copy action; no e2e asserting controls absent."
   },
   "QV-10-REQ-005": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/e2e/run.ts"
+    "packages/web/e2e/run.ts",
+    "packages/web/e2e/vote-methods.ts"
    ],
-   "note": "Cast/receipt views omit selections by construction; no DOM or screenshot assertion that option labels are absent after seal."
+   "note": "No option label in DOM, accessibility tree, URL, storage or console on the sealed and receipt screens; receipt markup is the same for different choices. One election shape in the browser journey."
   },
   "QV-10-REQ-006": {
    "status": "partial",
@@ -2808,12 +2828,14 @@
    "note": "Roll summary preview only; no voter-identical preview, no dry-run election."
   },
   "QV-10-REQ-017": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Organizer console exists; no test asserts that it shows no ballot-to-voter mapping or finer participation."
+   "tests": [
+    "packages/web/e2e/live-server.ts"
+   ],
+   "note": "The admin view lists no ballot mark or voter key with the election open; invitation and list views and the state after tally are not checked."
   },
   "QV-10-REQ-018": {
    "status": "partial",
@@ -3249,10 +3271,12 @@
    "note": "Auto-lock 10 min with warning; actual suspended-tab behavior unverified (NOTES)."
   },
   "QV-13-REQ-008": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [],
-   "tests": [],
-   "note": "Nothing of the kind present; no static scan in CI."
+   "tests": [
+    "packages/web/test/content-policy.test.ts"
+   ],
+   "note": "Static scan of client and server sources for challenges; timed tests and the abuse-control methods are not checked."
   },
   "QV-13-REQ-009": {
    "status": "partial",
@@ -3302,12 +3326,14 @@
    "note": "Progress and sealedAnnounce exist; focus goes to Cast button not code heading; progress indeterminate."
   },
   "QV-13-REQ-023": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Code groups and Copy announcement coded; no test asserting SR output or announcement."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "Ballot code is spelled by group in the accessibility tree and Copy is announced; the organizer public key is not spelled by group, and no real screen reader was used."
   },
   "QV-13-REQ-024": {
    "status": "implemented_tested",
@@ -3331,18 +3357,22 @@
    "note": "Covered for Home/Help only; election views and dialogs not checked; focus-not-obscured and 2px size not asserted."
   },
   "QV-13-REQ-031": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [],
-   "tests": [],
-   "note": "None implemented; no test."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "No single printable key changes the checked screen; other screens are not covered."
   },
   "QV-13-REQ-032": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Native controls only; no label-in-name assertion."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "Label-in-name, no draggable control and no down-event trigger on the journey screens only."
   },
   "QV-13-REQ-033": {
    "status": "partial",
@@ -3367,12 +3397,14 @@
    "note": "Computed contrast checked on ordinary pages; non-text contrast of borders not covered; election pages excluded."
   },
   "QV-13-REQ-035": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "autocomplete tokens set on key form (new/current-password); no test."
+   "tests": [
+    "packages/web/e2e/run.ts"
+   ],
+   "note": "Both orientations and passphrase autocomplete checked on the journey screens only; other identity fields are not."
   },
   "QV-13-REQ-036": {
    "status": "partial",
@@ -3564,14 +3596,15 @@
    "note": "Manifest titles/options are plain strings (grep protocol src: no languages fields); protocol change needs owner."
   },
   "QV-13-REQ-067": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/i18n/catalog-lint.ts"
    ],
    "tests": [
+    "packages/web/test/content-policy.test.ts",
     "packages/web/test/i18n-lint.test.ts"
    ],
-   "note": "Argument-only usage by construction; no lint for translator-visible examples."
+   "note": "Catalog entries and translations are scanned against one fixture election text; runtime insertion of election data is not proven."
   },
   "QV-13-REQ-068": {
    "status": "implemented_tested",
@@ -3585,14 +3618,15 @@
    "note": "Number latn override tested; date/list/relative-time coverage partial."
   },
   "QV-13-REQ-069": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/flow/receipt.ts"
    ],
    "tests": [
+    "packages/web/e2e/run.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "JSON.stringify outputs; no schema test in web."
+   "note": "Exported files match across locales; the receipt holds the dash that the checkpoint note format requires, so it is not pure ASCII."
   },
   "QV-13-REQ-070": {
    "status": "external",
@@ -3798,12 +3832,14 @@
    "note": "Needs release key ceremony and three maintainers (D-56 recommends 2-of-3)."
   },
   "QV-14-REQ-009": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "docs/decision-log.md"
    ],
-   "tests": [],
-   "note": "QV-ADR-012 records it; repo has no token/chain code, but nothing automated checks it."
+   "tests": [
+    "scripts/check-no-chain.test.mjs"
+   ],
+   "note": "Dependencies and contract files are scanned; funding terms are not something a test can show."
   },
   "QV-16-REQ-001": {
    "status": "implemented_tested",
@@ -4440,12 +4476,14 @@
    "note": "No interop test against a third-party signed-note library."
   },
   "QV-18-REQ-011": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Server signs a checkpoint inside every append transaction; no load or p99 timing test."
+   "tests": [
+    "packages/server/test/req-checkpoint-latency.test.ts"
+   ],
+   "note": "Only \"checkpoint before included\" is shown. The 50 per second and p99 assertions run only with QV_LOAD=1 and were not met (about 14 per second on a shared machine)."
   },
   "QV-18-REQ-012": {
    "status": "partial",
@@ -4717,16 +4755,17 @@
    "note": "CSP connect-src generated from declared origin; e2e asserts no third-party requests on fake origin only."
   },
   "QV-19-REQ-002": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/package.json",
     "scripts/check-deps.mjs",
     ".github/workflows/ci.yml"
    ],
    "tests": [
-    "scripts/check-deps.test.mjs"
+    "scripts/check-deps.test.mjs",
+    "scripts/client-deps.test.mjs"
    ],
-   "note": "check-deps D7-ALLOWLIST runs in CI (test 'production dependency outside the allowlist, and more than three packages, are violations'); no npm ls --omit=dev of the built client."
+   "note": "npm ls --omit=dev and the esbuild inputs of the served bundles both equal the allowlist."
   },
   "QV-19-REQ-003": {
    "status": "implemented_tested",
@@ -4931,15 +4970,20 @@
    "note": "Help about copy exists; explicit operator-risk wording and mitigations not verified."
   },
   "QV-19-REQ-022": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/src/api/client.ts",
     "packages/web/src/build/site.ts"
    ],
    "tests": [
-    "packages/web/test/security.test.ts"
+    "packages/web/e2e/split-origin.ts",
+    "packages/web/test/live-draft-refresh-ui.test.ts",
+    "packages/web/test/security.test.ts",
+    "packages/web/test/split-origin-redirect.test.ts",
+    "packages/web/test/split-origin-ui.test.ts",
+    "packages/web/test/split-origin.test.ts"
    ],
-   "note": "Build accepts board connect origin; no two-origin e2e."
+   "note": "Two-origin browser journey: enrollment, ballot, receipt and organizer publication."
   },
   "QV-19-REQ-023": {
    "status": "partial",
@@ -5032,14 +5076,15 @@
    "note": "Not done (NOTES: /verify-client not done); asset-manifest.json exists as input."
   },
   "QV-19-REQ-034": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/web/src/build/site.ts"
    ],
    "tests": [
+    "packages/server/test/req-egress-default.test.ts",
     "packages/web/test/security.test.ts"
    ],
-   "note": "No such code; no egress-deny default-config test."
+   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run."
   },
   "QV-19-REQ-035": {
    "status": "partial",
@@ -5401,10 +5446,12 @@
    "note": "Counsel sign-off required before hosted launch; templates not verified in repository."
   },
   "QV-25-REQ-007": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [],
-   "tests": [],
-   "note": "No telemetry code found, but no network-capture or egress test."
+   "tests": [
+    "packages/server/test/req-egress-default.test.ts"
+   ],
+   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run."
   },
   "QV-25-REQ-008": {
    "status": "blocked_decision",
@@ -5469,14 +5516,15 @@
    "note": "Foreign-host sink check exists; denylist of fingerprinting APIs not implemented."
   },
   "QV-26-REQ-031": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/src/build/site.ts"
    ],
    "tests": [
+    "packages/web/e2e/live-server.ts",
     "packages/web/test/build.test.ts"
    ],
-   "note": "Static build is deterministic; no two-request server diff test."
+   "note": "The real static server returns identical HTML bytes to two different clients on five paths."
   },
   "QV-26-REQ-032": {
    "status": "not_implemented",
@@ -5713,10 +5761,12 @@
    "note": "No independent audit exists; audits/ absent; docs/reports reviews are AI-assisted, not audits."
   },
   "QV-27-REQ-023": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [],
-   "tests": [],
-   "note": "No telemetry code found; QV-19-REQ-034 egress-deny test and site audit absent."
+   "tests": [
+    "packages/server/test/req-egress-default.test.ts"
+   ],
+   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run."
   },
   "QV-27-REQ-024": {
    "status": "external",
@@ -5745,23 +5795,27 @@
    "note": "Process rule; no major version has shipped."
   },
   "QV-28-REQ-001": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/controldb.ts",
     "packages/server/src/db.ts",
     "packages/server/src/electiondb.ts"
    ],
-   "tests": [],
-   "note": "node:sqlite and STRICT used; SQL lives in TS migration strings, no lint for concatenated SQL or table_list test."
+   "tests": [
+    "packages/server/test/req-storage.test.ts"
+   ],
+   "note": "No unreviewed dynamic SQL, no ORM, every table STRICT. Not checked: that schema SQL lives only in migrations and that all queries are prepared statements."
   },
   "QV-28-REQ-002": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/controldb.ts",
     "packages/server/src/pool.ts"
    ],
-   "tests": [],
-   "note": "Layout elections/<shard>/<id>.sqlite; no ATTACH in src; no automated grep/fuzz test."
+   "tests": [
+    "packages/server/test/req-storage.test.ts"
+   ],
+   "note": "One file per election plus control.sqlite, no ATTACH, cross-election lookups answer 404."
   },
   "QV-28-REQ-003": {
    "status": "partial",
@@ -5797,15 +5851,17 @@
    "note": "Append, projection, entry+checkpoint events atomic; phase/alert rows written in later tx; no merkle_node table; no crash-injection test."
   },
   "QV-28-REQ-006": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/app.ts",
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/privacy-markers.test.ts",
+    "packages/server/test/req-never-stored.test.ts"
    ],
-   "note": "Only IP/UA canary scan tested; no qv audit-schema; sealed invite contacts remain until purge."
+   "note": "Canary identifiers and client secrets are not persisted or logged; there is no audit-schema command."
   },
   "QV-28-REQ-007": {
    "status": "implemented_tested",
@@ -5831,16 +5887,18 @@
    "note": "Labels, contacts, webhook URL/secret sealed; no full raw-file sentinel email scan."
   },
   "QV-28-REQ-009": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/controldb.ts",
     "packages/server/src/kek.ts",
     "packages/server/src/pool.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/delete-runtime-lifecycle.test.ts",
+    "packages/server/test/req-crypto-erase.test.ts"
    ],
-   "note": "Wrapping and DEK-drop implemented; no test proves decrypt fails after erase; KEK file sits in same data dir."
+   "note": "Deleting an election removes its wrapped key and retained keys cannot open sealed data; webhook secrets use the instance key, and that key file sits beside the databases."
   },
   "QV-28-REQ-010": {
    "status": "partial",
@@ -5922,13 +5980,16 @@
    "note": "Ordinary ARCHIVED/IMPORTED runtimes now use native readOnly handles, retire writers, reject actual writes and retain clean database/WAL bytes across reads/restarts; terminal schema upgrades require explicit archive maintenance. Named short-lived maintenance writers and automatic bootstrap recovery still exist, so the literal restriction to an explicit maintenance command is not fully met. Tests distinguish stable readers, maintenance cleanup, import retirement and historical-schema refusal; platform qualification remains source-bound."
   },
   "QV-28-REQ-016": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/config.ts",
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Free-space and maxLogBytes guards exist; tests disable them (minFreeBytes:0); no 5x-batch rule, no fault test."
+   "tests": [
+    "packages/server/test/disk-guard.test.ts",
+    "packages/server/test/req-disk-reserve.test.ts"
+   ],
+   "note": "507 LOG_FULL with reads continuing under an injected free-space fault; the default and launcher floor is at least max(500 MiB, 5 x largest request). Code that embeds the server can still set minFreeBytes 0."
   },
   "QV-28-REQ-017": {
    "status": "partial",
@@ -5978,13 +6039,15 @@
    "note": "6 h self-audit, hourly quick check and an audit after unclean shutdown, each tested."
   },
   "QV-28-REQ-021": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/package.json",
     "packages/server/src/db.ts"
    ],
-   "tests": [],
-   "note": "engines is >=22.18 (D-86); SQLite check present; no test of refusal on old runtime."
+   "tests": [
+    "packages/server/test/req-runtime.test.ts"
+   ],
+   "note": "Start refuses SQLite older than 3.37 (tested); CI runs Node 22 and 24. engines is >=22.18 (D-86), not the >=22.16 the text states; refusal of an old Node.js is not tested."
   },
   "QV-29-REQ-001": {
    "status": "implemented_tested",
@@ -6112,14 +6175,15 @@
    "note": "No moderation actions implemented."
   },
   "QV-29-REQ-015": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/server/src/ext-routes.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/req-route-inventory.test.ts"
    ],
-   "note": "Holds by absence (no IP stored; admin list shows registry columns); no API authorization inventory test."
+   "note": "Route inventory and per-caller authorization, no IP or device data in steward reads or logs; export download contents are not searched and the organizer UI is not covered by this test."
   },
   "QV-29-REQ-016": {
    "status": "partial",
@@ -6498,15 +6562,17 @@
    "note": "No unhandledRejection/uncaughtException handlers in package src or bin."
   },
   "QV-30-REQ-033": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "packages/cli/src/common.ts",
     "packages/trustee/src/cli.ts"
    ],
    "tests": [
-    "packages/cli/test/cli.test.ts"
+    "packages/cli/test/cli.test.ts",
+    "packages/cli/test/secret-handling.test.ts",
+    "packages/trustee/test/cli-prompts.test.ts"
    ],
-   "note": "Design avoids argv secrets; no test greps process args or exercises TTY no-echo."
+   "note": "Argument lists and terminal echo are checked for qv and qv-trustee child processes; argv refusal is sampled (keygen, ballot encrypt, enroll, trustee keygen), other secrets have file or stdin options only."
   },
   "QV-30-REQ-034": {
    "status": "partial",
@@ -6548,12 +6614,13 @@
    "note": "A full election, exports, gossip with no peers and shutdown make no outbound attempts (in-process instrumentation, not a packet capture)."
   },
   "QV-31-REQ-004": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [],
    "tests": [
+    "packages/web/e2e/run.ts",
     "packages/web/test/security.test.ts"
    ],
-   "note": "Built scripts are scanned for beacon, XHR and WebSocket APIs; no capture test shows fetch carries no diagnostics."
+   "note": "Traffic of the whole browser journey is captured and allowlisted, a script error sends nothing, and built scripts are scanned for beacon, XHR and WebSocket."
   },
   "QV-31-REQ-005": {
    "status": "partial",
@@ -7044,12 +7111,14 @@
    "note": "QV-ERR-PY-001 and -002 await owner decision."
   },
   "QV-35-REQ-009": {
-   "status": "implemented_untested",
+   "status": "implemented_tested",
    "impl": [
     "verifier-py/requirements.txt"
    ],
-   "tests": [],
-   "note": "requirements.txt empty; no automated dependency check."
+   "tests": [
+    "verifier-py/tests/test_import_boundary.py"
+   ],
+   "note": "requirements.txt is empty and a tested static import check, run in CI, rejects third-party imports."
   },
   "QV-35-REQ-010": {
    "status": "implemented_tested",

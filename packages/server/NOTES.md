@@ -328,8 +328,15 @@ Additive: `GET /elections/{id}/log/evidence`; response members `relation`, `tree
 the config is resolved (a bad peer refuses start) and with `validateTarget` (every resolved address must be public) before EVERY send; the socket is pinned to
 the validated address, no redirects, answer capped at 32 KiB, JSON parsed strictly. Only `public` elections that left DRAFT are pushed (just the public note).
 A peer's answer (`latest_note`, or `evidence.notes` of a 409) is only used as input to the same signature check + local judgement. Test seams:
-`gossipResolver`, `gossipTransport`. `ssrf.ts` transport got `captureBody` (bounded). Not done: querying witness monitoring endpoints (QV-18 §9.5 step 2),
-a 60 s REQ-053 poll of witnesses (only gossip peers feed the rollback guard), mirrors as witnesses.
+`gossipResolver`, `gossipTransport`. `ssrf.ts` transport got `captureBody` (bounded) and `method` (GET for witnesses).
+
+**Witness rollback guard (QV-18-REQ-053, `witness-watch.ts`).** A `witnesses` entry with a `url` (https, SSRF policy) is asked
+`GET <url>/<hex SHA-256(origin)>/checkpoint` before an election first signs, at server start, and every `gossipIntervalMs` (default 60 s; 0 leaves only the
+start-up and first-use checks). An answer counts only with this log's signature and a valid cosignature by the pinned key; it is then judged like gossip
+(larger size or different root quarantines). Anything else, including 409, proves nothing: the election keeps signing (REQ-051) and `/status`,
+`/admin/status` and `doctor` say `not_confirmed`. A link election is named only to witnesses its manifest lists. Recovery is QV-28 §10.2.
+Mirrors (`gossipPeers`) keep their stricter rule: a public election does not sign until every peer has answered at first open.
+Not done: submitting checkpoints to witnesses (`add-checkpoint`, REQ-021). A sweep covers at most 256 elections.
 
 **Imports (`POST /imports`, class X, `application/x-tar`).** Request: signed (QV-08) over the whole body; headers (shape, +-120 s, key known) are pre-checked
 BEFORE the body is read; `Content-Length` mandatory (chunked -> 411) and <= `maxImportBytes` (default 64 MiB, hard 1 GiB; `limits.max_import_bytes` in
@@ -891,8 +898,8 @@ cancellation, retry, pagination and actual keyless archive/import byte preservat
 The existing real gossip timer smoke remains. Added mocked-interval coverage proves
 that an authenticated ahead-peer response at a configured 60-second interval
 persists the rollback anchor, quarantine and alert, and refuses another append.
-The accepted `gossipIntervalMs: 0` default remains unchanged; this does not claim
-default 60-second polling. QV-28-REQ-020's scheduled SQLite integrity/quick checks
+`gossipIntervalMs` now defaults to 60 s (REQ-053, addendum above); this increment does not change it.
+QV-28-REQ-020's scheduled SQLite integrity/quick checks
 and unclean-start obligations are separate from this six-hour log-audit increment.
 See [the scoped evidence report](../../docs/reports/periodic-integrity-20261127.md).
 

@@ -60,7 +60,7 @@ test('mirror follows append-only growth and refuses rollback, fork, non-extensio
       served = next;
       const r = await run();
       assert.equal(r.code, 1, reason + r.err);
-      assert.equal(r.out.reason, reason);
+      assert.equal(r.out?.reason, reason, r.err);
       assert.deepEqual(readFileSync(join(mirror, 'head.note')), head, 'saved head unchanged');
       return r.out.evidence as string;
     };
