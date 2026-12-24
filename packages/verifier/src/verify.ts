@@ -51,6 +51,22 @@ const LOG_CODES = [
   'E_LOG_RECEIPT', 'E_LOG_RECEIPT_CLASH',
 ];
 
+/** Structured rule codes that classify a board failure as a witness/checkpoint/fork/rollback failure. */
+const BOARD_WITNESS_RULES = new Set<string>([
+  'QV_BOARD_BAD_CHECKPOINT', 'QV_BOARD_FORK', 'QV_BOARD_ROLLBACK',
+  'E_LOG_WITNESS', 'E_LOG_CHECKPOINT', 'E_LOG_FORK', 'E_LOG_ROLLBACK',
+]);
+
+function orphanedLogOptions(o: VerifyBundleOptions): string[] {
+  const out: string[] = [];
+  if ((o.witnesses?.length ?? 0) > 0) out.push('witnesses');
+  if ((o.extraAuthorKeys?.length ?? 0) > 0) out.push('extra author keys');
+  if ((o.receipts?.length ?? 0) > 0) out.push('receipts');
+  if ((o.observedCheckpoints?.length ?? 0) > 0) out.push('observed tree heads');
+  if (o.pinnedCheckpoint !== undefined) out.push('pinned checkpoint');
+  return out;
+}
+
 const H = bytesToHex;
 const hasHex = (s: unknown, n: number): s is string => typeof s === 'string' && s.length === n && /^[0-9a-f]+$/.test(s);
 
@@ -84,6 +100,7 @@ export function hashReport(r: VerifierReport): string {
 }
 
 function seal(r: VerifierReport): VerifierReport {
+  r.codes = [...new Set(r.findings.map((f) => f.code))].sort();
   r.reportHash = hashReport(r);
   return r;
 }
@@ -125,7 +142,9 @@ export async function verifyBundle(input: string | Uint8Array | object, o: Verif
     if (o.pinnedManifestHash !== undefined) election.manifest_hash = o.pinnedManifestHash;
     const boardJson = loaded.value.boardJson;
     const log = boardJson === undefined ? undefined : logEvidence(boardJson, o);
-    const pr = await verifyElection(election, { ...(log === undefined ? {} : { log }), allowNoLog: o.allowNoLog === true });
+    const orphaned = log === undefined ? orphanedLogOptions(o) : [];
+    const allowNoLog = o.allowNoLog === true && orphaned.length === 0;
+    const pr = await verifyElection(election, { ...(log === undefined ? {} : { log }), allowNoLog });
     let br: BoardVerdict | undefined;
     let boardSkipped: string | undefined;
     const board = loaded.value.board;
@@ -145,17 +164,22 @@ export async function verifyBundle(input: string | Uint8Array | object, o: Verif
       receipt_claims: log.receipts?.length ?? 0,
       observed_heads: log.observed?.length ?? 0,
     };
-    const contentOnly = o.allowNoLog === true && (boardJson === undefined ||
+    const tallyInBundle = election.log.some((row) => {
+      const e = (row as { entry?: unknown })?.entry;
+      const body = typeof e === 'object' && e !== null ? (e as { body?: unknown }).body : undefined;
+      return typeof body === 'object' && body !== null && (body as { type?: unknown }).type === 'tally';
+    });
+    const contentOnly = allowNoLog && (boardJson === undefined ||
       (pr.checks['chk.board.append_only'] === 'pass' && election.manifest.body.bb.witness_quorum === 0));
-    const r = compose(pr, br, boardSkipped, board !== undefined, logInfo, contentOnly);
+    const r = compose(pr, br, boardSkipped, board !== undefined, logInfo, contentOnly, tallyInBundle);
     r.manifestHash = election.manifest_hash;
     r.manifestHashSource = o.pinnedManifestHash === undefined ? 'bundle' : 'caller';
     if (o.pinnedManifestHash === undefined) {
       r.caveats.push('manifest hash was not supplied out of band; this run checks consistency with the bundle-provided hash only');
     }
-    if (log === undefined && ((o.receipts?.length ?? 0) > 0 || (o.observedCheckpoints?.length ?? 0) > 0 || o.pinnedCheckpoint !== undefined)) {
-      r.caveats.push('log evidence (receipts, observed tree heads, pinned checkpoint) not checked: the bundle carries no board log export');
-      return seal(r);
+    if (orphaned.length > 0) {
+      r.caveats.push(`log evidence (${orphaned.join(', ')}) not checked: the bundle carries no board log export`);
+      if (r.verdict === 'PASS') r.verdict = 'INCOMPLETE';
     }
     return seal(r);
   } catch (e) {
@@ -170,6 +194,7 @@ function compose(
   pr: VerificationReport, br: BoardVerdict | undefined, boardSkipped: string | undefined, hadBoard: boolean,
   logInfo?: Pick<LogLayerSummary, 'witness_keys' | 'receipt_claims' | 'observed_heads'>,
   contentOnly = false,
+  tallyInBundle = false,
 ): VerifierReport {
   const r = blankReport();
   const chk: Record<string, VStatus> = { ...pr.checks };
@@ -177,6 +202,7 @@ function compose(
   r.warnings = [...pr.warnings];
   r.caveats = pr.caveats.filter((c) => !c.startsWith('log integrity'));
   r.counts = pr.counts;
+  if (pr.countedBallots !== undefined) r.countedBallots = pr.countedBallots.map((b) => ({ voter: b.voter, code: b.code }));
   if (pr.ctxPrefix !== undefined) r.ctxPrefix = pr.ctxPrefix;
   if (pr.results !== undefined) r.results = pr.results;
 
@@ -200,10 +226,11 @@ function compose(
     boardAppend = boardFailed ? 'fail' : br.integrity === 'VERIFIED' ? 'pass' : 'not_run';
     if (br.integrity === 'PARTIAL') v4.push(`partial: ${br.redacted} entry bod${br.redacted === 1 ? 'y' : 'ies'} redacted, not fully checkable`);
     if (!boardFailed && br.witnessed.k > 0 && br.witnessed.latest) boardWitness = 'pass';
-    else if (boardFailed && br.failures.some((f) => /witness|quorum|checkpoint|FORK/i.test(`${f.rule} ${f.detail}`))) boardWitness = 'fail';
+    else if (boardFailed && br.failures.some((f) => BOARD_WITNESS_RULES.has(f.rule))) boardWitness = 'fail';
     else {
       boardWitness = 'not_run';
-      v4.push(br.witnessed.k === 0 ? 'NOT WITNESSED: witness quorum is 0' : 'latest checkpoint does not carry a witness quorum');
+      if (br.witnessed.k === 0) v4.push('NOT WITNESSED: witness quorum is 0');
+      else if (!br.witnessed.latest) v4.push('latest checkpoint does not carry a witness quorum');
     }
   } else {
     v4.push(boardSkipped ?? (hadBoard ? 'board export present but not checked' : 'bundle carries no board log export'));
@@ -216,10 +243,10 @@ function compose(
   if (logInfo !== undefined) {
     r.log = {
       checks: {
-        append_only: pr.checks['chk.board.append_only'] ?? 'not_run',
-        witness: pr.checks['chk.board.witness'] ?? 'not_run',
-        receipts: pr.checks['chk.receipts.sample'] ?? 'not_run',
-        time_window: pr.checks['chk.time.window'] ?? 'not_run',
+        append_only: chk['chk.board.append_only']!,
+        witness: chk['chk.board.witness']!,
+        receipts: chk['chk.receipts.sample'] ?? 'not_run',
+        time_window: chk['chk.time.window'] ?? 'not_run',
       },
       ...logInfo,
     };
@@ -250,16 +277,29 @@ function compose(
   set('V8', chk['chk.benaloh.spoiled']!, detailsFor('E_SPOIL_MISMATCH', 'E_SPOILED_CODE_CAST'));
   set('V9', chk['chk.tally.aggregate']!, detailsFor('E_AGG_MISMATCH', 'E_AGG_IDENTITY', 'E_COUNTED_ROOT'));
   const dec = chk['chk.tally.decrypt']!;
-  const dlog = r.findings.some((f) => f.code === 'E_DLOG_RANGE');
-  const share = r.findings.some((f) => f.code === 'E_DEC_PROOF' || f.code === 'E_TALLY_INSUFFICIENT');
+  const dlog = r.findings.some((f) => f.cls !== 'I' && f.code === 'E_DLOG_RANGE');
+  const share = r.findings.some((f) => f.cls !== 'I' && (f.code === 'E_DEC_PROOF' || f.code === 'E_TALLY_INSUFFICIENT'));
   set('V10', dec === 'fail' ? (dlog && !share ? 'pass' : 'fail') : dec, detailsFor('E_DEC_PROOF', 'E_TALLY_INSUFFICIENT'));
-  set('V11', dec === 'fail' ? (share && !dlog ? 'pass' : 'fail') : dec, detailsFor('E_DLOG_RANGE'));
+  // QV-35-REQ-003: if share verification or quorum failed, the combination/DLOG step never ran (not_run, never pass).
+  const v11Status: VStatus = dec === 'fail' ? (share && !dlog ? 'not_run' : 'fail') : dec;
+  const v11Notes = v11Status === 'not_run' && dec === 'fail'
+    ? ['decryption share verification failed; plaintext combination and discrete-log step did not complete']
+    : detailsFor('E_DLOG_RANGE');
+  set('V11', v11Status, v11Notes);
   set('V12', chk['chk.result.rules']!, detailsFor('E_RESULT', 'E_BELOW_FLOOR'));
   set('V13', 'not_run', ['no verifier step exists for steward/operator control entries yet (QV-ADR-022; see NOTES.md)']);
-  // V14: completeness. A bundle without a tally record is incomplete, not failed.
+  // V14: completeness. Distinguish an absent tally record from a tally whose prerequisite aggregate/floor check failed.
   const enc = chk['chk.encoding.canonical']!;
-  const tallyPresent = chk['chk.tally.decrypt'] !== 'not_run';
-  set('V14', enc === 'fail' ? 'fail' : tallyPresent && enc === 'pass' ? 'pass' : 'not_run', enc === 'fail' ? ['non-canonical or malformed records present'] : tallyPresent ? [] : ['no tally record in the bundle']);
+  const tallyChecked = chk['chk.tally.decrypt'] !== 'not_run';
+  const hasTally = tallyInBundle || chk['chk.tally.aggregate'] !== 'not_run';
+  const v14Notes = enc === 'fail'
+    ? ['non-canonical or malformed records present']
+    : tallyChecked && enc === 'pass'
+      ? []
+      : hasTally
+        ? ['prerequisite tally check did not pass']
+        : ['no tally record in the bundle'];
+  set('V14', enc === 'fail' ? 'fail' : tallyChecked && enc === 'pass' ? 'pass' : 'not_run', v14Notes);
 
   // ---- verdict: fatal evidence wins; missing tally/log evidence is incomplete unless explicitly scoped below.
   const logIncomplete = chk['chk.board.append_only'] !== 'pass' || chk['chk.board.witness'] !== 'pass';

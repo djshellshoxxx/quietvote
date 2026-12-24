@@ -45,7 +45,7 @@ export interface BoardSummary {
 }
 
 /**
- * Protocol C3 log-layer results (protocol.verifyElection with `log` evidence, QV-16 App. C step 11): entry/record binding and
+ * Composed log-layer results (board.verifyLog + protocol.verifyElection C3, QV-16 App. C step 11): entry/record binding and
  * tree heads (`append_only`), witness gating (`witness`), voter receipts (`receipts`), witnessed election times
  * (`time_window`). Present only when the bundle carries a board export. The same statuses are folded into V4/V7.
  */
@@ -62,6 +62,10 @@ export interface SelfTestSummary {
   control: boolean;
   total: number;
   rejected: number;
+  /** Non-control cases that failed with verdict FAIL (excludes INCOMPLETE verdicts). */
+  failed?: number;
+  /** Non-control cases that returned verdict INCOMPLETE (distinguished from FAIL rejections). */
+  incomplete?: number;
   failures: string[];
 }
 
@@ -73,9 +77,13 @@ export interface VerifierReport {
   /** The underlying QV-34 `chk.*` statuses (protocol layer, board folded into chk.board.*). */
   chk: Record<string, VStatus>;
   findings: ReportFinding[];
+  /** Sorted distinct finding codes present in `findings`. */
+  codes?: string[];
   warnings: string[];
   caveats: string[];
   counts: { cast: number; spoiled: number; counted: number; ignored: Record<string, number> };
+  /** Public (voter key, ballot code) pairs counted, when ballot analysis completed. */
+  countedBallots?: { voter: string; code: string }[];
   ctxPrefix?: string;
   manifestHash?: string;
   manifestHashSource?: 'caller' | 'bundle';

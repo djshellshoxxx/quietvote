@@ -103,6 +103,81 @@ function loadArchive(input: Uint8Array): LoadedBundle {
   return { election: { ...election, log }, board, boardJson };
 }
 
+const MAX_CONTAINER_DEPTH = 32;
+
+const utf8ByteLength = (s: string): number =>
+  typeof Buffer === 'function' ? Buffer.byteLength(s, 'utf8') : new TextEncoder().encode(s).byteLength;
+
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = s.charCodeAt(i + 1);
+      if (!(d >= 0xdc00 && d <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+
+function checkContainerString(s: string): void {
+  if (hasLoneSurrogate(s)) throw new Error('lone surrogate');
+  if (s !== s.normalize('NFC')) throw new Error('string is not NFC');
+}
+
+function validateContainerValue(
+  v: unknown,
+  allowNullAt: (path: JsonContainerPath) => boolean,
+  path: (string | number)[] = [],
+  depth = 0,
+  ancestors = new Set<object>(),
+): void {
+  if (depth > MAX_CONTAINER_DEPTH) throw new Error('nesting too deep');
+  if (v === null) {
+    if (allowNullAt([...path]) !== true) throw new Error('null not allowed');
+    return;
+  }
+  if (typeof v === 'boolean') return;
+  if (typeof v === 'number') {
+    if (Object.is(v, -0)) throw new Error('negative zero not allowed');
+    if (!Number.isSafeInteger(v)) throw new Error('floats/unsafe integers not allowed');
+    return;
+  }
+  if (typeof v === 'string') {
+    checkContainerString(v);
+    return;
+  }
+  if (Array.isArray(v)) {
+    if (Object.getPrototypeOf(v) !== Array.prototype) throw new Error('non-plain array not allowed');
+    if (ancestors.has(v)) throw new Error('cyclic container not allowed');
+    ancestors.add(v);
+    for (let i = 0; i < v.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(v, i)) throw new Error('sparse array not allowed');
+      path.push(i);
+      validateContainerValue(v[i], allowNullAt, path, depth + 1, ancestors);
+      path.pop();
+    }
+    ancestors.delete(v);
+    return;
+  }
+  if (typeof v === 'object') {
+    const proto = Object.getPrototypeOf(v) as unknown;
+    if (proto !== Object.prototype && proto !== null) throw new Error('non-plain object not allowed');
+    if (ancestors.has(v)) throw new Error('cyclic container not allowed');
+    ancestors.add(v);
+    const o = v as Record<string, unknown>;
+    for (const k of Object.keys(o)) {
+      checkContainerString(k);
+      path.push(k);
+      validateContainerValue(o[k], allowNullAt, path, depth + 1, ancestors);
+      path.pop();
+    }
+    ancestors.delete(v);
+    return;
+  }
+  throw new Error('value outside QV-JSON container profile');
+}
+
 /**
  * Accepts text/bytes (QV-JSON bodies, nullable outer board body fields), checksummed .qvb tar bytes, or a parsed value.
  * Shape: `{manifest, manifest_hash, roll[], log[], board?}`; any other top-level key is an error.
@@ -112,7 +187,7 @@ function loadArchive(input: Uint8Array): LoadedBundle {
 export function loadBundle(input: string | Uint8Array | object): LoadResult {
   let v: unknown = input;
   if (typeof input === 'string' || input instanceof Uint8Array) {
-    const len = typeof input === 'string' ? input.length : input.byteLength;
+    const len = typeof input === 'string' ? utf8ByteLength(input) : input.byteLength;
     if (len > MAX_BUNDLE_BYTES) return { ok: false, errors: [`bundle exceeds ${MAX_BUNDLE_BYTES} bytes`] };
     // A valid tar filename cannot start with JSON object syntax/whitespace. Preserve even JSON containing "ustar" at this offset.
     if (input instanceof Uint8Array && ![0x7b, 9, 10, 13, 32].includes(input[0] ?? 0) &&
@@ -124,6 +199,13 @@ export function loadBundle(input: string | Uint8Array | object): LoadResult {
       v = parseJsonContainer(input, boardBodyNull);
     } catch (e) {
       return { ok: false, errors: [`not valid QV-JSON: ${e instanceof Error ? e.message : 'parse error'}`] };
+    }
+  } else {
+    if (!isObj(v)) return { ok: false, errors: ['bundle must be a JSON object'] };
+    try {
+      validateContainerValue(v, boardBodyNull);
+    } catch (e) {
+      return { ok: false, errors: [`not a valid QV-JSON container: ${e instanceof Error ? e.message : 'invalid value'}`] };
     }
   }
   const errors: string[] = [];
