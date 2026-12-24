@@ -127,7 +127,12 @@ export class BoardLog {
     const prior = this.store.findByNonce(key);
     if (prior !== undefined) {
       const e = this.store.getEntry(prior);
-      if (e && bytesEqual(e.headerBytes, headerBytes)) return ok({ receipt: this.receiptFor(e, secretKey), duplicate: true });
+      if (e && bytesEqual(e.headerBytes, headerBytes)) {
+        if (body.length !== d.value.bodyLen || !bytesEqual(bodyDigest(body), d.value.bodyDigest)) {
+          return err('QV_BOARD_BODY_DIGEST', 'body digest mismatch');
+        }
+        return ok({ receipt: this.receiptFor(e, secretKey), duplicate: true });
+      }
       return err('QV_BOARD_NONCE_REUSE', 'nonce reused with different entry');
     }
     const c = checkEntry(headerBytes, body, this.origin, resolve, seq);
@@ -186,7 +191,11 @@ export class BoardLog {
       if (last.size === size) return bytesEqual(last.root, root) ? ok(last.note) : err('QV_BOARD_FORK', 'root differs from signed checkpoint');
     }
     const note = signCheckpoint(this.origin, size, root, secretKey, this.o.publicKey);
-    this.store.putCheckpoint({ size, root, note });
+    try {
+      this.store.putCheckpoint({ size, root, note });
+    } catch {
+      return err('QV_BOARD_INTERNAL', 'store failed to save checkpoint');
+    }
     return ok(note);
   }
 
@@ -195,6 +204,8 @@ export class BoardLog {
    * Only lines that verify against `policy` are kept.
    */
   attachCosignatures(size: number, lines: readonly string[], policy: WitnessPolicy): Result<{ witnessed: boolean; note: string }> {
+    if (this.state !== 'ok') return err('QV_BOARD_QUARANTINE', 'log is quarantined');
+    if (this.store.isReadOnly()) return err('QV_BOARD_READ_ONLY', 'log is read-only');
     const stored = this.store.getCheckpoint(size);
     if (!stored) return err('QV_BOARD_NOT_FOUND', 'no checkpoint of that size');
     const cur = parseCheckpoint(stored.note);
@@ -217,6 +228,9 @@ export class BoardLog {
         acc += line + '\n';
       }
     }
+    if (good.length === 0) {
+      return ok({ witnessed: witnessStatus(cur.value, policy, maxTs).witnessed, note: stored.note });
+    }
     const note = addCosignatures(stored.note, good);
     this.store.putCheckpoint({ size, root: stored.root, note });
     const p = parseCheckpoint(note);
@@ -231,7 +245,10 @@ export class BoardLog {
   }
 
   inclusionProofByLeaf(leafHash: Uint8Array, size: number = this.tree.size): Result<{ seq: number; path: Uint8Array[] }> {
-    for (let i = 0; i < Math.min(size, this.tree.size); i++) {
+    if (!Number.isSafeInteger(size) || size < 0 || size > this.tree.size) {
+      return err('QV_BOARD_NOT_FOUND', 'size out of range');
+    }
+    for (let i = 0; i < size; i++) {
       const lh = this.tree.leafHash(i);
       if (lh && bytesEqual(lh, leafHash)) return ok({ seq: i, path: this.tree.inclusionProof(i, size) });
     }

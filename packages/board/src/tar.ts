@@ -6,9 +6,21 @@ function octal(n: number, len: number): Uint8Array {
 }
 
 export function writeTar(files: { name: string; data: Uint8Array }[]): Uint8Array {
-  const sorted = [...files].sort((a, b) => (a.name < b.name ? -1 : 1));
+  const sorted = [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const seen = new Set<string>();
   const parts: Uint8Array[] = [];
   for (const f of sorted) {
+    if (
+      f.name === '' ||
+      f.name.startsWith('/') ||
+      f.name.includes('\0') ||
+      f.name.includes('\\') ||
+      f.name.split('/').some((seg) => seg === '' || seg === '.' || seg === '..')
+    ) {
+      throw new TarError('unsafe tar path');
+    }
+    if (seen.has(f.name)) throw new TarError('duplicate tar member');
+    seen.add(f.name);
     const nameB = utf8(f.name);
     if (nameB.length > 100) throw new Error('tar name too long');
     const h = new Uint8Array(512);
@@ -75,6 +87,13 @@ export function readTarStrict(buf: Uint8Array, limits: { maxFiles: number }): Ma
   const out = new Map<string, Uint8Array>();
   // Preserve a leading BOM for the field grammar to reject; never rename a member while decoding it.
   const dec = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const decodeField = (bytes: Uint8Array, message: string): string => {
+    try {
+      return dec.decode(bytes);
+    } catch {
+      throw new TarError(message);
+    }
+  };
   const NAME = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
   let o = 0;
   for (;;) {
@@ -86,20 +105,15 @@ export function readTarStrict(buf: Uint8Array, limits: { maxFiles: number }): Ma
     const h = buf.subarray(o, o + 512);
     let sum = 0;
     for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 0x20 : h[i]!;
-    const cs = dec.decode(h.subarray(148, 156)).replace(/[\0 ]+$/, '').replace(/^ +/, '');
+    const cs = decodeField(h.subarray(148, 156), 'bad header checksum').replace(/[\0 ]+$/, '').replace(/^ +/, '');
     if (!/^[0-7]{1,7}$/.test(cs) || parseInt(cs, 8) !== sum) throw new TarError('bad header checksum');
     const nul = h.subarray(0, 100).indexOf(0);
-    let name: string;
-    try {
-      name = dec.decode(h.subarray(0, nul < 0 ? 100 : nul));
-    } catch {
-      throw new TarError('file name is not valid UTF-8');
-    }
+    const name = decodeField(h.subarray(0, nul < 0 ? 100 : nul), 'file name is not valid UTF-8');
     if (name.length === 0 || name.length > 100 || !NAME.test(name) || name.split('/').some((p) => p === '.' || p === '..')) throw new TarError('unsafe file name');
     if (h[156] !== 0x30 && h[156] !== 0) throw new TarError(`only regular files are accepted (${name})`);
-    if (dec.decode(h.subarray(257, 262)) !== 'ustar') throw new TarError('not a ustar archive');
+    if (decodeField(h.subarray(257, 262), 'not a ustar archive') !== 'ustar') throw new TarError('not a ustar archive');
     if (h.subarray(345, 500).some((b) => b !== 0)) throw new TarError('ustar prefix names are not accepted');
-    const ss = dec.decode(h.subarray(124, 136)).replace(/[\0 ]+$/, '').replace(/^ +/, '');
+    const ss = decodeField(h.subarray(124, 136), 'bad size field').replace(/[\0 ]+$/, '').replace(/^ +/, '');
     if (!/^[0-7]{1,11}$/.test(ss)) throw new TarError('bad size field');
     const size = parseInt(ss, 8);
     if (o + 512 + size > buf.length) throw new TarError('file data runs past the end of the archive');

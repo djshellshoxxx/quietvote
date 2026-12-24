@@ -129,7 +129,12 @@ export class MerkleTree {
 }
 
 function allHashes(p: readonly Uint8Array[]): boolean {
-  return p.every((h) => h instanceof Uint8Array && h.length === HASH_LEN);
+  if (!Array.isArray(p)) return false;
+  for (let i = 0; i < p.length; i++) {
+    const h = p[i];
+    if (!(h instanceof Uint8Array) || h.length !== HASH_LEN) return false;
+  }
+  return true;
 }
 
 /** RFC 9162 §2.1.3.2. Total: returns false on any malformed input. */
@@ -141,7 +146,7 @@ export function verifyInclusion(
   root: Uint8Array,
 ): boolean {
   if (!validSize(index) || !validSize(size) || index >= size) return false;
-  if (leafHash.length !== HASH_LEN || root.length !== HASH_LEN || !allHashes(path)) return false;
+  if (!(leafHash instanceof Uint8Array) || leafHash.length !== HASH_LEN || !(root instanceof Uint8Array) || root.length !== HASH_LEN || !allHashes(path)) return false;
   let fn = index;
   let sn = size - 1;
   let r = leafHash;
@@ -176,7 +181,7 @@ export function verifyConsistency(
   proof: readonly Uint8Array[],
 ): boolean {
   if (!validSize(first) || !validSize(second) || first > second) return false;
-  if (firstRoot.length !== HASH_LEN || secondRoot.length !== HASH_LEN || !allHashes(proof)) return false;
+  if (!(firstRoot instanceof Uint8Array) || firstRoot.length !== HASH_LEN || !(secondRoot instanceof Uint8Array) || secondRoot.length !== HASH_LEN || !allHashes(proof)) return false;
   if (first === 0) {
     // The empty prefix permits growth without a path. At 0 -> 0, both
     // checkpoints still describe the same specified empty tree.

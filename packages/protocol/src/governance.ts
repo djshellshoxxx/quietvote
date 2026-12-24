@@ -229,9 +229,14 @@ export function verifyGroupRulesExport(input: unknown, trust: GovernanceTrust): 
 /** Wire boundary: bounded bytes and duplicate-key detection precede object validation. */
 export function verifyGroupRulesJson(input: string | Uint8Array, trust: GovernanceTrust): GroupRulesReport {
   try {
-    const bytes = typeof input === 'string' ? utf8(input) : input;
-    if (bytes.length > GOVERNANCE_MAX_BYTES) fail('E_RULES_BOUND', 'document exceeds byte limit');
-    return verifyGroupRulesExport(parseQvJson(bytes), trust);
+    if (typeof input === 'string') {
+      if (input.length > GOVERNANCE_MAX_BYTES || utf8(input).length > GOVERNANCE_MAX_BYTES) {
+        fail('E_RULES_BOUND', 'document exceeds byte limit');
+      }
+      return verifyGroupRulesExport(parseQvJson(input), trust);
+    }
+    if (input.length > GOVERNANCE_MAX_BYTES) fail('E_RULES_BOUND', 'document exceeds byte limit');
+    return verifyGroupRulesExport(parseQvJson(input), trust);
   } catch (error) {
     return { scope: 'signed-group-rules', status: 'INVALID', versions: 0, pending_ratifications: [], errors: [error instanceof GovernanceError ? { code: error.code, message: error.message } : { code: 'E_RULES_SCHEMA', message: 'invalid governance JSON' }] };
   }
