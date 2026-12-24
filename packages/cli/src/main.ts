@@ -14,6 +14,7 @@ import { cmdVectorsCheck } from './cmd-vectors.ts';
 import { cmdPolicyDraftTemplate, cmdPolicyDraftValidate } from './cmd-policy-draft.ts';
 import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovernanceVerify } from './cmd-governance.ts';
 import { EXIT, type Io } from './io.ts';
+import { cmdEquivocationVerify } from './cmd-equivocation.ts';
 import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
 import { ONLINE_EXPORTS } from './cmd-online-exports.ts';
@@ -47,6 +48,9 @@ usage:
   qv missing-ballot verify <report.json> --log-key <hex> --origin <origin> [--at <unix-s>] [--json]
                                    experimental draft report: receipt, signed tree head and failed-inclusion proof only;
                                    exit 0 promise proven broken, 3 not yet due or insufficient, 1 invalid or not missing
+  qv equivocation verify <evidence.json> --log-key <hex> --origin <origin> [--json]
+                                   offline qv-equivocation/v1 check; only a fork is conclusive (exit 0);
+                                   unsigned-proof or unsupported kinds exit 3, never a pass
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -172,6 +176,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   trustee: cmdTrustee,
   'migrate-archive': cmdMigrateArchive,
   'missing-ballot': { report: cmdMissingBallotReport, verify: cmdMissingBallotVerify },
+  equivocation: { verify: cmdEquivocationVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },

@@ -305,3 +305,12 @@ tree head must be reproduced by the export's entries. `verify` checks a report
 offline. Exit 0: broken promise proven; 3: not yet due or insufficient evidence;
 1: invalid, or the entry is included (no report written); 4: unreadable input.
 The clock (local or `--at`) only separates "not yet due" from "insufficient".
+
+## Offline equivocation evidence (QV-18-REQ-027)
+
+`qv equivocation verify` checks `qv-equivocation/v1` against a pinned log key and
+origin, without contacting witnesses. `fork` is conclusive (0 proven, 1 not).
+`inconsistent` cannot be proven offline: the consistency proof is unsigned, so a
+non-verifying proof exits 3 (`unattributable`); a verifying one exits 1. Other
+kinds, including `rollback`, `broken_promise` and `witness_conflict`, are
+`unsupported` (exit 3). Missing-ballot reports cover the broken-promise case.
