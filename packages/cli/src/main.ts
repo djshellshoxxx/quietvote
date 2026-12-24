@@ -18,6 +18,7 @@ import { EXIT, type Io } from './io.ts';
 import { printable } from '@quietvote/verifier';
 import { cmdOnlineOrgExport } from './cmd-online-org-export.ts';
 import { cmdMirror } from './cmd-mirror.ts';
+import { cmdVerifyRelease } from './cmd-verify-release.ts';
 import { cmdEquivocationVerify } from './cmd-equivocation.ts';
 import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
@@ -61,6 +62,8 @@ usage:
                                    copy one election log; refuse and keep evidence on fork, rollback or non-extension;
                                    rerun to poll; checks tree growth and body digests only, not ballots or witnesses;
                                    the saved head is a private local file, not durable checkpoint custody (REQ-026)
+  qv verify-release <dir> [--json] offline hash check of a downloaded release against release-manifest.json;
+                                   signatures are NOT checked, so it never passes: exit 3 hashes match, 1 mismatch
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -195,6 +198,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   'migrate-archive': cmdMigrateArchive,
   'missing-ballot': { report: cmdMissingBallotReport, verify: cmdMissingBallotVerify },
   mirror: cmdMirror,
+  'verify-release': cmdVerifyRelease,
   equivocation: { verify: cmdEquivocationVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
