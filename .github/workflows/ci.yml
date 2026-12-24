@@ -90,8 +90,6 @@ jobs:
         run: node --test .github/scripts/check-workflow-coverage.test.mjs
       - name: Test required browser journey runner
         run: node --test .github/scripts/run-browser-journeys.test.mjs
-      - name: Test repository tooling scripts (comparator triage, deps, links, traceability)
-        run: npm run tools:test
       # QV-08 section 5.1 D1..D7 and the QV-ADR-024 allowlist. Known deviations are listed in the script, never hidden.
       - name: Check package layering and dependency allowlist (deps-boundaries)
         run: npm run deps:check
@@ -107,6 +105,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Install and verify the pinned vendored crypto bytes
         run: npm run vendor:install
+      # After npm ci and vendor:install: the test-hook check inside builds the production web client (QV-11-REQ-016 ratchet).
+      - name: Test repository tooling scripts (comparator triage, deps, links, traceability)
+        run: npm run tools:test
       - name: Audit dependencies (blocking for high and critical advisories)
         run: npm audit --audit-level=high
       - run: npm run typecheck
@@ -245,8 +246,7 @@ jobs:
         run: npm run vectors:check
       - name: Python vector sweep (unsupported capabilities are reported)
         run: python3 -I verifier-py/qv_verifier vectors test-vectors/v1
-      # QV-34 section 10 runner, TypeScript reference, profile P2.
-      # Python P1 is not gated yet: its adapter fix has to land first; then add the same command for it here, blocking.
+      # QV-34 section 10 runner, profile P2, TypeScript reference and Python verifier. Both block.
       - name: QV-34 conformance runner (TypeScript, P2)
         run: >-
           node scripts/conformance/run.mjs --tree test-vectors/v1 --profile P2 --out conformance-report.json
@@ -257,6 +257,17 @@ jobs:
         with:
           name: conformance-report
           path: conformance-report.json
+          if-no-files-found: error
+      - name: QV-34 conformance runner (Python, P2)
+        run: >-
+          node scripts/conformance/run.mjs --tree test-vectors/v1 --profile P2 --out conformance-report-python.json
+          -- python3 -I -B verifier-py/qv_verifier adapter --tree test-vectors/v1 --content-only
+      - name: Upload the Python conformance report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: conformance-report-python
+          path: conformance-report-python.json
           if-no-files-found: error
       - name: No adapter claims a profile it does not pass (TypeScript, Python)
         run: >-

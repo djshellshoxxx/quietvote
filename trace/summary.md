@@ -38,20 +38,20 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-28 | `docs/28-data-model-storage.md` | 21 | 18 | 18 | 3 | 16% | 0 | 0 |
 | QV-29 | `docs/29-abuse-dos-prevention.md` | 25 | 20 | 19 | 4 | 21% | 1 | 0 |
 | QV-30 | `docs/30-engineering-standards.md` | 34 | 29 | 26 | 4 | 15% | 3 | 0 |
-| QV-31 | `docs/31-telemetry-observability.md` | 12 | 10 | 10 | 4 | 40% | 0 | 0 |
+| QV-31 | `docs/31-telemetry-observability.md` | 12 | 10 | 10 | 7 | 70% | 0 | 0 |
 | QV-32 | `docs/32-federation-decentralization.md` | 8 | 3 | 1 | 0 | 0% | 2 | 0 |
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 2 | 22% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 177 | 33% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 180 | 33% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 283 |
-| `implemented_tested` | 188 |
-| `not_implemented` | 105 |
+| `partial` | 290 |
+| `implemented_tested` | 193 |
+| `not_implemented` | 93 |
 | `implemented_untested` | 45 |
 | `process` | 36 |
 | `external` | 34 |
