@@ -13,18 +13,18 @@ import * as protocol from '@quietvote/protocol';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 
-/** Functions that need a trustee secret, or create or reconstruct one. */
+/** Functions that need a trustee secret, create or reconstruct one, or build a trustee-only record body. */
 const PRODUCERS = new Set([
-  'dkgDeal', 'dkgMakeShares', 'dkgReceiveShare', 'dkgMakeComplaint', 'dkgFinalShare', 'dkgKeyconf', 'trusteeDecryptTally', 'trusteeDecryptSpoiled',
+  'dkgCommitFor', 'dkgDeal', 'dkgMakeShares', 'dkgReceiveShare', 'dkgMakeComplaint', 'dkgFinalShare', 'dkgKeyconf', 'trusteeDecryptTally', 'trusteeDecryptSpoiled',
   'pokProve', 'shareKeyProve', 'dhProve', 'decProve', 'spoilDecProve', 'encryptShare', 'decryptShare', 'decryptShareWithDh', 'reconstructSecret',
   'elgamalDecryptToPoint', 'polyEval', 'feldmanCommit',
 ]);
 /** Same naming pattern, but public verification, combination, encoding, or the voter's own ballot proofs. */
 const ALLOWED = new Set([
-  'dkgCommitFor', 'dealingCommitHash', 'dealingDigest', 'checkDealing', 'verifyKeyconf', 'decryptAggregates', 'decryptSpoiled', 'collectSpoilShares',
+  'adjudicateDkg', 'dealingCommitHash', 'dealingDigest', 'checkDealing', 'verifyKeyconf', 'decryptAggregates', 'decryptSpoiled', 'collectSpoilShares',
   'shareKey', 'shareToHex', 'shareFromHex', 'cdsProve', 'limitProve', 'shareKeyVerify', 'feldmanVerifyShare', 'publicKeyShare', 'combineShares',
 ]);
-const SUSPECT = /prove$|deal|share|decrypt|keyconf|complaint|reconstruct/i;
+const SUSPECT = /prove$|deal|share|decrypt|keyconf|complaint|reconstruct|dkg|trustee/i;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -60,6 +60,8 @@ test('N-37c: no web source reaches a trustee-secret function or the trustee/CLI 
 
 test('N-37c negative: the scan catches each forbidden form', () => {
   const P = '@quietvote/protocol';
+  assert.equal(ALLOWED.has('dkgCommitFor'), false, 'dkgCommitFor builds a trustee Round-0 dkg-commit record body');
+  assert.deepEqual(trusteeViolations(`import { dkgCommitFor } from '${P}';`), ['uses dkgCommitFor']);
   assert.deepEqual(trusteeViolations(`import { dkgDeal, verifyKeyconf } from '${P}';`), ['uses dkgDeal']);
   assert.deepEqual(trusteeViolations(`import {\n  check,\n  trusteeDecryptTally as td,\n} from '../../protocol/src/tally.ts';`), ['uses trusteeDecryptTally']);
   assert.deepEqual(trusteeViolations(`export { decProve as p } from '@quietvote/crypto';`), ['uses decProve']);
@@ -82,11 +84,12 @@ test('N-37c: every suspiciously named shared export is classified, so a new trus
 });
 
 /** Record bodies only a trustee signs. Organizer/coordinator `marker` records stay allowed. */
-const TRUSTEE_RECORD = /type:\s*'(dkg-commit|dkg-dealing|dkg-shares|dkg-complaint|dkg-keyconf|spoil-share)'/;
+const TRUSTEE_RECORD = /(?:['"]?type['"]?)\s*:\s*['"](dkg-commit|dkg-dealing|dkg-shares|dkg-complaint|dkg-keyconf|spoil-share)['"]/;
 
 test('N-37c: the web builds no trustee-signed record body and has no trustee route', () => {
   for (const f of files(SRC)) assert.ok(!TRUSTEE_RECORD.test(readFileSync(f, 'utf8')), `${f.slice(SRC.length)} builds a trustee record body`);
   assert.ok(TRUSTEE_RECORD.test(`const b = { proto: PROTO_ID, type: 'dkg-keyconf', j: 1 };`), 'negative control');
+  assert.ok(TRUSTEE_RECORD.test(`const c = { "type": "dkg-commit", i: 1, h: "00" };`), 'negative control: double-quoted dkg-commit');
   assert.ok(!TRUSTEE_RECORD.test(`const marker = { proto: PROTO_ID, type: 'marker', name: 'dkg-open' };`), 'organizer markers stay allowed');
   assert.ok(!/trustee/i.test(readFileSync(join(SRC, 'ui/route.ts'), 'utf8')));
 });
