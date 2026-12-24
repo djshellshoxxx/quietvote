@@ -3,6 +3,16 @@
 Framework-free TypeScript SPA (QV-19). `npm run build -w @quietvote/web` -> `dist/` (hashed assets, SRI, CSP meta + `_headers`,
 `asset-manifest.json`, offline `verifier.html`). `npm run e2e -w @quietvote/web` uses the pinned Playwright development dependency and supported shared loader against `test/helpers/fake-board.ts`. Set `QV_REQUIRE_BROWSER=1` to fail on unavailable tooling, as CI does; only optional local runs may skip. Browser checks are separate from `npm test`.
 
+## Voter privacy, rules summary and diagnostics (2026-12-24)
+
+* The guarantee panel (`ui/privacy-panel.ts`) shows on the first voter screen of an election until `rulesSeen` is set, and every
+  election header links to it with `qv.nav.privacy`. The link opens a modal dialog so selections stay on screen. Its legend has four
+  visibility classes. `max_per_voter = 1` selects `qv.privacy.g4.one`. Before rules are published, trustee lines are omitted.
+* `ui/rules-glance.ts` derives from the verified manifest only. `ui/user-text.ts` isolates authored strings (QV-13-REQ-082).
+* `flow/diagnostics.ts` is a field allowlist; add a field only with a canary test.
+* Unused voter catalog keys were removed to stay under the 200 KiB all-JavaScript budget (196.1 kB after this change).
+  New translations are unreviewed machine drafts and remain unoffered.
+
 ## ES2020 production syntax (2026-12-02)
 
 The application, sealing worker, shared/lazy chunks and standalone verifier now
