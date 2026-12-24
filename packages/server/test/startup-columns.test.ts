@@ -29,7 +29,7 @@ function actualColumns(): string[] {
   }
 }
 function problems(columns: string[], reg: Registry): string[] {
-  const listed = new Map(Object.entries(reg.tables).flatMap(([table, cols]) => Object.entries(cols).map(([c, cls]) => [`${table}.${c}`, cls] as const)));
+  const listed = new Map<string, string>(Object.entries(reg.tables).flatMap(([table, cols]) => Object.entries(cols).map(([c, cls]) => [`${table}.${c}`, cls] as const)));
   const out = [
     ...columns.filter((c) => !listed.has(c)).map((c) => `unclassified ${c}`),
     ...[...listed.keys()].filter((c) => !columns.includes(c)).map((c) => `removed ${c}`),
