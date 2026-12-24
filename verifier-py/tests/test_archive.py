@@ -192,3 +192,58 @@ class ArchiveTests(unittest.TestCase):
                                ('_MAX_ENTRIES', 2), ('_MAX_LINE', 24)]:
             with self.subTest(limit=limit), patch.object(archive, limit, maximum), self.assertRaises(QVError):
                 archive.load_archive(self.path)
+    def test_cli_reports_every_malformed_archive_as_e_archive(self):
+        def entries_edit(files, edit):
+            rows = [json.loads(row) for row in files['log/entries.jsonl'].splitlines()]
+            edit(rows[1])
+            files['log/entries.jsonl'] = b''.join(encode(row) + b'\n' for row in rows)
+            descriptor = json.loads(files['bundle.json'])
+            descriptor['entries_sha256'] = sum256(files['log/entries.jsonl'])
+            files['bundle.json'] = encode(descriptor)
+
+        cases = {
+            'descriptor-not-json': lambda f: f.update({'bundle.json': b'{'}),
+            'policy-not-json': lambda f: f.update({'witness/policy.json': b'\xff'}),
+            'election-not-qv-json': lambda f: f.update({'election.json': b'{"manifest":1.5}'}),
+            'header-not-base64': lambda f: entries_edit(f, lambda row: row.update(header_b64u='!')),
+            'header-not-framed': lambda f: entries_edit(f, lambda row: row.update(header_b64u='AAAA')),
+            'body-not-base64': lambda f: entries_edit(f, lambda row: row.update(body_b64u=7)),
+        }
+        for name, edit in cases.items():
+            with self.subTest(case=name):
+                files = source_files()
+                edit(files)
+                self.path.write_bytes(pack(checksummed(files)))
+                result = self.cli(self.path)
+                self.assertEqual(result.returncode, 2, result.stdout)
+                self.assertEqual(result.stdout, b'')
+                self.assertEqual(json.loads(result.stderr)['error'], 'E_ARCHIVE', result.stderr)
+        self.path.write_bytes(b'not a tar')
+        self.assertEqual(json.loads(self.cli(self.path).stderr)['error'], 'E_ARCHIVE')
+
+    def test_cli_reports_a_closed_archive_without_a_tally_as_incomplete(self):
+        files = source_files()
+        size = 23  # Every record up to, not including, the tally.
+        rows = files['log/entries.jsonl'].splitlines(keepends=True)
+        files['log/entries.jsonl'] = b''.join(rows[:size])
+        election = json.loads(files['election.json'])
+        self.assertEqual(election['log'][-1]['entry']['body']['type'], 'tally')
+        election['log'] = election['log'][:-1]
+        files['election.json'] = encode(election)
+        del files[f'log/checkpoints/{size + 1}.txt']
+        descriptor = json.loads(files['bundle.json'])
+        descriptor.update(tree_size=size, entries_sha256=sum256(files['log/entries.jsonl']),
+                          root_b64=files[f'log/checkpoints/{size}.txt'].decode().split('\n')[2])
+        files['bundle.json'] = encode(descriptor)
+        self.path.write_bytes(pack(checksummed(files)))
+        for options in ((), ('--content-only',)):
+            result = self.cli(self.path, *options)
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report['verdict'], 'INCOMPLETE')
+            self.assertEqual(report['checks']['chk.tally.decrypt'], 'not_run')
+            self.assertNotIn('results', report)
+
+
+if __name__ == '__main__':
+    unittest.main()
