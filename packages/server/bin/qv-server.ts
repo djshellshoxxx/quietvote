@@ -60,7 +60,7 @@ try {
       }
       const address = await starting;
       process.stderr.write('Experimental — not for binding elections\n');
-      process.stdout.write(JSON.stringify({ event: 'listening', host: address.host, port: address.port }) + '\n');
+      process.stdout.write(JSON.stringify(address.socketPath === undefined ? { event: 'listening', host: address.host, port: address.port } : { event: 'listening', transport: 'unix' }) + '\n');
     }
   }
 } catch (error) {

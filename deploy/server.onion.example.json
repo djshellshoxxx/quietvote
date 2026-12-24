@@ -1,0 +1,6 @@
+{
+  "dataDir": "/var/lib/quietvote",
+  "publicUrl": "http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.onion",
+  "registrationMode": "closed",
+  "onion": { "socketPath": "/run/quietvote/http.sock", "socketMode": "0660", "socketGid": 990 }
+}

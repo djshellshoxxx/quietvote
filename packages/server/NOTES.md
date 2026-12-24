@@ -1013,3 +1013,10 @@ lazily. A sweep that cannot record its audit entry fails the start.
 QV-28 older-database detection (B2-07) is already covered by the control-database runtime anchor
 and startup peer anchors (`runtime-anchor.test.ts`). It does not detect a whole-disk rollback of a
 non-public election or of an instance without gossip peers.
+
+## Onion-only listener (2026-12-24)
+
+`onion` (`src/onion.ts`) replaces the TCP listener with one Unix socket, mode 0600 or 0660 with a
+named group (`listenForGroup` in `metrics-socket.ts`). Settings that imply a clearnet path are
+refused; see `deploy/README.md` for limits. QV-26-REQ-010 is still partial: no dual-publish
+profile (`Onion-Location`) and no integration test with `tor`.

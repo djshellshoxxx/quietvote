@@ -52,7 +52,8 @@ export interface QuietVoteServer {
   jobs: JobRunner;
   gossip: GossipService;
   retention: RetentionSweeper;
-  start(): Promise<{ port: number; host: string; url: string }>;
+  /** With the onion profile: port 0, empty host and url, and the socket path. */
+  start(): Promise<{ port: number; host: string; url: string; socketPath?: string }>;
   stop(): Promise<void>;
 }
 
@@ -1109,7 +1110,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         loadTimer.unref();
         retention.start();
         selfAudit.start();
-        return { ...a, url: `http://${a.host}:${a.port}` };
+        return { ...a, url: a.socketPath === undefined ? `http://${a.host}:${a.port}` : '' };
       } catch (error) {
         await stop();
         throw error;
