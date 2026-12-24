@@ -8,7 +8,6 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createSecureContext } from 'node:tls';
-import { bytesToHex } from '@quietvote/crypto';
 import { signRecord, verifyElectionText } from '@quietvote/protocol';
 import { readTar } from '../src/tar.ts';
 import { isolated } from './helpers/egress-isolated.ts';
