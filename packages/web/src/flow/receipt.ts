@@ -77,6 +77,16 @@ export type InclusionState =
   | { state: 'included'; seq: number; treeSize: number; head: PinnedHead }
   | { state: 'not-found' };
 
+/** Decodes a standard-base64 Merkle proof path; rejects malformed entries as E-BOARD-INCL-FAIL. */
+export function decodeProofPath(path: unknown): Uint8Array[] {
+  if (!Array.isArray(path)) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'proof path is malformed');
+  return path.map((p) => {
+    const b = typeof p === 'string' ? stdUnb64(p) : undefined;
+    if (b === undefined) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'proof path is malformed');
+    return b;
+  });
+}
+
 /** V9 / "Check inclusion now": re-fetch the head, check signature + consistency with the pin, then the inclusion proof. */
 export async function checkInclusion(a: {
   api: ApiClient;
@@ -86,8 +96,9 @@ export async function checkInclusion(a: {
   seq: number;
   pinned: PinnedHead | undefined;
   expectedOrigin?: string;
+  signal?: AbortSignal | undefined;
 }): Promise<InclusionState> {
-  const note = await a.api.checkpointNote(a.apiElectionId);
+  const note = await a.api.checkpointNote(a.apiElectionId, a.signal);
   const cp = parseCheckpoint(note);
   if (!cp.ok || !verifyLogSignature(cp.value, a.logPk)) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'checkpoint is malformed or not signed by the log key');
   if (a.expectedOrigin !== undefined && cp.value.origin !== a.expectedOrigin) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'checkpoint is for another log');
@@ -95,20 +106,20 @@ export async function checkInclusion(a: {
   const pin = pinnedCp?.ok ? pinnedCp.value : undefined;
   let proof: Uint8Array[] | undefined;
   if (pin && cp.value.size > pin.size) {
-    const cons = await a.api.consistency(a.apiElectionId, pin.size, cp.value.size);
-    proof = cons.path.map((p) => stdUnb64(p) ?? new Uint8Array());
+    const cons = await a.api.consistency(a.apiElectionId, pin.size, cp.value.size, a.signal);
+    proof = decodeProofPath(cons?.path);
   }
   checkHeadAgainstPin(cp.value, pin, proof);
   if (a.seq >= cp.value.size) return { state: 'not-found' };
   let ip;
   try {
-    ip = await a.api.inclusion(a.apiElectionId, { seq: a.seq, treeSize: cp.value.size });
+    ip = await a.api.inclusion(a.apiElectionId, { seq: a.seq, treeSize: cp.value.size, signal: a.signal });
   } catch (e) {
     if (e instanceof ApiError && e.code === 'NOT_FOUND') return { state: 'not-found' };
     throw e;
   }
-  const path = ip.path.map((p) => stdUnb64(p));
-  if (path.some((p) => p === undefined) || ip.tree_size !== cp.value.size || !verifyInclusion(a.leafHash, a.seq, cp.value.size, path as Uint8Array[], cp.value.root)) {
+  const path = decodeProofPath(ip?.path);
+  if (ip.tree_size !== cp.value.size || !verifyInclusion(a.leafHash, a.seq, cp.value.size, path, cp.value.root)) {
     throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'inclusion proof does not verify', { seq: a.seq, treeSize: cp.value.size });
   }
   return { state: 'included', seq: a.seq, treeSize: cp.value.size, head: { electionId: a.pinned?.electionId ?? '', size: cp.value.size, note } };
