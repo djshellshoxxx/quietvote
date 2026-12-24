@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Qualified standing is about one independently pinned, complete tally snapshot. Inclusion remains a separate check.
-import { parseCheckpoint, verifyLogSignature, witnessStatus } from '@quietvote/board';
+import { parseCheckpoint, verifyLogSignature } from '@quietvote/board';
 import { bytesToHex, hexToBytes, parseQvJson, utf8 } from '@quietvote/crypto';
 import {
-  ballotCode, validateExtraAuthorKeys, verifyElection, verifyLogStructure, witnessAnchors,
+  ballotCode, validateExtraAuthorKeys, verifyElection, verifyLogStructure, witnessAnchors, witnessedHeads,
   type CheckId, type CooperativeVerification, type ElectionBundle, type VerificationReport, type VoterEnvelope,
 } from '@quietvote/protocol';
 import { MAX_RECEIPT_BUNDLE_BYTES } from '../api/receipt-bundle.ts';
@@ -89,7 +89,7 @@ export async function verifyReceiptStanding(text: string, input: {
     if (!included.ok || !verifyLogSignature(included.value, structure.logPk) || included.value.size !== input.head.size ||
         included.value.origin !== snapshot.origin || included.value.size !== snapshot.size || bytesToHex(included.value.root) !== snapshot.root) return unverifiedStanding('snapshot');
     const policy = { witnesses: witnessAnchors(value.manifest.body).anchors, quorum: value.manifest.body.bb.witness_quorum, noneAcknowledged: false };
-    if (!structure.checkpoints.some((cp) => cp.origin === snapshot.origin && cp.size === snapshot.size && bytesToHex(cp.root) === snapshot.root && witnessStatus(cp, policy).witnessed)) return unverifiedStanding('witness');
+    if (![...witnessedHeads(structure, policy).heads.keys()].some((cp) => cp.origin === snapshot.origin && cp.size === snapshot.size && bytesToHex(cp.root) === snapshot.root)) return unverifiedStanding('witness');
     if (structure.notices.some((notice) => notice.kind !== 'audit-close' && notice.kind !== 'security-notice')) return unverifiedStanding('controls');
     input.cooperative?.signal?.throwIfAborted();
     const records: BallotRecord[] = [];
