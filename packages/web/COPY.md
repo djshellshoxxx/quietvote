@@ -574,6 +574,60 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.registrationToken`: Organization registration token (if required)
 - `qv.org.enrollRetry`: The request may have reached the server. Re-enter your passphrase and retry with the same organization details. Keep this page open.
 
+## Organizer console
+
+- `qv.console.phase`: Stage
+- `qv.console.ballots`: Ballot records (unverified, incl. replaced)
+- `qv.console.pending`: Pending. No partial total exists.
+- `qv.console.unverified`: Posted but unverified. Do not announce it.
+- `qv.console.verified`: Record contents verified. Ballots counted: {count}
+- `qv.console.scope`: From the server’s copy; not proof it is complete, current or witnessed.
+- `qv.console.done`: done
+- `qv.console.ready`: can be done now
+- `qv.console.wait.previous`: waits for the earlier steps
+- `qv.console.wait.stopped`: not possible because the election was stopped
+- `qv.console.wait.time`: waits for the scheduled time
+- `qv.console.wait.trustees`: waits for trustee records
+- `qv.console.stage.keyed`: Ceremony finished, voter list not committed
+- `qv.console.stage.aborted`: Ceremony abandoned
+- `qv.console.stage.invalidated`: Invalidated
+- `qv.console.controls`: Election controls
+- `qv.console.reason`: Public reason code
+- `qv.console.noReason`: No reason code
+- `qv.console.reviewControl`: Review control
+- `qv.console.notSent`: Nothing was sent.
+- `qv.console.retrySame`: Retry the same packet
+- `qv.console.rejected`: The server refused this packet. Refresh and check the election.
+- `qv.console.publicRecord`: Published permanently with your signature.
+- `qv.console.pause`: Pause voting
+- `qv.console.pauseEffect`: No ballots are accepted. The closing time does not move.
+- `qv.console.resume`: Resume voting
+- `qv.console.resumeEffect`: Voting ends at the original time. None is added.
+- `qv.console.cancelElection`: Cancel the election
+- `qv.console.cancelEffect`: Ends now with no result. Cannot be undone.
+- `qv.console.abort`: Abandon the trustee ceremony
+- `qv.console.abortEffect`: Ends before voting; you must create a new one. Cannot be undone.
+- `qv.console.invalidate`: Invalidate the election
+- `qv.console.invalidateEffect`: Election and result are declared invalid. Cannot be undone.
+- `qv.console.control.reason`: Choose a public reason code first.
+- `qv.console.control.quorum`: Needs several signatures: use the command-line tool.
+- `qv.console.relay.from`: Signature checked: {name}, trustee {index}, record {type}.
+- `qv.console.relay.private`: Looks like a private key or bundle. Not sent. Never load secret files here.
+- `qv.console.relay.format`: Not a valid public trustee packet. Not sent.
+- `qv.console.relay.signer`: No trustee of this election matches. Not sent.
+- `qv.console.invite.title`: Invitations
+- `qv.console.invite.show`: Show invitation status
+- `qv.console.invite.summary`: Total {total}. Unused {unused}, registered {registered}, revoked {revoked}, expired {expired}.
+- `qv.console.invite.revoke`: Revoke unused invitations
+- `qv.console.invite.revokeEffect`: {count} unused links stop working. Anyone who has not registered needs a new one.
+- `qv.console.invite.revoked`: Invitations revoked: {count}
+- `qv.console.invite.withheld`: {count} invitations exist; links cannot be shown again. Revoke unused ones and create new.
+- `qv.console.invite.closed`: Invitations are closed for this election.
+- `qv.console.invite.count`: Enter a whole number from 1 to 1000.
+- `qv.console.org.check`: List elections
+- `qv.console.org.more`: Only the first elections are listed.
+- `qv.console.org.id`: Organization ID to look up
+
 ## Help
 
 - `qv.help.title`: Help and accessibility

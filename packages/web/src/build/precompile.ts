@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Plugin } from 'esbuild';
+import { plain } from '../i18n/compiled-runtime.ts';
 import { parse, type Node } from '../i18n/icu.ts';
 
 type MessageTable = Readonly<Record<string, string>>;
@@ -49,11 +50,31 @@ function compact(nodes: readonly Node[]): Compact[] {
   });
 }
 
+/** The source text a compact AST was parsed from, for the plain spellings; the build only relies on it after comparing. */
+export function sourceOf(c: readonly Compact[]): string | undefined {
+  let out = '';
+  for (const n of c) {
+    if (typeof n === 'string') { out += n; continue; }
+    const [tag, name, a, b, d] = n as [number, string, unknown, unknown, unknown];
+    if (tag === 0) out += `{${name}}`;
+    else if (tag === 4) out += '#';
+    else if (tag === 5 && a === 0 && b === 0) {
+      const cases = Object.entries(d as Record<string, Compact[]>).map(([k, v]) => `${k} {${sourceOf(v)}}`);
+      out += `{${name}, plural, ${cases.join(' ')}}`;
+    } else return undefined;
+  }
+  return out;
+}
+
+/** True when the runtime can rebuild this message's AST from its text alone. */
+const isPlain = (message: string): boolean => JSON.stringify(compact(parse(message))) === JSON.stringify(plain(message));
+
 function registration(tableName: string, messages: MessageTable): string {
   const asts = compileCatalog(messages);
   const formatters = Object.entries(asts)
     .flatMap(([key, ast], index) => {
-      if (ast.length === 1 && ast[0]?.k === 'text' && ast[0].v === messages[key]) return [];
+      if (isPlain(messages[key]!)) return [];
+      if (sourceOf(compact(ast)) === messages[key]) return [];
       return [`[MESSAGE_KEYS[${index}]]: compactFormatter(${JSON.stringify(compact(ast))})`];
     })
     .join(',');
@@ -136,9 +157,17 @@ export function precompileI18nPlugin(): Plugin {
       build.onLoad({ filter: /[\\/]i18n[\\/]en\.ts$/ }, async (args) => {
         const source = await readFile(args.path, 'utf8');
         const raw = (await loadModule(args.path, source)).EN as Record<string, { message: string; sensitivity: string }>;
-        const rows = Object.entries(raw).map(([k, v]) => `${JSON.stringify(k)}: ${v.sensitivity === 'guarantee' ? 'g' : 'n'}(${JSON.stringify(v.message)})`).join(',\n');
+        // A message that its own AST spells out is shipped as the AST only.
+        const text = (message: string): string => {
+          if (isPlain(message)) return JSON.stringify(message);
+          const nodes = compact(parse(message));
+          return sourceOf(nodes) === message ? `spelled(${JSON.stringify(nodes)})` : JSON.stringify(message);
+        };
+        const rows = Object.entries(raw).map(([k, v]) => `${JSON.stringify(k)}: ${v.sensitivity === 'guarantee' ? 'g' : 'n'}(${text(v.message)})`).join(',\n');
         return {
-          contents: `export type Sensitivity = 'guarantee' | 'normal';
+          resolveDir: i18nDir,
+          contents: `import { spelled } from './compiled-runtime.ts';
+export type Sensitivity = 'guarantee' | 'normal';
 export interface CatalogEntry { message: string; sensitivity: Sensitivity }
 const g = (message: string): CatalogEntry => ({ message, sensitivity: 'guarantee' });
 const n = (message: string): CatalogEntry => ({ message, sensitivity: 'normal' });
@@ -169,7 +198,9 @@ export const MESSAGE_KEYS = Object.keys(EN) as MessageKey[];
           const message = messages[key];
           if (message === undefined) return null;
           const ast = asts[key]!;
-          return ast.length === 1 && ast[0]?.k === 'text' && ast[0].v === message ? message : [message, compact(ast)];
+          if (isPlain(message)) return message;
+          const nodes = compact(ast);
+          return sourceOf(nodes) === message ? { c: nodes } : [message, nodes];
         });
         return {
           contents: `import { MESSAGE_KEYS } from '../en.ts';
