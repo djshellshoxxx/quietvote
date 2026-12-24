@@ -60,7 +60,9 @@ usage:
   qv ballot encrypt --election <bundle> --key <keyfile> [--manifest-hash <hex>] [--select contest=opt[,opt]]... --out <file>
                     [--intent cast|spoil] [--supersedes <hex>] [--audit-out <file>] [--publish-reveal]
                     [--passphrase-file <f> | --passphrase-stdin] [--json]
-  qv ballot audit --election <bundle> --ballot <audit-file|envelope> [--manifest-hash <hex>] [--json]
+  qv ballot audit --election <bundle> --ballot <audit-file|envelope|web-audit-package> [--manifest-hash <hex>]
+                    [--code <hex>] [--json]
+                                   --code: the code shown on the voting device (web audit packages)
   qv ballot status --election <archive.qvb> --code <hex> --manifest-hash <hex> [--json]
                                    check one ballot against a pinned, witnessed, fully verified tally snapshot;
                                    missing tally or witness evidence stays unverified; no freshness or finality claim

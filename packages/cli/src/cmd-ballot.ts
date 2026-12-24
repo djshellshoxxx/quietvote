@@ -5,7 +5,8 @@ import {
   type CastEnvelope, type Reveal, type Selections, type SpoilEnvelope,
 } from '@quietvote/protocol';
 import { FailError, InputError, UsageError, needFlag, needPositional, parseArgs } from './args.ts';
-import { PASSPHRASE_FLAGS, electionContext, hex, isHex, pinnedHash, printJson, readJson } from './common.ts';
+import { PASSPHRASE_FLAGS, electionContext, hex, isHex, pinnedHash, printJson, readBounded, readJson } from './common.ts';
+import { auditPackage, parseAuditPackage } from './cmd-audit-package.ts';
 import { loadVoterKey } from './cmd-keygen.ts';
 import { EXIT, type Io } from './io.ts';
 import { writePrivateFileSync } from './private-files.ts';
@@ -87,10 +88,16 @@ export async function cmdBallotEncrypt(argv: string[], io: Io): Promise<number> 
 }
 
 export async function cmdBallotAudit(argv: string[], io: Io): Promise<number> {
-  const p = parseArgs(argv, { election: 'value', ballot: 'value', 'manifest-hash': 'value', json: 'bool' });
+  const p = parseArgs(argv, { election: 'value', ballot: 'value', 'manifest-hash': 'value', code: 'value', json: 'bool' });
   needPositional(p, 0, 'ballot audit (options only)');
+  const shown = p.get('code');
+  if (shown !== undefined && !isHex(shown, 32)) throw new UsageError('--code must be 64 lower-case hex digits');
   const ec = await electionContext(needFlag(p, 'election'), pinnedHash(p));
-  const parsed = readJson(needFlag(p, 'ballot'));
+  const file = needFlag(p, 'ballot');
+  const pkg = parseAuditPackage(readBounded(file, 1024 * 1024, 'ballot file'));
+  if (pkg) return auditPackage(ec, pkg, shown, p.has('json'), io);
+  if (shown !== undefined) throw new UsageError('--code applies to web audit packages only');
+  const parsed = readJson(file);
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new InputError('the ballot file is not a JSON object');
   const j = parsed as { format?: unknown; envelope?: unknown; reveal?: unknown; intent?: unknown };
   const env = (j.format === AUDIT_FORMAT ? j.envelope : j) as { intent?: unknown; body?: unknown; reveal_digest?: unknown; reveal?: Reveal } | undefined;
