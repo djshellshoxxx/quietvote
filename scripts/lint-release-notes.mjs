@@ -4,6 +4,7 @@
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXPERIMENTAL_BANNER, InputError, readRegular, REVIEW_QUALIFICATION } from './release-input.mjs';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const POLICY = join(ROOT, 'docs/claims/banned-phrases.txt');
@@ -91,4 +92,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

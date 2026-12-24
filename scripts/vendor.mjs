@@ -3,7 +3,7 @@
 // QV-ADR-024: verify published bytes before installing the two production dependencies from vendor/.
 // Registry metadata stays in package-lock.json for npm ci, source lint and advisory auditing.
 import { createHash } from 'node:crypto';
-import { cpSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, cpSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,7 +179,8 @@ export function installVendor(root = ROOT) {
   return state;
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Not scripts/lib/is-main.mjs: deploy/Dockerfile copies this file alone.
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const action = process.argv[2] ?? 'verify';
   try {
     if (process.argv.length > 3 || !['verify', 'install', 'check'].includes(action)) fail('usage: node scripts/vendor.mjs [verify|install|check]');

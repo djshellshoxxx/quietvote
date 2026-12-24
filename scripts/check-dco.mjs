@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @verifies QV-25-REQ-003 QV-30-REQ-019
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const USAGE = 'Usage: node scripts/check-dco.mjs --base REF --head REF [--repo DIR] [--json]';
 const SUBJECT = /^(?:feat|fix|perf|refactor|test|docs|build|ci|chore|revert)(?:\([^():\r\n]+\))?!?: \S.*$/u;
@@ -88,4 +87,4 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

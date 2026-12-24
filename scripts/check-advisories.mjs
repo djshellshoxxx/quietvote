@@ -10,6 +10,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InputError, readRegular } from './release-input.mjs';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const FIELDS = ['Severity', 'CVE', 'CWE', 'Published', 'Reported', 'Reporter(s)', 'Affected components', 'Fixed versions',
@@ -113,7 +114,7 @@ export function checkAdvisories(root = ROOT, today = new Date()) {
   return { advisories, findings };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.length !== 0 && !(args.length === 2 && args[0] === '--root')) {
     console.error('Usage: node scripts/check-advisories.mjs [--root <dir>]');

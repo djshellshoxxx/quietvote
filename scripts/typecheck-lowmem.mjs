@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { isMain } from './lib/is-main.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -67,4 +68,9 @@ function main() {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) process.exitCode = main();
+if (isMain(import.meta.url)) {
+  if (process.argv.length > 2) {
+    process.stderr.write('Usage: node scripts/typecheck-lowmem.mjs\n');
+    process.exitCode = 2;
+  } else process.exitCode = main();
+}

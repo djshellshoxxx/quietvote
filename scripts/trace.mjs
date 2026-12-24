@@ -29,6 +29,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 export const REQ_ID = /QV-(\d{2})-REQ-(\d{3})/g;
 const REQ_ID_EXACT = /^QV-(\d{2})-REQ-(\d{3})$/;
@@ -392,7 +393,7 @@ export function runCli(argv) {
   return { exitCode, stdout, stderr };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const { exitCode, stdout, stderr } = runCli(process.argv.slice(2));
   process.stdout.write(stdout);
   process.stderr.write(stderr);
