@@ -14,7 +14,10 @@ try {
   console.error('cannot read the export or the receipts');
   process.exit(EXIT.input);
 }
-if (!Array.isArray(receipts) || receipts.length === 0) process.exit(EXIT.input);
+if (!Array.isArray(receipts) || receipts.length === 0) {
+  console.error('cannot read receipts: expected a non-empty JSON array');
+  process.exit(EXIT.input);
+}
 const report = await verifyBundle(bytes, { receipts });
 const receipt = report.chk['chk.receipts.sample'] ?? 'not_run';
 console.log('EXPERIMENTAL AND UNAUDITED: not for real or binding elections');

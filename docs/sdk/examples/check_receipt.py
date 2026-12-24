@@ -17,10 +17,12 @@ try:
     if not isinstance(claims, list) or not claims:
         raise ValueError('no receipts')
     report = verify_path(sys.argv[1], receipts=sys.argv[2])
+    receipt, verdict = report['checks']['chk.receipts.sample'], report['verdict']
+    if not isinstance(receipt, str) or not isinstance(verdict, str):
+        raise ValueError('malformed verifier report')
 except Exception as exc:  # any refusal or unreadable input is "not verified"
     print(f'could not verify: {type(exc).__name__}', file=sys.stderr)
     sys.exit(4)
-receipt, verdict = report['checks']['chk.receipts.sample'], report['verdict']
 print(f'receipt check: {receipt}; election verdict: {verdict}')
 print('A passing receipt shows inclusion in this export only, not the final count or freshness.')
 if 'fail' in (receipt, verdict.lower()):
