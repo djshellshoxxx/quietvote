@@ -46,13 +46,19 @@ function json(bytes, rel) {
   }
 }
 
+const MAX_MANIFEST_ASCENT = 4;
+
 function manifestBase(tree) {
-  for (const dir of [tree, dirname(tree)]) {
+  let dir = tree;
+  for (let depth = 0; depth <= MAX_MANIFEST_ASCENT; depth++) {
     try {
       if (lstatSync(join(dir, 'MANIFEST.json')).isFile()) return dir;
     } catch { /* try the parent */ }
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
-  throw new TreeError('no MANIFEST.json in the tree or its parent');
+  throw new TreeError(`no MANIFEST.json in the tree or up to ${MAX_MANIFEST_ASCENT} parent directories`);
 }
 
 function verifyManifest(base) {
@@ -80,12 +86,15 @@ export function loadTree(dir) {
   let tree;
   try {
     tree = realpathSync(resolve(dir));
+    if (!lstatSync(tree).isDirectory()) throw new Error('not a directory');
   } catch {
     throw new TreeError(`${dir}: no such directory`);
   }
   const base = manifestBase(tree);
   const { files, root } = verifyManifest(base);
-  const prefix = tree === base ? '' : `${basename(tree)}/`;
+  const relTree = tree === base ? '' : relative(base, tree).split(sep).join('/');
+  if (relTree === '..' || relTree.startsWith('../')) throw new TreeError(`${dir}: escapes manifest root`);
+  const prefix = relTree === '' ? '' : `${relTree}/`;
   const inTree = new Map([...files].filter(([p]) => p.startsWith(prefix)).map(([p, b]) => [p.slice(prefix.length), b]));
   const schema = files.get('schema/error-codes.json');
   const codeMap = schema === undefined ? {} : json(schema, 'schema/error-codes.json').map ?? {};
@@ -107,7 +116,7 @@ export function loadTree(dir) {
       const expected = inTree.get(folder === '' ? 'expected-report.json' : `${folder}/expected-report.json`);
       const sibling = inTree.has(folder === '' ? 'bundle.json' : `${folder}/bundle.json`);
       if (expected === undefined || !(name === 'bundle.json' || (!sibling && name.startsWith('canary')))) continue;
-      const id = name === 'bundle.json' ? basename(folder) : name.replace(/\.json$/, '');
+      const id = name === 'bundle.json' ? basename(folder || tree) : name.replace(/\.json$/, '');
       cases.push({ id, op: 'verify.election', file: rel, kind: 'election', input: { path: rel }, expect: json(expected, rel), tags: [] });
     } else if (isObject(doc) && 'base' in doc && 'bundle' in doc && isObject(doc.expect)) {
       cases.push({ id: String(doc.id), op: 'verify.mutation', file: rel, kind: 'mutation', input: { path: rel }, expect: doc.expect, tags: doc.tags ?? [] });

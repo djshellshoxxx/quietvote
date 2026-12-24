@@ -49,6 +49,9 @@ outside the profile>`. With one implementation and one profile the report is the
 
 ## Operations and profiles
 
+Accepted `--profile` values are the exact canonical identifiers `P0`, `P0-primitives`, `P1`, `P1-verifier`, `P2`,
+`P2-producer`, `P3`, and `P3-trustee` (comma-separated, without duplicates; any unrecognized name exits `2`).
+
 Vector files use their `operation`. Whole elections and the canary are sent as `verify.election {path}`, mutants as
 `verify.mutation {path}` (verify the `bundle` member of that file). Paths are relative to the tree root. `judge.mjs`
 lists the operations of each profile; an operation that no profile lists counts against every profile.
@@ -56,11 +59,13 @@ lists the operations of each profile; an operation that no profile lists counts 
 ## Comparison
 
 - Accepted inputs: exact output. Elections compare `verdict`, `checks`, `counts`, `ctx_prefix`, `results`.
-- Rejected inputs: the response must be `ok: false`, with the same `failed_checks` where the vector gives them. A
-  different error code is listed under `code_mismatches` and fails only vectors tagged `strict_error`. A code also
-  matches through the `map` in `test-vectors/schema/error-codes.json`.
-- `ERR_UNSUPPORTED_OP` is `not_implemented`, never a pass. `ERR_INTERNAL`, protocol errors, timeouts, crashes, wrong
-  ids, extra or oversized output are failures; the adapter is restarted (at most 5 times).
+- Rejected inputs: the response must be `ok: false`, with the same `failed_checks` where the vector gives them (and,
+  for rejected elections that declare `codes`, the expected error codes). A different error code is listed under
+  `code_mismatches` and fails only vectors tagged `strict_error`. A code also matches through the `map` in
+  `test-vectors/schema/error-codes.json`.
+- `ERR_UNSUPPORTED_OP` is `not_implemented`, never a pass. Adapter errors (`ERR_INTERNAL`, `ERR_PROTOCOL`,
+  `ERR_REQUEST_TOO_LARGE`, `ERR_RESPONSE_TOO_LARGE`, `E_IO`), timeouts, crashes, wrong ids, extra or oversized output
+  are always failures, never protocol rejections; the adapter is restarted (at most 5 times).
 - Log-layer vectors tagged `verdict:` or `surfaces:` also need `details.verdict` and `details.notes` in the response.
 
 ## Limits
