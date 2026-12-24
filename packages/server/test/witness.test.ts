@@ -127,7 +127,7 @@ test('a missing or damaged state file stops the start unless the override is typ
 test('over HTTP: loopback, limits, and two concurrent forks get exactly one cosignature', { skip: !posix }, async () => {
   const s = setup();
   const running = await serveWitness(openWitness({ ...s.options, startAtZero: [ORIGIN] }), '127.0.0.1', 0);
-  const post = (body: string | Buffer, path = '/add-checkpoint') => fetch(running.url + path, { method: 'POST', body });
+  const post = (body: string | Uint8Array<ArrayBuffer>, path = '/add-checkpoint') => fetch(running.url + path, { method: 'POST', body });
   try {
     assert.equal((await post(request(0, main, 5))).status, 200);
     for (let round = 0; round < 3; round++) {
@@ -139,7 +139,7 @@ test('over HTTP: loopback, limits, and two concurrent forks get exactly one cosi
       assert.deepEqual(codes, [200, 409], `round ${round}`);
       if (replies[0]!.status !== 200) break; // the head is now on the right-hand branch: later rounds would not share it
     }
-    assert.equal((await post(Buffer.alloc(100_000, 1)).then((r) => r.status, () => 413)), 413);
+    assert.equal((await post(new Uint8Array(100_000).fill(1)).then((r) => r.status, () => 413)), 413);
     assert.equal((await post('x', '/other')).status, 404);
     assert.equal((await fetch(`${running.url}/add-checkpoint`)).status, 404);
   } finally { await running.stop(); s.done(); }

@@ -59,7 +59,7 @@ async function fetchBytes(url: URL, deadline: AbortSignal, timeoutMs: number): P
       const chunks: Uint8Array[] = [];
       let size = 0;
       try {
-        for await (const chunk of response.body ?? []) {
+        for await (const chunk of (response.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
           size += chunk.byteLength;
           if (size > MAX_FILE) throw new Refused('too_large');
           chunks.push(chunk);
