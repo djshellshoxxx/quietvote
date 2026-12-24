@@ -566,7 +566,7 @@ test(`fuzz-protocol: randomized analyzeBallotLog fork/revote/spoil-cap invariant
     const events: RefEvent[] = [];
     const rawMap = new Map<RefEvent, unknown>();
     // S1-01: placeholder ciphertexts count too, so the reference model collects `ph` as well as `sel`.
-    const alphasOf = (b: BuiltBallot): string[] => b.body.contests.flatMap((c) => [...c.sel, ...c.ph].map((x) => x.a));
+    const alphasOf = (b: BuiltBallot): string[] => b.body.contests.flatMap((c) => [...c.sel, ...(c.ph ?? [])].map((x) => x.a));
 
     // Seed initial candidate per voter then emit 28 randomized protocol events
     for (let v = 0; v < 4; v++) mkCand(v, null);
