@@ -114,7 +114,7 @@ pub fn parse_checkpoint_signatures_not_checked(
     }
     let (body, signed) = note.split_once("\n\n").ok_or(Format("no separator"))?;
     let lines: Vec<&str> = body.split('\n').collect();
-    let [origin, size_text, root_text] = lines[..] else {
+    let &[origin, size_text, root_text] = lines.as_slice() else {
         return Err(Format("note text must have three lines"));
     };
     if origin != expected_origin {
@@ -315,7 +315,7 @@ pub fn check_board_structure_signatures_not_checked(
             Value::Null => return Err(Format("redaction not listed")),
             Value::String(encoded) => {
                 let body = base64_decode(encoded, true).map_err(|_| Format("bad body encoding"))?;
-                let digest = sha256(&[&b"qv/body/v1\0"[..], &body].concat());
+                let digest = sha256(&[b"qv/body/v1\0".as_slice(), body.as_slice()].concat());
                 if body.len() as u64 != binding.body_len || digest != binding.body_digest {
                     return Err(Body);
                 }
@@ -328,7 +328,7 @@ pub fn check_board_structure_signatures_not_checked(
     if base64_decode(text(board, "root_b64")?, false)
         .ok()
         .as_deref()
-        != Some(&root[..])
+        != Some(root.as_slice())
     {
         return Err(Tree("root_b64 differs from the recomputed root"));
     }

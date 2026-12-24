@@ -109,7 +109,9 @@ pub fn dispatch(request: &Value) -> Out {
         Err(error) => json!({ "ok": false, "error": error.wire_code() }),
     };
     if let Some(id) = id {
-        response["id"] = json!(id);
+        if let Some(obj) = response.as_object_mut() {
+            obj.insert("id".to_owned(), json!(id));
+        }
     }
     response
 }
@@ -119,7 +121,9 @@ fn send(sink: &mut impl Write, response: &Out) -> io::Result<()> {
     if raw.len() > MAX_RESPONSE_BYTES {
         let mut short = json!({ "ok": false, "error": "ERR_RESPONSE_TOO_LARGE" });
         if let Some(id) = response.get("id") {
-            short["id"] = id.clone();
+            if let Some(obj) = short.as_object_mut() {
+                obj.insert("id".to_owned(), id.clone());
+            }
         }
         raw = short.to_string();
     }

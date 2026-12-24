@@ -96,7 +96,11 @@ impl Parser<'_> {
     }
 
     fn literal(&mut self, word: &str) -> bool {
-        let found = self.text.as_bytes()[self.pos..].starts_with(word.as_bytes());
+        let found = self
+            .text
+            .as_bytes()
+            .get(self.pos..)
+            .is_some_and(|rest| rest.starts_with(word.as_bytes()));
         if found {
             self.pos += word.len();
         }
@@ -175,7 +179,10 @@ impl Parser<'_> {
         while matches!(self.peek(), Some(b'0'..=b'9')) {
             self.pos += 1;
         }
-        let body = &self.text[digits..self.pos];
+        let body = self
+            .text
+            .get(digits..self.pos)
+            .ok_or(CoreError::Parse("bad number"))?;
         if body.is_empty() || (body.len() > 1 && body.starts_with('0')) {
             return Err(CoreError::Parse("bad number"));
         }
@@ -185,16 +192,21 @@ impl Parser<'_> {
         if negative && body == "0" {
             return Err(CoreError::Parse("negative zero is not allowed"));
         }
-        match self.text[start..self.pos].parse::<i64>() {
+        let raw = self
+            .text
+            .get(start..self.pos)
+            .ok_or(CoreError::Parse("bad number"))?;
+        match raw.parse::<i64>() {
             Ok(n) if (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&n) => Ok(Value::Int(n)),
             _ => Err(CoreError::Parse("integer outside the safe range")),
         }
     }
 
     fn next_char(&mut self) -> Result<char, CoreError> {
-        let c = self.text[self.pos..]
-            .chars()
-            .next()
+        let c = self
+            .text
+            .get(self.pos..)
+            .and_then(|rest| rest.chars().next())
             .ok_or(CoreError::Parse("unterminated string"))?;
         self.pos += c.len_utf8();
         Ok(c)
