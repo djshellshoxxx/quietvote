@@ -67,7 +67,7 @@ export type CodeLookup = Exclude<CodeMatch, { state: 'matched' }> | (Extract<Inc
 
 interface ReceiptCodeEnvironment {
   api: ApiClient; apiElectionId: string; ctx: Uint8Array; logPk: Uint8Array;
-  expectedOrigin: string; pinned: PinnedHead | undefined;
+  expectedOrigin: string; pinned: PinnedHead | undefined; signal?: AbortSignal | undefined;
 }
 
 /** Bind a saved receipt or locally matched code to the exact fetched, voter-signed entry before inclusion. */
@@ -77,7 +77,7 @@ export async function checkBallotCodeEntry(a: ReceiptCodeEnvironment & {
   if (!Number.isSafeInteger(a.seq) || a.seq < 0 || !/^[0-9a-f]{64}$/.test(a.code)) {
     throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'ballot receipt metadata is malformed');
   }
-  const entry = await a.api.entry(a.apiElectionId, a.seq);
+  const entry = await a.api.entry(a.apiElectionId, a.seq, a.signal);
   if (!entry || typeof entry !== 'object' || typeof entry.header_b64u !== 'string'
     || typeof entry.body_b64u !== 'string' || typeof entry.leaf_hash !== 'string') {
     throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'matching ballot entry is malformed or redacted');
@@ -100,7 +100,7 @@ export async function checkBallotCodeEntry(a: ReceiptCodeEnvironment & {
 /** Search signature-checked public records, then verify the matching exact entry and its Merkle proofs. */
 export async function lookupBallotCode(a: ReceiptCodeEnvironment & { input: string }): Promise<CodeLookup> {
   if (!parseBallotCodeInput(a.input)) return { state: 'invalid-code' };
-  const entries = await a.api.allEntries(a.apiElectionId);
+  const entries = await a.api.allEntries(a.apiElectionId, 0, 200, a.signal);
   const found = findBallotCode(a.input, entries.entries.map((e) => ({ seq: e.seq, record: entryRecord(e) })), a.ctx);
   if (found.state !== 'matched') return found;
   const inclusion = await checkBallotCodeEntry({ ...a, seq: found.match.seq, code: found.match.code });

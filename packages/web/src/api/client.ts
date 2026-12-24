@@ -50,7 +50,7 @@ export class ApiClient {
     this.signing = o.signing;
   }
 
-  private async req(method: string, path: string, opts: { body?: unknown; signed?: boolean; headers?: Record<string, string>; accept?: string; signal?: AbortSignal; discardErrorBody?: boolean; query?: Record<string, string | number | undefined> } = {}): Promise<Response> {
+  private async req(method: string, path: string, opts: { body?: unknown; signed?: boolean; headers?: Record<string, string>; accept?: string; signal?: AbortSignal | undefined; discardErrorBody?: boolean; query?: Record<string, string | number | undefined> } = {}): Promise<Response> {
     let target = path;
     if (opts.query) {
       const q = Object.entries(opts.query).filter(([, v]) => v !== undefined).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
@@ -118,16 +118,16 @@ export class ApiClient {
   async state(id: string): Promise<ElectionState> {
     return this.json(await this.req('GET', `${API}/elections/${enc(id)}/state`));
   }
-  async entries(id: string, q: { from?: number; limit?: number; type?: string } = {}): Promise<EntryPage> {
-    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/entries`, { query: { from: q.from ?? 0, limit: q.limit ?? 1000, type: q.type } }));
+  async entries(id: string, q: { from?: number; limit?: number; type?: string; signal?: AbortSignal | undefined } = {}): Promise<EntryPage> {
+    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/entries`, { query: { from: q.from ?? 0, limit: q.limit ?? 1000, type: q.type }, signal: q.signal }));
   }
   /** All entries from `from`, following `next_from`. Bounded by `maxPages` to stop a hostile server from looping forever. */
-  async allEntries(id: string, from = 0, maxPages = 200): Promise<{ entries: EntryView[]; treeSize: number }> {
+  async allEntries(id: string, from = 0, maxPages = 200, signal?: AbortSignal): Promise<{ entries: EntryView[]; treeSize: number }> {
     const out: EntryView[] = [];
     let next: number | null = from;
     let treeSize = 0;
     for (let i = 0; next !== null && i < maxPages; i++) {
-      const page: EntryPage = await this.entries(id, { from: next });
+      const page: EntryPage = await this.entries(id, { from: next, signal });
       out.push(...page.entries);
       treeSize = page.tree_size;
       if (page.next_from !== null && page.next_from <= next) throw new ApiError({ status: 200, code: BAD_RESPONSE, message: 'pagination did not advance' });
@@ -135,17 +135,17 @@ export class ApiClient {
     }
     return { entries: out, treeSize };
   }
-  async entry(id: string, seq: number): Promise<EntryView> {
-    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/entries/${seq}`));
+  async entry(id: string, seq: number, signal?: AbortSignal): Promise<EntryView> {
+    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/entries/${seq}`, { signal }));
   }
-  async checkpointNote(id: string): Promise<string> {
-    return (await this.req('GET', `${API}/elections/${enc(id)}/log/checkpoint`, { accept: 'text/plain' })).text();
+  async checkpointNote(id: string, signal?: AbortSignal): Promise<string> {
+    return (await this.req('GET', `${API}/elections/${enc(id)}/log/checkpoint`, { accept: 'text/plain', signal })).text();
   }
-  async inclusion(id: string, q: { seq?: number; leafHash?: string; treeSize?: number }): Promise<InclusionProofView> {
-    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/proof/inclusion`, { query: { seq: q.seq, leaf_hash: q.leafHash, tree_size: q.treeSize } }));
+  async inclusion(id: string, q: { seq?: number; leafHash?: string; treeSize?: number; signal?: AbortSignal | undefined }): Promise<InclusionProofView> {
+    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/proof/inclusion`, { query: { seq: q.seq, leaf_hash: q.leafHash, tree_size: q.treeSize }, signal: q.signal }));
   }
-  async consistency(id: string, oldSize: number, newSize?: number): Promise<ConsistencyProofView> {
-    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/proof/consistency`, { query: { old: oldSize, new: newSize } }));
+  async consistency(id: string, oldSize: number, newSize?: number, signal?: AbortSignal): Promise<ConsistencyProofView> {
+    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/log/proof/consistency`, { query: { old: oldSize, new: newSize }, signal }));
   }
   async roll(id: string, cursor?: string): Promise<RollPage> {
     return this.json(await this.req('GET', `${API}/elections/${enc(id)}/roll`, { query: { cursor, limit: 500 } }));

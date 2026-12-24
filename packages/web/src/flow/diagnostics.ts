@@ -32,7 +32,7 @@ export function diagnosticText(i: DiagnosticInput): string {
     `version: ${shaped(i.version, /^\d{1,4}(\.\d{1,4}){2}$/)}`,
     `build: ${shaped(i.build, /^[0-9a-f]{12}$/)}`,
     `screen: ${oneOf(i.screen, SCREENS)}`,
-    `language: ${shaped(i.language, /^[a-z]{2}(-[A-Z]{2})?$/)}`,
+    `language: ${shaped(i.language, /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-(?:[A-Z]{2}|\d{3}))?$/)}`,
     `storage: ${oneOf(i.storage, STORAGE)}`,
     `online: ${yes(i.online)}`,
     `secure context: ${yes(i.secureContext)}`,

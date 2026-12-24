@@ -1163,7 +1163,7 @@ export function startApp(env: AppEnv): void {
       else if (s.kind === 'audited') {
         const a = ctl.lastAudit;
         add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t('qv.audit.title')), h('p', {}, t('qv.audit.why')), h('h3', {}, t('qv.audit.autoChecks')), h('ul', {}, ...(a?.result.checks ?? []).map((c) => h('li', {}, `${t(({ context: 'qv.audit.check.code', code: 'qv.audit.check.code', proofs: 'qv.audit.check.proofs', plaintext: 'qv.audit.check.plain' } as const)[c.id])}: ${c.ok ? t('qv.verify.status.pass') : t('qv.verify.status.fail')}`))),
-          h('table', {}, h('caption', {}, t('qv.audit.matchQ')), h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, userText(c.title)), h('td', {}, ...chosen(c, a?.result.selections[c.id])))))),
+          h('table', { translate: 'no' }, h('caption', {}, t('qv.audit.matchQ')), h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, userText(c.title)), h('td', {}, ...chosen(c, a?.result.selections[c.id])))))),
           h('p', {}, t('qv.audit.sameSoftware')), a?.posted ? h('p', {}, t('qv.audit.posted')) : h('p', {}, t('qv.audit.notPosted')),
           h('fieldset', {}, h('legend', {}, t('qv.audit.matchQ')), h('label', {}, h('input', { type: 'radio', name: 'mq', onchange: () => { ctl.confirmMatch(true); } }), ' ', t('qv.audit.matchYes')), h('br'), h('label', {}, h('input', { type: 'radio', name: 'mq', onchange: () => { ctl.confirmMatch(false); } }), ' ', t('qv.audit.matchNo'))),
           h('p', {}, t(a?.result.ok ? 'qv.audit.ok' : 'qv.audit.mismatch')),
@@ -1184,7 +1184,7 @@ export function startApp(env: AppEnv): void {
       } else {
         // A failed CAST keeps the receipt when the board accepted the ballot. "Seal a new ballot" appears only where NEW_SEAL is accepted.
         const rep = ctl.lastCast?.codeHex === s.sealed?.code ? ctl.lastCast : undefined;
-        add(area, [s.retryCast ? h('p', {}, t('qv.receipt.pendingBody')) : null, link(electionPath(L.apiId, 'vote') + location.hash, t('qv.receipt.checkNow')), errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, s.error.startsWith('E-') ? s.error : 'E-GEN-UNKNOWN'),
+        add(area, [s.retryCast ? h('p', {}, t('qv.receipt.pendingBody')) : null, link(electionPath(L.apiId, 'receipt') + location.hash, t('qv.receipt.checkNow')), errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, s.error.startsWith('E-') ? s.error : 'E-GEN-UNKNOWN'),
           rep ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay), saveCode(L, rep.codeHex)) : null,
           rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
           s.retryCast ? btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
@@ -1204,13 +1204,14 @@ export function startApp(env: AppEnv): void {
     const checkButtons: HTMLButtonElement[] = [];
     let generation = 0;
     let active: AbortController | undefined;
+    let trigger: HTMLElement | undefined;
     const busy = (value: boolean): void => {
       codeInput.disabled = value; file.disabled = value; pin.disabled = value; keys.disabled = value;
       for (const button of checkButtons) button.disabled = value;
       cancel.disabled = !value; progress.hidden = !value; out.setAttribute('aria-busy', String(value));
     };
     const invalidate = (): void => {
-      generation++; active?.abort(); active = undefined;
+      generation++; active?.abort(); active = undefined; trigger = undefined;
       busy(false); clear(out); detail.textContent = '';
     };
     stopVerification = invalidate;
@@ -1218,18 +1219,19 @@ export function startApp(env: AppEnv): void {
     const pin = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, maxlength: 64, oninput: invalidate }) as HTMLInputElement;
     const keys = authorKeyInput(); keys.addEventListener('input', invalidate);
     const cancel = btn(t('qv.key.cancel'), () => {
-      invalidate(); out.append(h('p', {}, t('qv.verify.cancelled'))); checkCode.focus();
+      const target = trigger ?? checkCode;
+      invalidate(); out.append(h('p', {}, t('qv.verify.cancelled'))); target.focus();
     }, { disabled: true }) as HTMLButtonElement;
     type Included = Extract<Awaited<ReturnType<typeof checkBallotCodeEntry>>, { state: 'included' }> & { code: string };
-    const runCheck = async (operation: (current: () => boolean) => Promise<Included | undefined>): Promise<void> => {
+    const runCheck = async (operation: (current: () => boolean, signal: AbortSignal) => Promise<Included | undefined>, source: HTMLElement): Promise<void> => {
       if (active !== undefined) return;
       invalidate();
-      const run = ++generation, scope = new AbortController(); active = scope;
+      const run = ++generation, scope = new AbortController(); active = scope; trigger = source;
       const current = (): boolean => currentRoute(epoch) && generation === run && !scope.signal.aborted;
       const pinText = pin.value, keyText = keys.value;
       busy(true);
       try {
-        const included = await operation(current);
+        const included = await operation(current, scope.signal);
         if (!included || !current()) return;
         await L.storage.putHead({ ...included.head, electionId: L.apiId });
         if (!current()) return;
@@ -1264,46 +1266,53 @@ export function startApp(env: AppEnv): void {
       } catch (error) {
         if (!current()) return;
         clear(out); out.append(error instanceof BoardIntegrityError ? errorBox(error.code) : errorFor(error));
-        say.say(t('qv.err.E-BOARD-INCL-FAIL.title'), true, current);
       } finally {
         if (current()) { active = undefined; busy(false); detail.textContent = ''; }
       }
     };
-    const checkCode = btn(t('qv.receipt.checkCode'), () => runCheck(async (current) => {
+    const checkCode = btn(t('qv.receipt.checkCode'), () => runCheck(async (current, signal) => {
+      const pinned = await L.storage.getHead(L.apiId);
+      if (!current()) return;
       const result = await lookupBallotCode({ input: codeInput.value, api: L.api, apiElectionId: L.apiId,
-        ctx: ctx.params.ctx, logPk: L.logPk, expectedOrigin: L.origin, pinned: await L.storage.getHead(L.apiId) });
+        ctx: ctx.params.ctx, logPk: L.logPk, expectedOrigin: L.origin, pinned, signal });
       if (!current()) return;
       if (result.state === 'included') return result;
-      out.append(h('p', {}, t(result.state === 'invalid-code' ? 'qv.receipt.invalidCode' : result.state === 'ambiguous' ? 'qv.receipt.ambiguousCode' : 'qv.receipt.notFound')));
-    })) as HTMLButtonElement;
+      const message = t(result.state === 'invalid-code' ? 'qv.receipt.invalidCode' : result.state === 'ambiguous' ? 'qv.receipt.ambiguousCode' : 'qv.receipt.notFound');
+      out.append(h('p', {}, message));
+      say.say(message, false, current);
+    }, checkCode)) as HTMLButtonElement;
     checkButtons.push(checkCode);
-    const check = async (seq: number, leafB64u: string, code: string, current: () => boolean): Promise<Included | undefined> => {
+    const check = async (seq: number, leafB64u: string, code: string, current: () => boolean, signal: AbortSignal): Promise<Included | undefined> => {
       const leaf = b64uDecode(leafB64u);
       if (!leaf) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt leaf is malformed');
+      const pinned = await L.storage.getHead(L.apiId);
+      if (!current()) return;
       const result = await checkBallotCodeEntry({ api: L.api, apiElectionId: L.apiId, ctx: ctx.params.ctx, logPk: L.logPk, expectedLeaf: leaf, seq, code,
-        pinned: await L.storage.getHead(L.apiId), expectedOrigin: L.origin });
+        pinned, expectedOrigin: L.origin, signal });
       if (!current()) return;
       if (result.state === 'included') return { ...result, code };
-      out.append(h('p', {}, t('qv.receipt.notFound')));
+      const message = t('qv.receipt.notFound');
+      out.append(h('p', {}, message));
+      say.say(message, false, current);
     };
     const binding = { election: L.apiId, manifestHash: ctx.manifestHashHex };
     const file = h('input', { type: 'file', accept: 'application/json', onchange: async (e: Event) => {
       const f = (e.target as HTMLInputElement).files?.[0];
       invalidate(); if (!f) return;
-      await runCheck(async (current) => {
+      await runCheck(async (current, signal) => {
         if (f.size > MAX_RECEIPT_FILE_BYTES) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt file is too large');
         const receipt = parseReceiptFile(await f.text(), binding);
         if (!current()) return;
         if (!receipt) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt file is malformed or belongs to another election');
-        return check(receipt.seq, receipt.leaf_hash, receipt.ballot_code, current);
-      });
+        return check(receipt.seq, receipt.leaf_hash, receipt.ballot_code, current, signal);
+      }, file);
     } }) as HTMLInputElement;
     const items = stored.map((saved) => {
       const receipt = parseReceiptFile(saved.json, binding);
-      const button = btn(t('qv.receipt.check'), () => runCheck(async (current) => {
+      const button = btn(t('qv.receipt.check'), () => runCheck(async (current, signal) => {
         if (!receipt) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'saved receipt is malformed or belongs to another election');
-        return check(receipt.seq, receipt.leaf_hash, receipt.ballot_code, current);
-      })) as HTMLButtonElement;
+        return check(receipt.seq, receipt.leaf_hash, receipt.ballot_code, current, signal);
+      }, button)) as HTMLButtonElement;
       checkButtons.push(button);
       return h('li', {}, codeEl(ballotCodeDisplay(hexToBytes(saved.code, 32), true)), ' ', button);
     });
