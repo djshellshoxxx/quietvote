@@ -74,7 +74,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.election.rulesAck`: I have read these rules and privacy limits
 - `qv.election.rulesAckHint`: Optional. This note stays on this device.
 - `qv.election.notFound`: We could not find this election on this server.
-- `qv.election.langNotice`: This election is written in {languages}.
 - `qv.election.warning.title`: Election warnings
 - `qv.election.warning.noThreshold`: The trustee threshold is 1, so there is no threshold protection.
 - `qv.election.warning.secrecy`: The trustee threshold is below a majority of trustees.
@@ -115,7 +114,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.chooseFile`: Key file
 - `qv.key.passphrase`: Passphrase
 - `qv.key.passphraseHint`: At least 12 characters, or 6 words from the word list. Pasting and password managers work.
-- `qv.key.passphraseNew`: Choose a passphrase
 - `qv.key.show`: Show passphrase
 - `qv.key.generate`: Generate 7 words for me
 - `qv.key.generated`: Write these words down. They are your passphrase: {words}
@@ -127,7 +125,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.unlock`: Unlock key
 - `qv.key.working`: Working. Your passphrase is being turned into a lock. This can take a few seconds.
 - `qv.key.fingerprint`: Key fingerprint: {words}
-- `qv.key.fingerprintHelp`: Compare these words with the voter list after it is published.
 - `qv.key.download`: Download key file
 - `qv.key.backupCheckTitle`: Confirm your key backup
 - `qv.key.backupCheckHint`: Open the key file you saved. Enter its passphrase to check that it restores this voting key.
@@ -144,14 +141,11 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.recoveryHead`: Recovery code
 - `qv.key.recoveryHelp`: Write this code on paper. It is shown once. Anyone who has it can vote as you.
 - `qv.key.recoveryHide`: I have written it down
-- `qv.key.saved`: Backup saved
-- `qv.key.mustBackup`: Save a key file or write down the recovery code before you vote.
 - `qv.key.persistDenied`: This browser may delete your key without warning. Download the key file and keep it safe.
 - `qv.key.floorWarn`: This device is short on memory, so the key lock is weaker than usual. Use a longer passphrase.
 - `qv.key.locked`: Your key is locked.
 - `qv.key.lockWarn`: Your key will lock in {seconds, plural, one {# second} other {# seconds}} because of inactivity.
 - `qv.key.stayUnlocked`: Stay unlocked
-- `qv.key.lockNow`: Lock key now
 - `qv.key.enrollmentUnavailable`: This election needs an updated invitation. Contact its organizer.
 - `qv.key.registered`: Your key is registered. The organizer will add it to the voter list.
 - `qv.key.onRoll`: You are on the voter list.
@@ -175,12 +169,9 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.chooseOne`: Choose one
 - `qv.ballot.chooseUpTo`: Choose up to {k, plural, one {# option} other {# options}}
 - `qv.ballot.chooseAny`: Choose any number of options
-- `qv.ballot.blank`: Abstain / blank
-- `qv.ballot.blankRule`: A blank ballot counts toward quorum only if the rules say so.
 - `qv.ballot.counter`: {selected} of {max} selected
 - `qv.ballot.undervote`: You've selected fewer than the maximum. That is allowed.
 - `qv.ballot.review`: Review my choices
-- `qv.ballot.backRules`: Back to rules
 - `qv.ballot.reviewTitle`: Review your choices
 - `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) are not kept in your receipt. They are held only while this page is open.
 - `qv.ballot.change`: Change choice for {contest}
@@ -204,8 +195,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.casting`: Sending your ballot…
 - `qv.ballot.newSeal`: Seal a new ballot
 - `qv.ballot.newCodeDifferent`: The new code is different. That's expected.
-- `qv.ballot.firstTimeAudit`: Your device cannot prove it sealed the right choices unless you test a ballot. Testing is optional and takes a minute.
-- `qv.ballot.nothingYet`: Nothing has been sent to the server.
 - `qv.ballot.readSlowly`: Read the code aloud slowly
 - `qv.ballot.revoteNote`: You can vote again before the vote closes. Only your newest ballot counts.
 - `qv.ballot.oneBallot`: This election allows one ballot per person.
@@ -228,7 +217,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.audit.publishReveal` **[normative]**: Also publish what this test ballot contained. Everyone will then see these choices.
 - `qv.audit.ok` **[normative]**: This test ballot matched what you picked. That is good, but it only tells you about this one test. Testing more than once makes tampering less likely to go unnoticed.
 - `qv.audit.mismatch` **[normative]**: Something does not match. Do not cast. Save the evidence below and tell your organizer and an independent observer. Use a different device if you can.
-- `qv.audit.sealedAs`: What your device sealed
 - `qv.audit.contest`: Contest
 - `qv.audit.choice`: Chosen
 - `qv.audit.autoChecks`: Automatic checks on this page
@@ -242,11 +230,9 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.audit.secondDevice`: Check on a second device
 - `qv.audit.secondDeviceHelp`: Open the checker on another device. Load this file or link. It rebuilds your vote and compares it.
 - `qv.audit.download`: Download audit file
-- `qv.audit.link`: Audit link
 - `qv.audit.posted`: The test ballot was posted to the public record.
 - `qv.audit.notPosted`: The test ballot was not posted.
 - `qv.audit.postOpt`: Post the test ballot to the public record
-- `qv.audit.evidence`: Save evidence
 
 ## Receipt
 
@@ -256,7 +242,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.shared` **[normative]**: Anyone who sees this receipt can tell that you voted.
 - `qv.receipt.logged`: Logged {time}, entry #{seq}
 - `qv.receipt.save`: Save receipt file
-- `qv.receipt.print`: Print
 - `qv.receipt.checkNow`: Check inclusion now
 - `qv.receipt.clearDevice`: Clear this device
 - `qv.receipt.pendingTitle`: Waiting for confirmation
@@ -279,7 +264,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.stored`: Receipts saved on this device
 - `qv.receipt.none`: No receipts are saved on this device.
 - `qv.receipt.remember`: Remember receipts on this device
-- `qv.receipt.qrMissing`: A QR code is not available in this version. Use the Save button.
 - `qv.receipt.standing.title`: Ballot status
 - `qv.receipt.standing.counted`: This ballot is included in the checked tally in this snapshot.
 - `qv.receipt.standing.superseded`: Replaced by a newer ballot from the same voter at entry #{seq} in this checked snapshot.
@@ -418,7 +402,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 ## Step indicator
 
-- `qv.step.of`: Step {current} of {total}: {name}
 - `qv.step.check`: Check the election
 - `qv.step.key`: Get your voting key
 - `qv.step.choose`: Make your choices
@@ -624,8 +607,4 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 ## Accessibility names
 
-- `qv.a11y.checkPassed`: {name}: passed
-- `qv.a11y.checkFailed`: {name}: failed
-- `qv.a11y.checkNotRun`: {name}: not run
-- `qv.a11y.table`: Showing {from}–{to} of {total}
 - `qv.a11y.working`: Working
