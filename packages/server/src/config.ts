@@ -148,7 +148,7 @@ export interface ServerOptions {
   loadShedding?: boolean;
 }
 
-export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'metrics'>> {
+export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
   metrics: MetricsOptions | undefined;
   onion: OnionOptions | undefined;
   staticDir: string | undefined;
