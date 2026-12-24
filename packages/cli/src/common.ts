@@ -34,7 +34,7 @@ export function readBounded(path: string, max: number, what: string): Uint8Array
   try {
     fd = openSync(path, fsc.O_RDONLY | fsc.O_NONBLOCK);
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size > max) throw new InputError(`${what} must be a regular file of at most ${max} bytes`);
+    if (!stat.isFile() || stat.size > max) throw new InputError(`${what} must be a regular file of at most ${max % 1048576 === 0 ? `${max / 1048576} MiB` : `${max} bytes`}`);
     const bytes = Buffer.alloc(stat.size + 1);
     let size = 0;
     while (size < bytes.length) {
