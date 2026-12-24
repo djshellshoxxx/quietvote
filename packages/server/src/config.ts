@@ -50,8 +50,7 @@ export interface ServerOptions {
   logSink?: (line: string) => void;
   /** Request header carrying a proxy-supplied bucket id (never a raw IP). */
   bucketHeader?: string;
-  /** Trusted cosigners for checkpoints. */
-  /** `url` is the witness's https monitoring base; with it the witness is asked by the rollback guard (QV-18-REQ-053). */
+  /** `url` is the witness's https base, for `add-checkpoint` submission (QV-18-REQ-021) and monitoring by the rollback guard (REQ-053). */
   witnesses?: { name: string; publicKey: string; url?: string }[];
   rate?: Partial<RateConfig>;
   maxBallotBytes?: number;
