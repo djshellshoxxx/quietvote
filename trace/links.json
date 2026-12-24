@@ -93,10 +93,18 @@
    "note": "No group object; orgs register an organizer public key with proof of possession. No marker test asserting DB/logs hold no secret key bytes."
   },
   "QV-02-REQ-002": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No GroupRules schema or E_RULES_INVALID in any package; only ElectionManifest validation exists (MAN validateManifest)."
+   "status": "partial",
+   "impl": [
+    "packages/protocol/src/group-policy-draft.ts",
+    "packages/protocol/src/governance.ts",
+    "packages/cli/src/cmd-governance.ts"
+   ],
+   "tests": [
+    "packages/protocol/test/group-policy-draft.test.ts",
+    "packages/protocol/test/governance.test.ts",
+    "packages/cli/test/governance-executable.test.ts"
+   ],
+   "note": "Offline only: qv governance validates a policy (JSON pointers, first 10 errors), signs rules and computes rules_hash. No board log entry, and the codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID."
   },
   "QV-02-REQ-003": {
    "status": "partial",
@@ -120,7 +128,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No rules versioning exists. Manifest is hash-pinned per election, but there are no group rules to change."
+   "note": "Signed rule versions exist offline, but no election manifest is bound to them. Needs an owner decision (Governance v1)."
   },
   "QV-02-REQ-010": {
    "status": "partial",
@@ -171,7 +179,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [],
-   "note": "Voters auto-approved and frozen at roll_commit; only unused invites can be revoked. No member suspend/revoke or roll amendment path."
+   "note": "Roll is frozen at roll_commit; only unused invites can be revoked. No suspend or roll amendment record. Needs a protocol change."
   },
   "QV-02-REQ-015": {
    "status": "partial",
@@ -185,25 +193,25 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No rotation certificate, E_KEY_ROTATED or alias logic anywhere; keys are per-election (see QV-04-REQ-002)."
+   "note": "No rotation certificate or E_KEY_ROTATED; keys are per election. Needs a protocol change."
   },
   "QV-02-REQ-020": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proposal object, body hash, or markup policy in any package. Backlog T-066/T-195 open."
+   "note": "No proposal object in any package (policy draft holds only limits). Needs an owner decision (Governance v1)."
   },
   "QV-02-REQ-021": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proposal versioning exists."
+   "note": "No proposal object, so no proposal versions. Needs an owner decision (Governance v1)."
   },
   "QV-02-REQ-022": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proposal state machine or review period."
+   "note": "No proposal state machine or review period. Needs an owner decision (Governance v1)."
   },
   "QV-02-REQ-023": {
    "status": "not_implemented",
@@ -211,13 +219,13 @@
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [],
-   "note": "Manifest has no proposal_hash. The manifest itself is hash-pinned and immutable once signed."
+   "note": "Manifest has no proposal_hash field. Needs a protocol change."
   },
   "QV-02-REQ-024": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proposals, so no WITHDRAWN state."
+   "note": "No proposals, so no withdrawal. Needs an owner decision (Governance v1)."
   },
   "QV-02-REQ-030": {
    "status": "partial",
@@ -472,7 +480,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No challenge object, window, endpoint or log entry type; CHALLENGED exists only as an enum value with no producer (server NOTES)."
+   "note": "No challenge object, endpoint or log entry type. Needs a protocol change."
   },
   "QV-02-REQ-061": {
    "status": "implemented_tested",
@@ -505,7 +513,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No arbiters, disputes or FINAL gate; TALLIED folds into AUDIT."
+   "note": "No arbiter outcome record or FINAL gate. Needs a protocol change."
   },
   "QV-02-REQ-070": {
    "status": "partial",
@@ -626,16 +634,26 @@
    "note": "Web bundle build checked for reproducibility only; no signed multi-artifact release manifest or two-builder CI job."
   },
   "QV-03-REQ-001": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No GroupRules type or E_RULES_BOUND; only manifest schema bounds in protocol/src/schema.ts."
+   "status": "partial",
+   "impl": [
+    "packages/protocol/src/group-policy-draft.ts",
+    "packages/protocol/src/governance.ts"
+   ],
+   "tests": [
+    "packages/protocol/test/group-policy-draft.test.ts",
+    "packages/protocol/test/governance.test.ts"
+   ],
+   "note": "Policy validator rejects 40+ invalid documents with code and path. Signed-rule verification reports the code without the path; shape errors are E_RULES_SCHEMA; the GroupRules profile is experimental and not wired to elections."
   },
   "QV-03-REQ-002": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No rules documents or version chain."
+   "status": "implemented_tested",
+   "impl": [
+    "packages/protocol/src/governance.ts"
+   ],
+   "tests": [
+    "packages/protocol/test/governance.test.ts"
+   ],
+   "note": "Offline experimental qv-governance/1: exact predecessor hashes and previous steward quorum; broken-chain and k-1 signature vectors are refused (conformance/governance/v1). Founding needs the identity key and steward quorum. Not wired to elections."
   },
   "QV-03-REQ-003": {
    "status": "partial",
@@ -668,7 +686,7 @@
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [],
-   "note": "Only created<=open<close is checked; no minimum notice or voting duration (needs rules/class values)."
+   "note": "Manifest checks only created <= open < close; minimum notice and duration live in rules that are not bound to elections. Needs an owner decision (Governance v1)."
   },
   "QV-03-REQ-006": {
    "status": "implemented_tested",
@@ -718,13 +736,17 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No dispute, arbiter or sortition code; D-33 sortition fallback undecided in docs."
+   "note": "No dispute or sortition code; the D-33 fallback is open. Needs an owner decision (D-33 and Governance v1)."
   },
   "QV-03-REQ-011": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No amendment classes or E_ENTRENCHED."
+   "status": "partial",
+   "impl": [
+    "packages/protocol/src/governance.ts"
+   ],
+   "tests": [
+    "packages/protocol/test/governance.test.ts"
+   ],
+   "note": "A protected change filed as a rules amendment is refused (vector protected-change-ordinary-vote), with E_RULES_BOUND rather than E_ENTRENCHED; offline module only."
   },
   "QV-03-REQ-012": {
    "status": "partial",
@@ -760,10 +782,14 @@
    "note": "Four method templates validate; no QV-03 policy templates or summaries."
   },
   "QV-03-REQ-015": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "Quorum/threshold are shown only on results view (qv.results.quorum); no pre-vote worked example."
+   "status": "partial",
+   "impl": [
+    "packages/web/src/ui/rules-glance.ts"
+   ],
+   "tests": [
+    "packages/web/test/rules-glance.test.ts"
+   ],
+   "note": "The rules-at-a-glance view shows quorum and threshold from the manifest. It states no decision class and no worked example."
   },
   "QV-04-REQ-001": {
    "status": "implemented_tested",
@@ -870,13 +896,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No rotation certificate type or E_KEY_ROTATED."
+   "note": "No rotation certificate type. Needs a protocol change."
   },
   "QV-04-REQ-011": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No roll.amend; roll frozen at roll_commit. Recovery is a manual re-invite before commit only."
+   "note": "No roll.amend; recovery is a re-invite before roll_commit only. Needs a protocol change."
   },
   "QV-04-REQ-012": {
    "status": "not_implemented",
@@ -886,7 +912,7 @@
    "tests": [
     "packages/board/test/log.test.ts"
    ],
-   "note": "Log is append-only, but no recovery/rotation exists to exercise the requirement."
+   "note": "Log is append-only and tested as such, but there is no recovery or rotation to exercise. Needs a protocol change."
   },
   "QV-04-REQ-013": {
    "status": "partial",
@@ -914,13 +940,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No post-snapshot revocation or exclusion list."
+   "note": "No post-snapshot revocation or exclusion list. Needs a protocol change."
   },
   "QV-04-REQ-016": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No vouching in manifest or registration."
+   "note": "The policy draft carries a vouches count; registration never reads it. Needs an owner decision (Governance v1)."
   },
   "QV-04-REQ-017": {
    "status": "partial",
@@ -1189,7 +1215,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Labels are never on the roll or log, so no label hashes or salt exist."
+   "note": "Labels are never on the roll or log, so there are no label hashes to salt. Needs an owner decision (whether labels are added at all)."
   },
   "QV-06-REQ-009": {
    "status": "not_implemented",
@@ -1198,7 +1224,7 @@
     "packages/web/src/flow/entries.ts"
    ],
    "tests": [],
-   "note": "Ballot header created_at is the client clock to the second and sequenced_at is exact; only request logs are minute-rounded."
+   "note": "Ballot created_at is the client clock to the second and sequenced_at is exact; only metrics and request logs are coarsened. Buildable now."
   },
   "QV-06-REQ-010": {
    "status": "implemented_tested",
@@ -1222,13 +1248,13 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Only public or read-key link access exists; no roll-key signed read gating of the log during OPEN."
+   "note": "Link and read-key access only; no roll-key-signed read gating and no log_read_during_open field in the manifest. Needs a protocol change."
   },
   "QV-06-REQ-012": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No member self-service flows or mapping rows to delete (roll holds keys only)."
+   "note": "No member self-service flows; the roll holds keys only. Needs an owner decision (membership model, Governance v1)."
   },
   "QV-06-REQ-013": {
    "status": "partial",
@@ -1269,7 +1295,7 @@
    "tests": [
     "packages/server/test/admin.test.ts"
    ],
-   "note": "Server NOTES: backups are 0600 SQLite copies, not encrypted beyond sealed fields; no retention of backups."
+   "note": "Backups are 0600 SQLite copies, not encrypted beyond sealed fields (see QV-28-REQ-012). Buildable now."
   },
   "QV-06-REQ-017": {
    "status": "partial",
@@ -1843,7 +1869,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No update path or rollback protection code."
+   "note": "No signed-release update path or rollback check; an open-election upgrade flag could be built alone. Needs an external party (release signing keys)."
   },
   "QV-07-REQ-060": {
    "status": "partial",
@@ -1898,15 +1924,19 @@
   },
   "QV-07-REQ-065": {
    "status": "not_implemented",
-   "impl": [],
+   "impl": [
+    "deploy/Dockerfile",
+    "deploy/compose.example.yml",
+    "deploy/quietvote.service"
+   ],
    "tests": [],
-   "note": "No Dockerfile or systemd unit in repository."
+   "note": "deploy/ has a Dockerfile (non-root), a compose file (read-only root, caps dropped) and a systemd unit; no memory or CPU limits, and no test or scan of any of them. Buildable now."
   },
   "QV-07-REQ-066": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No fixed-size response padding or client delay option found."
+   "note": "No fixed-size submit response or optional submission delay. Buildable now."
   },
   "QV-07-REQ-067": {
    "status": "partial",
@@ -2033,7 +2063,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No ProVerif/Tamarin model in repo."
+   "note": "No ProVerif or Tamarin model in the repository. Needs an external party (formal-methods reviewer)."
   },
   "QV-07-REQ-092": {
    "status": "external",
@@ -2192,21 +2222,28 @@
   },
   "QV-08-REQ-012": {
    "status": "not_implemented",
-   "impl": [],
+   "impl": [
+    "deploy/Dockerfile"
+   ],
    "tests": [],
-   "note": "No build, release job, Dockerfile or binary packaging in repo."
+   "note": "deploy/Dockerfile builds an API-only image from source; no release job, single binary, multi-arch image or healthz smoke in CI. Needs an owner decision (release packaging and its tooling)."
   },
   "QV-08-REQ-013": {
    "status": "not_implemented",
-   "impl": [],
+   "impl": [
+    "deploy/Dockerfile",
+    "deploy/compose.example.yml"
+   ],
    "tests": [],
-   "note": "No container files exist."
+   "note": "deploy/Dockerfile runs as node on a Debian slim base that has a shell; no read-only smoke test or image scan. Buildable now."
   },
   "QV-08-REQ-014": {
    "status": "not_implemented",
-   "impl": [],
+   "impl": [
+    "deploy/quietvote.service"
+   ],
    "tests": [],
-   "note": "No systemd unit in repo."
+   "note": "deploy/quietvote.service exists with basic hardening; nothing runs systemd-analyze security on it. Buildable now."
   },
   "QV-08-REQ-015": {
    "status": "partial",
@@ -2410,7 +2447,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No entry point or --max-old-space-size defaults; no soak test."
+   "note": "No heap default in the server entry point or deploy files and no soak test. Buildable now."
   },
   "QV-08-REQ-034": {
    "status": "partial",
@@ -2647,7 +2684,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No @quietvote/client package; web has handwritten packages/web/src/api/client.ts."
+   "note": "No @quietvote/client package: the annotated tests cover the handwritten web ApiClient, which is not generated from schemas and not used by CLI or verifier. Buildable now."
   },
   "QV-10-REQ-001": {
    "status": "partial",
@@ -2796,10 +2833,15 @@
    "note": "Manifest-hash line and named checks shown; CLI part is another package."
   },
   "QV-10-REQ-014": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No canary or self-test in web verifier (NOTES: not done)."
+   "status": "partial",
+   "impl": [
+    "packages/verifier/src/canary.ts"
+   ],
+   "tests": [
+    "packages/verifier/test/verifier.test.ts",
+    "packages/verifier/test/board-canaries.test.ts"
+   ],
+   "note": "Verifier package and qv verify run a built-in canary corpus and fail closed. The web verifier offers no \"Run the self-test\" control; its catalog strings are unused."
   },
   "QV-10-REQ-015": {
    "status": "implemented_tested",
@@ -2884,7 +2926,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Only static Help text (qv.help.report); no report flow."
+   "note": "Static help text only (qv.help.report); a signed exportable report would be a new signed record. Needs a protocol change."
   },
   "QV-10-REQ-023": {
    "status": "deferred_out_of_v1",
@@ -2914,7 +2956,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No display-name policy in create view or voter flow."
+   "note": "No display-name policy; the manifest has no field for it. Needs a protocol change."
   },
   "QV-10-REQ-027": {
    "status": "external",
@@ -3009,7 +3051,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No CH-01..CH-31 suite or recorded results."
+   "note": "No CH-01..CH-31 suite or recorded results. Buildable now."
   },
   "QV-11-REQ-010": {
    "status": "partial",
@@ -3035,7 +3077,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No repro-check job and no signing; signing key ceremony is external."
+   "note": "No two-environment repro check; artifact signing needs release keys and a ceremony. Needs an external party (release signing keys)."
   },
   "QV-11-REQ-013": {
    "status": "partial",
@@ -3150,10 +3192,15 @@
    "note": "Appends are refused when the manifest names another protocol id. A validation change under the same id is not detected (version policy is owner-gated)."
   },
   "QV-12-REQ-010": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No metrics endpoint or scrape lint."
+   "status": "implemented_tested",
+   "impl": [
+    "packages/server/src/metrics.ts",
+    "packages/server/src/metrics-server.ts"
+   ],
+   "tests": [
+    "packages/server/test/metrics.test.ts"
+   ],
+   "note": "Allowlisted aggregate metrics on a separate listener; a lint fails on unlisted or per-voter labels and a canary test scrapes for voter data."
   },
   "QV-12-REQ-011": {
    "status": "partial",
@@ -3169,7 +3216,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Extension not implemented (see QV-29-REQ-021)."
+   "note": "No extension allowance in the manifest and no extension record. Needs a protocol change."
   },
   "QV-12-REQ-013": {
    "status": "process",
@@ -3190,9 +3237,11 @@
   },
   "QV-12-REQ-015": {
    "status": "not_implemented",
-   "impl": [],
+   "impl": [
+    "packages/server/src/health.ts"
+   ],
    "tests": [],
-   "note": "No /status page."
+   "note": "/status returns only load_level and rollback_guard; no SLIs are measured or published there. Buildable now."
   },
   "QV-13-REQ-001": {
    "status": "external",
@@ -3420,7 +3469,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Only generic \"more details\" disclosures; no per-screen explain."
+   "note": "Only generic \"more details\" disclosures; no per-screen explanation. Buildable now."
   },
   "QV-13-REQ-038": {
    "status": "implemented_untested",
@@ -3489,7 +3538,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No reduced-data handling; no icon sprite budget check."
+   "note": "No prefers-reduced-data handling or asset budget check. Buildable now."
   },
   "QV-13-REQ-047": {
    "status": "partial",
@@ -3593,7 +3642,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Manifest titles/options are plain strings (grep protocol src: no languages fields); protocol change needs owner."
+   "note": "Manifest titles and options are single strings with no language maps. Needs a protocol change."
   },
   "QV-13-REQ-067": {
    "status": "partial",
@@ -3651,13 +3700,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No Collator use in web src."
+   "note": "Web sources do not use Intl.Collator. Buildable now."
   },
   "QV-13-REQ-073": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Roll import is hex keys only; no name handling or normalization."
+   "note": "Roll import is hex keys only; there are no name fields to normalize. Needs an owner decision (whether names or labels are added)."
   },
   "QV-13-REQ-080": {
    "status": "implemented_tested",
@@ -3749,7 +3798,7 @@
     "packages/web/src/i18n/en.ts"
    ],
    "tests": [],
-   "note": "Catalog string qv.help.clockOff exists but no code displays it or computes the offset."
+   "note": "Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now."
   },
   "QV-13-REQ-094": {
    "status": "partial",
@@ -3765,13 +3814,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Not implemented."
+   "note": "No calendar (ICS) export. Buildable now."
   },
   "QV-13-REQ-096": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Not implemented; depends on manifest field (protocol)."
+   "note": "The manifest carries no UTC offsets to compare against. Needs a protocol change."
   },
   "QV-13-REQ-097": {
    "status": "partial",
@@ -4096,7 +4145,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No AuthScheme interface in any src; voter identity handled directly via roll key and binder-roll."
+   "note": "No AuthScheme abstraction; ballot authentication uses the roll key directly. Buildable now."
   },
   "QV-16-REQ-024": {
    "status": "implemented_tested",
@@ -4148,7 +4197,7 @@
     "packages/protocol/src/schema.ts"
    ],
    "tests": [],
-   "note": "Manifest schema accepts n up to 32; no n<=15 validation anywhere."
+   "note": "Manifest schema accepts up to 32 trustees and nothing refuses n > 15 at creation. A create-time check is possible without changing what verifies. Buildable now."
   },
   "QV-17-REQ-010": {
    "status": "implemented_tested",
@@ -4387,7 +4436,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Localhost UI not built (trustee NOTES \"Not done\", N-29); no usability study; browser trustee UI deferred (T-135)."
+   "note": "No localhost trustee UI (T-135) and no usability study. Needs an external party (moderated usability study)."
   },
   "QV-17-REQ-082": {
    "status": "partial",
@@ -4675,7 +4724,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Not present in server or board source."
+   "note": "No proof of work in server or board. Needs an owner decision (proof of work)."
   },
   "QV-18-REQ-050": {
    "status": "partial",
@@ -5005,12 +5054,14 @@
    "note": "npm ci --ignore-scripts and pinned esbuild exist; no digest-pinned image or SOURCE_DATE_EPOCH found."
   },
   "QV-19-REQ-025": {
-   "status": "not_implemented",
-   "impl": [],
+   "status": "partial",
+   "impl": [
+    "packages/cli/src/cmd-verify-release.ts"
+   ],
    "tests": [
     "packages/cli/test/verify-release.test.ts"
    ],
-   "note": "qv verify-release checks hashes only and always ends INCOMPLETE; no release manifest is produced or signed (needs release keys)."
+   "note": "qv verify-release checks the hash list only and always ends INCOMPLETE. No release manifest is produced or signed: that needs maintainer release keys."
   },
   "QV-19-REQ-026": {
    "status": "process",
@@ -5022,7 +5073,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No provenance attestation in CI."
+   "note": "No provenance attestation in CI and no published artifacts to attest. Needs an owner decision (release process)."
   },
   "QV-19-REQ-028": {
    "status": "partial",
@@ -5067,7 +5118,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No client_release in manifest (grep protocol)."
+   "note": "The manifest has no client_release field. Needs a protocol change."
   },
   "QV-19-REQ-033": {
    "status": "not_implemented",
@@ -5104,7 +5155,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No revocation mechanism."
+   "note": "No revocation list; it would be a new signed format. Needs a protocol change."
   },
   "QV-19-REQ-038": {
    "status": "partial",
@@ -5352,7 +5403,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No links.yaml or reviewedHash mechanism."
+   "note": "No links.yaml or reviewedHash mechanism; trace/links.json does not record requirement text hashes. Buildable now."
   },
   "QV-24-REQ-009": {
    "status": "partial",
@@ -5396,7 +5447,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Many source files under packages/*/src lack SPDX headers and there is no REUSE or header check; scripts carry headers."
+   "note": "Most files under packages/*/src lack SPDX headers and there is no REUSE lint. Needs an owner decision (licensing)."
   },
   "QV-25-REQ-002": {
    "status": "partial",
@@ -5425,7 +5476,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No source_url field found in server or instance descriptor."
+   "note": "The instance descriptor (/api/v1/instance) has no source_url. Buildable now."
   },
   "QV-25-REQ-005": {
    "status": "partial",
@@ -5463,7 +5514,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No bylaws notice found in packages/web/src."
+   "note": "No bylaws or law notice before publishing in the web UI. Buildable now."
   },
   "QV-26-REQ-001": {
    "status": "partial",
@@ -5530,25 +5581,25 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Not verified; server-side; no differential timing test."
+   "note": "No differential timing test of authentication and roll refusals. Buildable now."
   },
   "QV-26-REQ-040": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No such field in protocol/server/web src (grep)."
+   "note": "The manifest has no submission_privacy field. Needs a protocol change."
   },
   "QV-26-REQ-041": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No epoch batching in server or web."
+   "note": "No epoch batching; depends on submission_privacy. Needs a protocol change."
   },
   "QV-26-REQ-042": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Client submits immediately; no delay logic."
+   "note": "Client submits immediately; the delay is driven by submission_privacy. Needs a protocol change."
   },
   "QV-26-REQ-043": {
    "status": "partial",
@@ -5564,13 +5615,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Server-side storage review not done; no epoch concept."
+   "note": "No epochs exist, so arrival time is not bounded by one. Needs a protocol change."
   },
   "QV-26-REQ-050": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No such endpoint (grep)."
+   "note": "No /.well-known/quietvote/privacy endpoint. Buildable now."
   },
   "QV-26-REQ-060": {
    "status": "partial",
@@ -6097,7 +6148,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proof-of-work anywhere in server or verified in web."
+   "note": "No proof of work or solver. Needs an owner decision (proof of work)."
   },
   "QV-29-REQ-006": {
    "status": "partial",
@@ -6113,7 +6164,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No QUOTA_GRANT entry type or verifier rule found in server."
+   "note": "No QUOTA_GRANT entry type or verifier rule. Needs a protocol change."
   },
   "QV-29-REQ-008": {
    "status": "partial",
@@ -6144,19 +6195,19 @@
     "packages/server/src/app.ts"
    ],
    "tests": [],
-   "note": "Only a 2x maxVoters invitation cap exists; no per-inviter or group-link model."
+   "note": "Only a total invitation cap of twice maxVoters; no per-inviter quota, pending cap, group-link mode or member-visible counters. Buildable now."
   },
   "QV-29-REQ-011": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proposal subsystem in server (backlog T-066)."
+   "note": "No proposals to apply quotas to. Needs an owner decision (Governance v1)."
   },
   "QV-29-REQ-012": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No proposal feature; client rendering rule not implemented server side."
+   "note": "No proposal text to render. Needs an owner decision (Governance v1)."
   },
   "QV-29-REQ-013": {
    "status": "partial",
@@ -6172,7 +6223,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No moderation actions implemented."
+   "note": "No moderation actions or log. Needs an owner decision (Governance v1)."
   },
   "QV-29-REQ-015": {
    "status": "partial",
@@ -6200,7 +6251,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "Not implemented."
+   "note": "No emergency voting tokens. Needs an owner decision (proof of work and emergency tokens)."
   },
   "QV-29-REQ-018": {
    "status": "partial",
@@ -6233,7 +6284,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "NOTES: RESUME with new close time and max_total_hours not implemented (N-32 c/d pending control-record design)."
+   "note": "No extension policy in the manifest; RESUME with a new close time is not implemented. Needs a protocol change."
   },
   "QV-29-REQ-022": {
    "status": "partial",
@@ -6255,13 +6306,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No group labels in server; UI item."
+   "note": "No group labels to compare or display. Needs an owner decision (whether labels are added)."
   },
   "QV-29-REQ-025": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No flood/load suite in CI; only functional flood and slowloris tests."
+   "note": "Individual abuse tests run with the normal suite; there is no nightly job, load generator or published thresholds. Buildable now."
   },
   "QV-30-REQ-001": {
    "status": "partial",
@@ -6286,7 +6337,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No ESLint configuration or lint job."
+   "note": "No ESLint configuration or lint job; it needs a new development dependency. Needs an owner decision (new dependency)."
   },
   "QV-30-REQ-004": {
    "status": "partial",
@@ -6449,7 +6500,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No release workflow; tag signing and protection need maintainer keys (external)."
+   "note": "No release workflow; signed tags and tag protection are maintainer actions. Needs an external party (maintainer keys and repository settings)."
   },
   "QV-30-REQ-021": {
    "status": "partial",
@@ -6478,7 +6529,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No SPDX headers and no lint."
+   "note": "Most source files lack SPDX headers and there is no lint. Needs an owner decision (licensing)."
   },
   "QV-30-REQ-024": {
    "status": "partial",
@@ -6522,10 +6573,15 @@
    "note": "trace/matrix.json is generated on demand, not per release, and many Must rows have no test."
   },
   "QV-30-REQ-028": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "Error-code table and CLI reference generation not drift-checked."
+   "status": "partial",
+   "impl": [
+    "packages/server/test/openapi.test.ts"
+   ],
+   "tests": [
+    "packages/server/test/openapi.test.ts",
+    "packages/cli/test/docs-commands.test.ts"
+   ],
+   "note": "openapi.json is drift-checked against the route table and documented CLI commands against the command table. Error-code and configuration references are not."
   },
   "QV-30-REQ-029": {
    "status": "implemented_untested",
@@ -6559,7 +6615,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No unhandledRejection/uncaughtException handlers in package src or bin."
+   "note": "No unhandledRejection or uncaughtException handler in package sources or bins. Buildable now."
   },
   "QV-30-REQ-033": {
    "status": "implemented_tested",
@@ -6668,13 +6724,13 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No support bundle tool."
+   "note": "No support bundle tool. Buildable now."
   },
   "QV-31-REQ-010": {
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No public status page."
+   "note": "No public status page with counts; /status carries none. Buildable now."
   },
   "QV-31-REQ-011": {
    "status": "implemented_tested",
@@ -6828,7 +6884,7 @@
    "status": "not_implemented",
    "impl": [],
    "tests": [],
-   "note": "No known-bad list in manifest or verifier; signing is external."
+   "note": "No signed known-bad version list in a release manifest or verifier. Needs an external party (release signing keys)."
   },
   "QV-33-REQ-010": {
    "status": "external",
