@@ -1,0 +1,156 @@
+// QV-31-REQ-001/002/003/006/007: allowlisted aggregate metrics on a separate loopback/Unix-socket listener.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { LOG_ALLOWLIST } from '../src/logger.ts';
+import { resolveMetricsBind } from '../src/metrics-server.ts';
+import { MAX_SERIES, METRIC_SCHEMA, MetricsRegistry } from '../src/metrics.ts';
+import { World } from './helpers/world.ts';
+
+const DOC = readFileSync(new URL('../../../docs/31-telemetry-observability.md', import.meta.url), 'utf8');
+const section = (from: string, to: string): string => DOC.slice(DOC.indexOf(from), DOC.indexOf(to));
+
+/** Rows of the §4.1 table: metric name patterns and the labels each allows. */
+function allowed(): { name: RegExp; labels: string[] }[] {
+  return section('### 4.1', '### 4.2').split('\n').filter((l) => l.startsWith('| `qv_')).flatMap((l) => {
+    const [, names, , labels] = l.split('|');
+    const labelNames = [...labels!.matchAll(/`([a-z_]+)`/g)].map((m) => m[1]!);
+    return [...names!.matchAll(/`(qv_[a-z_*]+)`/g)].map((m) => ({ name: new RegExp(`^${m[1]!.replace('*', '[a-z_]+')}$`), labels: labelNames }));
+  });
+}
+
+function lint(schema: Record<string, { labels: readonly string[] }>): string[] {
+  const rows = allowed();
+  const bad: string[] = [];
+  for (const [name, d] of Object.entries(schema)) {
+    // QV-31 §12 adds the telemetry self-monitoring counter outside the §4.1 table.
+    if (name === 'qv_telemetry_dropped_fields_total' && DOC.includes(`\`${name}\``)) continue;
+    const row = rows.find((r) => r.name.test(name));
+    if (!row) bad.push(name);
+    else for (const l of d.labels) if (!row.labels.includes(l)) bad.push(`${name}{${l}}`);
+  }
+  return bad;
+}
+
+test('lint: every metric, label and log field has an allowlist entry in QV-31', () => {
+  assert.ok(allowed().length > 10, 'the table was parsed');
+  assert.deepEqual(lint(METRIC_SCHEMA), []);
+  // the check itself fails for an unlisted metric or label
+  assert.deepEqual(lint({ qv_voters_total: { labels: [] }, qv_http_requests_total: { labels: ['election_id'] } }),
+    ['qv_voters_total', 'qv_http_requests_total{election_id}']);
+  for (const d of Object.values(METRIC_SCHEMA)) assert.match(d.review, /^QV-31 /);
+  // no metric name is spelled anywhere in the sources without a schema entry
+  const src = new URL('../src/', import.meta.url);
+  for (const f of readdirSync(src).filter((n) => n.endsWith('.ts'))) {
+    for (const [, name] of readFileSync(new URL(f, src), 'utf8').matchAll(/['"`](qv_[a-z_]+)['"`]/g)) assert.ok(Object.hasOwn(METRIC_SCHEMA, name!), `${f}: ${name}`);
+  }
+  const fields = section('### 4.2', '### 4.3');
+  for (const k of LOG_ALLOWLIST) assert.ok(fields.includes(`\`${k}\``), `log field ${k}`);
+});
+
+test('registry drops and counts unknown metrics, labels and values, and bounds series', () => {
+  const r = new MetricsRegistry({ route: Array.from({ length: MAX_SERIES + 5 }, (_, i) => `/r${i}`), method: ['GET'], status_class: ['2xx'] });
+  r.inc('qv_nope_total');
+  r.inc('__proto__');
+  r.inc('qv_rate_limited_total', { route: '/secret-voter-key' });
+  r.inc('qv_rate_limited_total', { route: '/r0', election_id: 'abc' });
+  r.inc('qv_rate_limited_total', {});
+  r.observe('qv_rate_limited_total', 1, { route: '/r0' });
+  assert.equal(r.dropped, 6);
+  assert.doesNotMatch(r.render(), /secret|abc|qv_nope/);
+  for (let i = 0; i < MAX_SERIES + 5; i++) r.inc('qv_rate_limited_total', { route: `/r${i}` });
+  assert.equal(r.render().split('\n').filter((l) => l.startsWith('qv_rate_limited_total{')).length, MAX_SERIES);
+  assert.equal(r.dropped, 11);
+});
+
+test('metrics bind: off by default, loopback or Unix socket only', () => {
+  assert.equal(resolveMetricsBind(undefined), undefined);
+  assert.deepEqual(resolveMetricsBind({ port: 0 }), { port: 0, host: '127.0.0.1' });
+  assert.deepEqual(resolveMetricsBind({ port: 9, host: '::1' }), { port: 9, host: '::1' });
+  for (const bad of [{}, { port: 1, socketPath: '/tmp/x' }, { port: 1, host: '0.0.0.0' }, { port: 1, host: '::' }, { port: 1, host: 'localhost' }, { port: 70_000 }, { socketPath: 'rel.sock' }]) {
+    assert.throws(() => resolveMetricsBind(bad as never), /config metrics/, JSON.stringify(bad));
+  }
+});
+
+const get = (o: { port?: number; socketPath?: string; path?: string; headers?: Record<string, string> }): Promise<{ status: number; body: string }> =>
+  new Promise((resolve, reject) => {
+    request({ host: '127.0.0.1', path: '/metrics', agent: false, ...o }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (d: string) => { body += d; });
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+    }).on('error', reject).end();
+  });
+
+test('without configuration there is no metrics listener and /metrics is not served', async () => {
+  const w = new World({ seed: 'metrics-off', n: 3, t: 2, voters: 1 });
+  await w.start();
+  try {
+    assert.equal(w.server.telemetry, undefined);
+    assert.equal((await w.get('/metrics')).status, 404);
+  } finally {
+    await w.stop();
+  }
+});
+
+test('canary: voter key, address, user agent and ids never appear in the metrics', async () => {
+  const w = new World({ seed: 'metrics-canary', n: 3, t: 2, voters: 1, server: { metrics: { port: 0 }, bucketHeader: 'x-bucket' } });
+  await w.start();
+  try {
+    await w.setupOrgAndElection();
+    const pk = Buffer.alloc(32, 0x5a).toString('base64url');
+    const canaries = [pk, '203.0.113.77', 'CanaryAgent/9.9', 'canary-bucket-id', w.electionId, w.orgId];
+    const headers = { 'user-agent': 'CanaryAgent/9.9', 'x-forwarded-for': '203.0.113.77', 'x-bucket': 'canary-bucket-id' };
+    for (const path of [`/api/v1/elections/${w.electionId}/voters/${pk}`, `/api/v1/elections/${w.electionId}/roll?cursor=${pk}`, `/${pk}`, '/healthz']) {
+      await fetch(w.base + path, { headers });
+    }
+    await fetch(w.base + '/healthz', { method: 'PROPFIND' as string, headers });
+    assert.equal((await w.get('/metrics')).status, 404, 'never on the public listener');
+    const port = w.server.telemetry!.port!;
+    const m = await get({ port });
+    assert.equal(m.status, 200);
+    assert.match(m.body, /qv_http_requests_total\{route="\/healthz",status_class="2xx",method="GET"\} 1\n/);
+    assert.match(m.body, /route="\/api\/v1\/elections\/:id\/voters\/:kid"/);
+    assert.match(m.body, /method="OTHER"/);
+    assert.match(m.body, /qv_active_elections\{state="DRAFT"\} 1\n/);
+    assert.match(m.body, /qv_telemetry_dropped_fields_total\{sink="metrics"\} 0\n/);
+    assert.match(m.body, /qv_db_size_bytes [1-9]/);
+    for (const c of canaries) {
+      assert.ok(!m.body.includes(c), `metrics contain ${c}`);
+      assert.ok(!w.logs.some((l) => l.includes(c)), `log contains ${c}`);
+    }
+    assert.ok(w.logs.length > 0);
+    // the listener itself serves nothing else, and refuses a rebound Host name
+    assert.equal((await get({ port, path: '/healthz' })).status, 404);
+    assert.equal((await get({ port, headers: { host: 'evil.example' } })).status, 421);
+    await w.server.stop();
+    await assert.rejects(get({ port }));
+  } finally {
+    await w.stop();
+  }
+});
+
+test('metrics over a Unix socket', { skip: process.platform === 'win32' ? 'Unix sockets only; named pipes are not exercised' : false }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qvm-'));
+  const socketPath = join(dir, 'm.sock');
+  const w = new World({ seed: 'metrics-sock', n: 3, t: 2, voters: 1, server: { metrics: { socketPath } } });
+  await w.start();
+  try {
+    const m = await get({ socketPath });
+    assert.equal(m.status, 200);
+    assert.match(m.body, /qv_build_info\{version=/);
+  } finally {
+    await w.stop();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the telemetry modules open no outbound connections (QV-31-REQ-003)', () => {
+  for (const f of ['metrics.ts', 'metrics-server.ts']) {
+    const s = readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(s, /\bfetch\(|node:(https|net|tls|dgram|dns)'|\{[^}]*\b(request|get|connect)\b[^}]*\} from 'node:http'/, f);
+  }
+});

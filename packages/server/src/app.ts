@@ -16,6 +16,10 @@ import type { Env } from './env.ts';
 import { electionBundle, logBundle, qvb } from './export.ts';
 import { registerExtRoutes } from './ext-routes.ts';
 import { GossipService } from './gossip.ts';
+import { healthRoutes } from './health.ts';
+import { openApiDocument } from './openapi.ts';
+import { adjustRate, LoadMonitor } from './load-level.ts';
+import { Telemetry } from './metrics-server.ts';
 import { RetentionSweeper } from './retention.ts';
 import { SelfAuditScheduler } from './self-audit.ts';
 import { JobRunner } from './jobs.ts';
@@ -41,6 +45,9 @@ export interface QuietVoteServer {
   env: Env;
   pool: ElectionPool;
   sse: SseHub;
+  load: LoadMonitor;
+  /** Undefined unless a metrics listener is configured. */
+  telemetry: Telemetry | undefined;
   webhooks: WebhookService;
   jobs: JobRunner;
   gossip: GossipService;
@@ -258,6 +265,12 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       }
     },
   });
+  const load = new LoadMonitor({
+    now: nowMs, queueRatio: () => env.inflight.n / cfg.maxVerifyQueue,
+    cpuMs: () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; },
+    onChange: (level) => env.logger.event('load_level', { outcome: level >= 2 ? 'error' : 'ok', note: `l${level}` }),
+  });
+  for (const r of healthRoutes(env, () => load.level)) add(r);
   add({
     method: 'GET', path: '/api/v1/instance', cls: 'R', auth: 'none',
     handler: () => ({
@@ -1045,12 +1058,20 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   void audienceOf;
 
   registerExtRoutes({ env, pool, jobs, add, idem, readable, orgElection, intQ });
+  let openapi: Record<string, unknown> | undefined;
+  add({ method: 'GET', path: '/api/v1/openapi.json', cls: 'R', auth: 'none', handler: () => ({ status: 200, json: (openapi ??= openApiDocument(R, SERVER_VERSION)) }) });
 
-  const http = createHttpApp(env, R, statics);
+  const telemetry = cfg.metrics && new Telemetry(cfg.metrics, { env, version: SERVER_VERSION, routes: R.map((r) => r.path) });
+  const http = createHttpApp(env, R, statics, {
+    rate: (route, spec) => (cfg.loadShedding ? adjustRate(spec, route, load.level) : spec),
+    done: (route, method, status, ms) => { load.record(route, status, ms); telemetry?.request(route, method, status, ms); },
+  });
+  let loadTimer: NodeJS.Timeout | undefined;
   let stopped: Promise<void> | undefined;
   const stop = (): Promise<void> => {
     stopped ??= (async () => {
       sse.closeAll();
+      clearInterval(loadTimer);
       webhooks.stop();
       // Signal every producer before awaiting any of them; no live task may write after the directory lock is released.
       selfAudit.stop();
@@ -1058,7 +1079,8 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       const retentionStopped = retention.stop();
       const jobsStopped = jobs.stop();
       const httpStopped = http.close();
-      await Promise.all([gossipStopped, retentionStopped, jobsStopped, httpStopped, webhooks.idle()]);
+      const metricsStopped = telemetry?.close();
+      await Promise.all([gossipStopped, retentionStopped, jobsStopped, httpStopped, metricsStopped, webhooks.idle()]);
       await pool.shutdown();
       selfAudit.markStopped();
       control.close();
@@ -1067,7 +1089,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     return stopped;
   };
   return {
-    http, env, pool, sse, webhooks, jobs, gossip, retention,
+    http, env, pool, sse, load, telemetry, webhooks, jobs, gossip, retention,
     async start() {
       if (stopped) throw new Error('server has stopped; build a new instance to restart');
       try {
@@ -1081,6 +1103,9 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
           after = page.at(-1)!.election_id;
         }
         const a = await http.listen();
+        await telemetry?.listen();
+        loadTimer = setInterval(() => load.tick(), 1000);
+        loadTimer.unref();
         retention.start();
         selfAudit.start();
         return { ...a, url: `http://${a.host}:${a.port}` };

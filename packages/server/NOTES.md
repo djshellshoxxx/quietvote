@@ -975,3 +975,21 @@ This supersedes the `rebuild-projections` entry under "Not implemented". Experim
   logs, off-host copies and restorability are not checked.
 * **Held:** refusing `election_open` on a failed doctor run. No existing gate consumes these results, and which failures
   block opening needs an owner decision.
+
+## Metrics, health and load levels (2026-12-24, experimental)
+
+- **Metrics** (QV-31): off unless `ServerOptions.metrics` is set (`{port, host?}` on loopback only, or `{socketPath}`). Served as
+  `GET /metrics` by a second listener; the public listener has no such route and nothing is sent outbound. `metrics.ts` holds
+  the allowlist; unknown names, labels and values are dropped and counted. Route labels are the public route templates.
+  `3xx` is an added `status_class` value (QV-31 lists 2xx/4xx/5xx) and needs privacy review. Not emitted: ballot accepted and
+  rejected counters, STH, tree size, epoch, backup age, Tor, certificate and clock metrics. CLI/launcher keys are not wired.
+- **Health**: `/health/live`, `/health/ready` (reasons `db`, `log`, `disk`, `key`), `/health/integrity`; `/healthz` and
+  `/readyz` are unchanged. No clock check exists, so `clock` is never reported. Integrity returns only `consistent`, from
+  recorded quarantine flags (no audit per request); `tree_size`/`sth_age_s` are omitted because each election has its own log.
+- **Load levels** (QV-29 §9): `load-level.ts`, ticked once a second, level at `/status`. At L1+ the rate buckets of static,
+  board/export read, registration and creation routes are halved; ballot submission, receipts/proofs, management and gossip
+  are not. `loadShedding: false` turns the reduction off. CPU is percent of one core. Ratio triggers need 20 requests and the
+  latency trigger 5 submissions in the 30 s window. **Unsupported:** proof of work, emergency voting token (owner-gated),
+  precomputed read-only board, automatic pause/extend. Operators get only a `load_level` log event.
+- **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
+  `test/openapi.test.ts` fails on drift. Body schemas and the QV-09 endpoint tables are not covered (QV-09-REQ-002 partial).
