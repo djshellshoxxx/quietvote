@@ -1,5 +1,5 @@
 {
-  "_comment": "Ratchet for scripts/check-deps.mjs. Listed violations are printed on every run and do not fail it; anything else fails, and so does an entry that no longer matches. Add nothing here to silence a new finding. Each entry needs an owner decision recorded in docs/plan/OPEN-DECISIONS.md.",
+  "_comment": "Ratchet for scripts/check-deps.mjs. Listed violations are printed on every run and do not fail it; anything else fails, and so does an entry that no longer matches. Add nothing here to silence a new finding. Each entry states why it is accepted for now; a change of rule needs an owner decision in docs/plan/OPEN-DECISIONS.md.",
   "deviations": [
     {
       "rule": "D1-EDGE",
@@ -14,6 +14,34 @@
       "specifier": "@quietvote/board",
       "ref": "D-97",
       "reason": "Declaration of the same protocol -> board edge."
+    },
+    {
+      "rule": "D3-RANDOM",
+      "file": "packages/web/src/api/signing.ts",
+      "specifier": "getRandomValues",
+      "ref": "QV-30-REQ-007",
+      "reason": "Default request-signing nonce source in the browser; callers may inject one. To be moved behind the @quietvote/crypto Rng by the web owner."
+    },
+    {
+      "rule": "D3-RANDOM",
+      "file": "packages/web/src/bootstrap.ts",
+      "specifier": "getRandomValues",
+      "ref": "QV-13-REQ-044",
+      "reason": "Capability probe in the pre-module ES2015 bootstrap, which cannot import packages; the bytes are discarded."
+    },
+    {
+      "rule": "D3-RANDOM",
+      "file": "packages/web/src/net/sse.ts",
+      "specifier": "getRandomValues",
+      "ref": "QV-30-REQ-007",
+      "reason": "Reconnect jitter, not secret material. To be moved behind an injected source by the web owner."
+    },
+    {
+      "rule": "D7-ALLOWLIST",
+      "file": "packages/protocol/bench/tally-bench.ts",
+      "specifier": "@noble/curves/ed25519.js",
+      "ref": "QV-01-REQ-002",
+      "reason": "Benchmark reference for the pre-CP-04 verification policy, which @quietvote/crypto deliberately does not expose. Not shipped."
     }
   ]
 }

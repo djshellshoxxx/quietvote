@@ -25,7 +25,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps enforces crypto-only @noble imports for src and bin; packages/protocol/bench/tally-bench.ts still imports @noble and bench/ is not scanned."
+   "note": "check-deps enforces crypto-only @noble imports for src, bin and bench in CI; one listed deviation (protocol tally-bench reference measurement)."
   },
   "QV-01-REQ-003": {
    "status": "implemented_untested",
@@ -1429,12 +1429,14 @@
   "QV-07-REQ-018": {
    "status": "partial",
    "impl": [
-    "packages/crypto/src/rng.ts"
+    "packages/crypto/src/rng.ts",
+    "scripts/check-deps.mjs"
    ],
    "tests": [
-    "packages/crypto/test/ristretto.test.ts"
+    "packages/crypto/test/ristretto.test.ts",
+    "scripts/check-deps.test.mjs"
    ],
-   "note": "Math.random is no longer used in package src; getRandomValues is used directly in web outside crypto; no lint rule bans either."
+   "note": "No Math.random in package src (check-deps fails on it); web getRandomValues uses are listed deviations; node:crypto use in server/cli is not checked."
   },
   "QV-07-REQ-019": {
    "status": "implemented_tested",
@@ -2057,7 +2059,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "scripts/check-deps.mjs runs in CI for D1, D2, D4-D7 with two listed D-97 deviations; D3 purity and D8 secret types are not checked, and no dependency-cruiser config."
+   "note": "scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked."
   },
   "QV-08-REQ-003": {
    "status": "implemented_untested",
@@ -2071,13 +2073,16 @@
    "note": "check-deps enforces the noble allowlist and rejects Node built-ins in crypto in CI; no headless-browser crypto run."
   },
   "QV-08-REQ-004": {
-   "status": "implemented_untested",
+   "status": "partial",
    "impl": [
     "packages/board/src/log.ts",
-    "packages/board/src/store.ts"
+    "packages/board/src/store.ts",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Clock and store injected; no lint forbidding Date.now/Math.random/node imports, no property test."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps rejects clock, randomness, process and node: reads in protocol, board and crypto src in CI ('purity: ... rejects ...' tests). The acceptance also asks a property test for byte-identical outputs, not shown here."
   },
   "QV-08-REQ-005": {
    "status": "implemented_untested",
@@ -6152,10 +6157,13 @@
   "QV-30-REQ-007": {
    "status": "partial",
    "impl": [
-    "packages/crypto/src/rng.ts"
+    "packages/crypto/src/rng.ts",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Injected rng exists; web signing, onboarding and sse call getRandomValues outside crypto; no lint."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps rejects Math.random and getRandomValues in every package src outside crypto/src/rng.ts; three web getRandomValues uses are listed deviations. getRandomBytes-style Node calls are not checked."
   },
   "QV-30-REQ-008": {
    "status": "partial",
