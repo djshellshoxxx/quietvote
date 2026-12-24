@@ -16,8 +16,8 @@ consolidation baseline, the stacked integration graph, the Round-4 exclusive fil
 | PR #71 (`codex/quietvote-comprehensive-consolidation`) | Consolidation candidate base | `498989627b8bcf9f6676f136342f570bfbe8851d` (`49898962`) | Base of PR #97; contains `main` (`0bce3a64`) |
 | PR #97 (`nodata/modest-brahmagupta-kv0oiy`) | Portable protocol/SDK conformance stack | `d379f131ebe79640ec852a759da8906d272243b6` (`d379f131`) | `180` commits on PR #71 (`49898962`); base of PR #98 |
 | PR #98 (`nodata/charming-newton-gwl5ve`, Round-3 start) | Initial Round-4 worktree fork point | `a199abac34d3891678925e12b1c564ad1ea56ece` (`a199aba`) | `92` commits on PR #97 (`d379f131`); initial fork point of the 7 isolated Round-4 swarm branches |
-| PR #98 (`nodata/charming-newton-gwl5ve`, current head) | Latest upstream PR #98 integration head | `66997469b80f2cffd4a1aef622a10e8b105e72c0` (`6699746`) | `+49` commits on `a199aba` (landed `web-organizer`, Python QV-34 P2 gate, `server-ops`, `cli-board`, `ci-trace`); base of `round4/consolidated` |
-| PR #96 (`docs/owner-crypto-direction-20261210`) | Owner cryptographic roadmap note | `9aa33ab8180f1d9d0698e2f0eb9c134144cafb38` (`9aa33ab`) | Already cherry-picked at `de9ee9a1f722d6eb52cea5e679024750bdd97f0a` (`de9ee9a`); `git diff 9aa33ab 6699746 -- docs/future/CRYPTOGRAPHIC-ROADMAP.md` is empty |
+| PR #98 (`nodata/charming-newton-gwl5ve`, current head) | Latest upstream PR #98 integration head | `70e5d4848c80d9266c284ae5069566b2d7848909` (`70e5d48`) | `+88` commits on `a199aba` (landed `web-organizer`, Python QV-34 P2 gate, `server-ops`, `cli-board`, `ci-trace`, requirement-evidence tests); base of `round4/consolidated` |
+| PR #96 (`docs/owner-crypto-direction-20261210`) | Owner cryptographic roadmap note | `9aa33ab8180f1d9d0698e2f0eb9c134144cafb38` (`9aa33ab`) | Already cherry-picked at `de9ee9a1f722d6eb52cea5e679024750bdd97f0a` (`de9ee9a`); `git diff 9aa33ab 70e5d48 -- docs/future/CRYPTOGRAPHIC-ROADMAP.md` is empty |
 | PR #27 (`claude/laughing-volta-61srfa`) | Historical donor / audit handoff branch | `2aaf0a01816afb256a804c23dd45de86eca2a993` (`2aaf0a0`) | Preserved intact; **0 uncaptured decision-free diffs**; never merged wholesale |
 
 ## 2. Dependency and integration graph
@@ -26,7 +26,7 @@ consolidation baseline, the stacked integration graph, the Round-4 exclusive fil
 flowchart LR
   MAIN["main 0bce3a64\n(PR #95 demo fixes)"] --> PR71["PR #71 49898962\n(consolidation base)"]
   PR71 --> PR97["PR #97 d379f131\n(+180 commits: portable core/SDK)"]
-  PR97 --> PR98["PR #98 6699746\n(round-3 stack)"]
+  PR97 --> PR98["PR #98 70e5d48\n(round-3 stack)"]
   PR98 --> R4["round4/consolidated\n(7 merged Round-4 swarms)"]
 
   PR96["PR #96 9aa33ab\n(CRYPTOGRAPHIC-ROADMAP.md)"] -. "cherry-picked as de9ee9a\n(identical file in #98)" .-> PR98
