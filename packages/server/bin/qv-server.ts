@@ -2,8 +2,11 @@
 import type { QuietVoteServer } from '../src/app.ts';
 import { readLauncherConfig } from '../src/launcher-config.ts';
 
-const USAGE = 'Usage: qv-server --config FILE [--check-config] [--force-migrate-open]\n       qv-server --help\n';
+const USAGE = 'Usage: qv-server --config FILE [--check-config] [--force-migrate-open]\n       qv-server doctor --config FILE [--json]\n' +
+  '       qv-server rebuild-projections --config FILE\n       qv-server --help\n';
 const args = process.argv.slice(2);
+// Offline operator commands: they never start a listener.
+const command = args[0] === 'doctor' || args[0] === 'rebuild-projections' ? args.shift() : undefined;
 function parse(): { path: string; check: boolean; forceMigrateOpen: boolean } | undefined {
   if (args.length === 1 && args[0] === '--help') { process.stdout.write(USAGE); return undefined; }
   let path: string | undefined;
@@ -29,7 +32,11 @@ async function stop(): Promise<void> {
   await stopping;
 }
 try {
-  const parsed = parse();
+  const write = (text: string): void => { process.stdout.write(text); };
+  const warn = (text: string): void => { process.stderr.write(text); };
+  if (command === 'doctor') process.exitCode = (await import('../src/doctor.ts')).doctorMain(args, write, warn);
+  else if (command === 'rebuild-projections') process.exitCode = (await import('../src/rebuild.ts')).rebuildMain(args, write, warn);
+  const parsed = command === undefined ? parse() : undefined;
   if (parsed) {
     const options = readLauncherConfig(parsed.path);
     options.forceMigrateOpen = parsed.forceMigrateOpen;
