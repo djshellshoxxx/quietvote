@@ -3,6 +3,7 @@
 import { barSvg, chartModel, patternDefs, type ChartInput, type SvgNode } from '../flow/chart.ts';
 import type { MessageKey, Args } from '../i18n/index.ts';
 import { add, h, nextId } from './dom.ts';
+import { userText } from './user-text.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -27,7 +28,7 @@ export function renderBarChart(env: ChartEnv, title: string, input: ChartInput):
   const rows = m.rows.map((r) => {
     const value = r.share === undefined ? env.t('qv.results.barCount', { count: r.count }) : env.t('qv.results.barValue', { count: r.count, share: r.share });
     return h('li', { class: r.winner ? 'qv-bar-row qv-winner' : 'qv-bar-row' },
-      h('span', { class: 'qv-bar-label' }, r.label, r.winner ? h('strong', { class: 'qv-tag' }, ' ', env.t('qv.results.winnerTag')) : null),
+      h('span', { class: 'qv-bar-label' }, userText(r.label), r.winner ? h('strong', { class: 'qv-tag' }, ' ', env.t('qv.results.winnerTag')) : null),
       svgElement(barSvg(r, env.rtl, prefix)),
       h('span', { class: 'qv-bar-value' }, value));
   });

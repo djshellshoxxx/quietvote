@@ -52,6 +52,11 @@ import { organizationLookup } from './org-lookup.ts';
 import { withOrganizerClient } from '../flow/signed-client.ts';
 import { manifestWarnings } from './manifest-warnings.ts';
 import { optionDisclosure, smallRollDisclosure } from './result-disclosures.ts';
+import { privacyLink, privacyPanel, whoCanSee } from './privacy-panel.ts';
+import { rulesGlance } from './rules-glance.ts';
+import { userList, userText } from './user-text.ts';
+import { diagnosticsSection } from './diagnostics.ts';
+import { diagnosticText, type DiagnosticScreen } from '../flow/diagnostics.ts';
 
 export interface AppEnv {
   root: HTMLElement;
@@ -324,7 +329,11 @@ export function startApp(env: AppEnv): void {
     navigator.clipboard.writeText(text).then(() => say.say(t('qv.shell.copied')), fallback);
   };
   const inviteEnv = { origin: location.origin, board: policy.defaultBoard, copyLabel: (n: number): string => t('qv.org.inviteCopy', { n }), copy: copyText };
+  /** For the local diagnostic text (QV-10-REQ-015): only the screen name and error code are remembered. */
+  let lastScreen: DiagnosticScreen = 'home';
+  let lastError: string | undefined;
   const errorBox = (ux: string, extra: Args = {}, ref?: string): HTMLElement => {
+    lastError = ux;
     const k = (s: string): MessageKey => `qv.err.${ux}.${s}` as MessageKey;
     const box = h('div', { class: 'error' });
     try {
@@ -538,6 +547,9 @@ export function startApp(env: AppEnv): void {
       say.say(t('qv.shell.loadingSlow'), false, () => currentRoute(epoch));
     }, 8000);
     const r: Route = parseRoute(location.pathname);
+    closePrivacy?.();
+    closePrivacy = undefined;
+    if (r.name !== 'help') lastScreen = r.name === 'election' ? r.view : r.name;
     if (r.name !== 'election') stopLive();
     nav.replaceChildren(link('/', t('qv.nav.home'), '', r), link('/new', t('qv.nav.create'), '', r), link('/verify', t('qv.nav.verify'), '', r), link('/help', t('qv.shell.helpLink'), '', r));
     try {
@@ -596,28 +608,41 @@ export function startApp(env: AppEnv): void {
       field(t('qv.help.theme'), theme),
       h('label', {}, contrast, ' ', t('qv.help.contrast')), h('p', { class: 'hint' }, t('qv.help.contrastHelp')),
       h('h2', {}, t('qv.help.about')), h('p', {}, t('qv.help.aboutBody')), h('h2', {}, t('qv.help.howVerifier')), h('p', {}, t('qv.help.howVerifierBody')),
-      h('h2', {}, t('qv.help.report')), h('p', {}, t('qv.help.reportBody')), h('p', {}, t('qv.phish.neverask')));
+      h('h2', {}, t('qv.help.report')), h('p', {}, t('qv.help.reportBody')),
+      ...diagnosticsSection(diagnosticText({
+        version: env.build.version, build: env.build.id, screen: lastScreen, language: locale,
+        storage: storage.isSession ? 'page-only' : storage.failed ? 'refused' : 'saved', online: navigator.onLine !== false,
+        secureContext: globalThis.isSecureContext === true, indexedDb: typeof indexedDB !== 'undefined',
+        subtleCrypto: globalThis.crypto?.subtle !== undefined, worker: typeof Worker !== 'undefined', lastError,
+      }), tr, copyText),
+      h('p', {}, t('qv.phish.neverask')));
   }
 
-  function guaranteePanel(L: Loaded | undefined): HTMLElement {
-    const m = L?.ctx?.manifest;
-    const t_ = m?.t ?? 3, n_ = m?.n ?? 5;
-    const names = m?.trustees.map((x) => x.name) ?? [];
-    const ncs: MessageKey[] = ['qv.privacy.nc2', 'qv.privacy.nc3', 'qv.privacy.nc4', 'qv.privacy.nc5', 'qv.privacy.nc6', 'qv.privacy.nc7'];
-    return h('section', { 'aria-labelledby': 'g-h' },
-      h('h2', { id: 'g-h' }, t('qv.privacy.headline')),
-      h('p', {}, t('qv.privacy.g1')), h('p', {}, t('qv.privacy.g2', { t: t_, n: n_, trustee_names: names })),
-      h('p', {}, t('qv.privacy.g3')), h('p', {}, t('qv.privacy.g4')), h('p', {}, t('qv.privacy.public')),
-      h('h3', {}, t('qv.privacy.notclaimed.head')),
-      h('ul', {}, h('li', {}, t('qv.privacy.nc1', { t: t_ })), ...ncs.map((k) => h('li', {}, t(k)))),
-      h('p', {}, t('qv.privacy.review', { status: 'other' })),
-      h('details', {}, h('summary', {}, t('qv.privacy.why')), h('p', {}, t('qv.privacy.whyBody'))));
-  }
-
+  let closePrivacy: (() => void) | undefined;
   function electionHeader(L: Loaded): HTMLElement {
     const idText = L.ctx ? electionIdOf(hexToBytes(L.ctx.manifestHashHex, 32)) : '';
-    return h('header', { class: 'election-head' }, h('p', {}, L.ctx?.manifest.title ?? L.title),
-      idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null);
+    closePrivacy?.();
+    const privacy = privacyLink(electionPath(L.apiId, 'rules') + location.hash, L.ctx?.manifest, tr);
+    closePrivacy = privacy.close;
+    return h('header', { class: 'election-head' }, h('p', {}, userText(L.ctx?.manifest.title ?? L.title)),
+      idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null, privacy.link);
+  }
+
+  /** QV-10-REQ-002: the panel appears on the first screen opened for an election, until the voter has confirmed reading it. */
+  const privacyShownAt = new Map<string, number>();
+  function firstEntryPanel(L: Loaded, epoch: number): HTMLElement | null {
+    const first = privacyShownAt.get(L.cacheKey) ?? epoch;
+    privacyShownAt.set(L.cacheKey, first);
+    if (first !== epoch) return null;
+    const box = h('div', { class: 'first-entry', hidden: true });
+    const hash = L.ctx?.manifestHashHex;
+    // An unreadable setting shows the panel: the safe direction.
+    void (async () => hash === undefined || (await storage.current.getSettings()).rulesSeen[hash] !== true)().catch(() => true).then((show) => {
+      if (!show || !currentRoute(epoch)) return;
+      box.append(privacyPanel(L.ctx?.manifest, tr));
+      box.hidden = false;
+    });
+    return box;
   }
 
   async function electionView(r: Extract<Route, { name: 'election' }>, epoch: number): Promise<void> {
@@ -645,7 +670,10 @@ export function startApp(env: AppEnv): void {
     const sub = r.view;
     const tabs = h('ul', { class: 'tabs' }, ...([...(['overview', 'rules', 'key', 'vote', 'receipt', 'results', 'admin'] as const), ...(L.ctx?.manifest.spoil_trustee_decrypt === true ? (['spoils'] as const) : [])]).map((v) =>
       h('li', {}, link(electionPath(r.id, v === 'overview' ? '' : v) + location.hash, t(({ overview: 'qv.nav.home', rules: 'qv.nav.rules', key: 'qv.key.title', vote: 'qv.nav.vote', receipt: 'qv.nav.receipt', results: 'qv.nav.results', admin: 'qv.nav.admin', spoils: 'qv.spoil.title' } as const)[v]), '', r))));
-    const head = [electionHeader(L), tabs, liveLine];
+    const head: Child[] = [electionHeader(L), tabs, liveLine];
+    // The rules page carries the panel itself.
+    if (sub === 'rules') privacyShownAt.set(L.cacheKey, epoch);
+    else head.push(firstEntryPanel(L, epoch));
     // Enrollment precedes DKG/roll commitment. This path cannot cast or claim roll membership.
     if (L.ctx === undefined && frag.token && ['overview', 'rules', 'key'].includes(sub)) {
       const summary = await L.api.election(L.apiId);
@@ -659,7 +687,7 @@ export function startApp(env: AppEnv): void {
       let settings: DeviceSettings;
       try { settings = await storage.current.getSettings(); }
       catch {
-        if (currentRoute(epoch)) render(t('qv.nav.home'), ...head, stepper(1), heading(ctx.manifest.title), manifestWarnings(ctx.warnings, tr), errorBox('E-KEY-STORAGE'), link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules')));
+        if (currentRoute(epoch)) render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), manifestWarnings(ctx.warnings, tr), errorBox('E-KEY-STORAGE'), link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules')));
         return;
       }
       if (!currentRoute(epoch)) return;
@@ -668,7 +696,7 @@ export function startApp(env: AppEnv): void {
       const confirmed = settings.confirmed[ctx.manifestHashHex] === true;
       const msg = h('div', {});
       const setC = (v: boolean): Promise<DeviceSettings | undefined> => storage.current.updateSettings((latest) => ({ ...latest, confirmed: { ...latest.confirmed, [ctx.manifestHashHex]: v } }), () => currentRoute(epoch));
-      return render(t('qv.nav.home'), ...head, stepper(1), heading(ctx.manifest.title), h('p', {}, t('qv.election.invited')),
+      return render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), h('p', {}, t('qv.election.invited')),
         h('p', {}, t('qv.election.opens', { when: fmt(ctx.manifest.voting_open) })), h('p', {}, t('qv.election.closes', { when: fmt(ctx.manifest.voting_close) })),
         h('p', {}, t('qv.election.contests', { count: ctx.manifest.contests.length }), ' · ', t('qv.election.roll', { count: ctx.rollSize })),
         manifestWarnings(ctx.warnings, tr),
@@ -685,7 +713,7 @@ export function startApp(env: AppEnv): void {
             btn(t('qv.election.v1.none'), () => go(electionPath(r.id, 'rules') + location.hash))), msg),
         h('p', {}, link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules'))));
     }
-    if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), guaranteePanel(L),
+    if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), rulesGlance(ctx.manifest, tr), privacyPanel(ctx.manifest, tr),
       settingsChoice('qv.election.rulesAck', (s) => s.rulesSeen[ctx.manifestHashHex] === true,
         (s, checked) => ({ ...s, rulesSeen: { ...s.rulesSeen, [ctx.manifestHashHex]: checked } }), () => currentRoute(epoch)),
       h('p', { class: 'hint' }, t('qv.election.rulesAckHint')), link(electionPath(r.id, 'key') + location.hash, t('qv.shell.continue'), 'btn primary'));
@@ -930,6 +958,10 @@ export function startApp(env: AppEnv): void {
     void ctx;
   }
 
+  /** The chosen options of one contest as isolated authored strings, or the "no choice" text. */
+  const chosen = (c: { options: readonly { id: string; label: string }[] }, ids: readonly string[] | undefined): Child[] =>
+    ids?.length ? userList(ids.map((id) => c.options.find((o) => o.id === id)?.label ?? id)) : [t('qv.ballot.noChoice')];
+
   async function voteView(L: Loaded, ctx: ElectionContext, head: Child[]): Promise<void> {
     const epoch = routeEpoch, generation = storage.generation;
     let pending;
@@ -1010,7 +1042,7 @@ export function startApp(env: AppEnv): void {
       }, { disabled: marker === undefined });
       render(t('qv.nav.vote'), ...head, title,
         detail, codeEl(/^[0-9a-f]{64}$/.test(code) ? ballotCodeDisplay(hexToBytes(code, 32)) : t('qv.receipt.pendingTitle')),
-        saveCode(L, code), retryOut, check, btn(clearLabel(), () => { void clearDevice(); }), out);
+        whoCanSee('recorded', tr), saveCode(L, code), retryOut, check, btn(clearLabel(), () => { void clearDevice(); }), out);
       if (session) stopBallotView = session.ctl.subscribe(drawRetry);
       drawRetry();
       return;
@@ -1069,7 +1101,7 @@ export function startApp(env: AppEnv): void {
           const upd = (): void => { counter.textContent = multi ? t('qv.ballot.counter', { selected: (sel[c.id] ?? []).length, max }) : ''; };
           const limitId = nextId('limit'), refusalId = nextId('refusal');
           const refusal = h('p', { id: refusalId, class: 'error', hidden: true });
-          const fs = h('fieldset', { 'aria-describedby': limitId }, h('legend', {}, c.title), h('p', { id: limitId, class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')), refusal);
+          const fs = h('fieldset', { 'aria-describedby': limitId }, h('legend', {}, userText(c.title)), h('p', { id: limitId, class: 'hint' }, c.method === 'k-of-n' ? t('qv.ballot.chooseUpTo', { k: max }) : multi ? t('qv.ballot.chooseAny') : t('qv.ballot.chooseOne')), refusal);
           const showRefusal = (text: string): void => { refusal.textContent = text; refusal.removeAttribute('hidden'); fs.setAttribute('aria-describedby', `${limitId} ${refusalId}`); };
           const clearRefusal = (): void => { refusal.textContent = ''; refusal.setAttribute('hidden', ''); fs.setAttribute('aria-describedby', limitId); };
           if (c.id === editContestId) {
@@ -1094,7 +1126,7 @@ export function startApp(env: AppEnv): void {
               clearRefusal();
               upd();
             } });
-            fs.append(h('label', { class: 'choice' }, inp, ' ', o.label));
+            fs.append(h('label', { class: 'choice' }, inp, ' ', userText(o.label)));
           }
           upd();
           fs.append(counter);
@@ -1106,8 +1138,8 @@ export function startApp(env: AppEnv): void {
         reviewHeading.id = nextId('review');
         const tbl = h('table', { 'aria-labelledby': reviewHeading.id, translate: 'no' },
           h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.audit.contest')), h('th', { scope: 'col' }, t('qv.audit.choice')))),
-          h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.title), h('td', {},
-            h('div', {}, (s.selections[c.id] ?? []).map((id) => c.options.find((o) => o.id === id)?.label ?? id).join(', ') || t('qv.ballot.noChoice')),
+          h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, userText(c.title)), h('td', {},
+            h('div', {}, ...chosen(c, s.selections[c.id])),
             (s.selections[c.id] ?? []).length < maximumSelections(c) ? h('p', { class: 'hint' }, t('qv.ballot.undervote')) : null,
             h('button', { type: 'button', class: 'btn', 'aria-label': t('qv.ballot.change', { contest: c.title }), onclick: () => { ctl.edit(); draw(c.id); } }, t('qv.ballot.changeShort')))))));
         add(area, [reviewHeading, h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), async () => { const p = ctl.seal(); draw(); await p; draw(); }, { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
@@ -1119,7 +1151,7 @@ export function startApp(env: AppEnv): void {
         const showReminder = !confirmedHere && reminderFor === disp;
         const castB = btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true, disabled: !canCast(s), id: 'cast-btn' });
         const testB = btn(t('qv.ballot.test'), async () => { const p = ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false }); draw(); await p; draw(); }, { primary: true, disabled: !canAudit(s), id: 'test-btn' });
-        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), saveCode(L, ctl.codeHex ?? ''),
+        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), whoCanSee('recorded', tr), saveCode(L, ctl.codeHex ?? ''),
           h('details', {}, h('summary', {}, t('qv.ballot.readSlowly')), h('p', {}, spokenForm(disp))),
           h('h2', {}, t('qv.ballot.choose')), h('p', {}, t('qv.vote.codeWhat')),
           h('div', { class: 'row equal' }, h('div', {}, castB, h('p', { class: 'hint' }, t('qv.ballot.castHelp'))), h('div', {}, testB, h('p', { class: 'hint' }, t('qv.ballot.testHelp')))),
@@ -1133,7 +1165,7 @@ export function startApp(env: AppEnv): void {
       else if (s.kind === 'audited') {
         const a = ctl.lastAudit;
         add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t('qv.audit.title')), h('p', {}, t('qv.audit.why')), h('h3', {}, t('qv.audit.autoChecks')), h('ul', {}, ...(a?.result.checks ?? []).map((c) => h('li', {}, `${t(({ context: 'qv.audit.check.code', code: 'qv.audit.check.code', proofs: 'qv.audit.check.proofs', plaintext: 'qv.audit.check.plain' } as const)[c.id])}: ${c.ok ? t('qv.verify.status.pass') : t('qv.verify.status.fail')}`))),
-          h('table', {}, h('caption', {}, t('qv.audit.matchQ')), h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.title), h('td', {}, (a?.result.selections[c.id] ?? []).map((id) => c.options.find((o) => o.id === id)?.label ?? id).join(', ') || t('qv.ballot.noChoice')))))),
+          h('table', {}, h('caption', {}, t('qv.audit.matchQ')), h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, userText(c.title)), h('td', {}, ...chosen(c, a?.result.selections[c.id])))))),
           h('p', {}, t('qv.audit.sameSoftware')), a?.posted ? h('p', {}, t('qv.audit.posted')) : h('p', {}, t('qv.audit.notPosted')),
           h('fieldset', {}, h('legend', {}, t('qv.audit.matchQ')), h('label', {}, h('input', { type: 'radio', name: 'mq', onchange: () => { ctl.confirmMatch(true); } }), ' ', t('qv.audit.matchYes')), h('br'), h('label', {}, h('input', { type: 'radio', name: 'mq', onchange: () => { ctl.confirmMatch(false); } }), ' ', t('qv.audit.matchNo'))),
           h('p', {}, t(a?.result.ok ? 'qv.audit.ok' : 'qv.audit.mismatch')),
@@ -1145,7 +1177,7 @@ export function startApp(env: AppEnv): void {
         const titleKey = receiptTitle(s.outcome);
         add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t(titleKey)), rep?.codeDisplay ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay)) : null,
           rep?.seq !== undefined && loggedAt !== undefined && s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.logged', { time: loggedAt, seq: rep.seq })) : null,
-          s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.proves')) : s.outcome === 'PENDING_UNCONFIRMED' ? h('p', {}, t('qv.receipt.pendingBody')) : null, h('p', {}, t('qv.receipt.doesnt')), h('p', {}, t('qv.receipt.shared')),
+          s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.proves')) : s.outcome === 'PENDING_UNCONFIRMED' ? h('p', {}, t('qv.receipt.pendingBody')) : null, h('p', {}, t('qv.receipt.doesnt')), h('p', {}, t('qv.receipt.shared')), whoCanSee('recorded', tr),
           rep?.error ? errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, rep.error.ux, rep.error.requestId) : null,
           rep?.storageFailed ? errorBox('E-KEY-STORAGE') : null,
           rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
@@ -1159,7 +1191,7 @@ export function startApp(env: AppEnv): void {
           rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
           s.retryCast ? btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
       }
-      render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), guaranteePanel(L)));
+      render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), s.kind === 'selecting' || s.kind === 'reviewing' ? whoCanSee('choice', tr) : null, area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), privacyPanel(ctx.manifest, tr)));
       const nh = editTarget ?? area.querySelector<HTMLElement>('.step-heading');
       nh?.focus();
     };
@@ -1277,7 +1309,7 @@ export function startApp(env: AppEnv): void {
       checkButtons.push(button);
       return h('li', {}, codeEl(ballotCodeDisplay(hexToBytes(saved.code, 32), true)), ' ', button);
     });
-    render(t('qv.nav.receipt'), ...head, heading(t('qv.receipt.checkTitle')), h('p', {}, t('qv.receipt.proves')),
+    render(t('qv.nav.receipt'), ...head, heading(t('qv.receipt.checkTitle')), h('p', {}, t('qv.receipt.proves')), whoCanSee('recorded', tr),
       field(t('qv.receipt.enterCode'), codeInput), h('p', { class: 'hint' }, t('qv.receipt.codeHelp')),
       field(t('qv.receipt.standing.pin'), pin, t('qv.receipt.standing.pinHint')), field(t('qv.verify.authorKeys'), keys, t('qv.verify.authorKeysHint')),
       checkCode, field(t('qv.receipt.orFile'), file),
@@ -1339,10 +1371,10 @@ export function startApp(env: AppEnv): void {
             const label = (id: string): string => c?.options.find((o) => o.id === id)?.label ?? id;
             const text = opts.map((o) => `${label(o.id)} ${o.T}`).join(', ');
             const winners = res.outcome.kind === 'winners' ? res.outcome.winners ?? [] : [];
-            return h('section', {}, h('h2', {}, c?.title ?? res.contest),
+            return h('section', {}, h('h2', {}, userText(c?.title ?? res.contest)),
               charts ? charts.renderBarChart({ t, rtl: tr.dir === 'rtl' }, c?.title ?? res.contest, { options: opts.map((o) => ({ id: o.id, label: label(o.id), count: o.T })), winners }) : null,
-              h('table', {}, h('caption', {}, c?.title ?? res.contest), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.results.option')), h('th', { scope: 'col' }, t('qv.results.count')))),
-                h('tbody', {}, ...opts.map((o) => h('tr', {}, h('th', { scope: 'row' }, label(o.id)), h('td', {}, String(o.T), optionDisclosure(o.T, report.counts.counted, tr)))))),
+              h('table', {}, h('caption', {}, userText(c?.title ?? res.contest)), h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('qv.results.option')), h('th', { scope: 'col' }, t('qv.results.count')))),
+                h('tbody', {}, ...opts.map((o) => h('tr', {}, h('th', { scope: 'row' }, userText(label(o.id))), h('td', {}, String(o.T), optionDisclosure(o.T, report.counts.counted, tr)))))),
               h('p', {}, t('qv.results.summary', { text })), h('p', {}, t('qv.results.participation', { count: res.participation })),
               h('p', {}, t('qv.results.quorum', { met: String(res.quorum_met) })),
               h('p', {}, res.outcome.kind === 'winners' ? t('qv.results.outcome.winners', { names: winners.map(label) }) : t(`qv.results.outcome.${res.outcome.kind}` as MessageKey)));

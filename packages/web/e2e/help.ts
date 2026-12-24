@@ -32,6 +32,12 @@ try {
   const nav = (path) => document.querySelector('nav a[href="' + path + '"]').click();
   check('Help controls start at device defaults', theme().value === 'auto' && !contrast().checked);
   check('Help is linked once in the shared header', document.querySelectorAll('header a[href="/help"]').length === 1);
+  const copy = [...document.querySelectorAll('main button')].find((node) => node.textContent === 'Copy diagnostic info');
+  copy.click();
+  const diagnostics = document.querySelector('main pre.diagnostics');
+  check('Diagnostic text is shown before copying', !diagnostics.hidden && diagnostics.textContent.includes('screen: home'));
+  check('Diagnostic text holds no address, fragment or code', !/CANARY|https?:|#|127\.0\.0\.1|[0-9a-f]{16}/.test(diagnostics.textContent));
+  check('Diagnostic button is a 44px target', copy.getBoundingClientRect().height >= 44);
   check('Theme has a visible associated label', document.querySelector('label[for="' + theme().id + '"]').textContent === 'Colour theme');
   choose('dark');
   check('Explicit dark palette and native controls', bg() === 'rgb(16, 21, 31)' && scheme() === 'dark');
@@ -99,7 +105,7 @@ try {
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('console', (message) => { if (/Content Security|Trusted Type/i.test(message.text())) errors.push(message.text()); });
         page.on('request', (request) => { if (!request.url().startsWith(origin + '/') && !/^(?:data|blob):/.test(request.url())) unexpected.push(request.url()); });
-        await page.goto(`${origin}/help?dark=${dark}`);
+        await page.goto(`${origin}/help?dark=${dark}#inv=CANARYTOKEN`);
         await page.getByRole('combobox', { name: 'Colour theme' }).waitFor({ timeout: 30_000 });
         await page.evaluate(browserTest);
         const state = await page.evaluate(() => ({ status: document.documentElement.dataset.helpCheck, results: document.getElementById('help-check-results')?.textContent ?? '' }));

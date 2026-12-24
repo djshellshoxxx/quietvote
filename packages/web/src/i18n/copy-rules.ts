@@ -2,7 +2,7 @@
 import { EN, MESSAGE_KEYS, type MessageKey } from './en.ts';
 
 /** Key prefixes shown to voters. Organizer (qv.org), observer (qv.verify) and help/about text are outside the 20-word rule. */
-export const VOTER_PREFIXES = ['qv.home', 'qv.how', 'qv.step', 'qv.election', 'qv.key', 'qv.ballot', 'qv.vote', 'qv.audit', 'qv.receipt', 'qv.err', 'qv.status', 'qv.shell', 'qv.device', 'qv.results', 'qv.live'];
+export const VOTER_PREFIXES = ['qv.home', 'qv.how', 'qv.step', 'qv.election', 'qv.key', 'qv.ballot', 'qv.vote', 'qv.audit', 'qv.receipt', 'qv.err', 'qv.status', 'qv.shell', 'qv.device', 'qv.results', 'qv.live', 'qv.vis', 'qv.rules', 'qv.diag'];
 export const BANNED_WORDS = [
   'ciphertext', 'ciphertexts', 'nonce', 'benaloh', 'dkg', 'cryptographic', 'cryptography', 'homomorphic', 'zero-knowledge', 'argon2', 'argon2id',
   'elgamal', 'ristretto', 'merkle', 'ed25519', 'hash', 'kdf', 'aead', 'sth', 'checkpoint', 'spoil', 'spoiled', 'randomness', 'entropy', 'payload', 'api',
@@ -38,6 +38,7 @@ const SCREENS: [string, string][] = [
   ['Vote screen', 'qv.vote'], ['Double-check step (optional)', 'qv.audit'], ['Receipt', 'qv.receipt'], ['Results', 'qv.results'], ['Live updates', 'qv.live'], ['Errors', 'qv.err'],
   ['Anti-phishing', 'qv.phish'], ['Glossary', 'qv.glossary'], ['Step indicator', 'qv.step'], ['Device', 'qv.device'], ['Status chips', 'qv.status'],
   ['Verify an election', 'qv.verify'], ['Organizer', 'qv.org'], ['Organizer console', 'qv.console'], ['Help', 'qv.help'], ['Navigation', 'qv.nav'], ['Accessibility names', 'qv.a11y'],
+  ['Who can see what', 'qv.vis'], ['Rules at a glance', 'qv.rules'], ['Diagnostics', 'qv.diag'],
 ];
 export function renderCopyDoc(): string {
   const lines = ['# QuietVote web copy', '', 'Generated from `src/i18n/en.ts` by `test/copy.test.ts` (run `UPDATE_COPY=1 npm test -w @quietvote/web` to refresh). Edit the catalog, not this file.', '',
