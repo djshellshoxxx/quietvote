@@ -1,12 +1,16 @@
 // QV-31-REQ-001/002/003/006/007: allowlisted aggregate metrics on a separate loopback/Unix-socket listener.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { request } from 'node:http';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer, request, type Server } from 'node:http';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LOG_ALLOWLIST } from '../src/logger.ts';
 import { resolveMetricsBind } from '../src/metrics-server.ts';
+import { listenOwnerOnly } from '../src/metrics-socket.ts';
 import { MAX_SERIES, METRIC_SCHEMA, MetricsRegistry } from '../src/metrics.ts';
 import { World } from './helpers/world.ts';
 
@@ -70,6 +74,7 @@ test('metrics bind: off by default, loopback or Unix socket only', () => {
   assert.equal(resolveMetricsBind(undefined), undefined);
   assert.deepEqual(resolveMetricsBind({ port: 0 }), { port: 0, host: '127.0.0.1' });
   assert.deepEqual(resolveMetricsBind({ port: 9, host: '::1' }), { port: 9, host: '::1' });
+  assert.throws(() => resolveMetricsBind({ socketPath: '\\\\.\\pipe\\qv' }, 'win32'), /not supported on Windows/);
   for (const bad of [{}, { port: 1, socketPath: '/tmp/x' }, { port: 1, host: '0.0.0.0' }, { port: 1, host: '::' }, { port: 1, host: 'localhost' }, { port: 70_000 }, { socketPath: 'rel.sock' }]) {
     assert.throws(() => resolveMetricsBind(bad as never), /config metrics/, JSON.stringify(bad));
   }
@@ -142,9 +147,67 @@ test('metrics over a Unix socket', { skip: process.platform === 'win32' ? 'Unix 
     const m = await get({ socketPath });
     assert.equal(m.status, 200);
     assert.match(m.body, /qv_build_info\{version=/);
+    assert.equal(statSync(socketPath).mode & 0o777, 0o600);
   } finally {
     await w.stop();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const posix = { skip: process.platform === 'win32' ? 'Unix sockets only' : false };
+const listening = (s: Server, path: string): Promise<void> => new Promise((resolve) => s.listen(path, () => resolve()));
+const closed = (s: Server): Promise<void> => new Promise((resolve) => s.close(() => resolve()));
+
+test('a stale socket is replaced; a live socket, a file and a symlink are refused and left alone', posix, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'qvm-'));
+  const path = join(dir, 'm.sock');
+  const live = createServer();
+  const bound = (): Server => createHttpServer((_q, res) => res.end('ok'));
+  try {
+    // a process killed while listening leaves its socket behind
+    const child = spawn(process.execPath, ['-e', 'require("node:net").createServer().listen(process.argv[1], () => console.log("up"))', path], { stdio: ['ignore', 'pipe', 'inherit'] });
+    await once(child.stdout!, 'data');
+    child.kill('SIGKILL');
+    await once(child, 'exit');
+    assert.ok(statSync(path).isSocket());
+    const before = process.umask();
+    const server = bound();
+    await listenOwnerOnly(server, path);
+    assert.equal(process.umask(), before, 'the umask is restored');
+    assert.equal(statSync(path).mode & 0o777, 0o600);
+    assert.equal((await get({ socketPath: path })).body, 'ok');
+    await closed(server);
+
+    await listening(live, path);
+    await assert.rejects(listenOwnerOnly(bound(), path), /in use/);
+    assert.ok(statSync(path).isSocket(), 'the live socket is untouched');
+    const link = join(dir, 'link.sock');
+    symlinkSync(path, link);
+    await assert.rejects(listenOwnerOnly(bound(), link), /not a socket/);
+    assert.ok(lstatSync(link).isSymbolicLink());
+
+    const file = join(dir, 'data');
+    writeFileSync(file, 'keep');
+    await assert.rejects(listenOwnerOnly(bound(), file), /not a socket/);
+    assert.equal(readFileSync(file, 'utf8'), 'keep');
+  } finally {
+    if (live.listening) await closed(live);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('database sizes are walked at most once per cache period, also for concurrent scrapes', async () => {
+  const w = new World({ seed: 'metrics-cache', n: 3, t: 2, voters: 1, server: { metrics: { port: 0 } } });
+  await w.start();
+  try {
+    const size = async (): Promise<number> => Number(/^qv_db_size_bytes (\d+)$/m.exec(await w.server.telemetry!.render())![1]);
+    const [a, b] = await Promise.all([size(), size()]);
+    assert.equal(a, b);
+    mkdirSync(join(w.dir, 'elections', 'zz'), { recursive: true });
+    writeFileSync(join(w.dir, 'elections', 'zz', 'x.sqlite'), Buffer.alloc(1000));
+    assert.equal(await size(), a, 'served from the cache');
+  } finally {
+    await w.stop();
   }
 });
 
