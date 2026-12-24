@@ -14,7 +14,8 @@ from typing import Any
 
 from . import ballot, ed25519, merkle, qvjson
 from .errors import QVError
-from .logwire import b64_decode, body_digest, decode_header, key_id, parse_checkpoint, parse_receipt, witness_observations
+from .logwire import (b64_decode, body_digest, cosigner_name_ok, decode_header, key_id, log_signed_head,
+                      parse_checkpoint, parse_promise, parse_receipt, witness_observations)
 from .recordfields import hex_field
 
 APPEND = 'chk.board.append_only'
@@ -22,6 +23,7 @@ WITNESS = 'chk.board.witness'
 RECEIPTS = 'chk.receipts.sample'
 TIME = 'chk.time.window'
 MAX_ITEMS = 1 << 20
+MAX_MERGE_DELAY_S = 30
 SAFE = (1 << 53) - 1
 STABLE_RECORD_TYPES = frozenset({'manifest', 'marker', 'roll-commit', 'ballot', 'tally',
     'dkg-commit', 'dkg-dealing', 'dkg-shares', 'dkg-complaint', 'dkg-keyconf'})
@@ -161,9 +163,7 @@ def _witness_policy(manifest: dict, evidence: dict, st: Any) -> list[dict]:
         return []
     names, keys, trusted = set(), set(), []
     for w in ws:
-        if (not _object(w, {'name', 'pk'}) or not isinstance(w['name'], str) or not w['name']
-                or len(w['name'].encode('utf-8', errors='replace')) > 255
-                or any(c.isspace() or c == '+' or ord(c) < 32 for c in w['name'])
+        if (not _object(w, {'name', 'pk'}) or not cosigner_name_ok(w['name'])
                 or not hex_field(w['pk'], 32) or not ed25519.valid_public_key(bytes.fromhex(w['pk']))
                 or w['pk'] == bb['log_pk']):
             st.add(WITNESS, 'E_LOG_WITNESS', True, 'invalid trusted witness name/key')
@@ -183,8 +183,33 @@ def verify_into(bundle: dict, evidence: Any, st: Any) -> None:
         _verify(bundle, evidence, st)
     except (QVError, KeyError, TypeError, ValueError, OverflowError, UnicodeError) as exc:
         st.add(APPEND, 'E_LOG_FORMAT', True, f'log evidence unusable: {exc}')
-        # A malformed export supplies no successful checkpoint/witness evidence.
-        st.skip(WITNESS, RECEIPTS)
+        # A malformed export shows no tree head, so every gate the manifest sets is unmet;
+        # it also shows no log to hold a receipt against.
+        st.skip(RECEIPTS)
+        try:
+            _witness_gates(bundle['manifest']['body'], evidence if isinstance(evidence, dict) else {}, [], 0,
+                           _phases(_records(bundle)[0]), st)
+        except (QVError, KeyError, TypeError, ValueError, OverflowError, UnicodeError):
+            st.skip(WITNESS)
+
+
+def _records(bundle: dict) -> tuple[dict, bool]:
+    """Protocol records by sequence number (the manifest is 0), and whether every row was usable."""
+    records, clean = {0: bundle['manifest']}, True
+    for row in bundle['log']:
+        if not isinstance(row, dict) or not _uint(row.get('seq')) or row['seq'] in records:
+            clean = False
+            continue
+        records[row['seq']] = row.get('entry')
+    return records, clean
+
+
+def _phases(records: dict) -> dict:
+    markers = {b.get('name'): seq for seq, r in records.items() if (b := _body(r)).get('type') == 'marker'}
+    rollseq = [s for s, r in records.items() if _body(r).get('type') == 'roll-commit']
+    return {'setup': max([markers.get('dkg-final', -1), *rollseq]) + 1,
+            'open': markers.get('election-open'), 'close': markers.get('election-close'),
+            'tally': min((s for s, r in records.items() if _body(r).get('type') == 'tally'), default=None)}
 
 
 def _verify(bundle: dict, evidence: Any, st: Any) -> None:
@@ -231,12 +256,9 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
     if not all(hex_field(k, 32) and ed25519.valid_public_key(bytes.fromhex(k)) for k in extra):
         raise QVError('E_LOG_FORMAT', 'extra author keys must be strict Ed25519 public keys')
     extra = set(extra)
-    records = {0: bundle['manifest']}
-    for row in bundle['log']:
-        if not isinstance(row, dict) or not _uint(row.get('seq')) or row['seq'] in records:
-            st.add(APPEND, 'E_LOG_BINDING', True, 'duplicate/invalid protocol sequence')
-            continue
-        records[row['seq']] = row.get('entry')
+    records, clean = _records(bundle)
+    if not clean:
+        st.add(APPEND, 'E_LOG_BINDING', True, 'duplicate/invalid protocol sequence')
     entries = board['entries']
     if board['tree_size'] != len(entries) or set(records) != set(range(len(entries))):
         st.add(APPEND, 'E_LOG_BINDING', True, 'protocol and board entries must correspond one-to-one')
@@ -249,10 +271,8 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
         redacted.add(red['seq'])
     leaves, headers = [], {}
     nonces, cardinality = set(), set()
-    markers = {b.get('name'): seq for seq, r in records.items() if (b := _body(r)).get('type') == 'marker'}
-    rollseq = [s for s, r in records.items() if _body(r).get('type') == 'roll-commit']
-    tallies = [s for s, r in records.items() if _body(r).get('type') == 'tally']
-    op, cl = markers.get('election-open'), markers.get('election-close')
+    phases = _phases(records)
+    op, cl = phases['open'], phases['close']
     control_seq = 0
     for seq, entry in enumerate(entries):
         try:
@@ -358,23 +378,37 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
         if size in seen_roots and digest != seen_roots[size]:
             st.add(APPEND, 'E_LOG_FORK', True, f'two log-signed roots for size {size}')
         seen_roots[size] = digest
-        if size > len(entries) or digest != root(size):
-            st.add(APPEND, 'E_LOG_CHECKPOINT', True, f'checkpoint {size} is not this log prefix')
+        contradiction = _judge_head(head, len(entries), root)
+        if contradiction:
+            st.add(APPEND, contradiction[0], True, f'tree head: {contradiction[1]}')
         else:
             usable.append(head)
     if not any(h['size'] == len(entries) for h in usable):
         st.add(APPEND, 'E_LOG_CHECKPOINT', True, 'missing authenticated full-size checkpoint')
     for note in evidence.get('observed', []):
-        try:
-            h = parse_checkpoint(note, log_pk, origin)
-        except QVError:
+        h = log_signed_head(note, log_pk, origin)
+        if h is None:
             st.notes.append('Ignored observed checkpoint without a valid signature of this log')
             continue
-        if h['size'] > len(entries):
-            st.add(APPEND, 'E_LOG_ROLLBACK', True, f'observed signed size {h["size"]} exceeds export')
-        elif h['root'] != root(h['size']):
-            st.add(APPEND, 'E_LOG_FORK', True, f'observed signed root differs at size {h["size"]}')
-    quorum = bb['witness_quorum']
+        contradiction = _judge_head(h, len(entries), root)
+        if contradiction:
+            st.add(APPEND, contradiction[0], True, f'observed tree head: {contradiction[1]}')
+    _witness_gates(m, evidence, usable, len(entries), phases, st)
+    # An export of another log says nothing about what this election's log holds.
+    samples = list(board['receipts']) + evidence.get('receipts', []) if origin == expected_origin else []
+    if samples:
+        st.skipped.discard(RECEIPTS)
+    else:
+        st.skip(RECEIPTS)
+    claims = {}
+    for sample in samples:
+        _receipt_sample(sample, log_pk, origin, leaves, headers, records, root, claims, st)
+
+
+def _witness_gates(m: dict, evidence: dict, usable: list[dict], size: int, phases: dict, st: Any) -> None:
+    """QV-18 §9.4 gates and QV-16 §5.14.3 times over the authenticated prefix heads of a ``size``-entry export."""
+    op, cl, tally = phases['open'], phases['close'], phases['tally']
+    quorum = m['bb']['witness_quorum']
     witnesses = _witness_policy(m, evidence, st)
     if quorum == 0:
         st.skip(WITNESS)
@@ -406,14 +440,15 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
                     disqualified.add(w['pk'])
                 previous_max = max(previous_max, max(times))
         if disqualified:
+            # X-29: a witness fault, reported without failing a check or the verdict.
+            st.add(None, 'E_LOG_WITNESS', False, 'non-monotone witness timestamps: witness excluded from every quorum')
             st.notes.append('ALARM: non-monotone witness timestamps excluded from every quorum: ' + ', '.join(sorted(disqualified)))
         for h in heads:
             h['times'] = {k: t for k, t in h['times'].items() if k not in disqualified}
         witnessed = [h for h in heads if len(h['times']) >= quorum]
-        lower = max([markers.get('dkg-final', -1), *rollseq]) + 1
-        if op is not None and not any(lower <= h['size'] <= op for h in witnessed):
+        if op is not None and not any(phases['setup'] <= h['size'] <= op for h in witnessed):
             st.add(WITNESS, 'E_LOG_WITNESS', True, 'no quorum-witnessed setup checkpoint before open')
-        if tallies and cl is not None and not any(cl <= h['size'] <= min(tallies) for h in witnessed):
+        if tally is not None and cl is not None and not any(cl <= h['size'] <= tally for h in witnessed):
             st.add(WITNESS, 'E_LOG_WITNESS', True, 'no quorum-witnessed close checkpoint before tally')
         for label, seq, value in [('open', op, m['voting_open']), ('close', cl, m['voting_close'])]:
             if seq is None:
@@ -422,7 +457,7 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
             target = int(datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).timestamp())
             skew = m['clock_skew_s']
             if covering is None:
-                bad = bool(tallies)
+                bad = tally is not None
             else:
                 ts = covering['times'].values()
                 bad = sum(t >= target - skew and (label == 'open' or t <= target + skew) for t in ts) < quorum
@@ -430,52 +465,64 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
                 detail = f'{label}: no covering quorum timestamps within manifest bounds'
                 st.add(TIME, 'E_TIME_WINDOW', True, detail)
                 st.add(WITNESS, 'E_TIME_WINDOW', True, detail)
-        if not any(h['size'] == len(entries) for h in witnessed):
+        if not any(h['size'] == size for h in witnessed):
             st.notes.append('NOT WITNESSED: latest/tally checkpoint has no witness quorum')
-    samples = list(board.get('receipts', [])) + evidence.get('receipts', [])
-    if samples:
-        st.skipped.discard(RECEIPTS)
-    else:
-        st.skip(RECEIPTS)
-    claims = {}
-    for sample in samples:
-        _receipt_sample(sample, log_pk, origin, leaves, headers, records, root, claims, st)
+
+
+def _judge_head(head, size, root):
+    """X-26: a log-signed head must be a prefix of the export. Returns (code, detail) or None."""
+    if head['size'] > size:
+        return 'E_LOG_ROLLBACK', f'log-signed size {head["size"]} exceeds the export ({size} entries)'
+    if head['root'] != root(head['size']):
+        return 'E_LOG_FORK', f'log-signed root at size {head["size"]} is not a prefix of the export'
+    return None
+
+
+def _receipt_fault(transport, claim, promise, log_pk, origin):
+    """Why an honoured promise is still not a well-formed receipt or claim, or None."""
+    try:
+        parse_receipt(transport, log_pk, origin)
+        if promise['checkpoint_deadline'] != promise['sequenced_at'] + MAX_MERGE_DELAY_S:
+            return 'receipt deadline is not sequenced_at + 30 s'
+        if 'inclusion' in transport:
+            inc = transport['inclusion']
+            if (not _object(inc, {'tree_size', 'path', 'checkpoint_note'}) or not _uint(inc['tree_size'])
+                    or not isinstance(inc['path'], list) or len(inc['path']) > 64):
+                return 'malformed receipt inclusion'
+            head = parse_checkpoint(inc['checkpoint_note'], log_pk, origin)
+            path = [b64_decode(p, 32) for p in inc['path']]
+            if head['size'] != inc['tree_size'] or not merkle.verify_inclusion(
+                    promise['leaf'], promise['seq'], head['size'], path, head['root']):
+                return 'receipt inclusion proof does not verify'
+    except QVError as exc:
+        return exc.detail
+    return None if _object(claim, {'receipt'}, {'voter', 'code'}) else 'unknown receipt claim fields'
 
 
 def _receipt_sample(sample, log_pk, origin, leaves, headers, records, root, claims, st):
     # Neither an unauthenticated sample nor a claimant assertion can itself prove
-    # log misbehaviour. A valid log promise contradicted by this export can.
+    # log misbehaviour. A valid log promise contradicted by this export can. So the
+    # signed parts are judged first; the rest can only fail the named check (X-27).
+    claim = sample if isinstance(sample, dict) and 'receipt' in sample else {'receipt': sample}
+    transport = claim['receipt']
     try:
-        if not isinstance(sample, dict):
-            raise QVError('E_LOG_RECEIPT', 'receipt sample must be an object')
-        if 'receipt' in sample:
-            if not _object(sample, {'receipt'}, {'voter', 'code'}):
-                raise QVError('E_LOG_RECEIPT', 'unknown receipt claim fields')
-            claim, transport = sample, sample['receipt']
-        else:
-            claim, transport = {}, sample
-        r = parse_receipt(transport, log_pk, origin)
+        r = parse_promise(transport, log_pk, origin)
     except QVError as exc:
         st.add(RECEIPTS, 'E_LOG_RECEIPT', False, exc.detail)
         return
-    seq, leaf = r['seq'], r['leaf']
-    if seq >= len(leaves) or leaf != leaves[seq]:
+    seq = r['seq']
+    if seq >= len(leaves) or r['leaf'] != leaves[seq]:
         st.add(RECEIPTS, 'E_LOG_RECEIPT', True, f'signed promise for seq {seq} not honoured by export')
         return
-    if 'inclusion' in r:
-        inc = r['inclusion']
-        try:
-            if not _object(inc, {'tree_size', 'path', 'checkpoint_note'}) or not _uint(inc['tree_size']) or not isinstance(inc['path'], list) or len(inc['path']) > 64:
-                raise QVError('E_LOG_RECEIPT', 'malformed receipt inclusion')
-            h = parse_checkpoint(inc['checkpoint_note'], log_pk, origin)
-            if h['size'] > len(leaves) or h['root'] != root(h['size']):
-                st.add(RECEIPTS, 'E_LOG_RECEIPT', True, 'receipt log-signed checkpoint is not an export prefix')
-                return
-            path = [b64_decode(p, 32) for p in inc['path']]
-            if h['size'] != inc['tree_size'] or not merkle.verify_inclusion(leaf, seq, h['size'], path, h['root']):
-                raise QVError('E_LOG_RECEIPT', 'receipt inclusion proof does not verify')
-        except QVError as exc:
-            st.add(RECEIPTS, 'E_LOG_RECEIPT', False, exc.detail)
+    inclusion = transport.get('inclusion')
+    head = log_signed_head(inclusion.get('checkpoint_note'), log_pk, origin) if isinstance(inclusion, dict) else None
+    contradiction = _judge_head(head, len(leaves), root) if head else None
+    if contradiction:
+        st.add(RECEIPTS, contradiction[0], True, f'receipt tree head: {contradiction[1]}')
+        return
+    fault = _receipt_fault(transport, claim, r, log_pk, origin)
+    if fault:
+        st.add(RECEIPTS, 'E_LOG_RECEIPT', False, fault)
     record = records.get(seq)
     b = _body(record)
     header = headers.get(seq, {})

@@ -12,8 +12,8 @@ from qv_verifier import ed25519
 from qv_verifier.edwards import BASE, L, P, Point, ed_encode
 from qv_verifier.errors import QVError
 from qv_verifier.logwire import (
-    MAX_SAFE, b64_decode, body_digest, decode_header, key_id,
-    parse_checkpoint, parse_receipt, witness_observations, witness_times,
+    MAX_SAFE, b64_decode, body_digest, cosigner_name_ok, decode_header, key_id,
+    log_signed_head, parse_checkpoint, parse_receipt, witness_observations, witness_times,
 )
 
 FIXTURES = Path(__file__).resolve().parents[2] / "test-vectors/v1/elections/log-layer-4v"
@@ -182,6 +182,29 @@ class TestCheckpoints(unittest.TestCase):
         self.assertEqual(len(parsed["signatures"]), 17)
         self.assert_checkpoint_rejected(note(extra=unknown * 128))
         self.assert_checkpoint_rejected(note().replace("\n\n", "\n\n— unknown YQ==\n"))
+
+    def test_key_names_follow_c2sp(self):
+        for name in ("a\ufeffb", "a\x7fb", "a\u200bb", "\U0001f512", "a" * 300):
+            with self.subTest(name=name[:9]):
+                self.assertEqual(parse_checkpoint(note(extra=f"— {name} {b64(bytes(68))}\n"), LOG_PK, ORIGIN)["size"], 5)
+        for name in ("a\x85b", "a\xa0b", "a\u3000b", "a\x00b", "a\x1bb", "a+b", "a\ud800b", ""):
+            with self.subTest(name=name):
+                self.assert_checkpoint_rejected(note(extra=f"— {name} {b64(bytes(68))}\n"))
+        self.assertTrue(cosigner_name_ok("a" * 255))
+        self.assertFalse(cosigner_name_ok("a" * 256) or cosigner_name_ok("€" * 86))
+
+    def test_unsigned_lines_cannot_discard_a_log_signed_head(self):
+        signed = note()
+        for bad in (signed + "junk\n", signed + "junk", signed + "\n", signed.replace("\n\n", "\n\njunk\n"),
+                    signed + "— a\x85b YQ==\n" * 200, signed + signature_line(ORIGIN, LOG_PK, b"x" * 64)):
+            with self.subTest(bad=bad[-30:]):
+                self.assert_checkpoint_rejected(bad)
+                self.assertEqual(log_signed_head(bad, LOG_PK, ORIGIN)["size"], 5)
+        for unsigned in (None, 5, "", "junk", "\n\n", signed.replace("\n5\n", "\n6\n"), signed.replace("\n\n", "\nx\n\n")):
+            with self.subTest(unsigned=str(unsigned)[:30]):
+                self.assertIsNone(log_signed_head(unsigned, LOG_PK, ORIGIN))
+        self.assertIsNone(log_signed_head(signed, AUTHOR_PK, ORIGIN))
+        self.assertIsNone(log_signed_head(signed, LOG_PK, OTHER_ORIGIN))
 
     def test_witness_distinct_keys_and_wrong_signature_inputs(self):
         text = note_text()

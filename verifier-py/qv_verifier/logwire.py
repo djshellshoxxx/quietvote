@@ -144,14 +144,20 @@ def decode_header(raw: bytes) -> dict:
             "signed_bytes": b"QV-ENTRY-v1\0" + unsigned}
 
 
-def _name_ok(name: object) -> bool:
+def _key_name_ok(name: object) -> bool:
+    """C2SP signed-note key name. It sets no length limit; an unknown signer's line must be ignored."""
     if not isinstance(name, str) or not name:
         return False
     try:
-        return (len(name.encode("utf-8")) <= 255
-                and not any(c.isspace() or ord(c) < 32 or c == "+" for c in name))
+        name.encode("utf-8")
     except UnicodeEncodeError:
         return False
+    return not any(c.isspace() or ord(c) < 32 or c == "+" for c in name)
+
+
+def cosigner_name_ok(name: object) -> bool:
+    """A name a trusted cosigner may have: tlog-cosignature adds a limit of 255 bytes."""
+    return _key_name_ok(name) and len(name.encode("utf-8")) <= 255
 
 
 def _note_key_id(name: str, algorithm: int, pk: bytes) -> bytes:
@@ -182,7 +188,7 @@ def parse_checkpoint(note: str, log_pk: bytes, expected_origin: str) -> dict:
         if len(lines) != 3:
             raise _error("checkpoint extensions are unsupported by QV-18", code)
         origin, decimal_size, root_text = lines
-        if origin != expected_origin or not _name_ok(origin):
+        if origin != expected_origin or not _key_name_ok(origin):
             raise _error("checkpoint origin differs from the trusted log", code)
         if re.fullmatch(r"0|[1-9][0-9]{0,15}", decimal_size) is None:
             raise _error("checkpoint size is not canonical decimal", code)
@@ -199,7 +205,7 @@ def parse_checkpoint(note: str, log_pk: bytes, expected_origin: str) -> dict:
         signatures = []
         for line in sig_lines:
             fields = line.split(" ")
-            if len(fields) != 3 or fields[0] != "—" or not _name_ok(fields[1]):
+            if len(fields) != 3 or fields[0] != "—" or not _key_name_ok(fields[1]):
                 raise _error("malformed checkpoint signature line", code)
             name = fields[1]
             payload = b64_decode(fields[2], max_bytes=8192)
@@ -220,6 +226,25 @@ def parse_checkpoint(note: str, log_pk: bytes, expected_origin: str) -> dict:
         raise _error("invalid checkpoint encoding", code) from exc
 
 
+def log_signed_head(note: str, log_pk: bytes, expected_origin: str) -> dict | None:
+    """The log-signed head inside a note, for a caller that looks for evidence against the log.
+
+    Only the text and one valid log signature line count. Whoever relayed the
+    note can add or change other lines, so none of them may discard the head.
+    The result carries the log line only; cosignatures need ``parse_checkpoint``.
+    """
+    if not isinstance(note, str):
+        return None
+    text, separator, lines = note.partition("\n\n")
+    for line in lines.split("\n") if separator else ():
+        if line.startswith(f"— {expected_origin} "):
+            try:
+                return parse_checkpoint(f"{text}\n\n{line}\n", log_pk, expected_origin)
+            except QVError:
+                continue
+    return None
+
+
 def witness_observations(checkpoint: dict, witnesses: list[dict]) -> dict[str, list[int]]:
     """All distinct authenticated type-0x04 timestamps, grouped by public key.
 
@@ -237,7 +262,7 @@ def witness_observations(checkpoint: dict, witnesses: list[dict]) -> dict[str, l
         if not isinstance(witness, dict):
             continue
         name, key = witness.get("name"), witness.get("pk")
-        if (not _name_ok(name) or not isinstance(key, str) or HEX_KEY.fullmatch(key) is None):
+        if (not cosigner_name_ok(name) or not isinstance(key, str) or HEX_KEY.fullmatch(key) is None):
             continue
         pk = bytes.fromhex(key)
         if not ed25519.valid_public_key(pk):
@@ -275,8 +300,42 @@ def witness_times(checkpoint: dict, witnesses: list[dict]) -> dict[str, int]:
     return {key: times[0] for key, times in witness_observations(checkpoint, witnesses).items()}
 
 
+def parse_promise(receipt: dict, log_pk: bytes, expected_origin: str) -> dict:
+    """Authenticate the fields of a receipt that the log key signed, and nothing else.
+
+    ``inclusion``, unknown members and the 30-second rule are unsigned or for
+    the holder; none of them can erase an authentic promise (X-27), so a caller
+    that looks for a broken promise uses this function first.
+    """
+    code = "E_LOG_RECEIPT"
+    try:
+        if not isinstance(receipt, dict) or not isinstance(log_pk, bytes) or len(log_pk) != 32:
+            raise _error("receipt has an invalid schema", code)
+        origin = receipt.get("origin")
+        if not isinstance(origin, str) or origin != expected_origin or ORIGIN.fullmatch(origin) is None:
+            raise _error("receipt origin differs from the trusted log", code)
+        if not all(_uint(receipt.get(k)) for k in ("seq", "sequenced_at", "checkpoint_deadline")):
+            raise _error("receipt numbers must be exact nonnegative integers", code)
+        leaf = b64_decode(receipt.get("leaf_hash"), 32)
+        signature = b64_decode(receipt.get("promise_sig"), 64)
+        origin_bytes = origin.encode("ascii")
+        signed = (b"QV-RECEIPT-v1\0" + len(origin_bytes).to_bytes(2, "big") + origin_bytes
+                  + receipt["seq"].to_bytes(8, "big") + leaf
+                  + receipt["sequenced_at"].to_bytes(8, "big")
+                  + receipt["checkpoint_deadline"].to_bytes(8, "big"))
+        if not ed25519.verify(log_pk, signed, signature):
+            raise _error("receipt promise signature is invalid", code)
+        return {"seq": receipt["seq"], "leaf": leaf, "origin": origin,
+                "sequenced_at": receipt["sequenced_at"],
+                "checkpoint_deadline": receipt["checkpoint_deadline"]}
+    except QVError as exc:
+        if exc.code == code:
+            raise
+        raise _error("invalid receipt encoding", code) from exc
+
+
 def parse_receipt(receipt: dict, log_pk: bytes, expected_origin: str) -> dict:
-    """Authenticate a promise only; callers must separately check inclusion.
+    """``parse_promise`` plus the closed schema; callers must separately check inclusion.
 
     ``inclusion`` is unsigned auxiliary evidence and is deliberately returned
     unchanged. Its failure cannot erase an otherwise authentic log promise.
@@ -285,33 +344,11 @@ def parse_receipt(receipt: dict, log_pk: bytes, expected_origin: str) -> dict:
     """
     code = "E_LOG_RECEIPT"
     required = {"origin", "seq", "leaf_hash", "sequenced_at", "checkpoint_deadline", "promise_sig"}
-    try:
-        if (not isinstance(receipt, dict) or not required <= set(receipt) <= required | {"inclusion"}
-                or not isinstance(log_pk, bytes) or len(log_pk) != 32):
-            raise _error("receipt has an invalid schema", code)
-        origin = receipt["origin"]
-        if not isinstance(origin, str) or origin != expected_origin or ORIGIN.fullmatch(origin) is None:
-            raise _error("receipt origin differs from the trusted log", code)
-        if not all(_uint(receipt[k]) for k in ("seq", "sequenced_at", "checkpoint_deadline")):
-            raise _error("receipt numbers must be exact nonnegative integers", code)
-        if receipt["checkpoint_deadline"] < receipt["sequenced_at"]:
-            raise _error("receipt deadline precedes sequencing", code)
-        leaf = b64_decode(receipt["leaf_hash"], 32)
-        signature = b64_decode(receipt["promise_sig"], 64)
-        origin_bytes = origin.encode("ascii")
-        signed = (b"QV-RECEIPT-v1\0" + len(origin_bytes).to_bytes(2, "big") + origin_bytes
-                  + receipt["seq"].to_bytes(8, "big") + leaf
-                  + receipt["sequenced_at"].to_bytes(8, "big")
-                  + receipt["checkpoint_deadline"].to_bytes(8, "big"))
-        if not ed25519.verify(log_pk, signed, signature):
-            raise _error("receipt promise signature is invalid", code)
-        result = {"seq": receipt["seq"], "leaf": leaf, "origin": origin,
-                  "sequenced_at": receipt["sequenced_at"],
-                  "checkpoint_deadline": receipt["checkpoint_deadline"]}
-        if "inclusion" in receipt:
-            result["inclusion"] = receipt["inclusion"]
-        return result
-    except QVError as exc:
-        if exc.code == code:
-            raise
-        raise _error("invalid receipt encoding", code) from exc
+    if not isinstance(receipt, dict) or not required <= set(receipt) <= required | {"inclusion"}:
+        raise _error("receipt has an invalid schema", code)
+    result = parse_promise(receipt, log_pk, expected_origin)
+    if result["checkpoint_deadline"] < result["sequenced_at"]:
+        raise _error("receipt deadline precedes sequencing", code)
+    if "inclusion" in receipt:
+        result["inclusion"] = receipt["inclusion"]
+    return result

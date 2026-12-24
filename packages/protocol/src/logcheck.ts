@@ -1,13 +1,13 @@
 // QV-16 Appendix C step 11 (C3), QV-05 V4/V7 and receipts (QV-05 §4.3, QV-18 §7-§9, §13) for the protocol verifier.
 // No cryptography of its own: Merkle/checkpoint/cosignature/receipt primitives are @quietvote/board's, signatures are
 // strict Ed25519 from @quietvote/crypto. Every function is total (never throws on hostile input) and offline.
-// Spec readings taken here are NOTES.md errata X-21..X-34 (X-31..X-34: notices / control entries, which are authenticated
+// Spec readings taken here are NOTES.md errata X-21..X-35 (X-31..X-34: notices / control entries, which are authenticated
 // and reported but never relax a gate).
-import { bytesToHex, hexToBytes, isHex, jcs, sha256, utf8 } from '@quietvote/crypto';
+import { bytesToHex, ed25519IsStrictPoint, hexToBytes, isHex, jcs, sha256, utf8 } from '@quietvote/crypto';
 import {
-  MerkleTree, authorKeyId, bundleFromJson, bytesEqual, checkEntry, decodeHeader, hashLeaf, nonceKey, parseCheckpoint,
-  receiptFromJson, unb64, verifyConsistency, verifyLogSignature, verifyReceipt, witnessStatus,
-  type Checkpoint, type EntryHeader, type EntryType, type LogBundle, type PolicyWitness, type WitnessPolicy,
+  MerkleTree, authorKeyId, bundleFromJson, bytesEqual, checkEntry, decodeHeader, hashLeaf, isCosignerName, logSignedHead, nonceKey, parseCheckpoint,
+  promiseFromJson, receiptFromJson, unb64, verifyConsistency, verifyLogSignature, verifyPromise, verifyReceipt, witnessStatus,
+  type Checkpoint, type EntryHeader, type EntryType, type LogBundle, type PolicyWitness, type Receipt, type WitnessPolicy,
 } from '@quietvote/board';
 import type { Finding, FindingClass } from './ballotlog.ts';
 import { manifestHash, validTs } from './manifest.ts';
@@ -56,8 +56,9 @@ export function witnessAnchors(m: Manifest, caller?: readonly WitnessAnchor[]): 
     // name). The manifest path already refuses duplicate keys (validateManifest); caller anchors must too (review 2026-10-21, SR-5).
     const keys = new Set<string>();
     for (const w of ws) {
-      if (typeof w?.name !== 'string' || !isHex(w.pk, 32) || names.has(w.name) || w.name.length === 0 || /[\s+]/.test(w.name)) return undefined;
+      if (typeof w?.name !== 'string' || !isHex(w.pk, 32) || names.has(w.name) || !isCosignerName(w.name)) return undefined;
       const k = w.pk.toLowerCase();
+      if (k === m.bb.log_pk || !ed25519IsStrictPoint(hexToBytes(k))) return undefined; // the log cannot witness itself
       if (keys.has(k)) return undefined;
       keys.add(k);
       names.add(w.name);
@@ -105,6 +106,7 @@ export interface LogEvidence {
 
 const kidOf = (pk: Uint8Array): string => H(authorKeyId('ed25519', pk));
 const hex32 = (x: unknown): x is string => isHex(x, 32);
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 interface Binding {
   /** Allowed header types; undefined = any (unrecognised body, X-22). */
@@ -223,6 +225,10 @@ export interface LogStructure {
   notices: NoticeRef[];
   /** Seq of the first bound `election_close` entry, if any (used when the protocol phases are unknown). */
   closeSeq?: number;
+  /** Receipts carried inside the export, unparsed: unsigned additions by whoever made it, judged like any sample (X-35). */
+  receipts: readonly unknown[];
+  /** False when no export of this log could be read, so `tree` says nothing about what the log holds. */
+  read: boolean;
 }
 
 const fnd = (code: ErrorCode, detail: string, seq?: number, cls: FindingClass = 'F'): Finding =>
@@ -249,6 +255,7 @@ export function verifyLogStructure(
   const tree = new MerkleTree();
   const out: LogStructure = {
     ok: false, findings, warnings, origin, logPk, tree, checkpoints: [], headers: [], bindings: [], records: new Map(), notices: [],
+    receipts: [], read: false,
   };
   const done = (): LogStructure => {
     out.ok = !findings.some((f) => f.cls === 'F');
@@ -256,7 +263,9 @@ export function verifyLogStructure(
   };
 
   if (m.bb.log_id !== expectedLogId(origin)) F('E_LOG_BINDING', 'manifest bb.log_id is not SHA-256 of the election log origin');
-  const parsed = bundleFromJson(ev.board);
+  // X-35: a malformed receipt inside the export is a bad receipt, not a bad export; it must not decide the verdict.
+  const embedded = isObj(ev.board) && Array.isArray(ev.board['receipts']) ? ev.board['receipts'] as unknown[] : undefined;
+  const parsed = bundleFromJson(embedded === undefined ? ev.board : { ...(ev.board as object), receipts: [] });
   if (!parsed.ok) {
     F('E_LOG_FORMAT', `log export invalid: ${parsed.error.message}`);
     return done();
@@ -266,6 +275,8 @@ export function verifyLogStructure(
     F('E_LOG_BINDING', `log origin ${b.origin} is not ${origin}`);
     return done();
   }
+  out.receipts = embedded ?? [];
+  out.read = true;
   // The bundle's own copy of the log key is self-attested; a different value means a different log.
   if (!bytesEqual(b.policy.logPublicKey, logPk)) F('E_LOG_BINDING', 'log export names a log key other than manifest bb.log_pk');
 
@@ -337,17 +348,18 @@ export function verifyLogStructure(
 
   // Tree heads in the export.
   const bySize = new Map<number, Checkpoint>();
+  const signedRoots = new Map<number, Uint8Array>();
   for (const note of b.checkpoints) {
     const cp = signedNote(note, origin, logPk);
     if (typeof cp === 'string') {
       F('E_LOG_CHECKPOINT', `tree head rejected: ${cp}`);
       continue;
     }
+    // X-26: two signed roots for one size are a fork even when both lie beyond the exported entries.
+    const other = signedRoots.get(cp.size);
+    if (other !== undefined && !bytesEqual(other, cp.root)) F('E_LOG_FORK', `two log-signed roots for size ${cp.size}`);
+    signedRoots.set(cp.size, cp.root);
     const prev = bySize.get(cp.size);
-    if (prev !== undefined && !bytesEqual(prev.root, cp.root)) {
-      F('E_LOG_FORK', `two log-signed roots for size ${cp.size}`);
-      continue;
-    }
     const v = againstTree(cp, tree);
     if (v !== undefined) {
       F(v[0], `tree head: ${v[1]}`);
@@ -363,9 +375,9 @@ export function verifyLogStructure(
 
   // Views obtained elsewhere (QV-18 §9.5). Only log-signed notes are evidence (X-26).
   for (const note of ev.observed ?? []) {
-    const cp = typeof note === 'string' ? signedNote(note, origin, logPk) : 'not a string';
-    if (typeof cp === 'string') {
-      warnings.push(`observed tree head ignored (not evidence): ${cp}`);
+    const cp = typeof note === 'string' ? logSignedHead(note, origin, logPk) : undefined;
+    if (cp === undefined) {
+      warnings.push(`observed tree head ignored (not evidence): ${typeof note === 'string' ? 'no valid signature of this log' : 'not a string'}`);
       continue;
     }
     const v = againstTree(cp, tree);
@@ -616,11 +628,29 @@ export interface ReceiptOutcome {
   findings: Finding[];
 }
 
+const only = (x: Record<string, unknown>, known: readonly string[]): boolean => Object.keys(x).every((k) => known.includes(k));
+
+/** Why an honoured promise is still not a well-formed receipt (closed schema, QV-16 §5.5 rule 7; QV-18 §7.1). */
+function receiptFault(raw: Record<string, unknown>, rc: Receipt, logPk: Uint8Array): string | undefined {
+  if (!only(raw, ['origin', 'seq', 'leaf_hash', 'sequenced_at', 'checkpoint_deadline', 'promise_sig', 'inclusion'])) return 'receipt has unknown members';
+  if ('inclusion' in raw) {
+    const inc = raw['inclusion'];
+    if (!isObj(inc) || !only(inc, ['tree_size', 'path', 'checkpoint_note'])) return 'receipt inclusion malformed';
+    const full = receiptFromJson(raw);
+    if (!full.ok) return full.error.message;
+    rc = full.value;
+  }
+  const v = verifyReceipt(rc, logPk);
+  return v.ok ? undefined : v.error.message;
+}
+
 /**
- * QV-34 `chk.receipts.sample` / QV-05 G-V2. Each claim: the log-key promise and any inclusion proof verify; the promised
- * leaf is the log's leaf at that seq (else broken promise: dropped/replaced entry, e.g. a silently dropped revote);
- * the receipt's own tree head is a prefix of the log (else split view / rollback); the entry is the claimant's own voter
- * envelope (else clash: the server handed the voter a receipt for someone else's ballot).
+ * QV-34 `chk.receipts.sample` / QV-05 G-V2. Each claim: the promise is signed by the log key; the promised leaf is the
+ * log's leaf at that seq (else broken promise: dropped/replaced entry, e.g. a silently dropped revote); the receipt's own
+ * log-signed tree head is a prefix of the log (else split view / rollback); the deadline and the inclusion proof are right;
+ * the entry is the claimant's own voter envelope (else clash: the server handed the voter a receipt for someone else's
+ * ballot). The order matters: everything after the promise signature that the log key did not sign (inclusion path, sizes,
+ * extra members, the claim around the receipt) is judged only after the signed evidence, so it can never hide it (X-27).
  * `ballotCodeAt(seq)` returns the ballot code (hex) of the voter envelope at seq, when known.
  */
 export function verifyReceiptClaims(
@@ -629,24 +659,28 @@ export function verifyReceiptClaims(
   ballotCodeAt: (seq: number) => string | undefined,
 ): ReceiptOutcome {
   const findings: Finding[] = [];
-  if (claims.length === 0) return { status: 'not_run', findings };
+  // Without a readable export there is nothing to hold a promise against; the export itself already failed.
+  if (!ls.read || (claims.length === 0 && ls.receipts.length === 0)) return { status: 'not_run', findings };
   let failed = false;
   const F = (code: ErrorCode, d: string, seq: number | undefined, cls: FindingClass): void => {
     failed = true;
     findings.push(fnd(code, d, seq, cls));
   };
   const holders = new Map<number, string>();
-  for (const claim of claims) {
-    const r = receiptFromJson(claim?.receipt);
-    if (!r.ok || typeof claim.voter !== 'string') {
+  const samples = [...ls.receipts.map((s) => [s, true] as const), ...claims.map((s: unknown) => [s, false] as const)];
+  for (const [sample, embedded] of samples) {
+    // A bare receipt is judged like a claim that names no holder.
+    const claim: Record<string, unknown> = isObj(sample) && 'receipt' in sample ? sample : { receipt: sample };
+    const raw = claim['receipt'];
+    const p = isObj(raw) ? promiseFromJson(raw) : undefined;
+    if (!isObj(raw) || p === undefined || !p.ok) {
       // Not evidence of anything: fails the named check, does not flip the verdict (X-27).
       F('E_LOG_RECEIPT', 'receipt malformed', undefined, 'I');
       continue;
     }
-    const rc = r.value;
-    const v = verifyReceipt(rc, ls.logPk);
-    if (!v.ok || rc.origin !== ls.origin) {
-      F('E_LOG_RECEIPT', `receipt does not verify under the election log key: ${v.ok ? 'origin mismatch' : v.error.message}`, rc.seq, 'I');
+    const rc = p.value;
+    if (rc.origin !== ls.origin || !verifyPromise(rc, ls.logPk)) {
+      F('E_LOG_RECEIPT', `receipt does not verify under the election log key: ${rc.origin !== ls.origin ? 'origin mismatch' : 'promise signature invalid'}`, rc.seq, 'I');
       continue;
     }
     // From here the receipt is a valid log-key promise: anything the log fails to honour is conclusive (F).
@@ -659,29 +693,38 @@ export function verifyReceiptClaims(
       F('E_LOG_RECEIPT', 'broken promise: the log holds a different entry at the receipt seq (dropped or replaced)', rc.seq, 'F');
       continue;
     }
-    if (rc.inclusion !== undefined) {
-      const cp = parseCheckpoint(rc.inclusion.checkpointNote);
-      const bad = cp.ok ? againstTree(cp.value, ls.tree) : undefined;
-      if (bad !== undefined) F(bad[0], `receipt tree head: ${bad[1]}`, rc.seq, 'F');
-    }
-    // Voter binding (clash, R-01 §11.2 #4). Not provable to third parties (anyone can fetch any receipt): ALARM (X-28).
-    const h = ls.headers[rc.seq];
-    const bind = ls.bindings[rc.seq];
-    const ownKid = hex32(claim.voter) ? kidOf(hexToBytes(claim.voter)) : '';
-    if (h === undefined || bind?.voter === undefined || bind.voter !== claim.voter || H(h.author) !== ownKid) {
-      F('E_LOG_RECEIPT_CLASH', 'receipt names an entry that is not this voter\'s ballot', rc.seq, 'ALARM');
+    const note = isObj(raw['inclusion']) ? raw['inclusion']['checkpoint_note'] : undefined;
+    const head = typeof note === 'string' ? logSignedHead(note, ls.origin, ls.logPk) : undefined;
+    const bad = head === undefined ? undefined : againstTree(head, ls.tree);
+    if (bad !== undefined) {
+      F(bad[0], `receipt tree head: ${bad[1]}`, rc.seq, 'F');
       continue;
     }
-    if (claim.code !== undefined && ballotCodeAt(rc.seq) !== claim.code) {
+    const { voter, code } = claim;
+    const fault = receiptFault(raw, rc, ls.logPk) ?? (!only(claim, ['receipt', 'voter', 'code']) ? 'claim has unknown members'
+      : voter === undefined && !embedded ? 'the claim names no voter' : undefined);
+    if (fault !== undefined) F('E_LOG_RECEIPT', fault, rc.seq, 'I');
+    // Voter binding (clash, R-01 §11.2 #4). Not provable to third parties (anyone can fetch any receipt): ALARM (X-28).
+    if (voter !== undefined) {
+      const h = ls.headers[rc.seq];
+      const bind = ls.bindings[rc.seq];
+      const ownKid = hex32(voter) ? kidOf(hexToBytes(voter)) : '';
+      if (h === undefined || bind?.voter === undefined || bind.voter !== voter || H(h.author) !== ownKid) {
+        F('E_LOG_RECEIPT_CLASH', 'receipt names an entry that is not this voter\'s ballot', rc.seq, 'ALARM');
+        continue;
+      }
+    }
+    if (code !== undefined && ballotCodeAt(rc.seq) !== code) {
       F('E_LOG_RECEIPT_CLASH', 'ballot code at the receipt seq differs from the code the voter recorded', rc.seq, 'ALARM');
       continue;
     }
+    if (typeof voter !== 'string') continue;
     const prev = holders.get(rc.seq);
-    if (prev !== undefined && prev !== claim.voter) {
+    if (prev !== undefined && prev !== voter) {
       F('E_LOG_RECEIPT_CLASH', 'two voters hold receipts for the same entry', rc.seq, 'ALARM');
       continue;
     }
-    holders.set(rc.seq, claim.voter);
+    holders.set(rc.seq, voter);
   }
   return { status: failed ? 'fail' : 'pass', findings };
 }

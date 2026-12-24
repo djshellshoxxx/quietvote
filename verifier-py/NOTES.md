@@ -12,14 +12,27 @@ vectors do not cover, not changed here because the claim or export shape is not
 pinned by a spec, or the fix belongs to the other implementation:
 
 * A receipt sample without `voter` passes here and fails `chk.receipts.sample` in TypeScript.
-* Receipts embedded in the board export are judged as samples here; TypeScript
-  ignores them, and rejects the whole export when one is malformed.
-* A signed, unhonoured promise with a bad inclusion proof is fatal here (X-27);
-  TypeScript reports it as a non-fatal malformed receipt.
-* Sampled receipts do not require `checkpoint_deadline = sequenced_at + 30 s`
-  here; the receipt chain does (QV-18 §7.1).
 * The receipt chain here also excludes a witness whose timestamp goes backwards
   between the two heads (X-29).
+
+## Hostile log and receipt input (2026-12-24)
+
+The comparator now also runs `packages/protocol/test/helpers/hostile-log.ts`, where
+finding codes and fatality must match, not only verdicts and named checks. Changes here:
+
+* `parse_promise` authenticates only what the log key signed. Unknown members,
+  an unusable `inclusion` or a signed deadline other than +30 s no longer hide a
+  broken promise; on an honoured promise each fails `chk.receipts.sample` only (X-27).
+* A log-signed head that contradicts the export is `E_LOG_ROLLBACK` (larger) or
+  `E_LOG_FORK` (other root) wherever it came from, no longer `E_LOG_CHECKPOINT`
+  or `E_LOG_RECEIPT` (X-26).
+* `log_signed_head` reads an observed or receipt head from the note text and one
+  valid log signature line; other lines are unsigned and cannot discard it (X-26).
+* A long name of an unknown signer no longer rejects a note (C2SP sets no limit);
+  the 255-byte limit applies to trusted witness names.
+* An unreadable export leaves the witness and time gates unmet (`fail`), and an
+  export of another log leaves receipts `not_run` (X-35).
+* An excluded non-monotone witness is a non-fatal `E_LOG_WITNESS` finding (X-29).
 
 ## Recovered archive text/shape refusal (2026-12-02)
 

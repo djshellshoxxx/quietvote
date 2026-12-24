@@ -88,7 +88,7 @@ safest reading was taken. Items marked **[X-n]** are spec errata (for the QV-16 
 * **[X-23] Witness keys.** QV-16 `bb` has only `witness_quorum`; QV-18 REQ-020 requires the manifest to carry the witness list. Added
   optional `bb.witnesses: [{name, pk}]` (Ed25519 tlog-cosignature 0x04 only; distinct names/keys, strict points, not the log key,
   quorum <= list). Trust order: manifest list (hash-pinned), else caller anchors (`log.witnesses`, reported as a caveat); the export's
-  own `policy` is never trusted. `witness_quorum > 0` without enough trusted keys is `E_LOG_WITNESS` (F). ML-DSA-44 is not supported.
+  own `policy` is never trusted. Caller anchors follow the same rules (2026-12-24: not the log key, cosigner names per C2SP). `witness_quorum > 0` without enough trusted keys is `E_LOG_WITNESS` (F). ML-DSA-44 is not supported.
 * **[X-24] Quorum 0.** QV-18 REQ-023 wants a `none_acknowledged` flag that QV-16's closed schema lacks; QV-16 allows 0 with an
   unwitnessed caveat. Followed QV-16/QV-34: `chk.board.witness = not_run`, caveat `NOT WITNESSED`, times reported unwitnessed.
 * **[X-25] Gating and witnessed times.** election-open needs a quorum-witnessed head of size in `[max(seq dkg-final, seq roll-commit)+1,
@@ -100,8 +100,18 @@ safest reading was taken. Items marked **[X-n]** are spec errata (for the QV-16 
 * **[X-26] Evidence rule.** Only log-signed notes are evidence. Externally observed heads (`log.observed`: pins, gossip, witness
   monitoring) that do not parse/verify are warnings; a log-signed head larger than the log is `E_LOG_ROLLBACK`, a different prefix root
   `E_LOG_FORK` (both F). Two log-signed roots for one size in the export are `E_LOG_FORK`; a missing full-size head is `E_LOG_CHECKPOINT`.
+  For evidence (observed heads, receipt heads) only the note text and one valid log signature line count (`board.logSignedHead`,
+  2026-12-24): whoever relayed a note can append a junk line, and that must not turn a contradicting signed head into a warning. Heads
+  in the export itself, which also carry the cosignatures, keep the strict parse of the whole note.
 * **[X-27] Receipts.** A receipt whose promise verifies under `bb.log_pk` but is not honoured (seq beyond the log, another leaf at seq,
   receipt head not a prefix) is F. A malformed or non-log-signed receipt is class I: `chk.receipts.sample` fails, the verdict does not.
+  Order (2026-12-24): the signed promise is compared with the log first, then the log-signed receipt head (codes as in X-26), and only
+  then the deadline, the inclusion proof, unknown members (QV-16 §5.5 rule 7) and the claim around the receipt. Nothing the log key did
+  not sign can turn a broken promise into class I. Before, an emptied inclusion path did exactly that here (Python was right).
+* **[X-35] Receipts inside the export.** QV-18 §12 lets an export carry receipts that voters contributed and §13 step 10 checks each
+  against the tree. They are judged like caller samples (X-27), without a holder, so without X-28. A malformed one is a bad receipt, not
+  a bad export. An export that cannot be read, or that belongs to another log, holds nothing to compare: `chk.receipts.sample` stays
+  `not_run`. A caller sample that names no `voter` keeps class I once its promise is honoured (undecided, see the comparator output).
 * **[X-28] Clash.** The receipt holder's key must be the entry's author and the envelope's `voter` (and the recorded code must match when
   given); two claimants for one entry are flagged. These are ALARM: anyone can fetch any receipt, so a claim alone proves nothing to a
   third party (same reasoning as X-10). `verifyReceiptChain` (voter side) fails closed on the same mismatch.

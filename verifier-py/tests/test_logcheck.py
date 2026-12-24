@@ -192,6 +192,50 @@ class TestStableLog(unittest.TestCase):
         self.assertEqual(report['verdict'], 'FAIL')
         self.assertTrue(any(f['code'] == 'E_LOG_RECEIPT' and f['fatal'] for f in report['findings']))
 
+    def test_no_unsigned_part_of_a_receipt_hides_a_broken_promise(self):
+        def path(r): r['inclusion']['path'] = []
+        def long_path(r): r['inclusion']['path'] = [b64(bytes(32))] * 65
+        def size(r): r['inclusion']['tree_size'] = 'x'
+        def head(r): r['inclusion']['checkpoint_note'] = 'junk'
+        def member(r): r['status'] = 'included'
+        def deadline(r): r.update(self.promise(r, deadline=r['sequenced_at'] + 60))
+        vectors = {v['id']: v for v in read('vectors.json')['vectors']}
+        for change in (path, long_path, size, head, member, deadline):
+            for name, fatal in (('receipt-tail-dropped', True), ('receipt-inclusion-older-head', False)):
+                with self.subTest(change=change.__name__, vector=name):
+                    bundle, evidence = vector_input(TREE, vectors[name]['input'])
+                    sample = evidence['receipts'][0]
+                    change(sample['receipt'])
+                    for kwargs in ({'receipts': [sample]}, {'receipts': [{**sample, 'comment': ''}]},
+                                   {'board': {**evidence['board'], 'receipts': [sample['receipt']]}, 'receipts': []}):
+                        report = verify_bundle(bundle, log={**evidence, **kwargs})
+                        self.assertEqual(report['verdict'], 'FAIL' if fatal else 'PASS')
+                        self.assertEqual(report['checks']['chk.receipts.sample'], 'fail')
+                        self.assertEqual({(f['code'], f['fatal']) for f in report['findings']}, {('E_LOG_RECEIPT', fatal)})
+
+    @staticmethod
+    def promise(receipt, deadline):
+        """The fixture's (public, synthetic) log key signs the same promise with another deadline."""
+        seed = hashlib.sha256(b'vec-log-layer/log').digest()
+        origin = receipt['origin'].encode()
+        message = (b'QV-RECEIPT-v1\0' + len(origin).to_bytes(2, 'big') + origin + receipt['seq'].to_bytes(8, 'big')
+                   + base64.b64decode(receipt['leaf_hash']) + receipt['sequenced_at'].to_bytes(8, 'big') + deadline.to_bytes(8, 'big'))
+        return {'checkpoint_deadline': deadline, 'promise_sig': b64(ed25519.sign(seed, message))}
+
+    def test_contradicting_signed_heads_are_fork_or_rollback(self):
+        seed = hashlib.sha256(b'vec-log-layer/log').digest()
+        origin, pk = self.board['origin'], ed25519.public_key(seed)
+        def signed(size, fill):
+            text = f'{origin}\n{size}\n{b64(bytes([fill]) * 32)}\n'
+            identifier = hashlib.sha256(origin.encode() + b'\n\x01' + pk).digest()[:4]
+            return f'{text}\n— {origin} {b64(identifier + ed25519.sign(seed, text.encode()))}\n'
+        honest = self.board['checkpoints']
+        for extra, codes in (([signed(5, 1)], ['E_LOG_FORK']), ([signed(900, 1)], ['E_LOG_ROLLBACK']),
+                             ([signed(900, 1), signed(900, 2)], ['E_LOG_FORK', 'E_LOG_ROLLBACK'])):
+            with self.subTest(codes=codes):
+                self.board['checkpoints'] = honest + extra
+                self.assertEqual(self.report()['codes'], codes)
+
     def test_malformed_transport_is_a_failure_without_exceptions(self):
         for field, value in [('entries', None), ('tree_size', True), ('checkpoints', {}), ('root_b64', '!!!!'),
                              ('redactions', [{'seq': []}]), ('policy', None), ('spec', 'QV-19'), ('generator', []),
@@ -203,6 +247,7 @@ class TestStableLog(unittest.TestCase):
                 report = verify_bundle(self.bundle, log={'board': bad})
                 self.assertEqual(report['verdict'], 'FAIL')
                 self.assertEqual(report['checks']['chk.board.append_only'], 'fail')
+                self.assertNotEqual(report['checks']['chk.board.witness'], 'pass')
         del self.board['receipts']
         self.assertEqual(self.report()['verdict'], 'FAIL')
 

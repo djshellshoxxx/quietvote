@@ -261,6 +261,15 @@ test('witnesses: below quorum, wrong key, tampered cosignature, non-monotone, no
   r = await verify(nw.bundle, { board: nv.json, witnesses: WITNESSES });
   assert.equal(r.verdict, 'PASS', JSON.stringify(r.findings));
   assert.ok(r.caveats.some((c) => c.includes('supplied by the verifier caller')));
+  // X-23 holds for caller anchors too: the log cannot be its own witness, and a name must be a cosigner name
+  const op: Cosig = { name: 'op', key: kp(SEED, 'log'), ts: vo };
+  const alone = (ts: number): Cosig[] => [...cos(ts, 'w1'), { ...op, ts }];
+  const own = view(nw, stdHeads(nw, { setup: alone(vo - 3600), ballots: alone(vo + 3600), close: alone(vc + 60), final: alone(vc + 120) }));
+  r = await verify(nw.bundle, { board: own.json, witnesses: [WITNESSES[0]!, { name: 'op', pk: H(op.key.publicKey) }] });
+  fail(r);
+  for (const name of ['w\u0085x', 'w x', 'w+x', 'w\u0001x', '', 'w'.repeat(256)]) {
+    fail(await verify(nw.bundle, { board: nv.json, witnesses: [...WITNESSES.slice(0, 2), { name, pk: H(W3.publicKey) }] }));
+  }
   // self-attested witness policy inside the export is never used
   const selfAttested = mutJson(nv, (j) => (j.policy.witness_policy = { quorum: 2, none_acknowledged: false, witnesses: WITNESSES.map((w) => ({ name: w.name, alg: 'ed25519', pk_b64: b64(Buffer.from(w.pk, 'hex')) })) }));
   r = await verify(nw.bundle, { board: selfAttested });

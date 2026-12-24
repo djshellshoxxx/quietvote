@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ed25519Keypair } from '@quietvote/crypto';
 import {
-  BoardLog, MemoryBoardStore, authorKeyId, buildEntry, checkBrokenPromise, checkFork, checkInconsistent, decodeHeader,
-  encodeHeader, parseCheckpoint, receiptFromJson, receiptToJson, signCheckpoint, toHex, utf8, verifyConsistency,
-  verifyInclusion, verifyLogSignature, verifyPinAdvance, verifyReceipt, witnessStatus, hashLeaf, grammarStep, newGrammar,
+  BoardLog, MemoryBoardStore, authorKeyId, b64, buildEntry, checkBrokenPromise, checkFork, checkInconsistent, decodeHeader,
+  encodeHeader, isCosignerName, logSignedHead, parseCheckpoint, promiseFromJson, receiptFromJson, receiptToJson, signCheckpoint, toHex, utf8, verifyConsistency,
+  verifyInclusion, verifyLogSignature, verifyPinAdvance, verifyPromise, verifyReceipt, witnessStatus, hashLeaf, grammarStep, newGrammar,
 } from '../src/index.ts';
 import { LOG, NOW, ORG, ORIGIN, POLICY, W1, W2, W3, cosign, kp, mk, newLog, register, resolveAuthorKey, seedBytes } from './helpers.ts';
 
@@ -213,6 +213,14 @@ test('receipts: promise, inclusion, JSON round trip, tamper and broken-promise e
   const bad = { ...full.value, inclusion: { ...(full.value.inclusion as NonNullable<typeof full.value.inclusion>), path: [] } };
   assert.equal(verifyReceipt(bad, LOG.publicKey).ok, false, 'path tamper');
   assert.equal(receiptFromJson({ origin: 1 }).ok, false);
+  // the promise stands on the log signature alone: no unsigned part of the receipt can take it away
+  const junk = { ...receiptToJson(full.value), inclusion: 'junk', status: 'included' };
+  const p = promiseFromJson(junk);
+  assert.ok(!receiptFromJson(junk).ok && p.ok && verifyPromise(p.value, LOG.publicKey));
+  assert.ok(verifyPromise(bad, LOG.publicKey) && !verifyPromise(bad, W1.publicKey));
+  for (const change of [{ seq: 4 }, { seq: -1 }, { sequencedAt: 1 }, { checkpointDeadline: 1 }, { origin: 'x' }, { leafHash: new Uint8Array(32) }]) {
+    assert.equal(verifyPromise({ ...full.value, ...change }, LOG.publicKey), false, JSON.stringify(change));
+  }
   assert.equal(receiptFromJson(null).ok, false);
 
   // broken promise: a log that signed a receipt for leaf L, later shows a different leaf at that seq.
@@ -226,6 +234,21 @@ test('receipts: promise, inclusion, JSON round trip, tamper and broken-promise e
   if (!note.ok || !other.ok || !proof.ok) return;
   assert.ok(checkBrokenPromise(pending, note.value, other.value.leafHash, proof.value, LOG.publicKey).ok);
   assert.equal(checkBrokenPromise(pending, note.value, pending.leafHash, proof.value, LOG.publicKey).ok, false);
+});
+
+test('signed notes: key names follow C2SP, and unsigned lines cannot discard a log-signed head', () => {
+  const note = signCheckpoint(ORIGIN, 7, new Uint8Array(32).fill(1), LOG.secretKey, LOG.publicKey);
+  const line = (name: string, bytes = 68): string => `\u2014 ${name} ${b64(new Uint8Array(bytes))}\n`;
+  for (const name of ['a\ufeffb', 'a\u007fb', 'a\u200bb', '\u{1f512}', 'a'.repeat(300)]) assert.ok(parseCheckpoint(note + line(name)).ok, JSON.stringify(name));
+  const bad = ['', 'a b', 'a+b', 'a\u0085b', 'a\u00a0b', 'a\u2028b', 'a\u3000b', 'a\u0000b', 'a\u001bb', 'a\tb', 'a\rb', 'a\ud800b'];
+  for (const name of bad) {
+    assert.equal(parseCheckpoint(note + line(name)).ok, false, JSON.stringify(name));
+    assert.equal(logSignedHead(note + line(name), ORIGIN, LOG.publicKey)?.size, 7, JSON.stringify(name));
+  }
+  assert.ok(isCosignerName('a'.repeat(255)) && !isCosignerName('a'.repeat(256)) && !isCosignerName('\u20ac'.repeat(86)));
+  assert.equal(logSignedHead(note, ORIGIN, W1.publicKey), undefined, 'other key');
+  assert.equal(logSignedHead(note, ORIGIN.replace(/.$/, 'b'), LOG.publicKey), undefined, 'other log');
+  for (const n of ['', 'junk', '\n\n', note.replace('\n7\n', '\n8\n'), note.replace('\n\n', '\nx\n\n')]) assert.equal(logSignedHead(n, ORIGIN, LOG.publicKey), undefined);
 });
 
 test('witness cosignatures: quorum, distinctness, forgery, wrong key, non-policy, unsupported alg', () => {

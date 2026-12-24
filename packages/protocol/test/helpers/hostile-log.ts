@@ -1,0 +1,192 @@
+// Hostile log and receipt input that the frozen log-layer vectors do not cover. One table, two readers:
+// test/hostile-log.test.ts runs it on the TypeScript verifier, scripts/compare-verifiers.ts on both verifiers.
+// The cases start from the public log-layer fixtures; the fixture log key (a test key) signs what an operator could sign.
+import { readFileSync } from 'node:fs';
+import { ed25519Sign, type Ed25519Keypair } from '@quietvote/crypto';
+import { MerkleTree, b64, promiseMessage, receiptToJson, signCheckpoint, signPromise, unb64, unb64u, type ReceiptJson } from '@quietvote/board';
+import type { CheckId, ElectionBundle, LogEvidence } from '../../src/index.ts';
+import { kp } from './sim.ts';
+
+const SEED = 'vec-log-layer';
+const DIR = new URL('../../../../test-vectors/v1/elections/log-layer-4v/', import.meta.url);
+type Json = Record<string, any>;
+const read = (name: string): Json => JSON.parse(readFileSync(new URL(name, DIR), 'utf8')) as Json;
+
+export interface HostileCase {
+  id: string;
+  bundle: ElectionBundle;
+  log: LogEvidence;
+  verdict: 'PASS' | 'FAIL';
+  /** Exact set of findings outside class L, as `CODE` or, for a fatal one, `CODE!`. */
+  findings: string[];
+  failed: CheckId[];
+}
+
+export const logKey: Ed25519Keypair = kp(SEED, 'log');
+
+interface View { bundle: ElectionBundle; board: Json; tree: MerkleTree; origin: string }
+function view(prefix: string): View {
+  const bundle = read(`${prefix}bundle.json`) as unknown as ElectionBundle;
+  const board = read(`${prefix}board.json`);
+  const tree = new MerkleTree();
+  for (const e of board['entries']) tree.appendLeaf(unb64u(e.header_b64u)!);
+  return { bundle, board, tree, origin: board['origin'] as string };
+}
+
+/** An export that cannot be read leaves every gate of the manifest unmet as well (QV-34 §9.1 #5, X-25). */
+const UNREADABLE = ['E_LOG_FORMAT!', 'E_LOG_WITNESS!', 'E_TIME_WINDOW!'];
+const NO_LOG: CheckId[] = ['chk.board.append_only', 'chk.board.witness', 'chk.time.window'];
+const RECEIPTS: CheckId[] = ['chk.receipts.sample'];
+
+/** Junk that a relay, or the holder, can put into the unsigned parts of a receipt or of the claim around it. */
+const JUNK: [name: string, change: (claim: Json) => void][] = [
+  ['path-emptied', (c) => { c['receipt'].inclusion.path = []; }],
+  ['path-not-an-array', (c) => { c['receipt'].inclusion.path = 'none'; }],
+  ['path-over-64', (c) => { c['receipt'].inclusion.path = Array(65).fill(b64(new Uint8Array(32))); }],
+  ['tree-size-junk', (c) => { c['receipt'].inclusion.tree_size = '24'; }],
+  ['tree-size-other', (c) => { c['receipt'].inclusion.tree_size += 1; }],
+  ['inclusion-null', (c) => { c['receipt'].inclusion = null; }],
+  ['inclusion-extra-member', (c) => { c['receipt'].inclusion.note = ''; }],
+  ['head-junk', (c) => { c['receipt'].inclusion.checkpoint_note = 'junk'; }],
+  ['head-missing', (c) => { delete c['receipt'].inclusion.checkpoint_note; }],
+  ['receipt-extra-member', (c) => { c['receipt'].status = 'included'; }],
+  ['claim-extra-member', (c) => { c['comment'] = ''; }],
+];
+
+/** Names of unknown signers. C2SP: no Unicode space, no plus, no control character below U+0020; nothing else is excluded. */
+const GOOD_NAMES: Record<string, string> = {
+  'bom': 'a\ufeffb', 'del': 'a\u007fb', 'c1-control': 'a\u009fb', 'zero-width': 'a\u200bb', '256-bytes': 'a'.repeat(256), 'astral': '\u{1f512}',
+};
+const BAD_NAMES: Record<string, string> = {
+  'nel': 'a\u0085b', 'nul': 'a\u0000b', 'esc': 'a\u001bb', 'unit-separator': 'a\u001fb', 'nbsp': 'a\u00a0b', 'ideographic-space': 'a\u3000b', 'plus': 'a+b',
+  'lone-surrogate': 'a\ud800b',
+};
+
+export function hostileLogCases(): HostileCase[] {
+  const honest = view('');
+  const adv = view('adv-');
+  const vectors = read('vectors.json')['vectors'] as Json[];
+  const claimOf = (id: string): Json => structuredClone(vectors.find((v) => v['id'] === id)!['input'].receipts[0]) as Json;
+  const cases: HostileCase[] = [];
+  const add = (id: string, v: View, log: Omit<LogEvidence, 'board'> & { board?: Json }, findings: string[] = [], failed: CheckId[] = []): void => {
+    cases.push({
+      id, bundle: v.bundle, log: { ...log, board: log.board ?? v.board },
+      verdict: findings.some((f) => f.endsWith('!')) ? 'FAIL' : 'PASS', findings, failed,
+    });
+  };
+
+  // ---- a signed promise the log does not honour stays proof, whatever the unsigned parts say (X-27)
+  for (const id of ['receipt-tail-dropped', 'receipt-broken-promise-dropped-revote']) {
+    for (const [name, change] of JUNK) {
+      const c = claimOf(id);
+      change(c);
+      add(`${id}/${name}`, adv, { receipts: [c as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
+    }
+    const anonymous = claimOf(id);
+    delete anonymous['voter'];
+    add(`${id}/no-holder-named`, adv, { receipts: [anonymous as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
+    add(`${id}/bare-receipt`, adv, { receipts: [anonymous['receipt'] as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
+    // The log key signed a deadline other than sequenced_at + 30: still its promise.
+    const late = claimOf(id);
+    late['receipt'] = resign(late['receipt'] as ReceiptJson, 60);
+    add(`${id}/signed-other-deadline`, adv, { receipts: [late as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
+  }
+  // ---- the same junk on an honoured promise is nobody's fault but the holder's: the named check fails, the verdict stands
+  for (const [name, change] of JUNK) {
+    const c = claimOf('receipt-inclusion-older-head');
+    change(c);
+    add(`receipt-honoured/${name}`, honest, { receipts: [c as never] }, ['E_LOG_RECEIPT'], RECEIPTS);
+  }
+  const late = claimOf('receipt-inclusion-older-head');
+  late['receipt'] = resign(late['receipt'] as ReceiptJson, 60);
+  add('receipt-honoured/signed-other-deadline', honest, { receipts: [late as never] }, ['E_LOG_RECEIPT'], RECEIPTS);
+
+  // ---- a log-signed receipt head that is not a prefix of the export, path emptied so that the proof itself fails
+  const sharedSeq = claimOf('receipt-inclusion-older-head')['receipt'].seq as number;
+  for (const [name, size, code] of [['fork', 22, 'E_LOG_FORK!'], ['rollback', honest.tree.size, 'E_LOG_ROLLBACK!']] as const) {
+    const note = (honest.board['checkpoints'] as string[]).find((n) => n.split('\n')[1] === String(size))!;
+    const r = receiptToJson(signPromise(logKey.secretKey, honest.origin, sharedSeq, honest.tree.leafHash(sharedSeq)!, 1_793_000_000));
+    r.inclusion = { tree_size: size, path: [], checkpoint_note: note };
+    const c = { receipt: r, voter: claimOf('receipt-inclusion-older-head')['voter'] };
+    add(`receipt-head-${name}/path-emptied`, adv, { receipts: [c as never] }, [code], RECEIPTS);
+  }
+
+  // ---- receipts inside the export (QV-18 §12, §13 step 10): judged like any sample, and no holder is named there
+  const embed = (v: View, receipts: unknown[]): Json => ({ ...v.board, receipts });
+  const own = claimOf('receipt-inclusion-older-head')['receipt'] as ReceiptJson;
+  add('embedded/honoured', honest, { board: embed(honest, [own]) });
+  add('embedded/tail-dropped', adv, { board: embed(adv, [claimOf('receipt-tail-dropped')['receipt']]) }, ['E_LOG_RECEIPT!'], RECEIPTS);
+  const noProof = structuredClone(claimOf('receipt-tail-dropped')['receipt']) as Json;
+  noProof['inclusion'].path = [];
+  add('embedded/tail-dropped-path-emptied', adv, { board: embed(adv, [noProof]) }, ['E_LOG_RECEIPT!'], RECEIPTS);
+  for (const [name, junk] of [['empty-object', {}], ['number', 4], ['null', null], ['array', []], ['forged', { ...own, seq: own.seq + 1 }]] as const) {
+    add(`embedded/${name}`, honest, { board: embed(honest, [junk]) }, ['E_LOG_RECEIPT'], RECEIPTS);
+  }
+  add('embedded/not-an-array', honest, { board: embed(honest, { 0: own } as never) }, UNREADABLE, NO_LOG);
+  add('embedded/junk-beside-tail-dropped', adv, { board: embed(adv, [{}]), receipts: [claimOf('receipt-tail-dropped') as never] },
+    ['E_LOG_RECEIPT', 'E_LOG_RECEIPT!'], RECEIPTS);
+
+  // ---- signed heads in the export that contradict it (X-26)
+  const heads = honest.board['checkpoints'] as string[];
+  const signed = (size: number, byte: number): string =>
+    signCheckpoint(honest.origin, size, new Uint8Array(32).fill(byte), logKey.secretKey, logKey.publicKey);
+  const withHeads = (...extra: string[]): Json => ({ ...honest.board, checkpoints: [...heads, ...extra] });
+  const APPEND: CheckId[] = ['chk.board.append_only'];
+  add('heads/two-roots-inside', honest, { board: withHeads(signed(5, 1), signed(5, 2)) }, ['E_LOG_FORK!'], APPEND);
+  add('heads/two-roots-beyond-the-export', honest, { board: withHeads(signed(900, 1), signed(900, 2)) }, ['E_LOG_FORK!', 'E_LOG_ROLLBACK!'], APPEND);
+  add('heads/larger-than-the-export', honest, { board: withHeads(signed(900, 1)) }, ['E_LOG_ROLLBACK!'], APPEND);
+  add('heads/other-root', honest, { board: withHeads(signed(5, 1)) }, ['E_LOG_FORK!'], APPEND);
+
+  // ---- C2SP signed-note grammar of the unsigned signature lines. `junk` is a well-formed line of an unknown signer.
+  const junk = (name: string, payload = new Uint8Array(68)): string => `\u2014 ${name} ${b64(payload)}\n`;
+  const first = (line: string): Json => ({ ...honest.board, checkpoints: [heads[0]! + line, ...heads.slice(1)] });
+  for (const [name, signer] of Object.entries(GOOD_NAMES)) add(`note/unknown-signer-${name}`, honest, { board: first(junk(signer)) });
+  add('note/16-signature-lines', honest, { board: first(junk('someone').repeat(12)) });
+  add('note/5000-byte-signature', honest, { board: first(junk('someone', new Uint8Array(5004))) });
+  for (const [name, signer] of Object.entries(BAD_NAMES)) {
+    add(`note/signer-${name}`, honest, { board: first(junk(signer)) }, ['E_LOG_CHECKPOINT!', 'E_LOG_WITNESS!'], [...APPEND, 'chk.board.witness']);
+  }
+
+  // ---- a signed head that contradicts the export is proof whatever lines somebody put under it (X-26)
+  const ahead = signed(900, 1);
+  const LINES: Record<string, string> = {
+    ...Object.fromEntries(Object.entries(BAD_NAMES).map(([k, n]) => [`signer-${k}`, junk(n)])),
+    'line-without-dash': 'junk\n', 'no-final-newline': 'junk', 'empty-line': '\n', '129-lines': junk('someone').repeat(128),
+    'key-id-only': junk('someone', new Uint8Array(4)), 'payload-over-8192': junk('someone', new Uint8Array(9000)),
+    'bad-second-log-line': ahead.split('\n').at(-2)!.replace(/.{8}$/, 'AAAAAAA=') + '\n',
+  };
+  const older = claimOf('receipt-inclusion-older-head');
+  for (const [name, line] of Object.entries(LINES)) {
+    add(`observed-ahead/${name}`, honest, { observed: [ahead + line] }, ['E_LOG_ROLLBACK!'], APPEND);
+  }
+  add('observed-ahead/junk-line-first', honest, { observed: [ahead.replace('\n\n', '\n\njunk\n')] }, ['E_LOG_ROLLBACK!'], APPEND);
+  add('observed-junk/unsigned', honest, { observed: [ahead.replace('\n900\n', '\n901\n') + 'junk\n', 'junk', '', null as never, 5 as never] });
+  older['receipt'].inclusion.checkpoint_note = `${ahead}junk\n`;
+  add('receipt-head-ahead/junk-line', honest, { receipts: [older as never] }, ['E_LOG_ROLLBACK!'], RECEIPTS);
+  return cases;
+}
+
+/** Input the approved text does not decide. Listed so that the difference stays visible; never asserted. */
+export function undecidedLogCases(): { id: string; question: string; bundle: ElectionBundle; log: LogEvidence }[] {
+  const { bundle, board } = view('');
+  const claim = structuredClone((read('vectors.json')['vectors'] as Json[]).find((v) => v['id'] === 'receipt-inclusion-older-head')!['input'].receipts[0]) as Json;
+  delete claim['voter'];
+  const [head, ...rest] = board['checkpoints'] as string[];
+  const note = (id: string, question: string, lines: string): ReturnType<typeof undecidedLogCases>[number] =>
+    ({ id, question, bundle, log: { board: { ...board, checkpoints: [head! + lines, ...rest] } } });
+  const junk = (bytes: number): string => `\u2014 someone ${b64(new Uint8Array(bytes))}\n`;
+  return [
+    { id: 'receipt-without-holder', question: 'does an honoured receipt pass when nobody is named as its holder?', bundle, log: { board, receipts: [claim as never] } },
+    note('export-head-129-signature-lines', 'which limit on signature lines (C2SP: SHOULD have one, MUST accept 16)?', junk(68).repeat(129)),
+    note('export-head-9000-byte-signature', 'which limit on one signature?', junk(9000)),
+    note('export-head-key-id-only', 'may a signature line carry a key id and no signature (C2SP: 4+n bytes)?', junk(4)),
+    note('export-head-second-log-line-invalid', 'reject a head with one valid and one invalid log signature (C2SP: SHOULD)?', head!.split('\n')[4]!.replace(/.{8}$/, 'AAAAAAA=') + '\n'),
+  ];
+}
+
+/** The same promise signed by the log key with `checkpoint_deadline = sequenced_at + delay`. */
+export function resign(r: ReceiptJson, delay: number): ReceiptJson {
+  const deadline = r.sequenced_at + delay;
+  const sig = ed25519Sign(logKey.secretKey, promiseMessage(r.origin, r.seq, unb64(r.leaf_hash)!, r.sequenced_at, deadline));
+  return { ...r, checkpoint_deadline: deadline, promise_sig: b64(sig) };
+}

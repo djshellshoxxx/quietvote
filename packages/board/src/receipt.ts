@@ -27,12 +27,24 @@ export function signPromise(secretKey: Uint8Array, origin: string, seq: number, 
   return { origin, seq, leafHash, sequencedAt, checkpointDeadline, promiseSig };
 }
 
+/**
+ * True iff the log key signed this promise. This is all that makes a receipt evidence against the log: the deadline rule
+ * and `inclusion` are for a holder who wants a complete receipt. The inclusion proof is unsigned, so a caller that looks
+ * for a broken promise must compare the leaf with the log on this result alone, before it judges the proof. Total.
+ */
+export function verifyPromise(r: Omit<Receipt, 'inclusion'>, logPublicKey: Uint8Array): boolean {
+  try {
+    return ed25519Verify(logPublicKey, r.promiseSig, promiseMessage(r.origin, r.seq, r.leafHash, r.sequencedAt, r.checkpointDeadline));
+  } catch {
+    return false;
+  }
+}
+
 /** Verifies the promise signature, and the inclusion proof + checkpoint if present. Total. */
 export function verifyReceipt(r: Receipt, logPublicKey: Uint8Array): Result<{ treeSize: number | undefined }> {
   try {
     if (r.checkpointDeadline !== r.sequencedAt + MAX_MERGE_DELAY_S) return err('QV_BOARD_BAD_RECEIPT', 'bad deadline');
-    const msg = promiseMessage(r.origin, r.seq, r.leafHash, r.sequencedAt, r.checkpointDeadline);
-    if (!ed25519Verify(logPublicKey, r.promiseSig, msg)) return err('QV_BOARD_BAD_RECEIPT', 'promise signature invalid');
+    if (!verifyPromise(r, logPublicKey)) return err('QV_BOARD_BAD_RECEIPT', 'promise signature invalid');
     if (!r.inclusion) return ok({ treeSize: undefined });
     const cp = parseCheckpoint(r.inclusion.checkpointNote);
     if (!cp.ok) return err('QV_BOARD_BAD_RECEIPT', 'bad checkpoint in receipt');
@@ -67,7 +79,8 @@ export function receiptToJson(r: Receipt): ReceiptJson {
   return j;
 }
 
-export function receiptFromJson(x: unknown): Result<Receipt> {
+/** The signed fields only; `inclusion` and any unknown member are ignored, so neither can hide a promise. Total. */
+export function promiseFromJson(x: unknown): Result<Receipt> {
   try {
     const j = x as ReceiptJson;
     const leafHash = unb64(j.leaf_hash);
@@ -76,7 +89,18 @@ export function receiptFromJson(x: unknown): Result<Receipt> {
     if (!Number.isSafeInteger(j.seq) || !Number.isSafeInteger(j.sequenced_at) || !Number.isSafeInteger(j.checkpoint_deadline)) {
       return err('QV_BOARD_BAD_RECEIPT', 'malformed receipt');
     }
-    const r: Receipt = { origin: j.origin, seq: j.seq, leafHash, sequencedAt: j.sequenced_at, checkpointDeadline: j.checkpoint_deadline, promiseSig };
+    return ok({ origin: j.origin, seq: j.seq, leafHash, sequencedAt: j.sequenced_at, checkpointDeadline: j.checkpoint_deadline, promiseSig });
+  } catch {
+    return err('QV_BOARD_BAD_RECEIPT', 'malformed receipt');
+  }
+}
+
+export function receiptFromJson(x: unknown): Result<Receipt> {
+  try {
+    const promise = promiseFromJson(x);
+    if (!promise.ok) return promise;
+    const r = promise.value;
+    const j = x as ReceiptJson;
     if (j.inclusion) {
       const path = j.inclusion.path.map((p) => unb64(p));
       if (path.some((p) => !p || p.length !== 32) || typeof j.inclusion.checkpoint_note !== 'string' || !Number.isSafeInteger(j.inclusion.tree_size)) {

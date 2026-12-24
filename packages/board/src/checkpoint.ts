@@ -57,10 +57,19 @@ export function addCosignatures(note: string, lines: readonly string[]): string 
   return note + lines.join('');
 }
 
-const NAME_RE = /^[^\s+]+$/;
+/** C2SP signed-note key name: no Unicode space (White_Space, so not JavaScript's `\s`, which adds U+FEFF and lacks U+0085), no plus. */
+const NAME_RE = /^[^\p{White_Space}+]+$/u;
+/** C2SP signed-note: valid UTF-8 (a lone surrogate has no encoding), no control character below U+0020 other than newline. */
+const NOT_NOTE_TEXT = /[\u0000-\u0009\u000b-\u001f]|\p{Surrogate}/u;
+
+/** A name a trusted cosigner may have (C2SP tlog-cosignature): a key name of at most 255 bytes. */
+export function isCosignerName(name: string): boolean {
+  return NAME_RE.test(name) && !NOT_NOTE_TEXT.test(name) && utf8(name).length <= 255;
+}
 
 /** Strict parse: exactly 3 text lines (no extensions), canonical size and root, >=1 signature line. */
 export function parseCheckpoint(note: string): Result<Checkpoint> {
+  if (NOT_NOTE_TEXT.test(note)) return err('QV_BOARD_BAD_CHECKPOINT', 'control character or invalid Unicode in note');
   const cut = note.indexOf('\n\n');
   if (cut < 0 || !note.endsWith('\n')) return err('QV_BOARD_BAD_CHECKPOINT', 'malformed note');
   const text = note.slice(0, cut + 1);
@@ -94,6 +103,22 @@ export function verifyLogSignature(cp: Checkpoint, logPublicKey: Uint8Array): bo
   return cp.lines.some(
     (l) => l.name === cp.origin && bytesEqual(l.keyHash, kh) && l.sig.length === 64 && ed25519Verify(logPublicKey, l.sig, utf8(cp.text)),
   );
+}
+
+/**
+ * The log-signed head inside a note, for a caller that looks for evidence against the log. Only the text and one valid
+ * log signature line count. Whoever relayed the note can add or change other lines, so none of them may discard the head.
+ * The result carries the log line only; cosignatures need the strict parseCheckpoint of the whole note. Total.
+ */
+export function logSignedHead(note: string, origin: string, logPublicKey: Uint8Array): Checkpoint | undefined {
+  const cut = note.indexOf('\n\n');
+  if (cut < 0) return undefined;
+  for (const line of note.slice(cut + 2).split('\n')) {
+    if (!line.startsWith(`${DASH}${origin} `)) continue;
+    const p = parseCheckpoint(`${note.slice(0, cut + 2)}${line}\n`);
+    if (p.ok && p.value.origin === origin && verifyLogSignature(p.value, logPublicKey)) return p.value;
+  }
+  return undefined;
 }
 
 export interface PolicyWitness {
