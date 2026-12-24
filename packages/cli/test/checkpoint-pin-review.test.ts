@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addCosignatures, checkpointText, cosignLine, MerkleTree, signCheckpoint, type Result } from '@quietvote/board';
 import { ed25519Keypair, sha256 } from '@quietvote/crypto';
+import { logOrigin } from '@quietvote/protocol';
 import { proposeCheckpointPin, readCheckpointPin } from '../src/checkpoint-pin.ts';
 
 const utf8 = (value: string): Uint8Array => new TextEncoder().encode(value);
@@ -13,7 +14,7 @@ function accepted<T>(result: Result<T>): T {
 }
 function fixture() {
   const keys = ed25519Keypair(sha256(utf8('independent-r18-pin-log')));
-  const origin = 'quietvote/v1/' + '76'.repeat(16);
+  const origin = logOrigin({ election_id: '76'.repeat(16) });
   const tree = new MerkleTree();
   const note = () => signCheckpoint(origin, tree.size, tree.root(), keys.secretKey, keys.publicKey);
   return { keys, origin, tree, note, anchors: { origin, logKey: keys.publicKey } };

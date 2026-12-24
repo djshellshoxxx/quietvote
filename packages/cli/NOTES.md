@@ -368,5 +368,4 @@ entry authority/ballot verification and re-serving (QV-18-REQ-025), polling
 too. The caller keeps one signed note per election and passes it; a larger saved
 size is a rollback finding and a non-prefix root a fork finding. Nothing is
 persisted or updated automatically (durable custody is owner-gated), so REQ-026
-is not met by this. `checkpoint-pin.ts` is still unconnected, and its origin
-pattern (32 hex) does not match real `quietvote/v1/<base32>` origins.
+is not met by this. `checkpoint-pin.ts` is still unconnected.
