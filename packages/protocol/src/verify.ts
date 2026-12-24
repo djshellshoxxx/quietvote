@@ -201,13 +201,13 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'manifest', completed: 0, total: 1 });
   const b = input as { manifest?: unknown; manifest_hash?: unknown; roll?: unknown; log?: unknown } | null;
   if (typeof b !== 'object' || b === null || !Array.isArray(b.roll) || !Array.isArray(b.log) || typeof b.manifest_hash !== 'string' || typeof b.manifest !== 'object' || b.manifest === null) {
-    F('E_SCHEMA', 'bundle must be {manifest, manifest_hash, roll[], log[]}');
+    F('E_SCHEMA', 'bad bundle');
     R.checks['chk.encoding.canonical'] = 'fail';
     return done();
   }
   const roll = b.roll as unknown[];
   if (!roll.every((x) => typeof x === 'string')) {
-    F('E_SCHEMA', 'roll must be hex strings');
+    F('E_SCHEMA', 'bad roll');
     R.checks['chk.encoding.canonical'] = 'fail';
     return done();
   }
@@ -221,7 +221,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   }
   const manifestShape = check({ t: 'obj', req: { body: manifestSchema(), sigs: { t: 'arr', item: S.sig, min: 0, max: 8 } } }, mrec);
   if (manifestShape !== null) {
-    F('E_SCHEMA', `manifest envelope: ${manifestShape}`);
+    F('E_SCHEMA', `manifest: ${manifestShape}`);
     R.checks['chk.encoding.canonical'] = 'fail';
     return done();
   }
@@ -231,14 +231,14 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   const mhb = manifestHash(m);
   if (H(mhb) !== b.manifest_hash) {
     R.checks['chk.manifest.hash'] = 'fail';
-    F('E_MANIFEST_HASH', 'manifest hash differs from the out-of-band value');
+    F('E_MANIFEST_HASH', 'manifest hash mismatch');
     return done();
   }
   R.checks['chk.manifest.hash'] = 'pass';
   const sigsOk = Array.isArray(mrec.sigs) && verifyMultiSig(mhb, { body: m, sigs: mrec.sigs }, m.coordinator.keys, m.coordinator.m);
   if (!sigsOk) {
     R.checks['chk.manifest.sig'] = 'fail';
-    F('E_MANIFEST_SIG', 'fewer than m valid coordinator signatures');
+    F('E_MANIFEST_SIG', 'bad coordinator sigs');
     return done();
   }
   R.checks['chk.manifest.sig'] = 'pass';
@@ -248,12 +248,12 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   // ---- roll
   const rr = rollRoot(rollHex);
   if (!rr.ok) {
-    F('E_ROLL', rr.detail ?? 'roll invalid');
+    F('E_ROLL', rr.detail ?? 'bad roll');
     return done();
   }
   const rootHex = H(rr.value);
   if (m.roll.root !== undefined && (m.roll.root !== rootHex || m.roll.size !== rollHex.length)) {
-    F('E_ROLL', 'roll does not match manifest roll.root/size');
+    F('E_ROLL', 'roll mismatch');
     return done();
   }
 
@@ -268,7 +268,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
       !Object.hasOwn(x, 'seq') || !Object.hasOwn(x, 'entry') ||
       typeof x.seq !== 'number' || !Number.isSafeInteger(x.seq) || Object.is(x.seq, -0) || x.seq <= prevSeq || x.seq < 0
     ) {
-      F('E_LOG_ORDER', 'log sequence numbers must be strictly increasing non-negative integers');
+      F('E_LOG_ORDER', 'bad seq');
       return done();
     }
     prevSeq = x.seq;
@@ -333,10 +333,10 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     }
     if (!Object.hasOwn(body, 'proto') || typeof body.proto !== 'string') {
       if (type === 'tally') {
-        F('E_SCHEMA', 'tally record: $.body.proto: expected string', seq);
+        F('E_SCHEMA', 'tally proto', seq);
         R.checks['chk.encoding.canonical'] = 'fail';
       } else {
-        noteBad('E_SCHEMA', seq, 'missing or non-string proto');
+        noteBad('E_SCHEMA', seq, 'bad proto');
       }
       continue;
     }
@@ -366,13 +366,13 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
         const rec = entry as MultiSignedRecord<ControlBody>;
         if (!Object.hasOwn(CONTROL_ENTRY, rec.body.action)) { noteBad('E_SCHEMA', seq, 'unknown control action'); break; }
         if (!verifyMultiSig(mhb, rec, m.coordinator.keys, m.coordinator.m)) {
-          F('E_SIG', 'control lacks m valid coordinator signatures', seq, 'L');
+          F('E_SIG', 'bad coordinator sigs', seq, 'L');
           break;
         }
         const next = advanceControlSeq(controlSeq, rec.body);
         if (!next.ok) {
           R.checks['chk.time.window'] = 'fail';
-          F(next.error, next.detail ?? 'invalid control sequence', seq);
+          F(next.error, next.detail ?? 'bad control_seq', seq);
           return done();
         }
         controlSeq = next.value;
@@ -381,16 +381,12 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
       case 'marker': {
         if (bad(S.multiSigned(S.marker))) break;
         const rec = entry as MultiSignedRecord<MarkerBody>;
-        if (rec.body.name !== 'election-open' && (rec.body.manifest_hash !== undefined || rec.body.joint_key_seq !== undefined || rec.body.roll_commit_seq !== undefined)) {
-          noteBad('E_SCHEMA', seq, `marker ${rec.body.name} must not carry election-open binding fields`);
-          break;
-        }
         // K is exclusive to dkg-final; qmask is forbidden on non-dkg-final DKG markers (retained on election-open/close for QV-ADR-027/P10 parity).
         if (
-          rec.body.name !== 'dkg-final' &&
-          (rec.body.K !== undefined || (rec.body.qmask !== undefined && rec.body.name.startsWith('dkg-')))
+          (rec.body.name !== 'election-open' && (rec.body.manifest_hash !== undefined || rec.body.joint_key_seq !== undefined || rec.body.roll_commit_seq !== undefined)) ||
+          (rec.body.name !== 'dkg-final' && (rec.body.K !== undefined || (rec.body.qmask !== undefined && rec.body.name.startsWith('dkg-'))))
         ) {
-          noteBad('E_SCHEMA', seq, `marker ${rec.body.name} must not carry dkg-final fields`);
+          noteBad('E_SCHEMA', seq, 'bad marker fields');
           break;
         }
         if (rec.body.name === 'election-open' || rec.body.name === 'election-close') {
@@ -398,62 +394,44 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
         } else if (verifyMultiSig(mhb, rec, m.coordinator.keys, m.coordinator.m)) {
           if (markers.has(rec.body.name)) F('E_MARKERS', `duplicate marker ${rec.body.name}`, seq, 'L');
           else markers.set(rec.body.name, { seq, body: rec.body, rec });
-        } else F('E_SIG', 'marker lacks m valid coordinator signatures', seq, 'L');
+        } else F('E_SIG', 'bad coordinator sigs', seq, 'L');
         break;
       }
       case 'roll-commit': {
         if (bad(S.multiSigned(S.rollCommit))) break;
         const rec = entry as MultiSignedRecord<RollCommitBody>;
         if (verifyMultiSig(mhb, rec, m.coordinator.keys, m.coordinator.m)) rollCommits.push({ seq, body: rec.body });
-        else F('E_SIG', 'roll-commit lacks coordinator signatures', seq, 'L');
+        else F('E_SIG', 'bad coordinator sigs', seq, 'L');
         break;
       }
       case 'dkg-commit':
-        if (bad(S.signed(S.dkgCommit))) break;
-        {
-          const r = entry as SignedRecord<CommitBody>;
-          if (r.body.i <= m.n && sigOk(seq, mhb, r.body, r.sig, trusteeKey(r.body.i))) commits.push({ seq, body: r.body });
-        }
-        break;
       case 'dkg-dealing':
-        if (bad(S.signed(S.dkgDealing(m.t)))) break;
-        {
-          const r = entry as SignedRecord<DealingBody>;
-          if (r.body.i <= m.n && sigOk(seq, mhb, r.body, r.sig, trusteeKey(r.body.i))) dealings.push({ seq, body: r.body });
-        }
-        break;
       case 'dkg-shares':
-        if (bad(S.signed(S.dkgShares))) break;
-        {
-          const r = entry as SignedRecord<SharesBody>;
-          if (r.body.i <= m.n && sigOk(seq, mhb, r.body, r.sig, trusteeKey(r.body.i))) shares.push({ seq, body: r.body });
-        }
-        break;
       case 'dkg-complaint':
-        if (bad(S.signed(S.dkgComplaint))) break;
-        {
-          const r = entry as SignedRecord<ComplaintBody>;
-          if (r.body.accuser <= m.n && sigOk(seq, mhb, r.body, r.sig, trusteeKey(r.body.accuser))) complaints.push({ seq, body: r.body });
-        }
+      case 'dkg-keyconf': {
+        const spec =
+          type === 'dkg-commit' ? [S.dkgCommit, (b: CommitBody) => b.i, commits] as const
+          : type === 'dkg-dealing' ? [S.dkgDealing(m.t), (b: DealingBody) => b.i, dealings] as const
+          : type === 'dkg-shares' ? [S.dkgShares, (b: SharesBody) => b.i, shares] as const
+          : type === 'dkg-complaint' ? [S.dkgComplaint, (b: ComplaintBody) => b.accuser, complaints] as const
+          : [S.dkgKeyconf, (b: KeyconfBody) => b.j, keyconfs] as const;
+        if (bad(S.signed(spec[0]))) break;
+        const r = entry as SignedRecord<never>;
+        const k = (spec[1] as (b: unknown) => number)(r.body);
+        if (k <= m.n && sigOk(seq, mhb, r.body, r.sig, trusteeKey(k))) (spec[2] as { seq: number; body: unknown }[]).push({ seq, body: r.body });
         break;
-      case 'dkg-keyconf':
-        if (bad(S.signed(S.dkgKeyconf))) break;
-        {
-          const r = entry as SignedRecord<KeyconfBody>;
-          if (r.body.j <= m.n && sigOk(seq, mhb, r.body, r.sig, trusteeKey(r.body.j))) keyconfs.push({ seq, body: r.body });
-        }
-        break;
+      }
       case 'tally': {
         // signature is a convenience (QV-16 §5.19.1); it is checked after ctx is known. Schema is checked now.
         const e = check(S.signed(tallySchema()), entry);
         if (e !== null) {
-          F('E_SCHEMA', `tally record: ${e}`, seq);
+          F('E_SCHEMA', `tally: ${e}`, seq);
           R.checks['chk.encoding.canonical'] = 'fail';
         } else tallies.push({ seq, rec: entry as SignedRecord<TallyBody> });
         break;
       }
       default:
-        F('E_VERSION', `unknown record type ${type}`, seq, 'L');
+        F('E_VERSION', `unknown type ${type}`, seq, 'L');
         R.checks['chk.encoding.canonical'] = 'fail';
     }
   }
@@ -462,21 +440,11 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   // Every valid coordinator-signed roll commitment must agree on both root and size.
   // Otherwise a coordinator could present inconsistent eligibility snapshots to observers.
   if (rollCommits.some((c) => c.body.root !== rootHex || c.body.size !== rollHex.length)) {
-    F('E_ROLL', 'coordinator-signed roll-commit conflicts with the supplied roll');
+    F('E_ROLL', 'roll-commit mismatch');
     return done();
   }
-  if (m.roll.root === undefined) {
-    const rc = rollCommits[0];
-    if (rc === undefined) {
-      F('E_ROLL', 'manifest has no roll.root and the log has no roll-commit');
-      return done();
-    }
-    if (rc.body.root !== rootHex || rc.body.size !== rollHex.length) {
-      F('E_ROLL', 'roll-commit does not match the supplied roll');
-      return done();
-    }
-  } else if (rollCommits.some((c) => c.body.root !== rootHex)) {
-    F('E_ROLL', 'roll-commit differs from manifest roll.root');
+  if (m.roll.root === undefined && rollCommits.length === 0) {
+    F('E_ROLL', 'missing roll-commit');
     return done();
   }
 
@@ -487,7 +455,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     const x = markers.get(n);
     if (x === undefined) {
       R.checks['chk.keys.trustees'] = 'fail';
-      F('E_DKG_MARKERS', `missing phase marker ${n}`);
+      F('E_DKG_MARKERS', `missing ${n}`);
       return done();
     }
     mk[n] = x.seq;
@@ -507,7 +475,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     (fin.K !== undefined && fin.K !== H(pointToBytes(dkg.K))) ||
     (fin.qmask !== undefined && fin.K === undefined)
   ) {
-    F('E_DKG_FINAL', 'coordinator dkg-final differs from recomputed Q/K', undefined, 'L');
+    F('E_DKG_FINAL', 'dkg-final Q/K mismatch', undefined, 'L');
     R.checks['chk.keys.trustees'] = 'fail';
   }
   const decrypters = new Set<number>();
@@ -523,7 +491,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
       seenKc.add(k.body.j);
       decrypters.add(k.body.j);
     }
-    else F('E_DKG_KEYCONF', `trustee ${k.body.j}: key confirmation proof invalid`, k.seq, 'L');
+    else F('E_DKG_KEYCONF', `trustee ${k.body.j}: bad keyconf`, k.seq, 'L');
   }
   if (decrypters.size < m.t) {
     R.checks['chk.keys.trustees'] = 'fail';
@@ -547,46 +515,43 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
       else if (H(jcs(previous.body)) === H(jcs(rec.body))) F('E_MARKERS', `duplicate marker ${rec.body.name}`, seq, 'L');
       else {
         // QV-ADR-027 / P10: authenticated body equivocation makes the voting window untrustworthy.
-        F('E_MARKERS', `conflicting marker ${rec.body.name}: body differs from the first authenticated marker`, seq);
+        F('E_MARKERS', `conflicting marker ${rec.body.name}`, seq);
         R.checks['chk.time.window'] = 'fail';
         return done();
       }
-    } else F('E_SIG', 'election marker lacks m valid coordinator signatures', seq, 'L');
+    } else F('E_SIG', 'bad coordinator sigs', seq, 'L');
   }
   const open = markers.get('election-open');
   const close = markers.get('election-close');
   if (open === undefined || close === undefined) {
-    F('E_MARKERS', 'election-open/close marker missing; ballots cannot be windowed', undefined, 'I');
+    F('E_MARKERS', 'missing election-open/close', undefined, 'I');
     R.checks['chk.time.window'] = 'not_run';
     return done();
   }
   // Roll commitments are setup records: none may be appended after voting opens.
   // Checking every commitment also prevents a late duplicate from being ignored.
   if (rollCommits.some((c) => c.seq >= open.seq)) {
-    F('E_ROLL', 'roll-commit must precede election-open');
+    F('E_ROLL', 'late roll-commit');
     R.checks['chk.time.window'] = 'fail';
     return done();
   }
   if (!(mk['dkg-final'] < open.seq && open.seq < close.seq)) {
-    F('E_MARKERS', 'marker order violated (dkg-final < election-open < election-close)');
+    F('E_MARKERS', 'bad marker order');
     R.checks['chk.time.window'] = 'fail';
     return done();
   }
   // ---- QV-ADR-015: election-open binds (manifest_hash, joint_key_seq, roll_commit_seq); every reference must point at the right EARLIER record (fail closed)
   {
     const ob = open.body;
-    const bindErr = ((): string | undefined => {
-      if (ob.manifest_hash === undefined || ob.joint_key_seq === undefined || ob.roll_commit_seq === undefined) return 'election-open lacks manifest_hash/joint_key_seq/roll_commit_seq';
-      if (ob.manifest_hash !== H(mhb)) return 'election-open manifest_hash differs from the manifest hash';
-      if (ob.joint_key_seq >= open.seq || ob.roll_commit_seq >= open.seq) return 'election-open references a record that is not earlier in the log';
-      if (ob.joint_key_seq !== mk['dkg-final']) return 'election-open joint_key_seq does not point at the dkg-final marker';
-      const rc = rollCommits.find((c) => c.seq === ob.roll_commit_seq);
-      if (rc === undefined) return 'election-open roll_commit_seq does not point at a valid roll-commit record';
-      if (rc.body.root !== rootHex || rc.body.size !== rollHex.length) return 'the roll-commit bound by election-open does not match the supplied roll';
-      return undefined;
-    })();
-    if (bindErr !== undefined) {
-      F('E_MARKERS', bindErr, open.seq);
+    const validOpen =
+      ob.manifest_hash === H(mhb) &&
+      ob.joint_key_seq === mk['dkg-final'] &&
+      ob.joint_key_seq < open.seq &&
+      ob.roll_commit_seq !== undefined &&
+      ob.roll_commit_seq < open.seq &&
+      rollCommits.some((c) => c.seq === ob.roll_commit_seq);
+    if (!validOpen) {
+      F('E_MARKERS', 'bad election-open binding', open.seq);
       R.checks['chk.time.window'] = 'fail';
       return done();
     }
@@ -618,11 +583,11 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   // ---- C6/C7: tally
   if (draft === undefined && tallies.length === 0) return done();
   if (draft !== undefined && tallies.length !== 0) {
-    F('E_STRUCTURE', 'draft checking requires a snapshot before a tally is published');
+    F('E_STRUCTURE', 'tally already published');
     return done();
   }
   if (draft !== undefined && check(tallySchema(), draft.body) !== null) {
-    F('E_SCHEMA', 'unsigned tally draft does not match the tally body schema');
+    F('E_SCHEMA', 'bad tally draft');
     R.checks['chk.encoding.canonical'] = 'fail';
     return done();
   }
@@ -630,8 +595,8 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   const tb = draft === undefined ? tr!.rec.body : draft.body as TallyBody;
   // P3: an identical repeat is only logged; a second tally record with a different body is a conflicting result (fatal).
   for (const other of tallies.slice(1)) {
-    if (H(jcs(other.rec.body)) === H(jcs(tb))) F('E_SCHEMA', 'duplicate tally record; only the first is examined', other.seq, 'L');
-    else F('E_RESULT', 'conflicting tally records: a later tally body differs from the first', other.seq);
+    if (H(jcs(other.rec.body)) === H(jcs(tb))) F('E_SCHEMA', 'duplicate tally', other.seq, 'L');
+    else F('E_RESULT', 'conflicting tally', other.seq);
   }
   R.checks['chk.tally.aggregate'] = 'pass';
   // P7/TSV-03: chk.tally.decrypt is set only by the share verification / combination step below; it stays not_run if that never ran.
@@ -640,17 +605,17 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     F(code, d);
   };
   if (tb.ctx !== H(dkg.ctx)) {
-    failCheck('chk.tally.aggregate', 'E_CTX', 'tally record ctx mismatch');
+    failCheck('chk.tally.aggregate', 'E_CTX', 'tally ctx mismatch');
     return done();
   }
   R.checks['chk.result.rules'] = 'pass';
   if (tr !== undefined && (!verifySig(dkg.ctx, 'tally', tb, tr.rec.sig) || !m.coordinator.keys.includes(tr.rec.sig.key))) {
-    F('E_SIG', 'tally convenience signature invalid or not a coordinator key', tr.seq, 'I');
+    F('E_SIG', 'bad tally sig', tr.seq, 'I');
   }
   const floor = effectiveMinCounted(m, rollHex.length);
-  if (V < floor) failCheck('chk.result.rules', 'E_BELOW_FLOOR', `${V} counted < floor ${floor}`);
+  if (V < floor) failCheck('chk.result.rules', 'E_BELOW_FLOOR', `${V} < ${floor}`);
   if (tb.n_counted !== V || tb.counted_root !== H(countedRoot(an.counted))) {
-    failCheck('chk.tally.aggregate', 'E_COUNTED_ROOT', 'n_counted/counted_root differ from recomputation');
+    failCheck('chk.tally.aggregate', 'E_COUNTED_ROOT', 'counted_root mismatch');
   }
   if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'aggregate', completed: 0, total: 1 });
   const aggs = V > 0 ? aggregate(p, an.counted) : new Map<string, Map<string, { A: Point; B: Point }>>();
@@ -679,13 +644,13 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
           shareSets.set(sh.j, set);
         }
         if (!parsed.ok) {
-          F(parsed.error, `share of trustee ${sh.j} undecodable`, undefined, 'I');
-        } else if (set.has(shareKey(mc.id, to.id))) F('E_DEC_PROOF', `duplicate share from ${sh.j}`, undefined, 'I');
+          F(parsed.error, `bad share ${sh.j}`, undefined, 'I');
+        } else if (set.has(shareKey(mc.id, to.id))) F('E_DEC_PROOF', `duplicate share ${sh.j}`, undefined, 'I');
         else set.set(shareKey(mc.id, to.id), parsed.value);
       }
     }
   }
-  if (!structural) failCheck('chk.tally.aggregate', 'E_AGG_MISMATCH', 'tally contest/option structure differs from manifest');
+  if (!structural) failCheck('chk.tally.aggregate', 'E_AGG_MISMATCH', 'tally structure mismatch');
 
   if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'tally', completed: 0, total: 1 });
   let counts: Map<string, Map<string, number>> | undefined;
@@ -694,16 +659,16 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     if (!dec.ok) failCheck('chk.tally.decrypt', dec.error, dec.detail ?? '');
     else {
       R.checks['chk.tally.decrypt'] = 'pass';
-      for (const j of dec.value.invalid) F('E_DEC_PROOF', `trustee ${j}: share set invalid, ignored`, undefined, 'I');
+      for (const j of dec.value.invalid) F('E_DEC_PROOF', `trustee ${j}: bad share set`, undefined, 'I');
       // P11 (§5.19 / REQ-019): `decrypters` is T_valid and is recomputed like every other field.
       if (H(jcs(tb.decrypters)) !== H(jcs(dec.value.validSet))) {
-        failCheck('chk.tally.decrypt', 'E_DEC_PROOF', `tally decrypters [${tb.decrypters.join(',')}] differ from recomputed T_valid [${dec.value.validSet.join(',')}]`);
+        failCheck('chk.tally.decrypt', 'E_DEC_PROOF', 'decrypters mismatch');
       }
       counts = dec.value.counts;
       for (const mc of m.contests) {
         for (const o of mc.options) {
           const published = tb.contests.find((c) => c.id === mc.id)!.options.find((x) => x.id === o.id)!.T;
-          if (published !== counts.get(mc.id)!.get(o.id)) failCheck('chk.tally.decrypt', 'E_DLOG_RANGE', `published T differs for ${mc.id}/${o.id}`);
+          if (published !== counts.get(mc.id)!.get(o.id)) failCheck('chk.tally.decrypt', 'E_DLOG_RANGE', `T mismatch ${mc.id}/${o.id}`);
         }
       }
     }
@@ -713,7 +678,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   }
   if (counts !== undefined && R.checks['chk.tally.decrypt'] === 'pass') {
     const expected = evaluateAll(m, counts, V, rollHex.length);
-    if (H(jcs(expected)) !== H(jcs(tb.results))) failCheck('chk.result.rules', 'E_RESULT', 'published results differ from exact evaluation');
+    if (H(jcs(expected)) !== H(jcs(tb.results))) failCheck('chk.result.rules', 'E_RESULT', 'results mismatch');
     else if (R.checks['chk.result.rules'] === 'pass') R.results = expected;
   } else if (R.checks['chk.result.rules'] === 'pass') {
     R.checks['chk.result.rules'] = 'not_run'; // P7: never overwrite an earlier failure (e.g. E_BELOW_FLOOR)
@@ -726,21 +691,21 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'spoiled', completed: spoiledCompleted++, total: tb.spoiled.length });
     if (seenSpoiled.has(sp.code)) {
       R.checks['chk.benaloh.spoiled'] = 'fail';
-      F('E_SPOIL_MISMATCH', 'duplicate spoiled ballot code in tally');
+      F('E_SPOIL_MISMATCH', 'duplicate spoil');
       continue;
     }
     seenSpoiled.add(sp.code);
     const rec = an.spoiled.get(sp.code);
     if (rec === undefined) {
       R.checks['chk.benaloh.spoiled'] = 'fail';
-      F('E_SPOIL_MISMATCH', 'tally lists a spoiled code that is not a valid spoil record', undefined, 'ALARM');
+      F('E_SPOIL_MISMATCH', 'unknown spoil code', undefined, 'ALARM');
       continue;
     }
     if (sp.mode === 'reveal') {
       const rv = rec.env.reveal;
       if (rv === undefined || H(jcs(rv.selections)) !== H(jcs(sp.selections))) {
         R.checks['chk.benaloh.spoiled'] = 'fail';
-        F('E_SPOIL_MISMATCH', 'published selections differ from the reveal', undefined, 'ALARM');
+        F('E_SPOIL_MISMATCH', 'spoil reveal mismatch', undefined, 'ALARM');
       }
     } else {
       const sets = new Map<number, ShareSet>();
@@ -759,14 +724,14 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
       })();
       if (rewrap) {
         R.checks['chk.benaloh.spoiled'] = 'fail';
-        F('E_SPOILED_CODE_CAST', 'trustee-mode spoil shares ciphertexts that also appear in a cast envelope (TR-01)', undefined, 'ALARM');
+        F('E_SPOILED_CODE_CAST', 'spoil shares cast ciphertext (TR-01)', undefined, 'ALARM');
         continue;
       }
       const ok = m.spoil_trustee_decrypt === true && rec.env.reveal_digest === '00'.repeat(32);
       const dr = ok ? decryptSpoiled(p, dkg.Y, decrypters, { code: sp.code, body: rec.env.body }, sets) : null;
       if (dr === null || !dr.ok || H(jcs(dr.value.selections)) !== H(jcs(normalise(sp.selections, m)))) {
         R.checks['chk.benaloh.spoiled'] = 'fail';
-        F('E_SPOIL_MISMATCH', 'trustee-mode spoil does not verify', undefined, 'ALARM');
+        F('E_SPOIL_MISMATCH', 'trustee spoil mismatch', undefined, 'ALARM');
       }
     }
   }

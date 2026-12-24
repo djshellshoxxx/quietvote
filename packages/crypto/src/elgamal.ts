@@ -26,21 +26,9 @@ export function elgamalEncrypt(K: Point, m: bigint | number, r: Scalar): Ciphert
   if (isIdentity(K)) throw new QvCryptoError('E_IDENTITY', 'ElGamal key must not be identity');
   // C4: r must be a canonical non-zero scalar; r = l (or any multiple) would reduce to 0 and give A = O.
   if (typeof r !== 'bigint' || r <= 0n || r >= ORDER) throw new Error('ElGamal randomness must be in [1, l)');
-  let isBit: boolean;
-  let bit = 0;
-  if (typeof m === 'number') {
-    if (!Number.isSafeInteger(m) || m < 0 || Object.is(m, -0)) {
-      throw new QvCryptoError('E_ARG', 'ElGamal plaintext must be a non-negative safe integer');
-    }
-    isBit = m <= 1;
-    bit = m & 1;
-  } else if (typeof m === 'bigint') {
-    if (m < 0n) throw new QvCryptoError('E_ARG', 'ElGamal plaintext must be a non-negative integer');
-    isBit = m <= 1n;
-    bit = Number(m & 1n);
-  } else {
-    throw new QvCryptoError('E_ARG', 'ElGamal plaintext must be a non-negative safe integer');
-  }
+  const valid = typeof m === 'number' ? Number.isSafeInteger(m) && m >= 0 && !Object.is(m, -0) : typeof m === 'bigint' && m >= 0n;
+  if (!valid) throw new QvCryptoError('E_ARG', 'bad ElGamal plaintext');
+  const isBit = typeof m === 'bigint' ? m <= 1n : m <= 1;
   const A = baseMul(r);
   const rK = pointMul(K, r);
   if (isBit) {
@@ -50,11 +38,9 @@ export function elgamalEncrypt(K: Point, m: bigint | number, r: Scalar): Ciphert
     const b1 = pointToBytes(pointAdd(G, rK));
     const sel = new Uint8Array(32);
     try {
-      const mask = (-bit) & 0xff;
+      const mask = (-Number(m)) & 0xff;
       const invMask = mask ^ 0xff;
-      for (let i = 0; i < 32; i++) {
-        sel[i] = (b0[i]! & invMask) | (b1[i]! & mask);
-      }
+      for (let i = 0; i < 32; i++) sel[i] = (b0[i]! & invMask) | (b1[i]! & mask);
       return { A, B: pointFromBytes(sel) };
     } finally {
       wipe(b0);

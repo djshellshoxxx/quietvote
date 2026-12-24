@@ -46,15 +46,19 @@ function toBoardReceipt(v: ReceiptView): ReturnType<typeof receiptFromJson> {
   return receiptFromJson(j);
 }
 
+function inclFail(m: string, d?: Record<string, unknown>): never {
+  throw new BoardIntegrityError('E-BOARD-INCL-FAIL', m, d);
+}
+
 /** Verifies the server's answer to a ballot append against the bytes we sent. Throws BoardIntegrityError on any mismatch. */
 export function verifyAppendResult(res: AppendResult, expect: { origin: string; leafHash: Uint8Array; logPk: Uint8Array }): RecordedInfo {
   const r = toBoardReceipt(res.receipt);
-  if (!r.ok) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt is malformed', { reason: r.error.message });
-  if (r.value.origin !== expect.origin) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt is for another log', { origin: r.value.origin });
+  if (!r.ok) inclFail('bad receipt', { reason: r.error.message });
+  if (r.value.origin !== expect.origin) inclFail('wrong origin', { origin: r.value.origin });
   const same = r.value.leafHash.length === expect.leafHash.length && r.value.leafHash.every((b, i) => b === expect.leafHash[i]);
-  if (!same) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt is for different bytes than were sent', { sent: b64uEncode(expect.leafHash) });
+  if (!same) inclFail('leaf mismatch', { sent: b64uEncode(expect.leafHash) });
   const v = verifyReceipt(r.value, expect.logPk);
-  if (!v.ok) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', v.error.message, { code: v.error.code });
+  if (!v.ok) inclFail(v.error.message, { code: v.error.code });
   if (v.value.treeSize === undefined) return { outcome: 'PENDING_UNCONFIRMED', seq: r.value.seq };
   return { outcome: 'ACCEPTED_RECORDED', seq: r.value.seq, treeSize: v.value.treeSize, ...(r.value.inclusion ? { checkpointNote: r.value.inclusion.checkpointNote } : {}) };
 }
@@ -62,14 +66,14 @@ export function verifyAppendResult(res: AppendResult, expect: { origin: string; 
 /** Compares a fresh head to the pinned one: rollback and fork are distinct alarms. Pure given the consistency proof. */
 export function checkHeadAgainstPin(cp: Checkpoint, pinned: Checkpoint | undefined, proof: readonly Uint8Array[] | undefined): void {
   if (pinned === undefined) return;
-  if (cp.size < pinned.size) throw new BoardIntegrityError('E-BOARD-ROLLBACK', 'record is shorter than a version seen before', { pinnedSize: pinned.size, size: cp.size });
+  if (cp.size < pinned.size) throw new BoardIntegrityError('E-BOARD-ROLLBACK', 'head rollback', { pinnedSize: pinned.size, size: cp.size });
   const sameRoot = cp.root.length === pinned.root.length && cp.root.every((b, i) => b === pinned.root[i]);
   if (cp.size === pinned.size) {
-    if (!sameRoot) throw new BoardIntegrityError('E-BOARD-FORK', 'two different records of the same size', { size: cp.size });
+    if (!sameRoot) throw new BoardIntegrityError('E-BOARD-FORK', 'root mismatch', { size: cp.size });
     return;
   }
   if (proof === undefined || !verifyConsistency(pinned.size, cp.size, pinned.root, cp.root, proof)) {
-    throw new BoardIntegrityError('E-BOARD-FORK', 'new record does not extend the one seen before', { from: pinned.size, to: cp.size });
+    throw new BoardIntegrityError('E-BOARD-FORK', 'inconsistent head', { from: pinned.size, to: cp.size });
   }
 }
 
@@ -79,12 +83,8 @@ export type InclusionState =
 
 /** Decodes a standard-base64 Merkle proof path; rejects malformed entries as E-BOARD-INCL-FAIL. */
 export function decodeProofPath(path: unknown): Uint8Array[] {
-  if (!Array.isArray(path)) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'proof path is malformed');
-  return path.map((p) => {
-    const b = typeof p === 'string' ? stdUnb64(p) : undefined;
-    if (b === undefined) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'proof path is malformed');
-    return b;
-  });
+  if (!Array.isArray(path)) inclFail('bad proof');
+  return path.map((p) => (typeof p === 'string' ? stdUnb64(p) : undefined) ?? inclFail('bad proof'));
 }
 
 /** V9 / "Check inclusion now": re-fetch the head, check signature + consistency with the pin, then the inclusion proof. */
@@ -100,8 +100,8 @@ export async function checkInclusion(a: {
 }): Promise<InclusionState> {
   const note = await a.api.checkpointNote(a.apiElectionId, a.signal);
   const cp = parseCheckpoint(note);
-  if (!cp.ok || !verifyLogSignature(cp.value, a.logPk)) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'checkpoint is malformed or not signed by the log key');
-  if (a.expectedOrigin !== undefined && cp.value.origin !== a.expectedOrigin) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'checkpoint is for another log');
+  if (!cp.ok || !verifyLogSignature(cp.value, a.logPk)) inclFail('bad checkpoint');
+  if (a.expectedOrigin !== undefined && cp.value.origin !== a.expectedOrigin) inclFail('wrong origin');
   const pinnedCp = a.pinned ? parseCheckpoint(a.pinned.note) : undefined;
   const pin = pinnedCp?.ok ? pinnedCp.value : undefined;
   let proof: Uint8Array[] | undefined;
@@ -120,7 +120,7 @@ export async function checkInclusion(a: {
   }
   const path = decodeProofPath(ip?.path);
   if (ip.tree_size !== cp.value.size || !verifyInclusion(a.leafHash, a.seq, cp.value.size, path, cp.value.root)) {
-    throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'inclusion proof does not verify', { seq: a.seq, treeSize: cp.value.size });
+    inclFail('bad inclusion', { seq: a.seq, treeSize: cp.value.size });
   }
   return { state: 'included', seq: a.seq, treeSize: cp.value.size, head: { electionId: a.pinned?.electionId ?? '', size: cp.value.size, note } };
 }

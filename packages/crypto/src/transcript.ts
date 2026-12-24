@@ -68,36 +68,30 @@ export function frame(label: string, fields: readonly Uint8Array[]): Uint8Array 
   }
 }
 
+function withFrame<T>(label: Label, fields: readonly Uint8Array[], fn: (pre: Uint8Array) => T): T {
+  const pre = frame(label, fields);
+  try { return fn(pre); } finally { wipe(pre); }
+}
+
+function wideScalar(label: Label, fields: readonly Uint8Array[]): Scalar {
+  return withFrame(label, fields, (pre) => {
+    const digest = sha512(pre);
+    try { return scalarFromWide(digest); } finally { wipe(digest); }
+  });
+}
+
 export function h256(label: Label, ...fields: Uint8Array[]): Uint8Array {
   check(label, 'H256');
-  const pre = frame(label, fields);
-  try {
-    return sha256(pre);
-  } finally {
-    wipe(pre);
-  }
+  return withFrame(label, fields, sha256);
 }
 export function h512(label: Label, ...fields: Uint8Array[]): Uint8Array {
   check(label, 'H512');
-  const pre = frame(label, fields);
-  try {
-    return sha512(pre);
-  } finally {
-    wipe(pre);
-  }
+  return withFrame(label, fields, sha512);
 }
 /** hs(L; f...) = LE_int(H512(frame)) mod l. */
 export function hs(label: Label, ...fields: Uint8Array[]): Scalar {
   check(label, 'hs');
-  const pre = frame(label, fields);
-  let digest: Uint8Array | undefined;
-  try {
-    digest = sha512(pre);
-    return scalarFromWide(digest);
-  } finally {
-    wipe(pre);
-    if (digest !== undefined) wipe(digest);
-  }
+  return wideScalar(label, fields);
 }
 
 /**
@@ -115,17 +109,7 @@ export function firstNonZero(derive: (counter: number) => Scalar): Scalar {
 /** hs_nz: counter u32(c) is ALWAYS the last field, starting at 0. */
 export function hsNz(label: Label, ...fields: Uint8Array[]): Scalar {
   check(label, 'hs_nz');
-  return firstNonZero((c) => {
-    const pre = frame(label, [...fields, u32(c)]);
-    let digest: Uint8Array | undefined;
-    try {
-      digest = sha512(pre);
-      return scalarFromWide(digest);
-    } finally {
-      wipe(pre);
-      if (digest !== undefined) wipe(digest);
-    }
-  });
+  return firstNonZero((c) => wideScalar(label, [...fields, u32(c)]));
 }
 
 /** Test/vector hook: framed preimage for a registered label (any kind). */

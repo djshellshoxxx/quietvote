@@ -74,26 +74,19 @@ interface ReceiptCodeEnvironment {
 export async function checkBallotCodeEntry(a: ReceiptCodeEnvironment & {
   seq: number; code: string; expectedLeaf?: Uint8Array;
 }): Promise<InclusionState> {
-  if (!Number.isSafeInteger(a.seq) || a.seq < 0 || !/^[0-9a-f]{64}$/.test(a.code)) {
-    throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'ballot receipt metadata is malformed');
-  }
+  function bad(m: string): never { throw new BoardIntegrityError('E-BOARD-INCL-FAIL', m); }
+  if (!Number.isSafeInteger(a.seq) || a.seq < 0 || !/^[0-9a-f]{64}$/.test(a.code)) bad('bad receipt');
   const entry = await a.api.entry(a.apiElectionId, a.seq, a.signal);
   if (!entry || typeof entry !== 'object' || typeof entry.header_b64u !== 'string'
-    || typeof entry.body_b64u !== 'string' || typeof entry.leaf_hash !== 'string') {
-    throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'matching ballot entry is malformed or redacted');
-  }
+    || typeof entry.body_b64u !== 'string' || typeof entry.leaf_hash !== 'string') bad('bad entry');
   const cast = castCode(entryRecord(entry), a.ctx);
   const header = b64uDecode(entry.header_b64u);
   const body = b64uDecode(entry.body_b64u);
-  if (entry.seq !== a.seq || !cast || cast.code !== a.code || !header || !body) {
-    throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'matching ballot entry changed or is malformed');
-  }
+  if (entry.seq !== a.seq || !cast || cast.code !== a.code || !header || !body) bad('entry mismatch');
   const checked = checkEntry(header, body, a.expectedOrigin, () => cast.voter, entry.seq);
   const leaf = hashLeaf(header);
   if (!checked.ok || checked.value.type !== 'ballot' || b64uEncode(leaf) !== entry.leaf_hash
-    || (a.expectedLeaf !== undefined && b64uEncode(leaf) !== b64uEncode(a.expectedLeaf))) {
-    throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'ballot entry header does not authenticate its body and origin');
-  }
+    || (a.expectedLeaf !== undefined && b64uEncode(leaf) !== b64uEncode(a.expectedLeaf))) bad('bad header');
   return checkInclusion({ ...a, leafHash: leaf });
 }
 

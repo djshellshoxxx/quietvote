@@ -40,7 +40,7 @@ import { canShowResults, parseAuthorKeyInput, verificationSummary, verifyLoadedE
 import { LockTimer } from '../key/lock.ts';
 import { ballotCodeDisplay, electionIdOf, sameElectionId, spokenForm } from '../util/crockford.ts';
 import { b64uDecode, b64uEncode } from '../util/hex.ts';
-import { Announcer, add, clear, h, nextId, type Child } from './dom.ts';
+import { Announcer, add, clear, h, nextId, type Attrs, type Child } from './dom.ts';
 import { inviteRows } from './invites.ts';
 import { buildHeader } from './shell.ts';
 import { electionPath, parseRoute, type Route } from './route.ts';
@@ -184,19 +184,23 @@ export function startApp(env: AppEnv): void {
     timer.touch(now);
   }, { passive: true });
 
+  const confirmModal = (label: string, body: string, confirm: string): Promise<boolean> => new Promise<boolean>((resolve) => {
+    const dialog = h('dialog', { 'aria-label': label });
+    const done = (v: boolean): void => { (dialog as HTMLDialogElement).close(); dialog.remove(); resolve(v); };
+    add(dialog, [h('p', {}, body), h('button', { type: 'button', onclick: () => done(false) }, t('qv.key.cancel')), h('button', { type: 'button', onclick: () => done(true) }, confirm)]);
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); done(false); });
+    document.body.append(dialog); (dialog as HTMLDialogElement).showModal();
+  });
+  const resetCaches = (): void => {
+    retrySessions.clear(); unseenCastReports.clear(); backedUp.clear(); stopLive(); loaded.clear();
+    organizerStorage = boardStorage(storage.current, policy.defaultBoard, location.origin);
+  };
   /** B3-28: asks before a key file whose KDF cost exceeds the defaults is derived. Cancel means no derivation at all. */
   const costConfirmed = new Set<string>();
   const confirmKdfCost = async (p: KdfParams): Promise<boolean> => {
     const id = `${p.m}/${p.t}/${p.p}`;
     if (costConfirmed.has(id)) return true;
-    const ok = await new Promise<boolean>((resolve) => {
-      const dialog = h('dialog', { 'aria-label': t('qv.key.unlock') });
-      const finish = (v: boolean): void => { (dialog as HTMLDialogElement).close(); dialog.remove(); resolve(v); };
-      add(dialog, [h('p', {}, t('qv.key.costWarn', { mem: String(Math.round(p.m / 1024)), passes: String(p.t), lanes: String(p.p) })),
-        h('button', { type: 'button', onclick: () => finish(false) }, t('qv.key.cancel')), h('button', { type: 'button', onclick: () => finish(true) }, t('qv.key.costConfirm'))]);
-      dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(false); });
-      document.body.append(dialog); (dialog as HTMLDialogElement).showModal();
-    });
+    const ok = await confirmModal(t('qv.key.unlock'), t('qv.key.costWarn', { mem: String(Math.round(p.m / 1024)), passes: String(p.t), lanes: String(p.p) }), t('qv.key.costConfirm'));
     if (ok) costConfirmed.add(id);
     return ok;
   };
@@ -204,13 +208,11 @@ export function startApp(env: AppEnv): void {
 
   /** Clears this device's keys and receipts; a failure is announced (E-KEY-STORAGE), never reported as cleared (W9). */
   const clearDeviceOnce = async (): Promise<boolean> => {
-    const confirmed = await new Promise<boolean>((resolve) => {
-      const dialog = h('dialog', { 'aria-label': storage.isSession ? t('qv.storage.clear') : t('qv.key.forget') });
-      const finish = (v: boolean): void => { (dialog as HTMLDialogElement).close(); dialog.remove(); resolve(v); };
-      add(dialog, [h('p', {}, storage.isSession ? t('qv.storage.loss') : t('qv.key.forgetBody')), h('button', { type: 'button', onclick: () => finish(false) }, t('qv.key.cancel')), h('button', { type: 'button', onclick: () => finish(true) }, storage.isSession ? t('qv.storage.clear') : t('qv.key.forgetConfirm'))]);
-      dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(false); });
-      document.body.append(dialog); (dialog as HTMLDialogElement).showModal();
-    });
+    const confirmed = await confirmModal(
+      storage.isSession ? t('qv.storage.clear') : t('qv.key.forget'),
+      storage.isSession ? t('qv.storage.loss') : t('qv.key.forgetBody'),
+      storage.isSession ? t('qv.storage.clear') : t('qv.key.forgetConfirm'),
+    );
     if (!confirmed) return false;
     // Invalidate pending key work before the clear transaction can run.
     lockAll();
@@ -220,8 +222,7 @@ export function startApp(env: AppEnv): void {
       say.say(t('qv.err.E-KEY-STORAGE.title'), true);
       return false;
     }
-    retrySessions.clear(); unseenCastReports.clear(); backedUp.clear(); stopLive(); loaded.clear();
-    organizerStorage = boardStorage(storage.current, policy.defaultBoard, location.origin);
+    resetCaches();
     // A live-connection announcement must not erase the result of an explicit clearing action.
     clearConfirmation = h('p', { class: 'hint', tabindex: -1 }, storage.isSession ? t('qv.storage.cleared') : t('qv.device.cleared'));
     await route();
@@ -245,6 +246,11 @@ export function startApp(env: AppEnv): void {
   const stepper = (n: number): HTMLElement => h('ol', { class: 'steps', 'aria-label': t('qv.shell.stepOf', { current: n, total: STEPS.length }) },
     ...STEPS.map((key, i) => h('li', { 'aria-current': i + 1 === n ? 'step' : undefined }, t(key))));
   const more = (...kids: Child[]): HTMLElement => h('details', {}, h('summary', {}, t('qv.vote.moreDetails')), ...kids);
+  const elHref = (id: string, view = ''): string => electionPath(id, view) + location.hash;
+  const textIn = (extra: Attrs = {}): HTMLInputElement =>
+    h('input', { type: 'text', autocomplete: 'off', spellcheck: false, ...extra }) as HTMLInputElement;
+  const passIn = (autocomplete: string): HTMLInputElement =>
+    h('input', { type: 'password', autocomplete, spellcheck: false, autocapitalize: 'off', autocorrect: 'off' }) as HTMLInputElement;
   const heading = (text: string, lvl = 1): HTMLElement => h(`h${lvl}`, { tabindex: -1, class: 'step-heading' }, text);
   const btn = (text: string, on: () => void, o: { primary?: boolean; disabled?: boolean; id?: string } = {}): HTMLElement =>
     h('button', { type: 'button', class: o.primary ? 'btn primary' : 'btn', onclick: on, disabled: o.disabled === true, id: o.id }, text);
@@ -379,8 +385,7 @@ export function startApp(env: AppEnv): void {
         lockAll();
         if (!storage.selectSession()) return;
         say.say(t('qv.storage.sessionTitle'));
-        stopLive(); loaded.clear(); retrySessions.clear(); unseenCastReports.clear(); backedUp.clear();
-        organizerStorage = boardStorage(storage.current, policy.defaultBoard, location.origin);
+        resetCaches();
         void route();
       }));
     }
@@ -569,7 +574,7 @@ export function startApp(env: AppEnv): void {
 
   // ---------------------------------------------------------------- views
   function home(): void {
-    const input = h('input', { type: 'text', autocomplete: 'off', spellcheck: false });
+    const input = textIn();
     // A8-07: the error is rendered next to the field, and the field references it (aria-invalid + aria-describedby).
     const err = h('p', { id: nextId('home-err'), class: 'error' });
     const fieldWrap = field(t('qv.home.openId'), input, t('qv.home.openIdHint'));
@@ -583,8 +588,8 @@ export function startApp(env: AppEnv): void {
         input.removeAttribute('aria-invalid');
         setRef(hintRef);
         try {
-          const u = new URL((input as HTMLInputElement).value, location.href);
-          if (u.origin !== location.origin || u.username || u.password || parseRoute(u.pathname).name !== 'election') throw new Error('invalid election address');
+          const u = new URL(input.value, location.href);
+          if (u.origin !== location.origin || u.username || u.password || parseRoute(u.pathname).name !== 'election') throw new Error('bad url');
           go(u.pathname + u.hash);
         } catch {
           err.textContent = t('qv.home.badLink');
@@ -622,7 +627,7 @@ export function startApp(env: AppEnv): void {
   function electionHeader(L: Loaded): HTMLElement {
     const idText = L.ctx ? electionIdOf(hexToBytes(L.ctx.manifestHashHex, 32)) : '';
     closePrivacy?.();
-    const privacy = privacyLink(electionPath(L.apiId, 'rules') + location.hash, L.ctx?.manifest, tr);
+    const privacy = privacyLink(elHref(L.apiId, 'rules'), L.ctx?.manifest, tr);
     closePrivacy = privacy.close;
     return h('header', { class: 'election-head' }, h('p', {}, userText(L.ctx?.manifest.title ?? L.title)),
       idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null, privacy.link);
@@ -669,7 +674,7 @@ export function startApp(env: AppEnv): void {
     startLive(L);
     const sub = r.view;
     const tabs = h('ul', { class: 'tabs' }, ...([...(['overview', 'rules', 'key', 'vote', 'receipt', 'results', 'admin'] as const), ...(L.ctx?.manifest.spoil_trustee_decrypt === true ? (['spoils'] as const) : [])]).map((v) =>
-      h('li', {}, link(electionPath(r.id, v === 'overview' ? '' : v) + location.hash, t(({ overview: 'qv.nav.home', rules: 'qv.nav.rules', key: 'qv.key.title', vote: 'qv.nav.vote', receipt: 'qv.nav.receipt', results: 'qv.nav.results', admin: 'qv.nav.admin', spoils: 'qv.spoil.title' } as const)[v]), '', r))));
+      h('li', {}, link(elHref(r.id, v === 'overview' ? '' : v), t(({ overview: 'qv.nav.home', rules: 'qv.nav.rules', key: 'qv.key.title', vote: 'qv.nav.vote', receipt: 'qv.nav.receipt', results: 'qv.nav.results', admin: 'qv.nav.admin', spoils: 'qv.spoil.title' } as const)[v]), '', r))));
     const head: Child[] = [electionHeader(L), tabs, liveLine];
     // The rules page carries the panel itself.
     if (sub === 'rules') privacyShownAt.set(L.cacheKey, epoch);
@@ -687,15 +692,16 @@ export function startApp(env: AppEnv): void {
       let settings: DeviceSettings;
       try { settings = await storage.current.getSettings(); }
       catch {
-        if (currentRoute(epoch)) render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), manifestWarnings(ctx.warnings, tr), errorBox('E-KEY-STORAGE'), link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules')));
+        if (currentRoute(epoch)) render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), manifestWarnings(ctx.warnings, tr), errorBox('E-KEY-STORAGE'), link(elHref(r.id, 'rules'), t('qv.nav.rules')));
         return;
       }
       if (!currentRoute(epoch)) return;
       const fmt = (iso: string): string => formatDisplayTime(iso, tr);
-      const typed = h('input', { type: 'text', autocomplete: 'off', spellcheck: false });
+      const typed = textIn();
       const confirmed = settings.confirmed[ctx.manifestHashHex] === true;
       const msg = h('div', {});
       const setC = (v: boolean): Promise<DeviceSettings | undefined> => storage.current.updateSettings((latest) => ({ ...latest, confirmed: { ...latest.confirmed, [ctx.manifestHashHex]: v } }), () => currentRoute(epoch));
+      const mismatch = (): void => { clear(msg); msg.append(h('p', { class: 'error' }, t('qv.phish.mismatch'))); say.say(t('qv.phish.announce'), true); };
       return render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), h('p', {}, t('qv.election.invited')),
         h('p', {}, t('qv.election.opens', { when: fmt(ctx.manifest.voting_open) })), h('p', {}, t('qv.election.closes', { when: fmt(ctx.manifest.voting_close) })),
         h('p', {}, t('qv.election.contests', { count: ctx.manifest.contests.length }), ' · ', t('qv.election.roll', { count: ctx.rollSize })),
@@ -704,19 +710,19 @@ export function startApp(env: AppEnv): void {
           field(t('qv.election.v1.typeIt'), typed),
           h('div', { class: 'row' },
             btn(t('qv.election.v1.match'), async () => {
-              const v = (typed as HTMLInputElement).value.trim();
-              if (v !== '' && !sameElectionId(v, electionIdOf(hexToBytes(ctx.manifestHashHex, 32)))) { clear(msg); msg.append(h('p', { class: 'error' }, t('qv.phish.mismatch'))); say.say(t('qv.phish.announce'), true); return; }
-              try { if (await setC(true) && currentRoute(epoch)) go(electionPath(r.id) + location.hash); }
+              const v = typed.value.trim();
+              if (v !== '' && !sameElectionId(v, electionIdOf(hexToBytes(ctx.manifestHashHex, 32)))) return mismatch();
+              try { if (await setC(true) && currentRoute(epoch)) go(elHref(r.id)); }
               catch { if (currentRoute(epoch)) { clear(msg); msg.append(errorBox('E-KEY-STORAGE')); } }
             }, { primary: true }),
-            btn(t('qv.election.v1.mismatch'), () => { clear(msg); msg.append(h('p', { class: 'error' }, t('qv.phish.mismatch'))); say.say(t('qv.phish.announce'), true); }),
-            btn(t('qv.election.v1.none'), () => go(electionPath(r.id, 'rules') + location.hash))), msg),
-        h('p', {}, link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules'))));
+            btn(t('qv.election.v1.mismatch'), mismatch),
+            btn(t('qv.election.v1.none'), () => go(elHref(r.id, 'rules')))), msg),
+        h('p', {}, link(elHref(r.id, 'rules'), t('qv.nav.rules'))));
     }
     if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), rulesGlance(ctx.manifest, tr), privacyPanel(ctx.manifest, tr),
       settingsChoice('qv.election.rulesAck', (s) => s.rulesSeen[ctx.manifestHashHex] === true,
         (s, checked) => ({ ...s, rulesSeen: { ...s.rulesSeen, [ctx.manifestHashHex]: checked } }), () => currentRoute(epoch)),
-      h('p', { class: 'hint' }, t('qv.election.rulesAckHint')), link(electionPath(r.id, 'key') + location.hash, t('qv.shell.continue'), 'btn primary'));
+      h('p', { class: 'hint' }, t('qv.election.rulesAckHint')), link(elHref(r.id, 'key'), t('qv.shell.continue'), 'btn primary'));
     if (sub === 'key') return keyView(L, ctx, head, frag.token);
     if (sub === 'vote') return await voteView(L, ctx, head);
     if (sub === 'receipt') return await receiptView(L, ctx, head, epoch);
@@ -765,12 +771,12 @@ export function startApp(env: AppEnv): void {
       backups.setAttribute('aria-busy', String(value));
       for (const c of [...controls, ...backupControls]) c.disabled = value;
     };
-    const recovery = h('input', { type: 'text', autocomplete: 'off', spellcheck: false }) as HTMLInputElement;
-    const pass = h('input', { type: 'password', autocomplete: 'new-password', spellcheck: false, autocapitalize: 'off', autocorrect: 'off' }) as HTMLInputElement;
+    const recovery = textIn();
+    const pass = passIn('new-password');
     const show = h('input', { type: 'checkbox', onchange: () => { if (!busy) pass.type = show.checked ? 'text' : 'password'; } }) as HTMLInputElement;
     const file = h('input', { type: 'file', accept: '.qvkey,application/json' }) as HTMLInputElement;
     const backupFile = h('input', { type: 'file', accept: '.qvkey,application/json' }) as HTMLInputElement;
-    const backupPass = h('input', { type: 'password', autocomplete: 'current-password', spellcheck: false, autocapitalize: 'off', autocorrect: 'off' }) as HTMLInputElement;
+    const backupPass = passIn('current-password');
     const mode = { v: 'create' };
     keyLock = () => { work++; pass.value = ''; recovery.value = ''; file.value = ''; backupFile.value = ''; backupPass.value = ''; clearBackups(); clear(out); clear(status); status.append(h('p', {}, t('qv.key.locked'))); };
     const showErr = (e: unknown): void => {
@@ -824,13 +830,13 @@ export function startApp(env: AppEnv): void {
             if (!current()) return;
             const result = await L.api.register(L.apiId, body);
             registered = result.status === 'pending' || result.status === 'approved';
-            if (!registered) throw new Error('invalid registration response');
+            if (!registered) throw new Error('bad register');
           }
           const onRoll = token || !ctx ? false : checkRoll(await fullRoll(L), ctx.rollRootHex, bytesToHex(signer.publicKey)).onRoll;
           if (!current()) return;
           clear(out);
           add(out, [h('p', {}, t(registered ? 'qv.key.registered' : onRoll ? 'qv.key.onRoll' : 'qv.key.notYetRoll')),
-            link(electionPath(L.apiId, 'vote') + location.hash, t('qv.nav.vote'), 'btn primary')]);
+            link(elHref(L.apiId, 'vote'), t('qv.nav.vote'), 'btn primary')]);
         } catch (e) {
           if (!current()) return;
           continuing = false; clear(out);
@@ -860,7 +866,7 @@ export function startApp(env: AppEnv): void {
         finally { setBusy(false); }
       })), recoveryOut]);
       if (token && !acknowledgement) {
-        const checked = h('p', {});
+        const checked = h('p', {}, );
         const confirmation = h('fieldset', {}, h('legend', {}, t('qv.key.backupCheckTitle')),
           h('p', {}, t('qv.key.backupCheckHint')));
         const notice = (message: string, urgent = false): void => {
@@ -909,18 +915,21 @@ export function startApp(env: AppEnv): void {
       clear(act);
       controls = [pass, show, file, recovery];
       setBusy(busy);
+      const unlock = (password: string) => unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
       if (have) {
         pass.autocomplete = 'current-password';
         add(act, [field(t('qv.key.passphrase'), pass), h('label', {}, show, ' ', t('qv.key.show')),
-          control(btn(t('qv.key.unlock'), () => run(async (current) => { const password = pass.value; clear(status); status.textContent = t('qv.key.working'); const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession }); if (current()) status.textContent = ''; await finish(u.signer, current); }), { primary: true }))]);
+          control(btn(t('qv.key.unlock'), () => run(async (current) => { const password = pass.value; clear(status); status.textContent = t('qv.key.working'); const u = await unlock(password); if (current()) status.textContent = ''; await finish(u.signer, current); }), { primary: true }))]);
         return;
       }
       const gen = control(btn(t('qv.key.generate'), () => { if (busy || !here()) return; pass.value = generatePassphrase(systemRng); show.checked = true; pass.type = 'text'; status.textContent = t('qv.key.generated', { words: pass.value }); }));
+      const radio = (v: string, label: string, on?: () => void, checked = false) =>
+        h('label', {}, control(h('input', { type: 'radio', name: 'm', ...(checked ? { checked: true } : {}), onchange: () => { if (!busy) { mode.v = v; on?.(); } } })), ' ', label);
       add(act, [h('fieldset', {}, h('legend', {}, t('qv.key.title')),
-        h('label', {}, control(h('input', { type: 'radio', name: 'm', checked: true, onchange: () => { if (!busy) mode.v = 'create'; } })), ' ', t('qv.key.optCreate')), h('br'),
-        h('label', {}, control(h('input', { type: 'radio', name: 'm', onchange: () => { if (!busy) mode.v = 'import'; } })), ' ', t('qv.key.optImport')), h('br'),
-        h('label', {}, control(h('input', { type: 'radio', name: 'm', onchange: () => { if (!busy) mode.v = 'recovery'; } })), ' ', t('qv.key.recoveryImport')), field(t('qv.key.recoveryImport'), recovery), h('br'),
-        h('label', {}, control(h('input', { type: 'radio', name: 'm', onchange: () => { if (!busy) { mode.v = 'cli'; status.textContent = t('qv.key.cliHelp'); } } })), ' ', t('qv.key.optCli'))),
+        radio('create', t('qv.key.optCreate'), undefined, true), h('br'),
+        radio('import', t('qv.key.optImport')), h('br'),
+        radio('recovery', t('qv.key.recoveryImport')), field(t('qv.key.recoveryImport'), recovery), h('br'),
+        radio('cli', t('qv.key.optCli'), () => { status.textContent = t('qv.key.cliHelp'); })),
         field(t('qv.key.chooseFile'), file), field(t('qv.key.passphrase'), pass, t('qv.key.passphraseHint')), h('label', {}, show, ' ', t('qv.key.show')), gen,
         control(btn(t('qv.key.create'), () => run(async (current) => {
             const selectedMode = mode.v, password = pass.value;
@@ -928,7 +937,7 @@ export function startApp(env: AppEnv): void {
             if (selectedMode === 'recovery') {
               const restored = await restoreFromRecovery({ storage: L.storage, slot, code: recovery.value, passphrase: password, onlyIfAbsent: true, canInstall: current });
               if (!current()) return;
-              const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
+              const u = await unlock(password);
               recovery.value = '';
               return await finish(u.signer, current, restored.publicKey);
             }
@@ -937,7 +946,7 @@ export function startApp(env: AppEnv): void {
               if (!f) { status.textContent = t('qv.key.importMissing'); return; }
               const imported = await importKeyFile({ storage: L.storage, slot, text: await f.text(), passphrase: password, deps: keyDeps(), onlyIfAbsent: true, canInstall: current });
               if (!current()) return;
-              const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
+              const u = await unlock(password);
               return await finish(u.signer, current, imported.publicKey);
             }
             const chk = checkPassphrase(password);
@@ -946,7 +955,7 @@ export function startApp(env: AppEnv): void {
             const k = await createKey({ storage: L.storage, slot, passphrase: password, onlyIfAbsent: true, canInstall: current });
             if (!current()) return;
             const persisted = await L.storage.requestPersistence();
-            const u = await unlockKey({ storage: L.storage, slot, passphrase: password, deps: keyDeps(), rewrap: !storage.isSession });
+            const u = await unlock(password);
             if (current()) status.textContent = `${t('qv.key.fingerprint', { words: k.fingerprint.join(' ') })} ${k.atFloor ? t('qv.key.floorWarn') : ''} ${persisted ? '' : t('qv.key.persistDenied')}`;
             await finish(u.signer, current);
         }), { primary: true }))]);
@@ -1015,7 +1024,7 @@ export function startApp(env: AppEnv): void {
         if (outcome !== undefined) {
           title.textContent = t(receiptTitle(outcome));
           detail.textContent = t(outcome === 'ACCEPTED_RECORDED' ? 'qv.receipt.proves' : outcome === 'PENDING_UNCONFIRMED' ? 'qv.receipt.pendingBody' : 'qv.receipt.doesnt');
-          retryOut.append(link(electionPath(L.apiId, 'receipt') + location.hash, t('qv.receipt.checkNow')));
+          retryOut.append(link(elHref(L.apiId, 'receipt'), t('qv.receipt.checkNow')));
         }
         if (report?.receipt) retryOut.append(btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(report.receipt, null, 2))));
         if (report?.error) retryOut.append(errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, report.error.ux, report.error.requestId));
@@ -1034,7 +1043,7 @@ export function startApp(env: AppEnv): void {
           if (result.state === 'included') {
             retrySessions.delete(L.cacheKey);
             out.append(h('p', {}, t('qv.receipt.included', { seq: result.seq, size: result.treeSize })),
-              btn(t('qv.shell.continue'), () => storage.isSession ? go(electionPath(L.apiId, 'receipt') + location.hash) : location.reload()));
+              btn(t('qv.shell.continue'), () => storage.isSession ? go(elHref(L.apiId, 'receipt')) : location.reload()));
           } else out.append(h('p', {}, t('qv.receipt.notFound')), h('p', {}, t('qv.receipt.pendingBody')));
         } catch (e) {
           if (currentRoute(epoch)) { clear(out); out.append(e instanceof BoardIntegrityError ? errorBox(e.code) : errorFor(e, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close })); }
@@ -1048,16 +1057,16 @@ export function startApp(env: AppEnv): void {
       return;
     }
     const signer = signers.get(L.keyContext);
-    if (!signer) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
+    if (!signer) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(elHref(L.apiId, 'key'), t('qv.key.unlock'), 'btn primary'));
     if (ctx.phase !== 'open') return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, ctx.phase === 'ready' ? 'E-VOT-NOTOPEN' : 'E-VOT-CLOSED'));
     const pkHex = bytesToHex(signer.publicKey);
     if (storage.isSession && !backedUp.has(`${L.keyContext}:${pkHex}`)) return render(t('qv.nav.vote'), ...head,
-      h('p', {}, t('qv.storage.backup')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.download')));
+      h('p', {}, t('qv.storage.backup')), link(elHref(L.apiId, 'key'), t('qv.key.download')));
     const container = storage.isSession ? await L.storage.getKey(keySlot(L.apiId)) : undefined;
     if (!currentRoute(epoch)) return;
     if (storage.isSession && container?.keyId !== keyIdOf(signer.publicKey)) {
       signer.lock(); signers.delete(L.keyContext);
-      return render(t('qv.nav.vote'), ...head, h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock')));
+      return render(t('qv.nav.vote'), ...head, h('p', {}, t('qv.key.locked')), link(elHref(L.apiId, 'key'), t('qv.key.unlock')));
     }
     const supersedes = lastOwnBallotCode(L.records, pkHex, bytesToHex(ctx.params.ctx), (env) => ed25519Verify(signer.publicKey, hexToBytes(env.sig, 64), castDigest(ctx.params.ctx, ballotCode(ctx.params.ctx, env.body))));
     // docs/10:208: an unconfirmed Election ID gets one reminder at V6. A failed settings read reminds nobody.
@@ -1082,12 +1091,16 @@ export function startApp(env: AppEnv): void {
       // Refresh only an already-open pending Vote view for this exact credential/context, never unrelated navigation.
       if (active?.cacheKey === L.cacheKey && routeNow.name === 'election' && routeNow.view === 'vote') void route();
     });
+    const step = (fn: () => Promise<unknown>) => async (): Promise<void> => { const p = fn(); draw(); await p; draw(); };
+    const dlReceipt = (rep: typeof ctl.lastCast) => rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null;
+    const win = { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close };
+    const receiptLink = () => link(elHref(L.apiId, 'receipt'), t('qv.receipt.checkNow'));
     const draw = (editContestId?: string): void => {
       if (!currentRoute(epoch)) return;
       const s = ctl.state;
       // A submission is in flight or has been decided (cast, or a failed cast that may be retried from its own view): no closing notices.
       if (s.kind === 'casting' || s.kind === 'cast' || s.kind === 'failed') clearClosingNotices();
-      if (signer.locked && s.kind !== 'casting' && s.kind !== 'cast' && !(s.kind === 'failed' && s.retryCast)) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(electionPath(L.apiId, 'key') + location.hash, t('qv.key.unlock'), 'btn primary'));
+      if (signer.locked && s.kind !== 'casting' && s.kind !== 'cast' && !(s.kind === 'failed' && s.retryCast)) return render(t('qv.nav.vote'), ...head, heading(t('qv.nav.vote')), h('p', {}, t('qv.key.locked')), link(elHref(L.apiId, 'key'), t('qv.key.unlock'), 'btn primary'));
       ballotLock = (): void => { ctl.lockSession(); draw(); };
       const area = h('div', {});
       let editTarget: HTMLElement | undefined;
@@ -1142,15 +1155,15 @@ export function startApp(env: AppEnv): void {
             h('div', {}, ...chosen(c, s.selections[c.id])),
             (s.selections[c.id] ?? []).length < maximumSelections(c) ? h('p', { class: 'hint' }, t('qv.ballot.undervote')) : null,
             h('button', { type: 'button', class: 'btn', 'aria-label': t('qv.ballot.change', { contest: c.title }), onclick: () => { ctl.edit(); draw(c.id); } }, t('qv.ballot.changeShort')))))));
-        add(area, [reviewHeading, h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), async () => { const p = ctl.seal(); draw(); await p; draw(); }, { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
+        add(area, [reviewHeading, h('p', {}, t('qv.ballot.reviewPrivate')), tbl, h('div', { class: 'row' }, btn(t('qv.shell.back'), () => { ctl.edit(); draw(); }), btn(t('qv.ballot.seal'), step(() => ctl.seal()), { primary: true })), h('p', { class: 'hint' }, t('qv.ballot.sealHelp'))]);
       } else if (s.kind === 'sealing') add(area, [h('p', {}, t('qv.ballot.sealing')), h('progress', { 'aria-label': t('qv.a11y.working') })]);
       else if (s.kind === 'sealed') {
         const disp = ctl.codeDisplay ?? '';
         let reminderFor = reminderShown.get(L.cacheKey);
         if (reminderFor === undefined && !confirmedHere) { reminderFor = disp; reminderShown.set(L.cacheKey, disp); }
         const showReminder = !confirmedHere && reminderFor === disp;
-        const castB = btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true, disabled: !canCast(s), id: 'cast-btn' });
-        const testB = btn(t('qv.ballot.test'), async () => { const p = ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false }); draw(); await p; draw(); }, { primary: true, disabled: !canAudit(s), id: 'test-btn' });
+        const castB = btn(t('qv.ballot.cast'), step(() => ctl.cast()), { primary: true, disabled: !canCast(s), id: 'cast-btn' });
+        const testB = btn(t('qv.ballot.test'), step(() => ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false })), { primary: true, disabled: !canAudit(s), id: 'test-btn' });
         add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), whoCanSee('recorded', tr), saveCode(L, ctl.codeHex ?? ''),
           h('details', {}, h('summary', {}, t('qv.ballot.readSlowly')), h('p', {}, spokenForm(disp))),
           h('h2', {}, t('qv.ballot.choose')), h('p', {}, t('qv.vote.codeWhat')),
@@ -1166,7 +1179,7 @@ export function startApp(env: AppEnv): void {
         const a = ctl.lastAudit;
         add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t('qv.audit.title')), h('p', {}, t('qv.audit.why')), h('h3', {}, t('qv.audit.autoChecks')), h('ul', {}, ...(a?.result.checks ?? []).map((c) => h('li', {}, `${t(({ context: 'qv.audit.check.code', code: 'qv.audit.check.code', proofs: 'qv.audit.check.proofs', plaintext: 'qv.audit.check.plain' } as const)[c.id])}: ${c.ok ? t('qv.verify.status.pass') : t('qv.verify.status.fail')}`))),
           h('table', { translate: 'no' }, h('caption', {}, t('qv.audit.matchQ')), h('tbody', {}, ...ctx.manifest.contests.map((c) => h('tr', {}, h('th', { scope: 'row' }, userText(c.title)), h('td', {}, ...chosen(c, a?.result.selections[c.id])))))),
-          h('p', {}, t('qv.audit.sameSoftware')), a?.posted ? h('p', {}, t('qv.audit.posted')) : h('p', {}, t('qv.audit.notPosted')),
+          h('p', {}, t('qv.audit.sameSoftware')), h('p', {}, t(a?.posted ? 'qv.audit.posted' : 'qv.audit.notPosted')),
           h('fieldset', {}, h('legend', {}, t('qv.audit.matchQ')), h('label', {}, h('input', { type: 'radio', name: 'mq', onchange: () => { ctl.confirmMatch(true); } }), ' ', t('qv.audit.matchYes')), h('br'), h('label', {}, h('input', { type: 'radio', name: 'mq', onchange: () => { ctl.confirmMatch(false); } }), ' ', t('qv.audit.matchNo'))),
           h('p', {}, t(a?.result.ok ? 'qv.audit.ok' : 'qv.audit.mismatch')),
           btn(t('qv.audit.download'), () => a && download('qv-audit.json', a.text)), h('p', {}, t('qv.audit.secondDeviceHelp')),
@@ -1174,22 +1187,21 @@ export function startApp(env: AppEnv): void {
       } else if (s.kind === 'cast') {
         const rep = ctl.lastCast;
         const loggedAt = formatReceiptTime(rep?.sequencedAt, tr);
-        const titleKey = receiptTitle(s.outcome);
-        add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t(titleKey)), rep?.codeDisplay ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay)) : null,
+        add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t(receiptTitle(s.outcome))), rep?.codeDisplay ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay)) : null,
           rep?.seq !== undefined && loggedAt !== undefined && s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.logged', { time: loggedAt, seq: rep.seq })) : null,
           s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.proves')) : s.outcome === 'PENDING_UNCONFIRMED' ? h('p', {}, t('qv.receipt.pendingBody')) : null, h('p', {}, t('qv.receipt.doesnt')), h('p', {}, t('qv.receipt.shared')), whoCanSee('recorded', tr),
-          rep?.error ? errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, rep.error.ux, rep.error.requestId) : null,
+          rep?.error ? errorFor(undefined, win, rep.error.ux, rep.error.requestId) : null,
           rep?.storageFailed ? errorBox('E-KEY-STORAGE') : null,
-          rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
+          dlReceipt(rep),
           rep ? saveCode(L, rep.codeHex) : null,
-          btn(clearLabel(), () => { void clearDevice(); }), link(electionPath(L.apiId, 'receipt') + location.hash, t('qv.receipt.checkNow'))]);
+          btn(clearLabel(), () => { void clearDevice(); }), receiptLink()]);
       } else {
         // A failed CAST keeps the receipt when the board accepted the ballot. "Seal a new ballot" appears only where NEW_SEAL is accepted.
         const rep = ctl.lastCast?.codeHex === s.sealed?.code ? ctl.lastCast : undefined;
-        add(area, [s.retryCast ? h('p', {}, t('qv.receipt.pendingBody')) : null, link(electionPath(L.apiId, 'receipt') + location.hash, t('qv.receipt.checkNow')), errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, s.error.startsWith('E-') ? s.error : 'E-GEN-UNKNOWN'),
+        add(area, [s.retryCast ? h('p', {}, t('qv.receipt.pendingBody')) : null, receiptLink(), errorFor(undefined, win, s.error.startsWith('E-') ? s.error : 'E-GEN-UNKNOWN'),
           rep ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay), saveCode(L, rep.codeHex)) : null,
-          rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
-          s.retryCast ? btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
+          dlReceipt(rep),
+          s.retryCast ? btn(t('qv.ballot.cast'), step(() => ctl.cast()), { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
       }
       render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), s.kind === 'selecting' || s.kind === 'reviewing' ? whoCanSee('choice', tr) : null, area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), privacyPanel(ctx.manifest, tr)));
       const nh = editTarget ?? area.querySelector<HTMLElement>('.step-heading');
@@ -1217,13 +1229,17 @@ export function startApp(env: AppEnv): void {
       busy(false); clear(out); detail.textContent = '';
     };
     stopVerification = invalidate;
-    const codeInput = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, maxlength: 256, oninput: invalidate }) as HTMLInputElement;
-    const pin = h('input', { type: 'text', autocomplete: 'off', spellcheck: false, maxlength: 64, oninput: invalidate }) as HTMLInputElement;
+    const codeInput = textIn({ maxlength: 256, oninput: invalidate });
+    const pin = textIn({ maxlength: 64, oninput: invalidate });
     const keys = authorKeyInput(); keys.addEventListener('input', invalidate);
     const cancel = btn(t('qv.key.cancel'), () => {
       const target = trigger ?? checkCode;
       invalidate(); out.append(h('p', {}, t('qv.verify.cancelled'))); target.focus();
     }, { disabled: true }) as HTMLButtonElement;
+    function badReceipt(m: string): never { throw new BoardIntegrityError('E-BOARD-INCL-FAIL', m); }
+    const miss = (msg: string, current: () => boolean): void => {
+      out.append(h('p', {}, msg)); say.say(msg, false, current);
+    };
     type Included = Extract<Awaited<ReturnType<typeof checkBallotCodeEntry>>, { state: 'included' }> & { code: string };
     const runCheck = async (operation: (current: () => boolean, signal: AbortSignal) => Promise<Included | undefined>, source: HTMLElement): Promise<void> => {
       if (active !== undefined) return;
@@ -1245,20 +1261,12 @@ export function startApp(env: AppEnv): void {
         if (manifestHash === undefined) { standing.append(receiptStandingPanel(unverifiedStanding('anchor'), included.code, tr)); return; }
         if (manifestHash !== ctx.manifestHashHex) { standing.append(receiptStandingPanel(unverifiedStanding('anchor-mismatch'), included.code, tr)); return; }
         standing.append(h('p', {}, t('qv.verify.running')));
-        let lastYield = 0;
-        let lastStage: VerificationProgress['stage'] | undefined;
         try {
           const extraAuthorKeys = parseAuthorKeyInput(keyText);
           const text = await L.api.receiptStatusBundle(L.apiId, scope.signal);
           if (!current()) return;
           const result = await verifyReceiptStanding(text, { manifestHash, seq: included.seq, code: included.code, head: included.head, extraAuthorKeys,
-            cooperative: { signal: scope.signal, checkpoint: async (p) => {
-              if (!current()) { scope.abort(); return; }
-              progress.max = Math.max(1, p.total); progress.value = p.completed; progress.setAttribute('data-stage', p.stage);
-              detail.textContent = t('qv.verify.progress', { done: p.completed, total: p.total });
-              const newStage = lastStage !== p.stage; lastStage = p.stage;
-              if (newStage || performance.now() - lastYield >= 16) { await new Promise<void>((resolve) => setTimeout(resolve, 0)); lastYield = performance.now(); }
-            } } });
+            cooperative: coopOptions(scope, current, progress, detail) });
           if (!current()) return;
           clear(standing); standing.append(receiptStandingPanel(result, included.code, tr));
         } catch {
@@ -1279,40 +1287,35 @@ export function startApp(env: AppEnv): void {
         ctx: ctx.params.ctx, logPk: L.logPk, expectedOrigin: L.origin, pinned, signal });
       if (!current()) return;
       if (result.state === 'included') return result;
-      const message = t(result.state === 'invalid-code' ? 'qv.receipt.invalidCode' : result.state === 'ambiguous' ? 'qv.receipt.ambiguousCode' : 'qv.receipt.notFound');
-      out.append(h('p', {}, message));
-      say.say(message, false, current);
+      miss(t(result.state === 'invalid-code' ? 'qv.receipt.invalidCode' : result.state === 'ambiguous' ? 'qv.receipt.ambiguousCode' : 'qv.receipt.notFound'), current);
     }, checkCode)) as HTMLButtonElement;
     checkButtons.push(checkCode);
     const check = async (seq: number, leafB64u: string, code: string, current: () => boolean, signal: AbortSignal): Promise<Included | undefined> => {
-      const leaf = b64uDecode(leafB64u);
-      if (!leaf) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt leaf is malformed');
+      const leaf = b64uDecode(leafB64u) ?? badReceipt('bad leaf');
       const pinned = await L.storage.getHead(L.apiId);
       if (!current()) return;
       const result = await checkBallotCodeEntry({ api: L.api, apiElectionId: L.apiId, ctx: ctx.params.ctx, logPk: L.logPk, expectedLeaf: leaf, seq, code,
         pinned, expectedOrigin: L.origin, signal });
       if (!current()) return;
       if (result.state === 'included') return { ...result, code };
-      const message = t('qv.receipt.notFound');
-      out.append(h('p', {}, message));
-      say.say(message, false, current);
+      miss(t('qv.receipt.notFound'), current);
     };
     const binding = { election: L.apiId, manifestHash: ctx.manifestHashHex };
     const file = h('input', { type: 'file', accept: 'application/json', onchange: async (e: Event) => {
       const f = (e.target as HTMLInputElement).files?.[0];
       invalidate(); if (!f) return;
       await runCheck(async (current, signal) => {
-        if (f.size > MAX_RECEIPT_FILE_BYTES) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt file is too large');
+        if (f.size > MAX_RECEIPT_FILE_BYTES) badReceipt('file too large');
         const receipt = parseReceiptFile(await f.text(), binding);
         if (!current()) return;
-        if (!receipt) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'receipt file is malformed or belongs to another election');
+        if (!receipt) badReceipt('bad receipt');
         return check(receipt.seq, receipt.leaf_hash, receipt.ballot_code, current, signal);
       }, file);
     } }) as HTMLInputElement;
     const items = stored.map((saved) => {
       const receipt = parseReceiptFile(saved.json, binding);
       const button = btn(t('qv.receipt.check'), () => runCheck(async (current, signal) => {
-        if (!receipt) throw new BoardIntegrityError('E-BOARD-INCL-FAIL', 'saved receipt is malformed or belongs to another election');
+        if (!receipt) badReceipt('bad receipt');
         return check(receipt.seq, receipt.leaf_hash, receipt.ballot_code, current, signal);
       }, button)) as HTMLButtonElement;
       checkButtons.push(button);
@@ -1325,6 +1328,19 @@ export function startApp(env: AppEnv): void {
       h('h2', {}, t('qv.receipt.stored')), stored.length === 0 ? h('p', {}, t('qv.receipt.none')) : h('ul', {}, ...items), cancel, progress, detail, out);
   }
 
+  function coopOptions(scope: AbortController, activeRun: () => boolean, progress: HTMLProgressElement, detail: HTMLElement) {
+    let lastYield = 0, lastStage: VerificationProgress['stage'] | undefined;
+    return {
+      signal: scope.signal,
+      checkpoint: async (p: VerificationProgress): Promise<void> => {
+        if (!activeRun()) { scope.abort(); return; }
+        progress.max = Math.max(1, p.total); progress.value = p.completed; progress.setAttribute('data-stage', p.stage);
+        detail.textContent = t('qv.verify.progress', { done: p.completed, total: p.total });
+        const newStage = lastStage !== p.stage; lastStage = p.stage;
+        if (newStage || performance.now() - lastYield >= 16) { await new Promise<void>((resolve) => setTimeout(resolve, 0)); lastYield = performance.now(); }
+      },
+    };
+  }
   function authorKeyInput(): HTMLTextAreaElement {
     return h('textarea', { rows: 3, maxlength: 2080, autocomplete: 'off', spellcheck: false }) as HTMLTextAreaElement;
   }
@@ -1430,7 +1446,7 @@ export function startApp(env: AppEnv): void {
 
   function verifyView(): void {
     const file = h('input', { type: 'file', accept: 'application/json' }) as HTMLInputElement;
-    const anchor = h('input', { type: 'text', autocomplete: 'off', spellcheck: false }) as HTMLInputElement;
+    const anchor = textIn();
     const out = h('div', {}), keys = authorKeyInput();
     const progress = h('progress', { 'aria-label': t('qv.verify.progressLabel'), hidden: true }) as HTMLProgressElement;
     const detail = h('p', { class: 'hint' });
@@ -1477,26 +1493,12 @@ export function startApp(env: AppEnv): void {
         busy(true);
         clear(out); out.textContent = t('qv.verify.running');
         announce(t('qv.verify.running'));
-        let lastYield = 0;
-        let lastStage: VerificationProgress['stage'] | undefined;
         try {
           const extraAuthorKeys = parseAuthorKeyInput(keys.value);
           if (f.size > 64 * 1024 * 1024) throw new Error('file exceeds 67108864 bytes');
           const text = await f.text();
           if (!current(run)) return;
-          const rep = await verifyPublicBundleText(text, { extraAuthorKeys, cooperative: { signal: scope.signal, checkpoint: async (p) => {
-            if (!current(run)) { scope.abort(); return; }
-            progress.max = Math.max(1, p.total);
-            progress.value = p.completed;
-            progress.setAttribute('data-stage', p.stage);
-            detail.textContent = t('qv.verify.progress', { done: p.completed, total: p.total });
-            const newStage = lastStage !== p.stage;
-            lastStage = p.stage;
-            if (newStage || performance.now() - lastYield >= 16) {
-              await new Promise<void>((resolve) => setTimeout(resolve, 0));
-              lastYield = performance.now();
-            }
-          } } });
+          const rep = await verifyPublicBundleText(text, { extraAuthorKeys, cooperative: coopOptions(scope, () => current(run), progress, detail) });
           let mism = false;
           if (anchorText.trim() !== '') { try { const mh = (JSON.parse(text) as { manifest_hash: string }).manifest_hash; mism = !sameElectionId(anchorText, electionIdOf(hexToBytes(mh, 32))); } catch { mism = true; } }
           if (!current(run)) return;

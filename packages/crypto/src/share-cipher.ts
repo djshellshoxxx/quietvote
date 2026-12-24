@@ -32,9 +32,9 @@ function deriveKey(mh: Uint8Array, S: Point, i: number, j: number, R: Uint8Array
     wipe(sBytes);
   }
 }
-function aad(mh: Uint8Array, i: number, j: number, R: Uint8Array): Uint8Array {
-  return concatBytes(mh, u8(i), u8(j), R);
-}
+const gcm = (mh: Uint8Array, i: number, j: number, R: Uint8Array): AesGcmParams => ({
+  name: 'AES-GCM', iv: new Uint8Array(ZERO_IV), additionalData: new Uint8Array(concatBytes(mh, u8(i), u8(j), R)), tagLength: 128,
+});
 
 async function aes(key: Uint8Array, usage: 'encrypt' | 'decrypt'): Promise<CryptoKey> {
   const raw = new Uint8Array(key);
@@ -58,26 +58,18 @@ export async function encryptShare(
   if (Ej.is0()) throw new QvCryptoError('E_IDENTITY', 'recipient key is the identity');
   const r = scalarRandomNonZero(rng);
   const R = pointToBytes(baseMul(r));
-  const S = pointMul(Ej, r);
-  const rawKey = deriveKey(mh, S, i, j, R);
-  let yBytes: Uint8Array | undefined;
-  let ptCopy: Uint8Array<ArrayBuffer> | undefined;
+  const rawKey = deriveKey(mh, pointMul(Ej, r), i, j, R);
+  let yBytes: Uint8Array | undefined, ptCopy: Uint8Array<ArrayBuffer> | undefined;
   try {
     const key = await aes(rawKey, 'encrypt');
     yBytes = scalarToBytes(y);
     ptCopy = new Uint8Array(yBytes);
-    const out = new Uint8Array(
-      await globalThis.crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv: new Uint8Array(ZERO_IV), additionalData: new Uint8Array(aad(mh, i, j, R)), tagLength: 128 },
-        key,
-        ptCopy,
-      ),
-    );
+    const out = new Uint8Array(await globalThis.crypto.subtle.encrypt(gcm(mh, i, j, R), key, ptCopy));
     return { R, ct: out.slice(0, 32), tag: out.slice(32) };
   } finally {
     wipe(rawKey);
-    if (yBytes !== undefined) wipe(yBytes);
-    if (ptCopy !== undefined) wipe(ptCopy);
+    if (yBytes) wipe(yBytes);
+    if (ptCopy) wipe(ptCopy);
   }
 }
 
@@ -92,20 +84,14 @@ export async function decryptShareWithDh(mh: Uint8Array, i: number, j: number, S
   try {
     const key = await aes(rawKey, 'decrypt');
     try {
-      pt = new Uint8Array(
-        await globalThis.crypto.subtle.decrypt(
-          { name: 'AES-GCM', iv: new Uint8Array(ZERO_IV), additionalData: new Uint8Array(aad(mh, i, j, pkg.R)), tagLength: 128 },
-          key,
-          new Uint8Array(concatBytes(pkg.ct, pkg.tag)),
-        ),
-      );
+      pt = new Uint8Array(await globalThis.crypto.subtle.decrypt(gcm(mh, i, j, pkg.R), key, new Uint8Array(concatBytes(pkg.ct, pkg.tag))));
     } catch {
       throw new QvCryptoError('E_AEAD', 'share authentication failed');
     }
     return scalarFromBytes(pt);
   } finally {
     wipe(rawKey);
-    if (pt !== undefined) wipe(pt);
+    if (pt) wipe(pt);
   }
 }
 
