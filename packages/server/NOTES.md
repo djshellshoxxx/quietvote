@@ -1091,6 +1091,7 @@ Limits:
 - First enrolment of an origin needs `--start-at-zero <origin>` once. Never type it to get past a lost state file.
   Restoring an old copy of `--state-dir` is not detectable: keep it out of roll-back backups.
 - After a crash, remove `<state-dir>/.qv-server.lock` once no witness process is running.
-- The server does not yet submit checkpoints itself (QV-18-REQ-021): something must carry them to the witness and post the
-  returned line to `POST /log/cosignatures`. No monitoring endpoint and no auto-enrolment.
+- The server reaches it through the witness entry's `url` (https to a public address): `POST <url>/add-checkpoint`, and the
+  rollback guard reads `GET <url>/<hex SHA-256 of the origin>/checkpoint` (checkpoint, log signature, own cosignature; 404
+  before the first cosignature). No auto-enrolment.
 - `qv-server audit-schema --data-dir DIR` reads column names only; exit 1 on a finding.

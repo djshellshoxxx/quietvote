@@ -1,5 +1,5 @@
 // QV-18-REQ-024: a self-hosted witness (`qv witness serve`, run by `qv-server witness serve`), the tlog-witness
-// add-checkpoint endpoint of QV-18 §9.2. Its one duty (§9.1): never cosign a checkpoint inconsistent with one it has
+// add-checkpoint endpoint of QV-18 §9.2 and the monitoring endpoint of §9.5 step 2. Its one duty (§9.1): never cosign a checkpoint inconsistent with one it has
 // cosigned. It checks the log signature and the consistency proof, never election content. No auto-enrolment.
 // The new size and root are on disk, flushed, before a cosignature leaves the process. Restoring an OLD copy of the
 // state directory cannot be detected here: keep it out of roll-back backups. POSIX only.
@@ -18,7 +18,8 @@ const MAX_PROOF_LINES = 63;
 const HEX32 = /^[0-9a-f]{64}$/;
 const NAME = /^[^\s+]{1,128}$/;
 
-interface Head { size: number; root: string; time: number }
+/** `note` is what this witness last answered for: checkpoint, verified log line, own cosignature. '' before the first. */
+interface Head { size: number; root: string; time: number; note: string }
 export interface WitnessReply { status: 200 | 400 | 403 | 404 | 409 | 413 | 422 | 500; body: string; type: string }
 export interface WitnessOptions {
   configPath: string;
@@ -30,7 +31,14 @@ export interface WitnessOptions {
   discardDamaged?: boolean;
   now?: () => number;
 }
-export interface Witness { name: string; publicKey: Uint8Array; addCheckpoint(body: Uint8Array): WitnessReply; close(): void }
+export interface Witness {
+  name: string;
+  publicKey: Uint8Array;
+  addCheckpoint(body: Uint8Array): WitnessReply;
+  /** `originHash`: lower-case hex SHA-256 of the origin. */
+  checkpoint(originHash: string): WitnessReply;
+  close(): void;
+}
 
 export class WitnessRefusal extends Error {}
 const refuse = (why: string): never => { throw new WitnessRefusal(why); };
@@ -87,8 +95,12 @@ function parseState(text: string): Record<string, Head> | undefined {
   try {
     const s = JSON.parse(text) as { format?: unknown; origins?: Record<string, Head>; checksum?: unknown };
     if (s.format !== STATE_FORMAT || typeof s.origins !== 'object' || s.origins === null || s.checksum !== checksum(s.origins)) return undefined;
-    for (const h of Object.values(s.origins)) {
-      if (!Number.isSafeInteger(h.size) || h.size < 0 || !Number.isSafeInteger(h.time) || unb64(h.root)?.length !== 32) return undefined;
+    for (const [origin, h] of Object.entries(s.origins)) {
+      if (!Number.isSafeInteger(h.size) || h.size < 0 || !Number.isSafeInteger(h.time) || unb64(h.root)?.length !== 32 || typeof h.note !== 'string') return undefined;
+      // Never cosigned: nothing to show. Cosigned: the note must say what the head says; it is not rebuilt or guessed.
+      if (h.time === 0) { if (h.size !== 0 || h.note !== '') return undefined; continue; }
+      const cp = parseCheckpoint(h.note);
+      if (!cp.ok || cp.value.origin !== origin || cp.value.size !== h.size || b64(cp.value.root) !== h.root) return undefined;
     }
     return s.origins;
   } catch { return undefined; }
@@ -139,7 +151,7 @@ export function openWitness(o: WitnessOptions): Witness {
       if (heads[origin]) continue;
       // Without a saved head this could be a lost file for a log already cosigned, so only a typed origin starts it.
       if (!start.has(origin)) refuse(`no saved head for ${origin}. If this witness has never cosigned it, type: --start-at-zero ${origin}`);
-      heads = { ...heads, [origin]: { size: 0, root: b64(emptyRoot()), time: 0 } };
+      heads = { ...heads, [origin]: { size: 0, root: b64(emptyRoot()), time: 0, note: '' } };
     }
     if (start.size > 0) writeState(lock.dataDir, heads);
   } catch (e) { lock.release(); throw e; }
@@ -171,13 +183,23 @@ export function openWitness(o: WitnessOptions): Witness {
       : verifyConsistency(old, cp.size, oldRoot, cp.root, proof as Uint8Array[]);
     if (!consistent) return plain(422, 'the checkpoint is not consistent with the last cosigned one\n');
     const time = Math.max(Math.floor((o.now ?? Date.now)() / 1000), head.time);
-    const next = { ...heads, [cp.origin]: { size: cp.size, root: b64(cp.root), time } };
+    const line = cosignLine(name, key.secretKey, key.publicKey, cp.text, time);
+    // Only the log line that verifies is kept with our own cosignature; other lines in the request are dropped.
+    const logLine = text.slice(cut + 2 + cp.text.length + 1).split('\n').find((l) => {
+      const one = parseCheckpoint(`${cp.text}\n${l}\n`);
+      return one.ok && verifyLogSignature(one.value, logKey);
+    })!;
+    const next = { ...heads, [cp.origin]: { size: cp.size, root: b64(cp.root), time, note: `${cp.text}\n${logLine}\n${line}` } };
     try { writeState(lock.dataDir, next); }
     catch { failed = true; return plain(500, 'the state could not be saved; restart the witness\n'); }
     heads = next;
-    return plain(200, cosignLine(name, key.secretKey, key.publicKey, cp.text, time));
+    return plain(200, line);
   };
-  return { name, publicKey: key.publicKey, addCheckpoint, close: () => lock.release() };
+  const checkpoint = (originHash: string): WitnessReply => {
+    const found = Object.entries(heads).find(([origin]) => Buffer.from(sha256(utf8(origin))).toString('hex') === originHash);
+    return found && found[1].note !== '' ? plain(200, found[1].note) : plain(404, 'no cosigned checkpoint for this origin\n');
+  };
+  return { name, publicKey: key.publicKey, addCheckpoint, checkpoint, close: () => lock.release() };
 }
 
 export async function serveWitness(witness: Witness, host: string, port: number): Promise<{ url: string; stop(): Promise<void> }> {
@@ -186,6 +208,8 @@ export async function serveWitness(witness: Witness, host: string, port: number)
       res.writeHead(r.status, { 'content-type': r.type, 'content-length': Buffer.byteLength(r.body), 'cache-control': 'no-store', ...(r.status === 413 ? { connection: 'close' } : {}) });
       res.end(r.body);
     };
+    const monitored = req.method === 'GET' ? /^\/([0-9a-f]{64})\/checkpoint$/.exec(req.url ?? '') : null;
+    if (monitored) { req.resume(); reply(witness.checkpoint(monitored[1]!)); return; }
     if (req.url !== '/add-checkpoint' || req.method !== 'POST') { req.resume(); reply(plain(404, 'not found\n')); return; }
     const chunks: Buffer[] = [];
     let size = 0;

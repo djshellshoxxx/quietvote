@@ -6,9 +6,12 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, sym
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { MerkleTree, b64, checkpointText, cosignLine, parseCheckpoint, signCheckpoint } from '@quietvote/board';
+import { MerkleTree, b64, checkpointText, cosignLine, signCheckpoint } from '@quietvote/board';
 import { ed25519Keypair, sha256, utf8 } from '@quietvote/crypto';
+import { ownSignedNote, witnessJudge } from '../src/gossip.ts';
+import type { WebhookRequest, WebhookResponse } from '../src/ssrf.ts';
 import { openWitness, serveWitness, type Witness } from '../src/witness.ts';
+import { askWitnesses } from '../src/witness-watch.ts';
 import { World } from './helpers/world.ts';
 
 const posix = process.platform !== 'win32';
@@ -124,6 +127,40 @@ test('a missing or damaged state file stops the start unless the override is typ
   } finally { s.done(); }
 });
 
+test('monitoring: the cosigned note with only the log line, kept across a restart; 404 before any cosignature', { skip: !posix }, async () => {
+  const s = setup();
+  const other = 'qv.test/election/2';
+  writeFileSync(s.config, JSON.stringify({ name: 'w.test', origins: [ORIGIN, other].map((origin) => ({ origin, log_key: hex(logKey.publicKey) })) }));
+  const at = (origin: string): string => `/${hex(sha256(utf8(origin)))}/checkpoint`;
+  let running = await serveWitness(openWitness({ ...s.options, startAtZero: [ORIGIN, other], now }), '127.0.0.1', 0);
+  try {
+    assert.equal((await fetch(running.url + at(ORIGIN))).status, 404, 'start-at-zero has cosigned nothing');
+    const stray = cosignLine('someone', kp('other').secretKey, kp('other').publicKey, checkpointText(ORIGIN, 5, main.root(5)), 1);
+    const posted = await fetch(`${running.url}/add-checkpoint`, { method: 'POST', body: request(0, main, 5, note(main, 5) + stray) });
+    assert.equal(posted.status, 200);
+    const expected = note(main, 5) + await posted.text();
+    for (let restart = 0; restart < 2; restart++) {
+      const got = await fetch(running.url + at(ORIGIN));
+      assert.equal(got.status, 200);
+      assert.equal(got.headers.get('content-type'), 'text/plain; charset=utf-8');
+      assert.equal(await got.text(), expected);
+      await running.stop();
+      running = await serveWitness(openWitness(s.options), '127.0.0.1', 0);
+    }
+    for (const path of [at(other), at('qv.test/unknown'), at(ORIGIN).toUpperCase(), `${at(ORIGIN)}?x`]) assert.equal((await fetch(running.url + path)).status, 404, path);
+    assert.equal((await fetch(running.url + at(ORIGIN), { method: 'POST', body: 'x' })).status, 404, 'GET only');
+    await running.stop();
+
+    // A state file whose checksum is right but whose note is missing or for another head is not trusted.
+    const saved = (JSON.parse(readFileSync(s.stateFile, 'utf8')) as { format: string; origins: Record<string, Record<string, unknown>> });
+    for (const bad of [undefined, '', note(main, 8)]) {
+      const origins = { ...saved.origins, [ORIGIN]: { ...saved.origins[ORIGIN], note: bad } };
+      writeFileSync(s.stateFile, JSON.stringify({ format: saved.format, origins, checksum: hex(sha256(utf8(JSON.stringify(origins)))) }));
+      assert.throws(() => openWitness(s.options), /damaged/);
+    }
+  } finally { await running.stop().catch(() => {}); s.done(); }
+});
+
 test('over HTTP: loopback, limits, and two concurrent forks get exactly one cosignature', { skip: !posix }, async () => {
   const s = setup();
   const running = await serveWitness(openWitness({ ...s.options, startAtZero: [ORIGIN] }), '127.0.0.1', 0);
@@ -177,51 +214,61 @@ async function listening(child: ChildProcess): Promise<string> {
   });
 }
 
-// The server does not yet submit checkpoints to witnesses itself (QV-18-REQ-021), so the test carries them across.
-test('the real server reaches its quorum of 1 through `qv witness serve`', { skip: !posix, timeout: 600_000 }, async () => {
+// The server's own submitter and rollback guard talk to the process. Only the transport is replaced: in production the
+// witness URL is https to a public address (TLS in front of this process), here it is forwarded to loopback.
+test('the real server gets its quorum from `qv witness serve`, and its rollback guard accepts the monitoring answer', { skip: !posix, timeout: 600_000 }, async () => {
   const s = setup();
-  const w = new World({ seed: 'witness-e2e', n: 3, t: 2, voters: 4, witnessQuorum: 1, freshConnections: true, server: { witnesses: [{ name: 'w.test', publicKey: s.publicKey }] } });
+  const base = 'https://witness.example.org';
+  let local = '';
+  const transport = async (r: WebhookRequest): Promise<WebhookResponse> => {
+    const reply = await fetch(local + r.url.pathname, { method: r.method, ...(r.method === 'POST' ? { body: new Uint8Array(r.body) } : {}) });
+    return { status: reply.status, truncated: false, body: Buffer.from(await reply.arrayBuffer()) };
+  };
+  const w = new World({ seed: 'witness-e2e', n: 3, t: 2, voters: 4, witnessQuorum: 1, freshConnections: true, server: {
+    witnesses: [{ name: 'w.test', publicKey: s.publicKey, url: base }], gossipTransport: transport,
+    gossipResolver: async () => [{ address: '93.184.215.14', family: 4 }], gossipIntervalMs: 0,
+  } });
   let child: ChildProcess | undefined;
+  const stop = async (): Promise<void> => {
+    if (child && child.exitCode === null) { child.kill('SIGTERM'); await new Promise((r) => child!.once('exit', r)); }
+  };
   try {
     await w.start(); await w.setupOrgAndElection(); await w.registerVoters();
-    assert.equal((await w.publishManifest()).status, 201); await w.ceremony();
-    const root = `/api/v1/elections/${w.electionId}/log`;
-    const first = parseCheckpoint((await w.get(`${root}/checkpoint`)).text);
-    assert.ok(first.ok);
-    writeFileSync(s.config, JSON.stringify({ name: 'w.test', origins: [{ origin: first.value.origin, log_key: w.logPkHex }] }));
+    const rt = (await w.server.pool.get(w.electionId))!;
+    writeFileSync(s.config, JSON.stringify({ name: 'w.test', origins: [{ origin: rt.origin, log_key: w.logPkHex }] }));
     const bin = join(s.dir, 'bin');
     mkdirSync(bin);
     symlinkSync(SERVER, join(bin, 'qv-server'));
     chmodSync(SERVER, 0o755);
-    child = spawn(process.execPath, [QV, 'witness', 'serve', '--config', s.config, '--key', s.key, '--state-dir', s.state, '--port', '0', '--start-at-zero', first.value.origin],
-      // The test server runs on its own clock and refuses future-dated cosignatures, so the process is given that clock.
-      { env: { ...process.env, PATH: `${bin}${delimiter}${process.env['PATH']}`, NODE_OPTIONS: `--import=data:text/javascript,Date.now=()=>${w.clock}` } });
-    const url = await listening(child);
-    let old = 0;
-    const carry = async (): Promise<void> => {
-      const note = (await w.get(`${root}/checkpoint`)).text;
-      const parsed = parseCheckpoint(note);
-      assert.ok(parsed.ok);
-      const cp = parsed.value;
-      const proof = old === 0 || old === cp.size ? [] : (await w.get(`${root}/proof/consistency?old=${old}&new=${cp.size}`)).json.path as string[];
-      const reply = await fetch(`${url}/add-checkpoint`, { method: 'POST', body: `old ${old}\n${proof.map((p) => `${p}\n`).join('')}\n${note}` });
-      const body = await reply.text();
-      assert.equal(reply.status, 200, body);
-      old = cp.size;
-      const attached = await w.req('POST', `${root}/cosignatures`, { checkpoint_size: cp.size, lines: [body] });
-      assert.deepEqual(attached.json.accepted, ['w.test'], attached.text);
+    const serve = async (...extra: string[]): Promise<void> => {
+      child = spawn(process.execPath, [QV, 'witness', 'serve', '--config', s.config, '--key', s.key, '--state-dir', s.state, '--port', '0', ...extra],
+        // The test server runs on its own clock and refuses future-dated cosignatures, so the process is given that clock.
+        { env: { ...process.env, PATH: `${bin}${delimiter}${process.env['PATH']}`, NODE_OPTIONS: `--import=data:text/javascript,Date.now=()=>${w.clock}` } });
+      local = await listening(child);
     };
-    assert.notEqual((await w.open()).status, 201, 'refused without the quorum');
-    w.tick();
-    await carry();
+    await serve('--start-at-zero', rt.origin);
+    const root = `/api/v1/elections/${w.electionId}/log`;
+    const witnessed = async (): Promise<void> => {
+      for (let i = 0; i < 3000; i++) {
+        if ((await w.get(`${root}/witnesses`)).json.quorum_met === true) return;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      assert.fail('no quorum');
+    };
+    assert.equal((await w.publishManifest()).status, 201); await w.ceremony();
+    await witnessed();
     assert.equal((await w.open()).status, 201);
     assert.equal((await w.cast(0, { budget: ['yes'], chair: ['ann'] })).status, 201);
-    await carry();
-    const info = (await w.get(`${root}/witnesses`)).json;
-    assert.equal(info.quorum_met, true);
-    assert.deepEqual(info.cosigners, ['w.test']);
+    await witnessed();
+    await w.server.witnessSubmit.idle();
+    assert.deepEqual((await w.get(`${root}/witnesses`)).json.cosigners, ['w.test']);
+
+    await stop();
+    await serve(); // after a restart the monitoring answer is still there
+    assert.equal(await askWitnesses(w.server.env, rt, ownSignedNote, witnessJudge(w.server.env)), true);
+    assert.equal(rt.quarantineReason(), undefined);
   } finally {
-    if (child && child.exitCode === null) { child.kill('SIGTERM'); await new Promise((r) => child!.once('exit', r)); }
+    await stop();
     await w.stop();
     s.done();
   }
