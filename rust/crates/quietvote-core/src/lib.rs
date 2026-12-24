@@ -23,6 +23,7 @@
 )]
 
 pub mod adapter;
+pub mod ballot;
 pub mod board;
 pub mod encoding;
 mod error;

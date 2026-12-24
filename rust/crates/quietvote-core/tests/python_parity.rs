@@ -39,6 +39,7 @@ fn equal_answers_on_supported_vectors() {
         "primitives/hash/tagged-hash.json",
         "primitives/encoding/canonical-json.json",
         "protocol/rules/rules.json",
+        "protocol/ballot/ballot-encrypt.json",
     ] {
         let doc: Value =
             serde_json::from_slice(&std::fs::read(tree.join(file)).expect("read")).expect("JSON");
@@ -61,7 +62,7 @@ fn equal_answers_on_supported_vectors() {
         .arg(root.join("verifier-py"))
         .arg(&tree);
     let python = answers(python, input);
-    assert_eq!((rust.len(), python.len()), (73, 73));
+    assert_eq!((rust.len(), python.len()), (75, 75));
     let mut compared = 0;
     for (r, p) in rust.iter().zip(&python) {
         assert_eq!(r["id"], p["id"]);
@@ -70,5 +71,5 @@ fn equal_answers_on_supported_vectors() {
             compared += 1;
         }
     }
-    assert_eq!(compared, 55);
+    assert_eq!(compared, 56);
 }
