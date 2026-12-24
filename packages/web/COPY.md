@@ -624,3 +624,11 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.vis.serverBody` **[normative]**: Sees the public record and that your device connected to this site.
 - `qv.vis.who` **[normative]**: Who can see it once recorded: {who, list}.
 - `qv.vis.choice` **[normative]**: Your device locks your choice. After sending, only trustees acting together could open it.
+
+## Rules at a glance
+
+- `qv.rules.title`: Rules at a glance
+- `qv.rules.eligibility`: Who can vote: keys on the voter list. One ballot counts for each key.
+- `qv.rules.ballots`: Ballots each voter may send: {max}.
+- `qv.rules.threshold`: {contest}: passes with {strict, select, yes {more than} other {at least}} {num}/{den} of {basis, select, counted {counted ballots} other {yes and no votes}}.
+- `qv.rules.quorum`: Quorum: {kind, select, count {ballots needed: {value}} fraction {at least {num}/{den} of the voter list} other {none}}.

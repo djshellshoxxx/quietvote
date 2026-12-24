@@ -611,4 +611,9 @@ export const DE = {
   "qv.vis.serverBody": "Sieht das öffentliche Protokoll und dass sich Ihr Gerät verbunden hat.",
   "qv.vis.who": "Nach der Erfassung sichtbar für: {who, list}.",
   "qv.vis.choice": "Ihr Gerät sperrt Ihre Wahl. Nach dem Senden könnten nur die Treuhänder gemeinsam sie öffnen.",
+  "qv.rules.title": "Regeln im Überblick",
+  "qv.rules.eligibility": "Wahlberechtigt: Schlüssel auf der Wählerliste. Je Schlüssel zählt ein Stimmzettel.",
+  "qv.rules.ballots": "Stimmzettel pro wählender Person: {max}.",
+  "qv.rules.threshold": "{contest}: angenommen mit {strict, select, yes {mehr als} other {mindestens}} {num}/{den} der {basis, select, counted {gezählten Stimmzettel} other {Ja- und Nein-Stimmen}}.",
+  "qv.rules.quorum": "Quorum: {kind, select, count {nötige Stimmzettel: {value}} fraction {mindestens {num}/{den} der Liste} other {keines}}.",
 } as const satisfies Record<MessageKey, string>;

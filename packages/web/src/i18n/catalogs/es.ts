@@ -611,4 +611,9 @@ export const ES = {
   "qv.vis.serverBody": "Ve el registro público y que su dispositivo se conectó a este sitio.",
   "qv.vis.who": "Quién puede verlo una vez registrado: {who, list}.",
   "qv.vis.choice": "Su dispositivo cierra su elección. Tras enviarla, solo los custodios juntos podrían abrirla.",
+  "qv.rules.title": "Reglas de un vistazo",
+  "qv.rules.eligibility": "Quién puede votar: claves de la lista. Cuenta una papeleta por clave.",
+  "qv.rules.ballots": "Papeletas que cada votante puede enviar: {max}.",
+  "qv.rules.threshold": "{contest}: se aprueba con {strict, select, yes {más de} other {al menos}} {num}/{den} de {basis, select, counted {papeletas contadas} other {votos sí y no}}.",
+  "qv.rules.quorum": "Quórum: {kind, select, count {papeletas necesarias: {value}} fraction {al menos {num}/{den} de la lista} other {ninguno}}.",
 } as const satisfies Record<MessageKey, string>;

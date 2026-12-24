@@ -611,4 +611,9 @@ export const PT_BR = {
   "qv.vis.serverBody": "Vê o registro público e que seu aparelho se conectou a este site.",
   "qv.vis.who": "Quem pode ver depois do registro: {who, list}.",
   "qv.vis.choice": "Seu aparelho tranca sua escolha. Após o envio, só os custodiantes juntos poderiam abri-la.",
+  "qv.rules.title": "Regras em resumo",
+  "qv.rules.eligibility": "Quem vota: chaves da lista. Conta uma cédula por chave.",
+  "qv.rules.ballots": "Cédulas que cada eleitor pode enviar: {max}.",
+  "qv.rules.threshold": "{contest}: aprovada com {strict, select, yes {mais de} other {pelo menos}} {num}/{den} de {basis, select, counted {cédulas contadas} other {votos sim e não}}.",
+  "qv.rules.quorum": "Quórum: {kind, select, count {cédulas necessárias: {value}} fraction {pelo menos {num}/{den} da lista} other {nenhum}}.",
 } as const satisfies Record<MessageKey, string>;

@@ -633,6 +633,11 @@ export const EN = {
   'qv.vis.serverBody': g('Sees the public record and that your device connected to this site.', 'What that class sees.'),
   'qv.vis.who': g('Who can see it once recorded: {who, list}.', 'Shown beside recorded items. who is a list of visibility classes.'),
   'qv.vis.choice': g('Your device locks your choice. After sending, only trustees acting together could open it.', 'Shown beside the voter choice.'),
+  'qv.rules.title': n('Rules at a glance', 'Heading of the manifest-derived rules summary.'),
+  'qv.rules.eligibility': n('Who can vote: keys on the voter list. One ballot counts for each key.', 'Eligibility basis.'),
+  'qv.rules.ballots': n('Ballots each voter may send: {max}.', 'Revoting limit.'),
+  'qv.rules.threshold': n('{contest}: passes with {strict, select, yes {more than} other {at least}} {num}/{den} of {basis, select, counted {counted ballots} other {yes and no votes}}.', 'Pass rule of a yes-no question.'),
+  'qv.rules.quorum': n('Quorum: {kind, select, count {ballots needed: {value}} fraction {at least {num}/{den} of the voter list} other {none}}.', 'Quorum line.'),
 } as const satisfies Record<string, CatalogEntry>;
 
 export type MessageKey = keyof typeof EN;

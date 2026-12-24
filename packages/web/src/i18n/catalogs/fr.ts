@@ -611,4 +611,9 @@ export const FR = {
   "qv.vis.serverBody": "Voit le registre public et la connexion de votre appareil à ce site.",
   "qv.vis.who": "Qui peut le voir après enregistrement : {who, list}.",
   "qv.vis.choice": "Votre appareil verrouille votre choix. Après envoi, seuls les dépositaires réunis pourraient l’ouvrir.",
+  "qv.rules.title": "Les règles en bref",
+  "qv.rules.eligibility": "Qui peut voter : les clés de la liste. Un bulletin compte par clé.",
+  "qv.rules.ballots": "Bulletins que chaque votant peut envoyer : {max}.",
+  "qv.rules.threshold": "{contest}: adoptée avec {strict, select, yes {plus de} other {au moins}} {num}/{den} des {basis, select, counted {bulletins comptés} other {votes oui et non}}.",
+  "qv.rules.quorum": "Quorum: {kind, select, count {bulletins requis : {value}} fraction {au moins {num}/{den} de la liste} other {aucun}}.",
 } as const satisfies Record<MessageKey, string>;
