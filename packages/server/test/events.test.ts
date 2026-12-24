@@ -320,9 +320,6 @@ test('SSE: a client that stops reading is dropped; others are unaffected; buffer
     let lastRow = rt.edb.insertEvent(Date.now(), 'alert', null, big);
     for (let i = 0; i < 20000; i++) lastRow = rt.edb.insertEvent(Date.now(), 'alert', null, big);
     rt.edb.db.exec('COMMIT');
-    // Keep the webhook bridge out of this test: it has no hooks, and it would otherwise commit one control-DB
-    // transaction (one fsync) per backlog row, synchronously (about 300 s on a hosted Windows runner).
-    lite.server.env.control.advanceWebhookEventCursor(id, lastRow.id);
     (rt as any).publish([lastRow]);
     await good.until(() => lite.server.sse.stats.droppedSlow === 1, 8000);
     assert.equal(lite.server.sse.stats.droppedSlow, 1);
