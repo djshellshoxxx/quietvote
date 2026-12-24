@@ -135,3 +135,13 @@ cases and the existing 20-case log suite pass after it. These checks add one
 signature verification per stored checkpoint during startup/self-audit. They
 do not add per-append work, change signed bytes, or establish native-platform
 latency, freshness or complete election assurance.
+
+## Missing-ballot report (QV-02-REQ-061, experimental draft)
+
+`missing-ballot.ts` builds and checks `qv-missing-ballot/draft-1`: the saved receipt
+promise, one log-signed tree head and, when the head covers the index, the inclusion
+proof of a different leaf there. It is unsigned, not part of QV-18 and may change.
+The schema is closed; non-log signature lines are dropped. QV-JSON has no null, so
+`failed_inclusion` is omitted when there is none. A head that does not cover the
+index never proves a broken promise, even after the deadline. The receipt
+identifies a log entry, so the report is not anonymous.

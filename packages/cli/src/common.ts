@@ -28,13 +28,13 @@ export async function readPrivateFile(path: string, max = 64 * 1024): Promise<Ui
   catch { throw new InputError('input must be a bounded owner-private regular file'); }
 }
 
-/** Public election context is a regular, bounded snapshot; never wait for FIFO/device input. */
-function readPublicBundle(path: string): Uint8Array {
+/** A bounded snapshot of a regular file; never wait for FIFO/device input. */
+export function readBounded(path: string, max: number, what: string): Uint8Array {
   let fd: number | undefined;
   try {
     fd = openSync(path, fsc.O_RDONLY | fsc.O_NONBLOCK);
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size > 64 * 1024 * 1024) throw new InputError('election bundle must be a regular file of at most 64 MiB');
+    if (!stat.isFile() || stat.size > max) throw new InputError(`${what} must be a regular file of at most ${max % 1048576 === 0 ? `${max / 1048576} MiB` : `${max} bytes`}`);
     const bytes = Buffer.alloc(stat.size + 1);
     let size = 0;
     while (size < bytes.length) {
@@ -42,16 +42,16 @@ function readPublicBundle(path: string): Uint8Array {
       if (n === 0) break;
       size += n;
     }
-    if (size !== stat.size) throw new InputError('election bundle changed while reading');
+    if (size !== stat.size) throw new InputError(`${what} changed while reading`);
     return bytes.subarray(0, size);
   } catch (e) {
     if (e instanceof InputError) throw e;
-    throw new InputError('cannot read election bundle');
+    throw new InputError(`cannot read ${what}`);
   } finally { if (fd !== undefined) closeSync(fd); }
 }
 
 export function loadBundleFile(path: string): LoadedBundle {
-  const r = loadBundle(readPublicBundle(path));
+  const r = loadBundle(readBounded(path, 64 * 1024 * 1024, 'election bundle'));
   if (!r.ok) throw new InputError(`${path} is not an election bundle: ${r.errors.join('; ')}`);
   return r.value;
 }

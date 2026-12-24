@@ -16,7 +16,7 @@ const ID = /^[a-z2-7]{26}$/;
 const ELECTION_AUTH = { ...AUTH, id: 'value' } as const;
 const RECORD_AUTH = { ...ELECTION_AUTH, 'export-id': 'value' } as const;
 
-interface ExportRecord {
+export interface ExportRecord {
   export_id: string;
   kind: 'public';
   tree_size: number;
@@ -37,9 +37,14 @@ async function record(p: Parsed, io: Io, key: ManagementKey): Promise<ExportReco
   // Management JSON contains nullable acknowledgement/notice fields; it is not a QV-JSON signed record.
   try { value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await request(p, io, 'GET', path, undefined, key, MAX_METADATA))); }
   catch (e) { if (e instanceof FailError || e instanceof InputError || e instanceof UsageError) throw e; throw new FailError('server returned malformed export metadata'); }
+  return exportRecord(value, p.get('export-id')!);
+}
+
+/** Validates the identity, binding and size of server or saved export metadata. */
+export function exportRecord(value: unknown, exportId: string): ExportRecord {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new FailError('server returned malformed export metadata');
   const v = value as Record<string, unknown>;
-  if (v['export_id'] !== p.get('export-id') || v['kind'] !== 'public' ||
+  if (v['export_id'] !== exportId || v['kind'] !== 'public' ||
       typeof v['tree_size'] !== 'number' || !Number.isSafeInteger(v['tree_size']) || v['tree_size'] < 1 ||
       !isHex(v['root_hash'], 32) || !isHex(v['sha256'], 32) ||
       typeof v['byte_length'] !== 'number' || !Number.isSafeInteger(v['byte_length']) || v['byte_length'] < 1 || v['byte_length'] > MAX_ARCHIVE) {
@@ -48,7 +53,7 @@ async function record(p: Parsed, io: Io, key: ManagementKey): Promise<ExportReco
   return value as ExportRecord;
 }
 
-function checkArtifact(bytes: Uint8Array, r: ExportRecord, electionId: string): void {
+export function checkArtifact(bytes: Uint8Array, r: ExportRecord, electionId: string): void {
   if (bytes.length !== r.byte_length || bytesToHex(sha256(bytes)) !== r.sha256) {
     throw new FailError('archive length or SHA-256 differs from the recorded export');
   }
@@ -63,7 +68,7 @@ function checkArtifact(bytes: Uint8Array, r: ExportRecord, electionId: string): 
   } catch { throw new FailError('archive framing, checksums or election/tree binding do not match the recorded export'); }
 }
 
-function retainedBytes(path: string): Uint8Array {
+export function retainedBytes(path: string): Uint8Array {
   let fd: number | undefined;
   try {
     fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK | (constants.O_NOFOLLOW ?? 0));

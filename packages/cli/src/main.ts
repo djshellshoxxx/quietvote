@@ -15,6 +15,10 @@ import { cmdVectorsAdapter } from './vectors-adapter.ts';
 import { cmdPolicyDraftTemplate, cmdPolicyDraftValidate } from './cmd-policy-draft.ts';
 import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovernanceVerify } from './cmd-governance.ts';
 import { EXIT, type Io } from './io.ts';
+import { printable } from '@quietvote/verifier';
+import { cmdOnlineOrgExport } from './cmd-online-org-export.ts';
+import { cmdEquivocationVerify } from './cmd-equivocation.ts';
+import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
 import { ONLINE_EXPORTS } from './cmd-online-exports.ts';
 import { ONLINE_ORGS } from './cmd-online-org.ts';
@@ -42,6 +46,14 @@ usage:
                                    extra author keys: at most 32 independently obtained public signing keys
   qv verify-receipt <receipt.json> --log-key <hex> --origin <origin> --leaf-hash <hex> [--json]
                                    verify signed promise and inclusion against external anchors (no witness/freshness verdict)
+  qv missing-ballot report <saved-receipt.json> --log-key <hex> --origin <origin> --export <file> --out <report.json>
+                    [--checkpoint <note>] [--at <unix-s>] [--json]
+  qv missing-ballot verify <report.json> --log-key <hex> --origin <origin> [--at <unix-s>] [--json]
+                                   experimental draft report: receipt, signed tree head and failed-inclusion proof only;
+                                   exit 0 promise proven broken, 3 not yet due or insufficient, 1 invalid or not missing
+  qv equivocation verify <evidence.json> --log-key <hex> --origin <origin> [--json]
+                                   offline qv-equivocation/v1 check; only a fork is conclusive (exit 0);
+                                   unsigned-proof or unsupported kinds exit 3, never a pass
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -51,7 +63,9 @@ usage:
   qv ballot encrypt --election <bundle> --key <keyfile> [--manifest-hash <hex>] [--select contest=opt[,opt]]... --out <file>
                     [--intent cast|spoil] [--supersedes <hex>] [--audit-out <file>] [--publish-reveal]
                     [--passphrase-file <f> | --passphrase-stdin] [--json]
-  qv ballot audit --election <bundle> --ballot <audit-file|envelope> [--manifest-hash <hex>] [--json]
+  qv ballot audit --election <bundle> --ballot <audit-file|envelope|web-audit-package> [--manifest-hash <hex>]
+                    [--code <hex>] [--json]
+                                   --code: the code shown on the voting device (web audit packages)
   qv ballot status --election <archive.qvb> --code <hex> --manifest-hash <hex> [--json]
                                    check one ballot against a pinned, witnessed, fully verified tally snapshot;
                                    missing tally or witness evidence stays unverified; no freshness or finality claim
@@ -89,6 +103,10 @@ usage:
                     --name <name> --idempotency-key <key> [--registration-token-file <private.txt>] [passphrase options] [--json]
                                    register the supplied key as organization owner; registration tokens never come from argv
   qv online org-inspect --server <origin> --org <id> --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
+  qv online org-export --server <origin> --org <id> --audience <qv:id@publicUrl> --key <keyfile> --out <dir> [passphrase options]
+                                   recorded public export of every election plus manifest.json of file hashes (experimental);
+                                   rerun the same command to resume; never overwrites, acknowledges or purges;
+                                   drafts have nothing to export (exit 3); downloads are not election verification
   qv online election-create --server <origin> --audience <qv:id@publicUrl> --key <keyfile>
                     --org <id> --title <title> --access public|link --idempotency-key <key>
                     [--pinned-roll <sorted-keys.json>] [passphrase options] [--json]
@@ -168,16 +186,19 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   keygen: cmdKeygen,
   trustee: cmdTrustee,
   'migrate-archive': cmdMigrateArchive,
+  'missing-ballot': { report: cmdMissingBallotReport, verify: cmdMissingBallotVerify },
+  equivocation: { verify: cmdEquivocationVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },
-  online: { ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
+  online: { 'org-export': cmdOnlineOrgExport, ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
   vectors: { check: cmdVectorsCheck, adapter: cmdVectorsAdapter },
   'policy-draft': { template: cmdPolicyDraftTemplate, validate: cmdPolicyDraftValidate },
   governance: { prepare: cmdGovernancePrepare, sign: cmdGovernanceSign, export: cmdGovernanceExport, verify: cmdGovernanceVerify },
 };
 
-export async function run(argv: string[], io: Io): Promise<number> {
+export async function run(argv: string[], raw: Io): Promise<number> {
+  const io: Io = { ...raw, out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
   try {
     const [a, ...rest] = argv;
     if (a === undefined || a === 'help' || a === '--help') {
