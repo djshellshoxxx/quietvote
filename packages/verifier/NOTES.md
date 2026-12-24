@@ -175,3 +175,9 @@ consequential witness/time gate failures. No verifier verdict or witness policy 
   test code); a new operation must be added to both, otherwise it is reported as SKIP (not run).
 * D1 deviation: `cli` imports `verifier` (the request asked for `qv verify`). `qv-verify` (`packages/verifier/src/bin.ts`) is the independent path.
 * `qv verify` runs the 29-case self-test every time (about 5 s); `--skip-selftest` is recorded as a caveat in the report.
+
+## Plain output (QV-13-REQ-047)
+
+`printable()` shows control characters (except tab and newline) as `\uXXXX` in
+everything `qv-verify` and `qv` print, so untrusted file content cannot drive the
+terminal. Report objects and report hashes are unchanged.

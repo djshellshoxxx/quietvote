@@ -296,3 +296,46 @@ production transport and connection policy are unchanged. Final combined-source
 execution passed the actual case on Linux Node 24.22.3 (33.467 seconds) and
 22.23.5 (78.025 seconds), one pass each and zero skips, under the unchanged
 120-second test bound. See the [continuation receipt](../../docs/audits/CONTINUATION_20261202.md).
+
+## Conformance adapter (QV-34 section 10.2)
+
+`qv vectors adapter --tree <dir> [--content-only]` serves the operations of `qv vectors check` (now in
+`src/vectors-ops.ts`) plus `verify.election`, `verify.mutation` and `log.verify_election` as JSON Lines. A crash inside
+an operation is `ERR_INTERNAL`, never a protocol code. File references reject traversal and symlinks; directory
+components are checked before opening, so a concurrent local writer to the tree is outside what this defends against.
+See `scripts/conformance/README.md` for the runner.
+
+## Missing-ballot report (QV-02-REQ-061, experimental draft)
+
+`qv missing-ballot report` takes a saved receipt (board form, `election-submit`
+report or web `qv-receipt/1`), pinned `--log-key`/`--origin` and an export; the
+tree head must be reproduced by the export's entries. `verify` checks a report
+offline. Exit 0: broken promise proven; 3: not yet due or insufficient evidence;
+1: invalid, or the entry is included (no report written); 4: unreadable input.
+The clock (local or `--at`) only separates "not yet due" from "insufficient".
+
+## Offline equivocation evidence (QV-18-REQ-027)
+
+`qv equivocation verify` checks `qv-equivocation/v1` against a pinned log key and
+origin, without contacting witnesses. `fork` is conclusive (0 proven, 1 not).
+`inconsistent` cannot be proven offline: the consistency proof is unsigned, so a
+non-verifying proof exits 3 (`unattributable`); a verifying one exits 1. Other
+kinds, including `rollback`, `broken_promise` and `witness_conflict`, are
+`unsupported` (exit 3). Missing-ballot reports cover the broken-promise case.
+
+## Plain output (QV-13-REQ-047)
+
+`qv` and `qv-verify` emit no colour, so `NO_COLOR` needs no handling and there is
+no `--no-color` flag (it is an unknown option, exit 2). Verdicts are words. Control
+characters from untrusted files or arguments are printed as `\uXXXX`. Localised
+messages by `LANG` are not implemented.
+
+## Organization export (QV-12-REQ-002, export half)
+
+`qv online org-export --org <id> --out <dir>` creates a recorded public export for
+every election and writes `org.json`, `elections/<id>.qvb|.json` and
+`manifest.json` (file hashes, `qv-org-export/draft-1`). Rerun to resume; nothing
+is overwritten, acknowledged, noticed or purged. A finished directory is only
+re-hashed. Elections with nothing to export (drafts) give exit 3. Creating a
+recorded export is a server-side action subject to its limits and pruning.
+Import into a fresh instance with an identical PASS and purge are not covered.

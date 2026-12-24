@@ -7,3 +7,5 @@ export { ControlDb } from './controldb.ts';
 export * from './records.ts';
 export * from './lifecycle.ts';
 export { originOf } from './util.ts';
+export { runDoctor, type DoctorCheck, type DoctorReport } from './doctor.ts';
+export { checkProjections, type RebuildElection, type RebuildReport } from './rebuild.ts';

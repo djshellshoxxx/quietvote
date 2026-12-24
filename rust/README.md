@@ -1,7 +1,7 @@
 # QuietVote Rust reference core (experimental)
 
 **Status: experimental, non-production.** Not a secure voting implementation. Not for real or binding elections.
-Test data only. This workspace implements no cryptographic protocol.
+Test data only. This workspace implements no cryptographic protocol: no group or scalar arithmetic, no signature or proof verification, no encryption, no election verdict.
 
 ## Crate map
 
@@ -11,13 +11,37 @@ Test data only. This workspace implements no cryptographic protocol.
 | `quietvote-conformance` | Lib and bin `qv-conformance`: digest-only verifier for a manifest of test-vector files; fixture drift guards | done |
 | `quietvote-crypto-api` | Trait definitions only (`HashFunction`, `SignatureScheme`, `CryptoError`). No providers | done |
 | `quietvote-crypto-mock-testonly` | INSECURE test double behind feature `test-only-mock` (off by default) | done, guarded |
+| `quietvote-core` | Hash-only primitives (QV-JSON, hex, framing, SHA-2, RFC 9162 Merkle) and bin `qv-rs-adapter` | partial, see below |
 
 Crates are added under `crates/*` (workspace glob). Parallel work adds crates without editing this file.
+
+## Portable capabilities (`quietvote-core`)
+
+Checked against the candidate vectors in `test-vectors/v1`. A passing known answer is not an audit.
+
+| Capability | Library | Adapter op | Vectors answered by the adapter |
+|---|---|---|---|
+| SHA-256, SHA-512 | yes | `hash.sha256`, `hash.sha512` | 3 of 3, 2 of 2 |
+| Framed hash `H256` / `H512` | yes | `hash.tagged` | 17 of 34 (includes the unknown-label rejection) |
+| Framed hash `hs` / `hs_nz` | preimage only | `ERR_UNSUPPORTED_OP` | 0 of the remaining 17 (needs scalar reduction) |
+| Strict QV-JSON and RFC 8785 | yes, with the NFC limit below | `enc.canon_json` | 22 of 23 |
+| RFC 9162 tree hash, inclusion and consistency checks | yes | none | no inclusion or consistency vectors exist as ops; tested on all trees up to 33 leaves |
+| Board export structure | library only: `board::check_board_structure_signatures_not_checked` | none | 13 board exports in `log-layer-4v` are consistent. **Signatures are not checked**, so this is not log verification |
+| Voter roll hashing | hashing only, keys **not** validated | `ERR_UNSUPPORTED_OP` | library reproduces 5 roots and 2 rejections; the small-order-key rejection is not implemented |
+| Signatures, ristretto255, proofs, DKG, ballots, tally, manifest, rules, election and log verification | no | `ERR_UNSUPPORTED_OP` | 0 |
+
+The adapter answers 44 of 258 operation vectors. It claims no conformance profile.
+
+- **NFC limit:** no Unicode tables are available without a new dependency. A string is accepted only if every character is in a short list of ranges that are always NFC (`crates/quietvote-core/src/nfc.rs`: Latin up to U+02FF, basic Greek and Cyrillic, Arabic letters without marks, Hiragana, common CJK, Hangul syllables, some punctuation, currency, fullwidth and emoticon ranges). Anything else is `unsupported`, including valid NFC text.
+- **Board check:** recomputes leaf hashes, size and root, compares bodies with header length and digest, and parses checkpoint note text. It skips author authorization, entry types, references, receipts, policy and witnesses. Where the TypeScript and Python note parsers differ it returns `ReferencesDisagree`.
+- **Guards:** `tests/label_drift.rs` compares the label registry with the QV-16 s5.4 table. `tests/python_parity.rs` compares the Rust and Python adapters and needs `python3`.
+- **Errors:** `CoreError` is local to this crate. Its wire strings repeat what the candidate vectors expect. It defines no mapping to the `ERR_*` registry (OD-03 open).
+- **Adapter:** `cargo run --locked -p quietvote-core --bin qv-rs-adapter`. No arguments and no file access. Request lines are limited to 1 MiB and JSON nesting to depth 32.
 
 ## Cryptography statement
 
 - No cryptographic protocol is implemented here. No custom primitives.
-- `sha2` (SHA-256) is used for two things only: comparing file digests in `qv-conformance`, and as the backing hash of the INSECURE test double.
+- `sha2` is used for file digests in `qv-conformance`, for the hashing in `quietvote-core`, and as the backing hash of the INSECURE test double.
 - The mock provides deterministic test data for exercising success and failure paths. It is unsuitable for authentication and must stay out of application and SDK dependency graphs.
 
 ## Trust assumptions
@@ -91,9 +115,9 @@ The four direct crates.io dependencies use exact `=` declarations. The locked gr
 
 | Exact pin | Workspace use | Documentation consulted in the original Rust lane |
 |---|---|---|
-| `sha2 = "=0.11.3"` | File digest checks in `quietvote-conformance` and the hash behind the test double | Context7 `/websites/rs_sha2_sha2` |
-| `hex = "=0.4.3"` | Lowercase digest display in `quietvote-conformance` | Context7 `/kokakiwi/rust-hex` |
-| `serde_json = "=1.0.157"` | Fixture manifest and test JSON parsing in `quietvote-conformance` | Context7 `/serde-rs/json` |
+| `sha2 = "=0.11.3"` | File digest checks in `quietvote-conformance`, hashing in `quietvote-core` and the hash behind the test double | Context7 `/websites/rs_sha2_sha2` |
+| `hex = "=0.4.3"` | Lowercase hex in `quietvote-conformance` and `quietvote-core` | Context7 `/kokakiwi/rust-hex` |
+| `serde_json = "=1.0.157"` | Fixture manifest and test JSON parsing in `quietvote-conformance`; adapter responses and tests in `quietvote-core` | Context7 `/serde-rs/json` |
 | `libc = "=0.2.191"` | Per-target Unix open constants in `quietvote-conformance` | Context7 `/rust-lang/libc` |
 
 The original lane used those documents to confirm API shapes. The 2026-12-19 review examined the published package metadata and executed Cargo on the pinned toolchain. This workspace remains experimental and unaudited.

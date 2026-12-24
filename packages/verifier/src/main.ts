@@ -2,7 +2,7 @@
 // 2 usage, 3 INCOMPLETE, 4 unreadable input.
 import { validateExtraAuthorKeys } from '@quietvote/protocol';
 import { readFileSync } from 'node:fs';
-import { formatReport } from './format.ts';
+import { formatReport, printable } from './format.ts';
 import { loadCorpus, runSelfTest, type Corpus } from './canary.ts';
 import { hashReport, verifyBundle } from './verify.ts';
 import type { VerifierReport } from './report.ts';
@@ -35,7 +35,8 @@ export async function verifyWithSelfTest(bundleText: string | Uint8Array, opts: 
 
 export const exitCodeFor = (r: VerifierReport): number => (r.verdict === 'PASS' ? EXIT.ok : r.verdict === 'FAIL' ? EXIT.fail : EXIT.incomplete);
 
-export async function verifierMain(argv: string[], io: VerifierIo): Promise<number> {
+export async function verifierMain(argv: string[], raw: VerifierIo): Promise<number> {
+  const io: VerifierIo = { out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
   const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n';
   let json = false;
   let skip = false;

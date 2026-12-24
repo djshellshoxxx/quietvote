@@ -295,6 +295,16 @@ test('SSE: a client that stops reading is dropped; others are unaffected; buffer
     const id = lite.electionId;
     const p = `/api/v1/elections/${id}/events`;
     const rt = (await lite.server.pool.get(id))!;
+    // bytes queued in user space per response, sampled after every write (the bound the hub must enforce)
+    let maxQueued = 0;
+    lite.server.http.server.on('request', (_req, res) => {
+      const write = res.write.bind(res);
+      res.write = ((chunk: string): boolean => {
+        const ok = write(chunk);
+        maxQueued = Math.max(maxQueued, res.writableLength);
+        return ok;
+      }) as typeof res.write;
+    });
     // a raw socket that never reads
     const addr = new URL(lite.base);
     const slow = connect(Number(addr.port), addr.hostname);
@@ -310,6 +320,9 @@ test('SSE: a client that stops reading is dropped; others are unaffected; buffer
     let lastRow = rt.edb.insertEvent(Date.now(), 'alert', null, big);
     for (let i = 0; i < 20000; i++) lastRow = rt.edb.insertEvent(Date.now(), 'alert', null, big);
     rt.edb.db.exec('COMMIT');
+    // Keep the webhook bridge out of this test: it has no hooks, and it would otherwise commit one control-DB
+    // transaction (one fsync) per backlog row, synchronously (about 300 s on a hosted Windows runner).
+    lite.server.env.control.advanceWebhookEventCursor(id, lastRow.id);
     (rt as any).publish([lastRow]);
     await good.until(() => lite.server.sse.stats.droppedSlow === 1, 8000);
     assert.equal(lite.server.sse.stats.droppedSlow, 1);
@@ -319,6 +332,8 @@ test('SSE: a client that stops reading is dropped; others are unaffected; buffer
     const next = rt.edb.insertEvent(Date.now(), 'alert', null, '{"kind":"quarantine","detail_code":"after"}');
     (rt as any).publish([next]);
     await good.until((c) => c.events.some((e) => e.id === next.id), 10000);
+    // writes stop at the first backpressure signal, so at most one frame plus chunk framing is queued past the bound
+    assert.ok(maxQueued > 0 && maxQueued <= 256 * 1024 + 4096, `queued ${maxQueued}`);
     good.close();
     slow.destroy();
   } finally {

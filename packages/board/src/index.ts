@@ -11,3 +11,4 @@ export * from './bundle.ts';
 export * from './request-auth.ts';
 export * from './tar.ts';
 export * from './archive.ts';
+export * from './missing-ballot.ts';

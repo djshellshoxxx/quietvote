@@ -2,6 +2,14 @@ import { V_IDS, type VerifierReport, type VStatus } from './report.ts';
 
 const MARK: Record<VStatus, string> = { pass: 'PASS   ', fail: 'FAIL   ', not_run: 'NOT RUN' };
 
+/**
+ * Text from untrusted files must not drive the terminal (QV-13-REQ-047: plain, screen-reader friendly lines). Control
+ * characters other than tab and newline are shown as JSON escapes, so `--json` output stays valid.
+ */
+export function printable(s: string): string {
+  return s.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
 /** Plain-text report. Deterministic; contains no timestamps. */
 export function formatReport(r: VerifierReport): string {
   const L: string[] = [];

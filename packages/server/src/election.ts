@@ -36,6 +36,7 @@ import { randomBytes } from 'node:crypto';
 import { samePinnedRoll, type PinnedRoll } from './pinned-roll.ts';
 import { anchorMatches } from './runtime-anchor.ts';
 import { acquireStartupAnchors } from './gossip.ts';
+import { assertClockNotBehindLog, assertProtocolSupported } from './startup-guards.ts';
 
 export const SERVER_VERSION = '0.1.0';
 const ZERO32 = '00'.repeat(32);
@@ -908,6 +909,7 @@ export class ElectionRuntime {
 
   private checkPhase(type: EntryType): void {
     if (this.quarantineReason() !== undefined) throw new ApiError(503, 'QUARANTINED', 'log is quarantined; reads still work');
+    assertProtocolSupported(this.manifest);
     const s = this.state;
     if (!typeAllowed(s, type)) throw wrongPhase(`${type} is not accepted while the election is ${s}`);
   }
@@ -945,6 +947,7 @@ export class ElectionRuntime {
     const pre = this.precheck(headerBytes, body, true); // re-check under the lock (state may have moved)
     if ('dup' in pre) return pre.dup;
     const h = pre.header;
+    assertClockNotBehindLog(this.log.size === 0 ? undefined : this.edb.store.getEntry(this.log.size - 1)?.sequencedAt, this.env.nowSec());
     this.guards(body);
     const v = await this.validate(h, body);
     this.gates(h);

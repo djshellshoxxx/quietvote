@@ -66,3 +66,4 @@ Rule for SDK: an L3 call that reads any of the above is a conformance failure, e
 | Byte-identical output across runs | Recorded TS/Python differential repeated identically on the tested host (section 5). |
 | Cross-implementation report parity | PARTIAL: 34 shared-report cases pass; feature scope and unspecified finding order remain explicit. |
 | Rust verifier determinism | MISSING (no verifier core in Rust). |
+| Rust hash-only primitives | PARTIAL: the Rust and Python adapters give equal answers on the 44 vectors the Rust adapter supports (`rust/crates/quietvote-core/tests/python_parity.rs:32`). This says nothing about other inputs or any verifier behaviour. |

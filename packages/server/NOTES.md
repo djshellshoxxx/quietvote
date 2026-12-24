@@ -915,9 +915,14 @@ the sweep reports incomplete while continuing with later elections. Imported
 mirrors report failure under their existing non-signing policy. Clearing a
 quarantine now also requires a successful full SQLite check.
 
-This implements the scheduled **election-database** part of QV-28-REQ-020. It does
-not add unclean-start detection/audits, a control-database integrity/failure
-policy, or native crash-durability qualification. `auditLog` remains the log-only
+This implements the scheduled **election-database** part of QV-28-REQ-020.
+Unclean start: `instance_meta.server_run_state` is `running` from before startup
+recovery until a clean stop has drained all writers. A start that finds `running`
+sets `unclean_audit_pending` and, once listening, queues one full sweep
+(job trigger `unclean_start`); the flag clears only when no election was
+unavailable. A data directory from before this marker is not treated as unclean.
+It still does not add a control-database integrity/failure policy or native
+crash-durability qualification (`startup-kill.test.ts` covers process death only). `auditLog` remains the log-only
 recomputation helper; this extra SQLite check is composed by `selfAuditWork` and
 quarantine clearing. The first-diagnostic bound limits reported SQLite errors,
 not database scan duration; the checks use the existing synchronous SQLite API.
@@ -942,3 +947,49 @@ The first adjacent admin batch had two failures in its shared queue fixture
 during an execution-service disruption. They are retained as failed verification,
 not excused or counted as passes; final-source reruns are recorded in the
 continuation receipt.
+
+## Operator safety: projection rebuild, append guards, doctor (2026-12-24)
+
+This supersedes the `rebuild-projections` entry under "Not implemented". Experimental and unaudited, like the rest.
+
+* **`qv-server rebuild-projections --config FILE` (QV-28-REQ-017), check only.** Takes the data lock (stop the server
+  first), rebuilds `election(state, phase_seq, tree_size, title)`, `voter(status, roll_index)`, `ballot_ref`,
+  `ballot_index`, `redaction` and the unused `projection_state` in an in-memory database from `log_entry`, and compares
+  canonical dumps. It prints election ids and differing table names, never rows. Exit 0 all match, 1 mismatch or
+  unverifiable (`SCHEMA_NOT_CURRENT`, `LOG_INVALID`, `LOG_NOT_REPLAYABLE`). The registrations themselves, invitations,
+  the draft title, outbox and other operator data are not in the log and are not checked. The control registry is not
+  compared (startup already re-syncs it).
+* **No repair mode.** Membership rows cannot be rebuilt from the log (it holds only the roll root), and a mismatch is
+  evidence to preserve. Recovery is restoring a verified backup (`qv-backup`).
+* **Protocol guard (QV-12-REQ-006).** Appends to an election whose stored manifest names another protocol id return
+  503 `LOG_UNAVAILABLE`, reason `E_VERSION`. A log this build cannot replay at all still fails to open, as before.
+  No protocol-version policy is defined here.
+* **Clock guard (QV-12-REQ-004).** A new append returns 503 `LOG_UNAVAILABLE`, reason `CLOCK_ROLLBACK`, when the
+  server clock is more than 1 s behind the last sequenced entry. Retries of an already stored entry still get their
+  receipt. A clock that once ran ahead blocks appends until real time catches up. Absolute offset against NTP is not
+  measured, so QV-08-REQ-017 and QV-12-REQ-004 are only partly met.
+* **`qv-server doctor --config FILE [--json]` (QV-12-REQ-001), read-only.** Checks the server's own log allowlist, data
+  and KEK permissions, the disk reserve, database identity and `quick_check`, the newest all-scope backup under
+  `<dataDir>/backups` (26 h, or 2 h with an OPEN or PAUSED election; file sizes only) and the clock against recorded
+  times. `clock_offset` is always `not_run`; permissions are `not_run` on Windows. Exit 1 if any check fails. Proxy
+  logs, off-host copies and restorability are not checked.
+* **Held:** refusing `election_open` on a failed doctor run. No existing gate consumes these results, and which failures
+  block opening needs an owner decision.
+
+## Metrics, health and load levels (2026-12-24, experimental)
+
+- **Metrics** (QV-31): off unless `ServerOptions.metrics` is set (`{port, host?}` on loopback only, or `{socketPath}`). Served as
+  `GET /metrics` by a second listener; the public listener has no such route and nothing is sent outbound. `metrics.ts` holds
+  the allowlist; unknown names, labels and values are dropped and counted. Route labels are the public route templates.
+  `3xx` is an added `status_class` value (QV-31 lists 2xx/4xx/5xx) and needs privacy review. Not emitted: ballot accepted and
+  rejected counters, STH, tree size, epoch, backup age, Tor, certificate and clock metrics. CLI/launcher keys are not wired.
+- **Health**: `/health/live`, `/health/ready` (reasons `db`, `log`, `disk`, `key`), `/health/integrity`; `/healthz` and
+  `/readyz` are unchanged. No clock check exists, so `clock` is never reported. Integrity returns only `consistent`, from
+  recorded quarantine flags (no audit per request); `tree_size`/`sth_age_s` are omitted because each election has its own log.
+- **Load levels** (QV-29 §9): `load-level.ts`, ticked once a second, level at `/status`. At L1+ the rate buckets of static,
+  board/export read, registration and creation routes are halved; ballot submission, receipts/proofs, management and gossip
+  are not. `loadShedding: false` turns the reduction off. CPU is percent of one core. Ratio triggers need 20 requests and the
+  latency trigger 5 submissions in the 30 s window. **Unsupported:** proof of work, emergency voting token (owner-gated),
+  precomputed read-only board, automatic pause/extend. Operators get only a `load_level` log event.
+- **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
+  `test/openapi.test.ts` fails on drift. Body schemas and the QV-09 endpoint tables are not covered (QV-09-REQ-002 partial).

@@ -56,12 +56,12 @@
     "total": 19,
     "must": 15,
     "must_in_scope": 15,
-    "must_covered": 5,
+    "must_covered": 6,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 5,
-     "blocked_decision": 2,
+     "implemented_tested": 6,
+     "blocked_decision": 1,
      "partial": 5,
      "not_implemented": 5,
      "deferred_out_of_v1": 2
@@ -88,14 +88,13 @@
     "total": 17,
     "must": 13,
     "must_in_scope": 12,
-    "must_covered": 2,
+    "must_covered": 5,
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "not_implemented": 7,
-     "implemented_tested": 2,
-     "implemented_untested": 3,
-     "partial": 3,
+     "implemented_tested": 5,
+     "partial": 4,
+     "not_implemented": 6,
      "blocked_decision": 1,
      "process": 1
     }
@@ -111,12 +110,12 @@
     "must_unassessed": 0,
     "statuses": {
      "process": 9,
-     "partial": 27,
+     "partial": 29,
      "implemented_tested": 25,
      "external": 4,
      "implemented_untested": 4,
      "blocked_decision": 1,
-     "not_implemented": 6
+     "not_implemented": 4
     }
    },
    {
@@ -129,10 +128,10 @@
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_untested": 6,
-     "not_implemented": 6,
+     "implemented_untested": 5,
+     "partial": 15,
      "implemented_tested": 9,
-     "partial": 13,
+     "not_implemented": 5,
      "process": 1
     }
    },
@@ -181,8 +180,8 @@
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 8,
-     "not_implemented": 6,
+     "partial": 11,
+     "not_implemented": 3,
      "external": 1,
      "process": 2
     }
@@ -197,8 +196,8 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "not_implemented": 7,
-     "partial": 3,
+     "not_implemented": 6,
+     "partial": 4,
      "process": 1,
      "implemented_tested": 1
     }
@@ -292,15 +291,15 @@
     "total": 38,
     "must": 31,
     "must_in_scope": 28,
-    "must_covered": 11,
+    "must_covered": 12,
     "must_out_of_scope": 3,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 12,
+     "implemented_tested": 13,
      "implemented_untested": 3,
-     "partial": 11,
-     "blocked_decision": 2,
-     "not_implemented": 7,
+     "partial": 13,
+     "blocked_decision": 1,
+     "not_implemented": 5,
      "process": 3
     }
    },
@@ -325,14 +324,15 @@
     "total": 12,
     "must": 10,
     "must_in_scope": 10,
-    "must_covered": 0,
+    "must_covered": 1,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "not_implemented": 9,
+     "partial": 6,
      "blocked_decision": 1,
-     "partial": 1,
-     "process": 1
+     "not_implemented": 3,
+     "process": 1,
+     "implemented_tested": 1
     }
    },
    {
@@ -345,8 +345,8 @@
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "not_implemented": 4,
-     "partial": 2,
+     "not_implemented": 3,
+     "partial": 3,
      "external": 1,
      "implemented_untested": 1,
      "blocked_decision": 1
@@ -378,11 +378,11 @@
     "must_out_of_scope": 9,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 6,
+     "partial": 8,
      "external": 8,
      "process": 4,
-     "not_implemented": 4,
      "deferred_out_of_v1": 3,
+     "not_implemented": 2,
      "blocked_decision": 1,
      "implemented_untested": 1
     }
@@ -430,8 +430,8 @@
     "must_out_of_scope": 3,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 13,
-     "not_implemented": 11,
+     "partial": 18,
+     "not_implemented": 6,
      "implemented_tested": 4,
      "external": 3,
      "deferred_out_of_v1": 1,
@@ -478,10 +478,10 @@
     "must_out_of_scope": 5,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 2,
+     "partial": 3,
      "external": 4,
-     "not_implemented": 4,
-     "process": 5
+     "process": 5,
+     "not_implemented": 3
     }
    },
    {
@@ -494,10 +494,10 @@
     "must_out_of_scope": 3,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 10,
+     "partial": 11,
      "implemented_tested": 1,
      "external": 1,
-     "not_implemented": 2,
+     "not_implemented": 1,
      "process": 2
     }
    },
@@ -525,16 +525,16 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 164,
+   "must_covered": 170,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 251,
-    "implemented_untested": 52,
+    "partial": 277,
+    "implemented_untested": 48,
     "process": 36,
-    "not_implemented": 143,
-    "implemented_tested": 173,
-    "blocked_decision": 17,
+    "not_implemented": 117,
+    "implemented_tested": 179,
+    "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34
    }
@@ -551,12 +551,16 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    ".github/workflows/ci.yml",
     "package.json",
     "packages/crypto/package.json",
-    "packages/verifier/package.json"
+    "packages/verifier/package.json",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Package layout exists; no dependency-cruiser or edge check in CI. Edge cli->verifier awaits D-85."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "Eight packages; check-deps enforces the QV-08 layer edges in CI (approved cli->verifier edge, two D-97 deviations). QV-01 module edges M1-M11 are not checked separately."
   },
   {
    "id": "QV-01-REQ-002",
@@ -568,10 +572,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/crypto/package.json"
+    "packages/crypto/package.json",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "src is clean but packages/protocol/bench/tally-bench.ts imports @noble; no lint or CI rule enforces it."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps enforces crypto-only @noble imports for src, bin and bench in CI; one listed deviation (protocol tally-bench reference measurement)."
   },
   {
    "id": "QV-01-REQ-003",
@@ -584,12 +591,14 @@
    "in_engineering_scope": true,
    "impl": [
     "packages/verifier/package.json",
-    "packages/verifier/src/bundle.ts"
+    "packages/verifier/src/bundle.ts",
+    "scripts/check-deps.mjs"
    ],
    "tests": [
-    "packages/verifier/test/verifier.test.ts"
+    "packages/verifier/test/verifier.test.ts",
+    "scripts/check-deps.test.mjs"
    ],
-   "note": "No import is of server code, but no network-disabled or package-absent test exists."
+   "note": "check-deps D5 rejects server imports in the verifier; no network-disabled or package-absent run test."
   },
   {
    "id": "QV-01-REQ-004",
@@ -1893,17 +1902,19 @@
    "file": "docs/04-identity-eligibility.md",
    "line": 243,
    "priority": "Must",
-   "status": "blocked_decision",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/app.ts",
     "packages/web/src/flow/onboarding.ts"
    ],
    "tests": [
-    "packages/server/test/consolidation.test.ts"
+    "packages/server/test/consolidation.test.ts",
+    "packages/server/test/registration-review.test.ts",
+    "packages/server/test/registration.test.ts"
    ],
-   "note": "HELD B3-01: server verifies PoP over (election_id, pk); web signs (election_id, SHA-256(token), pk) and sends hashed invite. Not to be resolved here."
+   "note": "Resolved by QV-ADR-028: PoP binds election id (the group scope in this build), SHA-256(token), public key and domain label. Test 'modern enrollment binds invite, election, key and canonical widths; no legacy signature fallback'. External protocol review still required."
   },
   {
    "id": "QV-04-REQ-006",
@@ -2415,17 +2426,18 @@
    "file": "docs/06-privacy-data-lifecycle.md",
    "line": 223,
    "priority": "Must",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
+    "docs/data-inventory.json",
     "packages/server/src/controldb.ts",
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
     "packages/server/test/data-inventory.test.ts"
    ],
-   "note": "No data-inventory.json or schema-column CI check in repo."
+   "note": "Test 'all columns from the real control and election migrations have exactly one inventory entry' and 'adding an unlisted column to either real database fails coverage'. Scope: SQLite columns, not fields inside JSON values."
   },
   {
    "id": "QV-06-REQ-002",
@@ -2452,8 +2464,8 @@
    "file": "docs/06-privacy-data-lifecycle.md",
    "line": 225,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/app.ts",
@@ -2463,7 +2475,7 @@
     "packages/server/test/negative.test.ts",
     "packages/server/test/privacy-markers.test.ts"
    ],
-   "note": "Invite codes stored as SHA-256 only; ballots are ciphertext. No marker scan of DB, logs and core dumps for invite codes or shares."
+   "note": "Test 'T7: private voter material stays out of server files, caches, logs and exports through retention' scans for voter keys, trustee shares, invite codes, selections and randomness. Literal encodings only; no core-dump scan."
   },
   {
    "id": "QV-06-REQ-004",
@@ -2651,8 +2663,8 @@
    "file": "docs/06-privacy-data-lifecycle.md",
    "line": 237,
    "priority": "Must",
-   "status": "implemented_untested",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/gossip.ts",
@@ -2661,7 +2673,7 @@
    "tests": [
     "packages/server/test/egress.test.ts"
    ],
-   "note": "Outbound only to configured webhooks and gossip peers by design; no egress-sandbox test."
+   "note": "Tests 'a full election, exports, empty-peer gossip run and shutdown make no outbound attempts' and 'only the validated webhook reaches controlled TLS; ...'. SMTP is not implemented."
   },
   {
    "id": "QV-06-REQ-016",
@@ -2686,7 +2698,7 @@
    "file": "docs/06-privacy-data-lifecycle.md",
    "line": 239,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -2696,7 +2708,7 @@
     "packages/server/test/imports.test.ts",
     "packages/server/test/privacy-markers.test.ts"
    ],
-   "note": "Export composes log, roll keys and tally only; invites/labels never included. No bundle scan test for classes."
+   "note": "T7 test checks that labels, contacts, invite ids and private keys are absent from exports; the configurable C1 exclusion is not tested."
   },
   {
    "id": "QV-07-REQ-001",
@@ -2723,11 +2735,15 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    ".github/workflows/claims-lint.yml",
     "docs/claims/banned-phrases.txt",
-    "scripts/lint-claims.mjs"
+    "scripts/lint-claims.mjs",
+    "scripts/lint-release-notes.mjs"
    ],
-   "tests": [],
-   "note": "Lint covers README/docs only, runs non-blocking in CI, does not scan UI catalogs or release notes; no fixture tests."
+   "tests": [
+    "scripts/lint-release-notes.test.mjs"
+   ],
+   "note": "Claims lint (README/docs) is non-blocking; release-notes wording lint is blocking in CI; UI catalogs are not scanned."
   },
   {
    "id": "QV-07-REQ-003",
@@ -2977,12 +2993,14 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/crypto/src/rng.ts"
+    "packages/crypto/src/rng.ts",
+    "scripts/check-deps.mjs"
    ],
    "tests": [
-    "packages/crypto/test/ristretto.test.ts"
+    "packages/crypto/test/ristretto.test.ts",
+    "scripts/check-deps.test.mjs"
    ],
-   "note": "Math.random used for temp file names (trustee/src/fsutil.ts:9) and SSE jitter (web/src/net/sse.ts:241); no lint rule bans it."
+   "note": "No Math.random in package src (check-deps fails on it); web getRandomValues uses are listed deviations; node:crypto use in server/cli is not checked."
   },
   {
    "id": "QV-07-REQ-019",
@@ -3408,14 +3426,15 @@
    "in_engineering_scope": true,
    "impl": [
     "packages/board/src/log.ts",
-    "packages/server/src/gossip.ts"
+    "packages/server/src/gossip.ts",
+    "packages/server/src/offline-backup.ts"
    ],
    "tests": [
     "packages/board/test/log.test.ts",
     "packages/server/test/gossip.test.ts",
     "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "Needs a witness, mirror or gossip peer; no WAL markers; lone older-DB restore undetected and a second root may be signed (B2-07 pending)."
+   "note": "Offline restore refuses older history against a supplied minimum backup; without that, a witness, mirror or gossip peer, a lone older-DB restore is undetected (B2-07)."
   },
   {
    "id": "QV-07-REQ-046",
@@ -3578,12 +3597,17 @@
    "file": "docs/07-threat-model-security.md",
    "line": 585,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No SBOM or provenance generation found in scripts or workflows."
+   "impl": [
+    ".github/workflows/ci.yml",
+    "scripts/sbom.mjs"
+   ],
+   "tests": [
+    "scripts/sbom.test.mjs"
+   ],
+   "note": "CI emits a deterministic CycloneDX SBOM from the lockfile; no release, provenance attestation or release manifest."
   },
   {
    "id": "QV-07-REQ-058",
@@ -3617,12 +3641,17 @@
    "file": "docs/07-threat-model-security.md",
    "line": 588,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No secret-scanning job in .github/workflows."
+   "impl": [
+    ".github/workflows/secret-scan.yml",
+    "scripts/secret-scan.mjs"
+   ],
+   "tests": [
+    "scripts/secret-scan.test.mjs"
+   ],
+   "note": "Secret-scan workflow runs on every PR and pushes to main (tests in scripts/secret-scan.test.mjs). Whether a finding blocks merge depends on branch protection, not evidenced in the tree; pattern-based scan only."
   },
   {
    "id": "QV-07-REQ-061",
@@ -3998,10 +4027,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/"
+    "packages/",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Eight packages exist; scripts/check-deps.mjs and layout test absent."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "Eight packages; check-deps rejects a package directory missing from its layer table, but no test asserts that exactly these eight exist."
   },
   {
    "id": "QV-08-REQ-002",
@@ -4009,12 +4041,18 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 420,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No scripts/check-deps.mjs and no deps-boundaries CI job (ci.yml has none)."
+   "impl": [
+    ".github/workflows/ci.yml",
+    "scripts/check-deps.mjs",
+    "scripts/deps-known-deviations.json"
+   ],
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked."
   },
   {
    "id": "QV-08-REQ-003",
@@ -4026,10 +4064,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/crypto/package.json"
+    "packages/crypto/package.json",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Dependencies match; no npm-ls CI check or headless-browser crypto run verified."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps enforces the noble allowlist and rejects Node built-ins in crypto in CI; no headless-browser crypto run."
   },
   {
    "id": "QV-08-REQ-004",
@@ -4037,15 +4078,18 @@
    "file": "docs/08-architecture-deployment.md",
    "line": 422,
    "priority": "Must",
-   "status": "implemented_untested",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/board/src/log.ts",
-    "packages/board/src/store.ts"
+    "packages/board/src/store.ts",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Clock and store injected; no lint forbidding Date.now/Math.random/node imports, no property test."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps rejects clock, randomness, process and node: reads in protocol, board and crypto src in CI ('purity: ... rejects ...' tests). The acceptance also asks a property test for byte-identical outputs, not shown here."
   },
   {
    "id": "QV-08-REQ-005",
@@ -4493,12 +4537,14 @@
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/admin.ts",
-    "packages/server/src/ext-routes.ts"
+    "packages/server/src/ext-routes.ts",
+    "packages/server/src/offline-backup.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "POST /admin/backups works; no restore command, expected-STH check or --accept-rollback (B2-07 open)."
+   "note": "Online backup and offline restore refusing older history are tested ('restore refuses older history, ...'); restore has no expected-STH or --accept-rollback option."
   },
   {
    "id": "QV-08-REQ-031",
@@ -5443,12 +5489,16 @@
    "file": "docs/11-testing-assurance.md",
    "line": 37,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No traceability script; tests do not reference IDs of these specs. N-23c report-only generator unbuilt."
+   "impl": [
+    "scripts/trace.mjs"
+   ],
+   "tests": [
+    "scripts/trace.test.mjs"
+   ],
+   "note": "Traceability generator reports REQ-to-test links; many Must requirements still have no test and the gate is report-only."
   },
   {
    "id": "QV-11-REQ-003",
@@ -5456,14 +5506,17 @@
    "file": "docs/11-testing-assurance.md",
    "line": 38,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
+   "impl": [
+    ".github/workflows/ci.yml",
+    "scripts/coverage-report.mjs"
+   ],
    "tests": [
     "scripts/coverage-report.test.mjs"
    ],
-   "note": "No coverage tooling or mutation tool in repo; no evidence report."
+   "note": "Report-only line/branch coverage collection exists (manual dispatch); no threshold and no mutation testing."
   },
   {
    "id": "QV-11-REQ-004",
@@ -5522,12 +5575,15 @@
    "file": "docs/11-testing-assurance.md",
    "line": 42,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "No fuzz harnesses, corpus or fuzz CI job; only a canary corpus in packages/verifier/canary."
+   "tests": [
+    "packages/crypto/test/fuzz-json.test.ts",
+    "packages/protocol/test/fuzz-manifest.test.ts"
+   ],
+   "note": "Seeded smoke fuzzers run with the unit tests (crypto/protocol fuzz-*.test.ts); no coverage guidance, no 10-minute PR or weekly run, not all parsers."
   },
   {
    "id": "QV-11-REQ-008",
@@ -5625,7 +5681,7 @@
    "tests": [
     "scripts/lint-release-notes.test.mjs"
    ],
-   "note": "Claims lint is non-blocking and not wired to release notes; no banner-required check; no release exists."
+   "note": "Release-notes lint runs blocking in CI; claims lint is non-blocking; no banner-required check; no release exists."
   },
   {
    "id": "QV-11-REQ-014",
@@ -5757,16 +5813,18 @@
    "file": "docs/12-operations-administration.md",
    "line": 184,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
+   "impl": [
+    "packages/server/src/offline-backup.ts"
+   ],
    "tests": [
     "packages/server/test/backup-security-floor.test.ts",
     "packages/server/test/offline-backup-migration.test.ts",
     "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "No encryption, restore script or drill."
+   "note": "Offline verify/restore commands and restore-drill tests exist; backups are not encrypted to an operator-held offline key."
   },
   {
    "id": "QV-12-REQ-006",
@@ -6808,9 +6866,11 @@
    "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
+   "impl": [
+    "packages/web/src/i18n/en.ts"
+   ],
    "tests": [],
-   "note": "No clock-delta display found."
+   "note": "Catalog string qv.help.clockOff exists but no code displays it or computes the offset."
   },
   {
    "id": "QV-13-REQ-094",
@@ -8522,10 +8582,14 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/web/package.json"
+    ".github/workflows/ci.yml",
+    "packages/web/package.json",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Web depends only on workspace packages (crypto owns noble); no CI npm ls --omit=dev allowlist check found."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps D7-ALLOWLIST runs in CI (test 'production dependency outside the allowlist, and more than three packages, are violations'); no npm ls --omit=dev of the built client."
   },
   {
    "id": "QV-19-REQ-003",
@@ -8662,17 +8726,19 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 283,
    "priority": "Must",
-   "status": "blocked_decision",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/flow/onboarding.ts"
    ],
    "tests": [
+    "packages/server/test/registration.test.ts",
     "packages/web/test/flow.test.ts",
-    "packages/web/test/security.test.ts"
+    "packages/web/test/security.test.ts",
+    "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Held B3-01: web sends hashed invite and invite-bound PoP; server expects raw code, returns 401 BAD_SIGNATURE."
+   "note": "Resolved by QV-ADR-028. Tests 'ADR028 real browser client enrolls first voter before manifest; stored hash is not the wire bearer' and the fragment round trip in ui-logic.test.ts."
   },
   {
    "id": "QV-19-REQ-011",
@@ -8898,12 +8964,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    ".github/workflows/ci.yml",
     "packages/web/src/build/site.ts"
    ],
    "tests": [
     "packages/web/test/build.test.ts"
    ],
-   "note": "In-process deterministic rebuild test only; no repro-check.sh or two-builder gate."
+   "note": "CI builds the web bundle twice in separate processes on one runner and compares every byte, and a test checks deterministic rebuild; no two independent builders and no server/CLI/verifier artifacts."
   },
   {
    "id": "QV-19-REQ-024",
@@ -8965,12 +9032,17 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 301,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "Only scripts/licence-snapshot.mjs licence snapshot; no SBOM."
+   "impl": [
+    ".github/workflows/ci.yml",
+    "scripts/sbom.mjs"
+   ],
+   "tests": [
+    "scripts/sbom.test.mjs"
+   ],
+   "note": "SBOM generator exists and runs in CI; it is not published per release, signed or listed in a manifest."
   },
   {
    "id": "QV-19-REQ-029",
@@ -8982,10 +9054,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    "scripts/check-deps.mjs",
     "scripts/lockfile-lint.mjs"
    ],
-   "tests": [],
-   "note": "lockfile:lint covers registry/integrity/non-registry sources; allowlist and exact-pin negative tests not found."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "lockfile:lint and check-deps (allowlist, undeclared imports) run in CI; not every P1-P11 rule (e.g. exact pins) has a check."
   },
   {
    "id": "QV-19-REQ-030",
@@ -9006,14 +9081,17 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 304,
    "priority": "Should",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
+   "impl": [
+    "VENDOR.lock",
+    "scripts/vendor.mjs"
+   ],
    "tests": [
     "scripts/vendor.test.mjs"
    ],
-   "note": "No release job or vendored copies."
+   "note": "Vendored crypto tarballs and file hashes are verified in CI and vendor tests; there is no release process to run it in."
   },
   {
    "id": "QV-19-REQ-032",
@@ -9406,12 +9484,17 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 449,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No rtm/trace script or duplicate/malformed ID check."
+   "impl": [
+    ".github/workflows/claims-lint.yml",
+    "scripts/trace.mjs"
+   ],
+   "tests": [
+    "scripts/trace.test.mjs"
+   ],
+   "note": "trace.mjs rejects duplicate definitions and unknown IDs in CI; some specs define requirements in lists, not tables, and ID format is not linted beyond parsing."
   },
   {
    "id": "QV-24-REQ-002",
@@ -9419,12 +9502,16 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 450,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "Generator not built; N-23c proposes scripts/trace.mjs report-only."
+   "impl": [
+    "scripts/trace.mjs"
+   ],
+   "tests": [
+    "scripts/trace.test.mjs"
+   ],
+   "note": "scripts/trace.mjs is a report-only generator with tests; it is not the full section 6 'rtm' tool with a fixture for each 5.4 rule."
   },
   {
    "id": "QV-24-REQ-003",
@@ -9432,14 +9519,18 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 451,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    ".github/workflows/ci.yml"
+    ".github/workflows/ci.yml",
+    ".github/workflows/claims-lint.yml",
+    "scripts/trace.mjs"
    ],
-   "tests": [],
-   "note": "No rtm job in any workflow."
+   "tests": [
+    "scripts/trace.test.mjs"
+   ],
+   "note": "CI runs trace.mjs --check on every PR and main push; there is no nightly --strict run."
   },
   {
    "id": "QV-24-REQ-004",
@@ -9447,12 +9538,16 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 452,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "Tests use ad-hoc ID comments only; no annotation convention or checker."
+   "impl": [
+    "scripts/trace.mjs"
+   ],
+   "tests": [
+    "scripts/trace.test.mjs"
+   ],
+   "note": "Tests use '@verifies' annotations read by trace.mjs; not the '@covers' form, and no check rejects a new test without one."
   },
   {
    "id": "QV-24-REQ-005",
@@ -9514,12 +9609,18 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 457,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No generated regions or generator."
+   "impl": [
+    "scripts/engineering/completion-matrix.mjs",
+    "scripts/trace.mjs"
+   ],
+   "tests": [
+    "scripts/engineering/completion-matrix.test.mjs",
+    "scripts/trace.test.mjs"
+   ],
+   "note": "trace.mjs --write and the completion matrix are deterministic and tested; docs/24 itself has no generated regions."
   },
   {
    "id": "QV-24-REQ-010",
@@ -9553,8 +9654,8 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 460,
    "priority": "Must",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "scripts/trace.mjs"
@@ -9562,7 +9663,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "No generator; trivial once built with Node built-ins."
+   "note": "scripts/trace.mjs exports JSON with Node built-ins only; test 'duplicate definitions are reported; --release-gate fails on an uncovered in-scope Must; --write is deterministic'."
   },
   {
    "id": "QV-25-REQ-001",
@@ -9575,7 +9676,7 @@
    "in_engineering_scope": true,
    "impl": [],
    "tests": [],
-   "note": "No SPDX headers in packages/*/src and no REUSE or header check."
+   "note": "Many source files under packages/*/src lack SPDX headers and there is no REUSE or header check; scripts carry headers."
   },
   {
    "id": "QV-25-REQ-002",
@@ -9599,11 +9700,12 @@
    "file": "docs/25-legal-compliance-licensing.md",
    "line": 127,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/workflows/dco.yml",
     "CONTRIBUTING.md",
     "DCO",
     "scripts/check-dco.mjs"
@@ -9611,7 +9713,7 @@
    "tests": [
     "scripts/check-dco.test.mjs"
    ],
-   "note": "DCO text and docs exist, but CONTRIBUTING claims a dco check that does not exist in any workflow."
+   "note": "DCO workflow checks every PR commit (test 'missing sign-off refuses ...'). Commits on the current candidate branches carry no Signed-off-by, so the requirement is not met by the history; only the owner or authors can sign."
   },
   {
    "id": "QV-25-REQ-004",
@@ -9932,10 +10034,12 @@
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "GOVERNANCE.md",
-    "SECURITY.md"
+    "MAINTAINERS.md",
+    "SECURITY.md",
+    "docs/RELEASE-KEYS.md"
    ],
    "tests": [],
-   "note": "MAINTAINERS.md, DEPRECATIONS.md, docs/RELEASE-KEYS.md missing; N-08b approves honest empty-state files; no docs-lint."
+   "note": "GOVERNANCE, MAINTAINERS, CODE_OF_CONDUCT, SECURITY and docs/RELEASE-KEYS.md exist; DEPRECATIONS.md is missing; no check for required files."
   },
   {
    "id": "QV-27-REQ-002",
@@ -10019,7 +10123,7 @@
    "file": "docs/27-project-governance-release.md",
    "line": 185,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -10028,7 +10132,7 @@
    "tests": [
     "scripts/release-dossier.test.mjs"
    ],
-   "note": "No release workflow exists; audit gate itself is external."
+   "note": "Report-only release dossier refuses 'stable' without an audit artifact (test 'stable requires an actual G9 artifact ...'); no release workflow enforces it."
   },
   {
    "id": "QV-27-REQ-008",
@@ -10049,7 +10153,7 @@
    "file": "docs/27-project-governance-release.md",
    "line": 187,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -10058,7 +10162,7 @@
    "tests": [
     "scripts/release-dossier.test.mjs"
    ],
-   "note": "No gate checklist generator or release workflow."
+   "note": "Release dossier lists the gates and hashes evidence; it grants no pass, and nothing attaches it to a release."
   },
   {
    "id": "QV-27-REQ-010",
@@ -10512,7 +10616,8 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/server/src/admin.ts"
+    "packages/server/src/admin.ts",
+    "packages/server/src/offline-backup.ts"
    ],
    "tests": [
     "packages/server/test/admin.test.ts",
@@ -10522,7 +10627,7 @@
     "packages/server/test/offline-backup.test.ts",
     "packages/server/test/runtime-anchor.test.ts"
    ],
-   "note": "Online backup job only; no restore procedure, qv-verify gate, replication or DR drill."
+   "note": "Offline verify and restore with regression floors are tested; RPO/RTO, independent mirrors and a qv-verify gate are not."
   },
   {
    "id": "QV-28-REQ-012",
@@ -11153,12 +11258,14 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/crypto/package.json"
+    "packages/crypto/package.json",
+    "scripts/check-deps.mjs"
    ],
    "tests": [
+    "scripts/check-deps.test.mjs",
     "scripts/vendor.test.mjs"
    ],
-   "note": "src follows it, but web uses getRandomValues and a protocol bench imports @noble; no lint negative test."
+   "note": "check-deps enforces the @noble boundary; web uses getRandomValues and a protocol bench imports @noble (bench not scanned); WebCrypto use is not linted."
   },
   {
    "id": "QV-30-REQ-005",
@@ -11200,10 +11307,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/crypto/src/rng.ts"
+    "packages/crypto/src/rng.ts",
+    "scripts/check-deps.mjs"
    ],
-   "tests": [],
-   "note": "Injected rng exists; web signing, trustee fsutil and web sse use getRandomValues/Math.random outside crypto; no lint."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps rejects Math.random and getRandomValues in every package src outside crypto/src/rng.ts; three web getRandomValues uses are listed deviations. getRandomBytes-style Node calls are not checked."
   },
   {
    "id": "QV-30-REQ-008",
@@ -11301,15 +11411,19 @@
    "file": "docs/30-engineering-standards.md",
    "line": 261,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
+   "impl": [
+    ".github/workflows/ci.yml",
+    "scripts/coverage-report.mjs"
+   ],
    "tests": [
     "scripts/coverage-report.test.mjs",
-    "scripts/test-workspace.test.mjs"
+    "scripts/test-workspace.test.mjs",
+    "scripts/typecheck-lowmem.test.mjs"
    ],
-   "note": "No coverage collection or threshold in any workflow."
+   "note": "Coverage can be measured report-only per workspace; no threshold is enforced."
   },
   {
    "id": "QV-30-REQ-014",
@@ -11398,17 +11512,18 @@
    "file": "docs/30-engineering-standards.md",
    "line": 267,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    ".github/workflows/dco.yml",
     "CONTRIBUTING.md",
     "scripts/check-dco.mjs"
    ],
    "tests": [
     "scripts/check-dco.test.mjs"
    ],
-   "note": "Documented only; no dco or commitlint-equivalent script or job."
+   "note": "DCO and Conventional Commit checker runs on every PR; current candidate commits are not all signed off, so compliance is not evidenced."
   },
   {
    "id": "QV-30-REQ-020",
@@ -11434,10 +11549,13 @@
    "in_engineering_scope": true,
    "impl": [
     ".npmrc",
+    "scripts/check-deps.mjs",
     "scripts/lockfile-lint.mjs"
    ],
-   "tests": [],
-   "note": "Lockfile lint checks sources and integrity; no policy/ allowlist or package.json diff gate."
+   "tests": [
+    "scripts/check-deps.test.mjs"
+   ],
+   "note": "check-deps fails CI on a production dependency outside the allowlist; ADR requirement is review practice, not checked."
   },
   {
    "id": "QV-30-REQ-022",
@@ -11445,12 +11563,17 @@
    "file": "docs/30-engineering-standards.md",
    "line": 270,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No secret-scan step or script in any workflow."
+   "impl": [
+    ".github/workflows/secret-scan.yml",
+    "scripts/secret-scan.mjs"
+   ],
+   "tests": [
+    "scripts/secret-scan.test.mjs"
+   ],
+   "note": "Secret scan runs on PRs and nightly over history. Merge blocking depends on branch protection, not evidenced in the tree."
   },
   {
    "id": "QV-30-REQ-023",
@@ -11502,14 +11625,20 @@
    "file": "docs/30-engineering-standards.md",
    "line": 274,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "docs/SPEC-INDEX.md"
+    ".github/workflows/claims-lint.yml",
+    "docs/SPEC-INDEX.md",
+    "scripts/check-links.mjs",
+    "scripts/trace.mjs"
    ],
-   "tests": [],
-   "note": "No docs-lint; duplicate spec numbers (17, 18, 19) exist in docs/."
+   "tests": [
+    "scripts/check-links.test.mjs",
+    "scripts/trace.test.mjs"
+   ],
+   "note": "check-links and trace.mjs --check run in CI (links, duplicate IDs); no index-status-versus-header check."
   },
   {
    "id": "QV-30-REQ-027",
@@ -11517,7 +11646,7 @@
    "file": "docs/30-engineering-standards.md",
    "line": 275,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -11526,7 +11655,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "No generator or release gate; N-23c proposes report-only script."
+   "note": "trace/matrix.json is generated on demand, not per release, and many Must rows have no test."
   },
   {
    "id": "QV-30-REQ-028",
@@ -11957,16 +12086,18 @@
    "file": "docs/33-vulnerability-disclosure.md",
    "line": 232,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "scripts/check-security-txt.mjs"
+    ".github/workflows/ci.yml",
+    "scripts/check-security-txt.mjs",
+    "security/security.txt.template"
    ],
    "tests": [
     "scripts/check-security-txt.test.mjs"
    ],
-   "note": "No security.txt template or validator job; real contact is an owner choice."
+   "note": "security.txt template with owner placeholders is validated in CI (syntax, expiry); release mode is not run, contact is an owner choice, and nothing serves it."
   },
   {
    "id": "QV-33-REQ-004",
@@ -12293,12 +12424,18 @@
    "file": "docs/34-test-vectors-conformance.md",
    "line": 50,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "Test keys only by construction; no secret scanner in .github/workflows/ci.yml."
+   "impl": [
+    ".github/workflows/secret-scan.yml",
+    "scripts/secret-scan-allowlist.json",
+    "scripts/secret-scan.mjs"
+   ],
+   "tests": [
+    "scripts/secret-scan.test.mjs"
+   ],
+   "note": "Secret scan covers tracked vector files with exact reviewed exceptions; no test specific to test-vectors/** provenance (public-seed derivation)."
   },
   {
    "id": "QV-34-REQ-011",

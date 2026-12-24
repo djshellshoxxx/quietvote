@@ -11,6 +11,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:lowmem": "node scripts/typecheck-lowmem.mjs",
     "lockfile:lint": "node scripts/lockfile-lint.mjs",
     "deps:check": "node scripts/check-deps.mjs",
     "vendor:verify": "node scripts/vendor.mjs verify",
