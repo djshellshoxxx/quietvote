@@ -11,7 +11,7 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 /** e2e modules that only other e2e files import. */
 const HELPERS = ['packages/web/e2e/browser.ts'];
 /** Known unrun, with the reason. An entry that is run (or gone) fails, so it cannot linger. */
-const PENDING = ['packages/web/e2e/organizer-http.test.ts']; // red on this base; fixed on lane/web-organizer
+const PENDING = [];
 
 function invoked() {
   const run = new Set();
