@@ -3,6 +3,22 @@
 //! Verifies SHA-256 digests of files listed in a manifest. It does not verify
 //! signatures, Merkle roots, or protocol semantics. Not for binding use.
 
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )
+)]
+
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::fmt;
@@ -268,7 +284,13 @@ fn hash_bounded(path: &Path, limit: u64) -> std::io::Result<Hashed> {
         if total > limit {
             return Ok(Hashed::Oversized(total));
         }
-        hasher.update(&buf[..n]);
+        let Some(chunk) = buf.get(..n) else {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "read length exceeds buffer size",
+            ));
+        };
+        hasher.update(chunk);
     }
     Ok(Hashed::Digest(hex::encode(hasher.finalize())))
 }
