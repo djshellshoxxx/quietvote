@@ -4,3 +4,4 @@ export * from './verify.ts';
 export * from './canary.ts';
 export * from './format.ts';
 export * from './main.ts';
+export * from './capabilities.ts';
