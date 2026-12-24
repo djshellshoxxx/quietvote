@@ -616,4 +616,6 @@ export const DE = {
   "qv.rules.ballots": "Stimmzettel pro wählender Person: {max}.",
   "qv.rules.threshold": "{contest}: angenommen mit {strict, select, yes {mehr als} other {mindestens}} {num}/{den} der {basis, select, counted {gezählten Stimmzettel} other {Ja- und Nein-Stimmen}}.",
   "qv.rules.quorum": "Quorum: {kind, select, count {nötige Stimmzettel: {value}} fraction {mindestens {num}/{den} der Liste} other {keines}}.",
+  "qv.diag.copy": "Diagnosedaten kopieren",
+  "qv.diag.help": "Nichts wird gesendet. Keine Stimmen, Schlüssel, Codes oder Wahl-IDs.",
 } as const satisfies Record<MessageKey, string>;

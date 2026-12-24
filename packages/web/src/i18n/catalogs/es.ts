@@ -616,4 +616,6 @@ export const ES = {
   "qv.rules.ballots": "Papeletas que cada votante puede enviar: {max}.",
   "qv.rules.threshold": "{contest}: se aprueba con {strict, select, yes {más de} other {al menos}} {num}/{den} de {basis, select, counted {papeletas contadas} other {votos sí y no}}.",
   "qv.rules.quorum": "Quórum: {kind, select, count {papeletas necesarias: {value}} fraction {al menos {num}/{den} de la lista} other {ninguno}}.",
+  "qv.diag.copy": "Copiar datos de diagnóstico",
+  "qv.diag.help": "No se envía nada. No incluye votos, claves, códigos ni identificadores de elecciones.",
 } as const satisfies Record<MessageKey, string>;

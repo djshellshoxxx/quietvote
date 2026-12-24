@@ -617,4 +617,6 @@ export const AR = {
   "qv.rules.ballots": "عدد الأوراق التي يمكن لكل ناخب إرسالها: {max}.",
   "qv.rules.threshold": "{contest}: تُقر بـ {strict, select, yes {أكثر من} other {على الأقل}} {num}/{den} من {basis, select, counted {الأوراق المحتسبة} other {أصوات نعم ولا}}.",
   "qv.rules.quorum": "النصاب: {kind, select, count {الأوراق المطلوبة: {value}} fraction {على الأقل {num}/{den} من القائمة} other {لا يوجد}}.",
+  "qv.diag.copy": "نسخ معلومات التشخيص",
+  "qv.diag.help": "لا يُرسل شيء. لا يتضمن أصواتًا أو مفاتيح أو رموزًا أو معرّفات انتخابات.",
 } as const satisfies Record<MessageKey, string>;

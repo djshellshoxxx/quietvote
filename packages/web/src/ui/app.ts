@@ -53,6 +53,8 @@ import { optionDisclosure, smallRollDisclosure } from './result-disclosures.ts';
 import { privacyLink, privacyPanel, whoCanSee } from './privacy-panel.ts';
 import { rulesGlance } from './rules-glance.ts';
 import { userList, userText } from './user-text.ts';
+import { diagnosticsSection } from './diagnostics.ts';
+import { diagnosticText, type DiagnosticScreen } from '../flow/diagnostics.ts';
 
 export interface AppEnv {
   root: HTMLElement;
@@ -325,7 +327,11 @@ export function startApp(env: AppEnv): void {
     navigator.clipboard.writeText(text).then(() => say.say(t('qv.shell.copied')), fallback);
   };
   const inviteEnv = { origin: location.origin, board: policy.defaultBoard, copyLabel: (n: number): string => t('qv.org.inviteCopy', { n }), copy: copyText };
+  /** For the local diagnostic text (QV-10-REQ-015): only the screen name and error code are remembered. */
+  let lastScreen: DiagnosticScreen = 'home';
+  let lastError: string | undefined;
   const errorBox = (ux: string, extra: Args = {}, ref?: string): HTMLElement => {
+    lastError = ux;
     const k = (s: string): MessageKey => `qv.err.${ux}.${s}` as MessageKey;
     const box = h('div', { class: 'error' });
     try {
@@ -541,6 +547,7 @@ export function startApp(env: AppEnv): void {
     const r: Route = parseRoute(location.pathname);
     closePrivacy?.();
     closePrivacy = undefined;
+    if (r.name !== 'help') lastScreen = r.name === 'election' ? r.view : r.name;
     if (r.name !== 'election') stopLive();
     nav.replaceChildren(link('/', t('qv.nav.home'), '', r), link('/new', t('qv.nav.create'), '', r), link('/verify', t('qv.nav.verify'), '', r), link('/help', t('qv.shell.helpLink'), '', r));
     try {
@@ -599,7 +606,14 @@ export function startApp(env: AppEnv): void {
       field(t('qv.help.theme'), theme),
       h('label', {}, contrast, ' ', t('qv.help.contrast')), h('p', { class: 'hint' }, t('qv.help.contrastHelp')),
       h('h2', {}, t('qv.help.about')), h('p', {}, t('qv.help.aboutBody')), h('h2', {}, t('qv.help.howVerifier')), h('p', {}, t('qv.help.howVerifierBody')),
-      h('h2', {}, t('qv.help.report')), h('p', {}, t('qv.help.reportBody')), h('p', {}, t('qv.phish.neverask')));
+      h('h2', {}, t('qv.help.report')), h('p', {}, t('qv.help.reportBody')),
+      ...diagnosticsSection(diagnosticText({
+        version: env.build.version, build: env.build.id, screen: lastScreen, language: locale,
+        storage: storage.isSession ? 'page-only' : storage.failed ? 'refused' : 'saved', online: navigator.onLine !== false,
+        secureContext: globalThis.isSecureContext === true, indexedDb: typeof indexedDB !== 'undefined',
+        subtleCrypto: globalThis.crypto?.subtle !== undefined, worker: typeof Worker !== 'undefined', lastError,
+      }), tr, copyText),
+      h('p', {}, t('qv.phish.neverask')));
   }
 
   let closePrivacy: (() => void) | undefined;

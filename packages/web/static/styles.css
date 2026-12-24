@@ -48,3 +48,4 @@ table{border-collapse:collapse;inline-size:100%}th,td{border:1px solid var(--bor
 .visibility dt{font-weight:700}.visibility dd{margin-inline-start:1.5rem;margin-block-end:.5rem}
 .privacy-dialog{box-sizing:border-box;max-inline-size:min(40rem,calc(100% - 16px));max-block-size:calc(100% - 16px);overscroll-behavior:contain;background:var(--bg);color:var(--fg);border:2px solid var(--border)}
 .privacy-dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgb(0 0 0/.6)}
+.diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;border:2px solid var(--border);padding:.5rem}

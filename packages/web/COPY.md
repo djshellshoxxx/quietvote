@@ -632,3 +632,8 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.rules.ballots`: Ballots each voter may send: {max}.
 - `qv.rules.threshold`: {contest}: passes with {strict, select, yes {more than} other {at least}} {num}/{den} of {basis, select, counted {counted ballots} other {yes and no votes}}.
 - `qv.rules.quorum`: Quorum: {kind, select, count {ballots needed: {value}} fraction {at least {num}/{den} of the voter list} other {none}}.
+
+## Diagnostics
+
+- `qv.diag.copy`: Copy diagnostic info
+- `qv.diag.help`: Nothing is sent. It has no votes, keys, codes or election IDs.

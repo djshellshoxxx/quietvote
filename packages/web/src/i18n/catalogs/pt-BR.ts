@@ -616,4 +616,6 @@ export const PT_BR = {
   "qv.rules.ballots": "Cédulas que cada eleitor pode enviar: {max}.",
   "qv.rules.threshold": "{contest}: aprovada com {strict, select, yes {mais de} other {pelo menos}} {num}/{den} de {basis, select, counted {cédulas contadas} other {votos sim e não}}.",
   "qv.rules.quorum": "Quórum: {kind, select, count {cédulas necessárias: {value}} fraction {pelo menos {num}/{den} da lista} other {nenhum}}.",
+  "qv.diag.copy": "Copiar dados de diagnóstico",
+  "qv.diag.help": "Nada é enviado. Não há votos, chaves, códigos nem IDs de eleição.",
 } as const satisfies Record<MessageKey, string>;

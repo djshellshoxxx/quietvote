@@ -616,4 +616,6 @@ export const FR = {
   "qv.rules.ballots": "Bulletins que chaque votant peut envoyer : {max}.",
   "qv.rules.threshold": "{contest}: adoptée avec {strict, select, yes {plus de} other {au moins}} {num}/{den} des {basis, select, counted {bulletins comptés} other {votes oui et non}}.",
   "qv.rules.quorum": "Quorum: {kind, select, count {bulletins requis : {value}} fraction {au moins {num}/{den} de la liste} other {aucun}}.",
+  "qv.diag.copy": "Copier les infos de diagnostic",
+  "qv.diag.help": "Rien n’est envoyé. Aucun vote, clé, code ou identifiant d’élection.",
 } as const satisfies Record<MessageKey, string>;

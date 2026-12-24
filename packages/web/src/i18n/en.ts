@@ -638,6 +638,8 @@ export const EN = {
   'qv.rules.ballots': n('Ballots each voter may send: {max}.', 'Revoting limit.'),
   'qv.rules.threshold': n('{contest}: passes with {strict, select, yes {more than} other {at least}} {num}/{den} of {basis, select, counted {counted ballots} other {yes and no votes}}.', 'Pass rule of a yes-no question.'),
   'qv.rules.quorum': n('Quorum: {kind, select, count {ballots needed: {value}} fraction {at least {num}/{den} of the voter list} other {none}}.', 'Quorum line.'),
+  'qv.diag.copy': n('Copy diagnostic info', 'Button.'),
+  'qv.diag.help': n('Nothing is sent. It has no votes, keys, codes or election IDs.', 'What the diagnostic text holds.'),
 } as const satisfies Record<string, CatalogEntry>;
 
 export type MessageKey = keyof typeof EN;
