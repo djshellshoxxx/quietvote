@@ -10,6 +10,7 @@ import {
 import type { Args, MessageKey, Translator } from '../i18n/index.ts';
 import { ballotCodeDisplay } from '../util/crockford.ts';
 import { add, clear, h, nextId, type Announcer } from './dom.ts';
+import { userList, userText } from './user-text.ts';
 
 export interface SpoilViewDeps {
   tr: Translator;
@@ -49,7 +50,7 @@ export function spoilSharesPanel(d: SpoilViewDeps): HTMLElement {
     const labelOf = (cid: string, oid: string): string => d.ctx.manifest.contests.find((c) => c.id === cid)?.options.find((o) => o.id === oid)?.label ?? oid;
     const rows = d.ctx.manifest.contests.map((c) => {
       const chosen = Object.prototype.hasOwnProperty.call(selections, c.id) ? selections[c.id]! : [];
-      return h('tr', {}, h('th', { scope: 'row' }, c.title), h('td', {}, chosen.length === 0 ? '\u2013' : chosen.map((o) => labelOf(c.id, o)).join(', ')));
+      return h('tr', {}, h('th', { scope: 'row' }, userText(c.title)), h('td', {}, ...(chosen.length === 0 ? ['\u2013'] : userList(chosen.map((o) => labelOf(c.id, o))))));
     });
     return h('table', { 'aria-labelledby': labelledBy }, h('tbody', {}, ...rows));
   };

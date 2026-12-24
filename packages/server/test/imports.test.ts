@@ -385,8 +385,10 @@ test('tar framing attacks are refused with BUNDLE_TAR and leave nothing behind',
     ['backslash name', rawTar([{ name: 'a\\b', data: enc('x') }])],
     ['empty-archive', rawTar([])],
   ];
+  // One shared target: every case must leave it unchanged, so a fresh server and election per case only cost time
+  // (about 70 s on hosted Windows). The import rate limit is raised to admit all the cases.
+  const t = await target({ rate: { export: { limit: cases.length, windowSec: 3600 } } }, 'imp-tar');
   for (const [what, bytes] of cases) {
-    const t = await target({}, `imp-tar-${targets.length}`);
     const job = await importAndWait(t, bytes);
     assert.equal(job.state, 'failed', what);
     assert.match(job.error.rule, /^BUNDLE_(TAR|FORMAT)$/, `${what}: ${JSON.stringify(job.error)}`);

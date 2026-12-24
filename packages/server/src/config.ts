@@ -1,3 +1,4 @@
+import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
 import { parseTargetUrl, TargetRejected, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
 // Server configuration with compiled-in hard bounds (QV-29 §5): a misconfiguration refuses start.
 
@@ -138,9 +139,14 @@ export interface ServerOptions {
   /** Test seams for outbound gossip. */
   gossipResolver?: WebhookResolver;
   gossipTransport?: WebhookTransport;
+  /** Metrics listener (QV-31): off when absent; loopback or Unix socket only, never the public listener. */
+  metrics?: MetricsOptions;
+  /** QV-29 §9 load levels: halve non-voter rate buckets at L1 and above. Default true. */
+  loadShedding?: boolean;
 }
 
-export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport'>> {
+export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'metrics'>> {
+  metrics: MetricsOptions | undefined;
   staticDir: string | undefined;
   releaseSeedHex: string | undefined;
   bucketHeader: string | undefined;
@@ -275,5 +281,7 @@ export function resolveConfig(o: ServerOptions): ServerConfig {
     gossipSeenMax: bound('gossipSeenMax', o.gossipSeenMax ?? 5000, 100_000),
     gossipResolver: o.gossipResolver,
     gossipTransport: o.gossipTransport,
+    metrics: resolveMetricsBind(o.metrics),
+    loadShedding: o.loadShedding ?? true,
   };
 }

@@ -975,3 +975,30 @@ This supersedes the `rebuild-projections` entry under "Not implemented". Experim
   logs, off-host copies and restorability are not checked.
 * **Held:** refusing `election_open` on a failed doctor run. No existing gate consumes these results, and which failures
   block opening needs an owner decision.
+
+## Metrics, health and load levels (2026-12-24, experimental)
+
+- **Metrics** (QV-31): off unless `ServerOptions.metrics` is set (`{port, host?}` on loopback only, or `{socketPath}`). Served as
+  `GET /metrics` by a second listener; the public listener has no such route and nothing is sent outbound. `metrics.ts` holds
+  the allowlist; unknown names, labels and values are dropped and counted. Route labels are the public route templates.
+  `3xx` is an added `status_class` value (QV-31 lists 2xx/4xx/5xx) and needs privacy review. Not emitted: ballot accepted and
+  rejected counters, STH, tree size, epoch, backup age, Tor, certificate and clock metrics.
+  The launcher accepts `metrics` and `loadShedding` (deploy/README.md). The socket is POSIX only, mode 0600; database sizes
+  are cached for 5 s.
+- **Health**: `/health/live`, `/health/ready` (reasons `db`, `log`, `disk`, `key`), `/health/integrity`; `/healthz` and
+  `/readyz` are unchanged. No clock check exists, so `clock` is never reported. Integrity returns only `consistent`, from
+  recorded quarantine flags (no audit per request); `tree_size`/`sth_age_s` are omitted because each election has its own log.
+- **Load levels** (QV-29 §9): `load-level.ts`, ticked once a second, level at `/status`. At L1+ the rate buckets of static,
+  board/export read, registration and creation routes are halved; ballot submission, receipts/proofs, management and gossip
+  are not. `loadShedding: false` turns the reduction off. CPU is percent of one core. Ratio triggers need 20 requests and the
+  latency trigger 5 submissions in the 30 s window. **Unsupported:** proof of work, emergency voting token (owner-gated),
+  precomputed read-only board, automatic pause/extend. Operators get only a `load_level` log event.
+- **One noisy client can raise the level.** The §9 trigger "429 rate above 10% of requests" counts refusals instance-wide, so a
+  single client hammering its own limit can bring the instance to L1 (and keep it there for 5 minutes after it stops). L1
+  affects everyone: static, board/export read, registration and creation limits are halved. It does not affect ballot
+  submission, checkpoint/proof/receipt retrieval, management, gossip or health. A reduced route uses its own half-sized
+  bucket in front of the shared one, so it cannot shrink what receipts have left.
+- **Webhook bridge** replay commits one control transaction per page of 256 events, not per event.
+- **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
+  `test/openapi.test.ts` fails on drift, and `test/openapi-docs.test.ts` compares it with the docs/09 endpoint tables against
+  a reviewed list of differences. Body schemas are not covered (QV-09-REQ-002 partial).

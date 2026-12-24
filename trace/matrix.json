@@ -993,7 +993,9 @@
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/rules-glance.test.ts"
+   ],
    "note": "Election page shows title, open/close, contest count, roll size; rules page shows privacy text only. No quorum, threshold, method, trustees, revoting, UTC listing."
   },
   {
@@ -5030,7 +5032,9 @@
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/privacy-panel.test.ts"
+   ],
    "note": "Panel only on Rules tab; not shown on first entry; no qv.nav.privacy link on each voter screen; no snapshot test."
   },
   {
@@ -5045,7 +5049,9 @@
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/privacy-panel.test.ts"
+   ],
    "note": "Only one generic public-visibility sentence (qv.privacy.public); no four-class legend or per-item labelling."
   },
   {
@@ -5269,6 +5275,7 @@
     "packages/web/e2e/run.ts",
     "packages/web/e2e/verifier.ts",
     "packages/web/test/build.test.ts",
+    "packages/web/test/diagnostics.test.ts",
     "packages/web/test/security.test.ts"
    ],
    "note": "Zero third-party requests asserted; no Copy diagnostic info feature found."
@@ -5766,6 +5773,7 @@
     "packages/server/src/ext-routes.ts"
    ],
    "tests": [
+    "packages/cli/test/org-export.test.ts",
     "packages/server/test/imports.test.ts"
    ],
    "note": "Per-election export/import and delete exist; no org-level export/purge command."
@@ -6762,7 +6770,8 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/test/ui-logic.test.ts"
+    "packages/web/test/ui-logic.test.ts",
+    "packages/web/test/user-text.test.ts"
    ],
    "note": "Codes/IDs wrapped in bdi dir=ltr; election-authored strings lack dir=auto/bdi."
   },

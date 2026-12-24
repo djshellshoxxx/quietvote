@@ -31,7 +31,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 function validAnchors(a: CheckpointPinAnchors): boolean {
-  return !!a && typeof a === 'object' && typeof a.origin === 'string' && /^quietvote\/v1\/[0-9a-f]{32}$/.test(a.origin) &&
+  return !!a && typeof a === 'object' && typeof a.origin === 'string' && /^quietvote\/v1\/[a-z2-7]{26}$/.test(a.origin) &&
     a.logKey instanceof Uint8Array && a.logKey.length === 32 && ed25519IsStrictPoint(a.logKey);
 }
 function validProof(proof: unknown): proof is readonly Uint8Array[] {

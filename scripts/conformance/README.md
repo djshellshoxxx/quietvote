@@ -30,6 +30,23 @@ per request), `--max-response-bytes` (default 4 MiB), `--language`, `--source`, 
 | 4 | vector tree refused (hash, file list, Merkle root, symlink or format); nothing was run |
 | 70 | internal error |
 
+## Several implementations, claims and the export lock
+
+```sh
+# Support table (profile x implementation). Separate commands with ':::'. --report-only: exit 0 even if a cell fails.
+node scripts/conformance/run.mjs --tree test-vectors/v1 --profile P0,P1,P2,P3 --report-only --date 2026-01-01T00:00:00Z \
+  -- node packages/cli/bin/qv.ts vectors adapter --tree test-vectors/v1 --content-only \
+  ::: python3 -I -B verifier-py/qv_verifier adapter --tree test-vectors/v1 --content-only \
+  ::: rust/target/debug/qv-rs-adapter
+# Fails if an adapter's hello claims a profile it does not pass
+node scripts/conformance/check-claims.mjs --tree test-vectors/v1 -- rust/target/debug/qv-rs-adapter
+# Exported names of crypto, board, protocol and verifier (--update after review)
+node scripts/conformance/api-surface.mjs
+```
+
+A table cell that did not pass reads `FAIL failed=<in profile> missing=<not implemented in profile> outside=<failed
+outside the profile>`. With one implementation and one profile the report is the section 10.4 document.
+
 ## Operations and profiles
 
 Vector files use their `operation`. Whole elections and the canary are sent as `verify.election {path}`, mutants as

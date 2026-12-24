@@ -42,7 +42,7 @@ test('build splits the app: translated catalogs and the results chart are separa
   const entryText = text(dir, `assets/${entry}`);
   const entryStrings = stringValues(entryText);
   // distinctive translated strings must be in their chunk only
-  for (const [tag, sample] of [['es', ES['qv.shell.skip']], ['es', ES['qv.shell.privacyLink']], ['ar', AR['qv.shell.skip']]] as const) {
+  for (const [tag, sample] of [['es', ES['qv.shell.skip']], ['es', ES['qv.nav.privacy']], ['ar', AR['qv.shell.skip']]] as const) {
     assert.ok(sample.length > 5);
     assert.ok(!entryStrings.has(sample), `${tag} text is not in the entry`);
     const chunk = names.find((n) => n.startsWith(`${tag}-`))!;
