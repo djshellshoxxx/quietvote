@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { copyFileSync, existsSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync } from 'node:fs';
@@ -10,6 +10,7 @@ import { DATA_LOCK_NAME } from '../src/data-lock.ts';
 import { ElectionDb } from '../src/electiondb.ts';
 import { keyIdOf } from '../src/auth.ts';
 import { ApiError } from '../src/problem.ts';
+import { AUDIT_PENDING, SelfAuditScheduler } from '../src/self-audit.ts';
 import { World, kp } from './helpers/world.ts';
 
 type CrashInfo = { dir: string; orgId: string; electionId: string; clock: number; path: string; body: Record<string, unknown>; headers: Record<string, string> };
@@ -130,9 +131,14 @@ for (const mode of ['create', 'invites', 'clear'] as const) {
   test(`process exit after ${mode} commit recovers its redacted original result and audit exactly once at startup`, async () => {
     const { w, info } = await crashed(mode);
     w.tick(60); // Promotion may happen later than the original marker generation.
-    await w.start();
+    // Hold back the audit that this real crash makes due (QV-28-REQ-020): it opens every runtime by design, and this
+    // case measures what response recovery alone opens. startup-unclean.test.ts runs the audit itself.
+    const heldAudit = mock.method(SelfAuditScheduler.prototype, 'start', () => {});
+    try { await w.start(); } finally { heldAudit.mock.restore(); }
     try {
       const ctl = w.server.env.control;
+      assert.equal(heldAudit.mock.callCount(), 1);
+      assert.equal(ctl.meta(AUDIT_PENDING), '1', 'a real process exit is recognised as an unclean shutdown');
       assert.equal(w.server.pool.openCount(), 0, 'response-only startup recovery does not open election runtimes');
       const cached = ctl.db.prepare('SELECT status,response FROM idempotency WHERE idem_key=?').get(info.headers['idempotency-key']!)!;
       assert.equal(cached.status, mode === 'clear' ? 200 : 201, 'startup itself must reconcile the committed result');
