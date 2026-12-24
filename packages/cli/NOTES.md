@@ -361,3 +361,12 @@ the durable checkpoint custody of QV-18-REQ-026: deleting or restoring `--dir`
 resets what is remembered. Not covered: exchange of tree heads between monitors,
 entry authority/ballot verification and re-serving (QV-18-REQ-025), polling
 (rerun it from a scheduler).
+
+## Saved tree heads per election (QV-08-REQ-026, partial)
+
+`qv board verify` already took `--pin-file`; `qv verify` and `qv-verify` now do
+too. The caller keeps one signed note per election and passes it; a larger saved
+size is a rollback finding and a non-prefix root a fork finding. Nothing is
+persisted or updated automatically (durable custody is owner-gated), so REQ-026
+is not met by this. `checkpoint-pin.ts` is still unconnected, and its origin
+pattern (32 hex) does not match real `quietvote/v1/<base32>` origins.

@@ -43,8 +43,10 @@ usage:
   qv migrate-archive <args...>      run the separate offline qv-migrate-archive command from PATH;
                                    stop the server first (help: qv migrate-archive --help)
   qv verify <bundle> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...
+            [--pin-file <note>]
                                    verify an election bundle (V1..V14); runs the canary self-test first
                                    extra author keys: at most 32 independently obtained public signing keys
+                                   --pin-file compares a tree head you saved earlier for this election (not updated)
   qv verify-receipt <receipt.json> --log-key <hex> --origin <origin> --leaf-hash <hex> [--json]
                                    verify signed promise and inclusion against external anchors (no witness/freshness verdict)
   qv missing-ballot report <saved-receipt.json> --log-key <hex> --origin <origin> --export <file> --out <report.json>

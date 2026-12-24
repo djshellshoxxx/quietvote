@@ -15,8 +15,8 @@ export interface VerifierIo {
 }
 
 /** Runs the self-test and attaches it; a failing self-test forces FAIL (a broken verifier must not report PASS). */
-export async function verifyWithSelfTest(bundleText: string | Uint8Array, opts: { pinnedManifestHash?: string; allowNoLog?: boolean; extraAuthorKeys?: string[]; skipSelfTest?: boolean; corpus?: Corpus; corpusText?: string } = {}): Promise<VerifierReport> {
-  const r = await verifyBundle(bundleText, { ...(opts.pinnedManifestHash === undefined ? {} : { pinnedManifestHash: opts.pinnedManifestHash }), allowNoLog: opts.allowNoLog === true, extraAuthorKeys: opts.extraAuthorKeys ?? [] });
+export async function verifyWithSelfTest(bundleText: string | Uint8Array, opts: { pinnedManifestHash?: string; allowNoLog?: boolean; extraAuthorKeys?: string[]; pinnedCheckpoint?: string; skipSelfTest?: boolean; corpus?: Corpus; corpusText?: string } = {}): Promise<VerifierReport> {
+  const r = await verifyBundle(bundleText, { ...(opts.pinnedManifestHash === undefined ? {} : { pinnedManifestHash: opts.pinnedManifestHash }), allowNoLog: opts.allowNoLog === true, extraAuthorKeys: opts.extraAuthorKeys ?? [], ...(opts.pinnedCheckpoint === undefined ? {} : { pinnedCheckpoint: opts.pinnedCheckpoint }) });
   if (opts.skipSelfTest !== true) {
     try {
       const st = await runSelfTest(opts.corpus ?? loadCorpus(opts.corpusText));
@@ -37,11 +37,12 @@ export const exitCodeFor = (r: VerifierReport): number => (r.verdict === 'PASS' 
 
 export async function verifierMain(argv: string[], raw: VerifierIo): Promise<number> {
   const io: VerifierIo = { out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
-  const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n';
+  const usage = 'usage: qv-verify <bundle.json|archive.qvb> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]... [--pin-file <note>]\n       --pin-file compares a tree head saved earlier for this election (nothing is saved)\n       --extra-author-key adds an independently obtained public signing key (maximum 32)\n       --content-only explicitly permits a scoped PASS without witnessed log integrity\n       qv-verify --selftest\n';
   let json = false;
   let skip = false;
   let selftest = false;
   let pinned: string | undefined;
+  let pinFile: string | undefined;
   let contentOnly = false;
   const files: string[] = [];
   const extraAuthorKeys: string[] = [];
@@ -58,6 +59,10 @@ export async function verifierMain(argv: string[], raw: VerifierIo): Promise<num
       }
       extraAuthorKeys.push(key);
     } else if (a === '--manifest-hash') pinned = argv[++i];
+    else if (a === '--pin-file') {
+      pinFile = argv[++i];
+      if (pinFile === undefined) { io.err(usage); return EXIT.usage; }
+    }
     else if (a.startsWith('-')) {
       io.err(`unknown option ${a}\n${usage}`);
       return EXIT.usage;
@@ -79,13 +84,20 @@ export async function verifierMain(argv: string[], raw: VerifierIo): Promise<num
     return EXIT.usage;
   }
   let data: Uint8Array;
+  let pin: string | undefined;
+  try {
+    if (pinFile !== undefined) pin = readFileSync(pinFile, 'utf8');
+  } catch (e) {
+    io.err(`cannot read ${pinFile}: ${e instanceof Error ? e.message : 'error'}\n`);
+    return EXIT.input;
+  }
   try {
     data = readFileSync(files[0]!);
   } catch (e) {
     io.err(`cannot read ${files[0]}: ${e instanceof Error ? e.message : 'error'}\n`);
     return EXIT.input;
   }
-  const r = await verifyWithSelfTest(data, { ...(pinned === undefined ? {} : { pinnedManifestHash: pinned }), skipSelfTest: skip, allowNoLog: contentOnly, extraAuthorKeys: validateExtraAuthorKeys(extraAuthorKeys) });
+  const r = await verifyWithSelfTest(data, { ...(pinned === undefined ? {} : { pinnedManifestHash: pinned }), skipSelfTest: skip, allowNoLog: contentOnly, extraAuthorKeys: validateExtraAuthorKeys(extraAuthorKeys), ...(pin === undefined ? {} : { pinnedCheckpoint: pin }) });
   io.out(json ? JSON.stringify(r, null, 2) + '\n' : formatReport(r));
   return exitCodeFor(r);
 }
