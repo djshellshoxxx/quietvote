@@ -23,6 +23,7 @@ from .manifest import validate as validate_manifest
 
 MAX_REQUEST_BYTES = 1 << 20
 MAX_RESPONSE_BYTES = 4 << 20
+FILE_OPERATIONS = ("verify.election", "verify.mutation", "log.verify_election")
 HELLO = {"hello": "qv-conformance", "format_version": 1, "protocol_version": "qv1"}
 
 
@@ -75,8 +76,10 @@ class TreeReader:
 
 
 def _verification(op: str, inp: dict, tree: TreeReader, content_only: bool) -> dict:
-    if op == "verify.election":
+    if op in ("verify.election", "verify.mutation"):
         bundle = tree.read(inp)
+        if op == "verify.mutation":
+            bundle = bundle.get("bundle") if isinstance(bundle, dict) else None
         log = {"board": bundle["board"]} if isinstance(bundle, dict) and "board" in bundle else None
     else:
         if not {"bundle", "board"} <= inp.keys() <= {
@@ -88,10 +91,15 @@ def _verification(op: str, inp: dict, tree: TreeReader, content_only: bool) -> d
     if not isinstance(bundle, dict):
         raise QVError("E_SCHEMA", "election bundle must be an object")
     report = verify_bundle(bundle, log=log, allow_no_log=content_only)
-    # Log vectors explicitly distinguish nonfatal findings from their verdict.
-    rejected = bool(report["codes"]) if op == "log.verify_election" else report["verdict"] == "FAIL"
-    if rejected:
-        return {"ok": False, "error": report["codes"][0] if report["codes"] else "E_VERIFY",
+    # QV-34 §9.5: a log vector also rejects a failed receipt claim (class I/ALARM)
+    # whose verdict stays PASS. Other nonfatal findings are ignored log noise.
+    # Emission order: the primary error is the first emitted, not the first in sort order.
+    fatal = [f["code"] for f in report["findings"] if f["fatal"]]
+    claims = [] if op != "log.verify_election" else [
+        f["code"] for f in report["findings"] if f["check"] == "chk.receipts.sample"]
+    if report["verdict"] == "FAIL" or claims:
+        codes = fatal or claims
+        return {"ok": False, "error": codes[0] if codes else "E_VERIFY",
                 "failed_checks": sorted(k for k, v in report["checks"].items() if v == "fail"),
                 "details": report}
     keys = ("verdict", "checks") if op == "log.verify_election" else ("verdict", "checks", "counts", "ctx_prefix", "results")
@@ -124,7 +132,7 @@ def dispatch(request: dict, tree: TreeReader, *, content_only: bool = False) -> 
             actual = run_op(op, inp)
             # Do not reflect exception details or supplied test secrets.
             result = {k: actual[k] for k in ("ok", "output", "error") if k in actual}
-        elif op in ("verify.election", "log.verify_election"):
+        elif op in FILE_OPERATIONS:
             result = _verification(op, inp, tree, content_only is True)
         else:
             raise NotImplementedOp(op)
@@ -140,6 +148,20 @@ def dispatch(request: dict, tree: TreeReader, *, content_only: bool = False) -> 
         print("adapter operation failed internally", file=sys.stderr)
         result = {"ok": False, "error": "ERR_INTERNAL"}
     return {**prefix, **result}
+
+
+def claimed_profiles(tree: TreeReader, content_only: bool) -> list[str]:
+    """QV-34 §10.1 profiles this session passes on the shipped candidate vectors.
+
+    The runner fails every profile on any failure anywhere. The election corpus
+    carries no board log, so with file reads available only a content-only session
+    passes. Without safe file reads those vectors are not implemented, which only
+    fails P1 and P2. A test runs the runner against this list. This is not an
+    audit or an independence claim.
+    """
+    if tree.fd is None:
+        return ["P0", "P3"]
+    return ["P0", "P1", "P2", "P3"] if content_only else []
 
 
 def serve(tree: TreeReader, source: BinaryIO, sink: BinaryIO, *, content_only: bool = False) -> int:
@@ -174,7 +196,7 @@ def serve(tree: TreeReader, source: BinaryIO, sink: BinaryIO, *, content_only: b
                 write({"ok": False, "error": "ERR_PROTOCOL"})
                 return 2
             write({"impl": IMPL_NAME, "version": __version__, "protocol_versions": ["qv1"],
-                   "profiles": []})
+                   "profiles": claimed_profiles(tree, content_only)})
             ready = True
         else:
             write(dispatch(value, tree, content_only=content_only))

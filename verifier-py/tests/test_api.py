@@ -44,7 +44,7 @@ class ApiTests(unittest.TestCase):
 
     def test_capabilities_come_from_the_operation_table(self):
         listed = api.capabilities()
-        self.assertEqual(listed['operations'], sorted([*OPS, 'log.verify_election', 'verify.election']))
+        self.assertEqual(listed['operations'], sorted([*OPS, 'log.verify_election', 'verify.election', 'verify.mutation']))
         unsupported = {row['feature']: row['refusal'] for row in listed['unsupported']}
         self.assertEqual(unsupported['manifest.spoil_trustee_decrypt=true'], 'E_UNSUPPORTED')
         self.assertIn('experimental', listed['status'])
