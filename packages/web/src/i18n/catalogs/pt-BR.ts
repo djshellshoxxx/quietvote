@@ -660,7 +660,7 @@ export const PT_BR = {
   "qv.vis.publicBody": "Veem sua chave de voto, sua cédula trancada, o código e quando foi registrada.",
   "qv.vis.orgBody": "Conduzem a eleição. Podem saber qual chave de voto é sua.",
   "qv.vis.trusteesBody": "Um número suficiente, juntos, poderia abrir uma cédula. O previsto é abrir só o total.",
-  "qv.vis.serverBody": "Vê o registro público e que seu aparelho se conectou a este site.",
+  "qv.vis.serverBody": "Vê o registro público e sua conexão. Pode ligar essa conexão à sua chave de voto.",
   "qv.vis.who": "Quem pode ver depois do registro: {who, list}.",
   "qv.vis.choice": "Seu aparelho tranca sua escolha. Após o envio, só os custodiantes juntos poderiam abri-la.",
   "qv.rules.title": "Regras em resumo",

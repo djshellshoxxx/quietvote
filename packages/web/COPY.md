@@ -675,7 +675,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.vis.publicBody` **[normative]**: They see your voting key, your locked ballot, its code and when it was recorded.
 - `qv.vis.orgBody` **[normative]**: They run the election. They may know which voting key is yours.
 - `qv.vis.trusteesBody` **[normative]**: Enough of them together could open one ballot. By design they open only the total.
-- `qv.vis.serverBody` **[normative]**: Sees the public record and that your device connected to this site.
+- `qv.vis.serverBody` **[normative]**: Sees the public record and your connection. It can link that connection to your voting key.
 - `qv.vis.who` **[normative]**: Who can see it once recorded: {who, list}.
 - `qv.vis.choice` **[normative]**: Your device locks your choice. After sending, only trustees acting together could open it.
 

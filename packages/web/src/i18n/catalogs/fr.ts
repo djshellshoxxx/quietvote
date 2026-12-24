@@ -660,7 +660,7 @@ export const FR = {
   "qv.vis.publicBody": "Elles voient votre clé de vote, votre bulletin verrouillé, son code et son heure d’enregistrement.",
   "qv.vis.orgBody": "Ils gèrent l’élection. Ils peuvent savoir quelle clé de vote est la vôtre.",
   "qv.vis.trusteesBody": "Assez d’entre eux réunis pourraient ouvrir un bulletin. Par conception, ils n’ouvrent que le total.",
-  "qv.vis.serverBody": "Voit le registre public et la connexion de votre appareil à ce site.",
+  "qv.vis.serverBody": "Voit le registre public et votre connexion. Il peut relier cette connexion à votre clé de vote.",
   "qv.vis.who": "Qui peut le voir après enregistrement : {who, list}.",
   "qv.vis.choice": "Votre appareil verrouille votre choix. Après envoi, seuls les dépositaires réunis pourraient l’ouvrir.",
   "qv.rules.title": "Les règles en bref",

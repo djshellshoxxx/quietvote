@@ -682,7 +682,7 @@ export const EN = {
   'qv.vis.publicBody': g('They see your voting key, your locked ballot, its code and when it was recorded.', 'What that class sees.'),
   'qv.vis.orgBody': g('They run the election. They may know which voting key is yours.', 'What that class sees.'),
   'qv.vis.trusteesBody': g('Enough of them together could open one ballot. By design they open only the total.', 'What that class sees.'),
-  'qv.vis.serverBody': g('Sees the public record and that your device connected to this site.', 'What that class sees.'),
+  'qv.vis.serverBody': g('Sees the public record and your connection. It can link that connection to your voting key.', 'What that class sees.'),
   'qv.vis.who': g('Who can see it once recorded: {who, list}.', 'Shown beside recorded items. who is a list of visibility classes.'),
   'qv.vis.choice': g('Your device locks your choice. After sending, only trustees acting together could open it.', 'Shown beside the voter choice.'),
   'qv.rules.title': n('Rules at a glance', 'Heading of the manifest-derived rules summary.'),

@@ -660,7 +660,7 @@ export const DE = {
   "qv.vis.publicBody": "Sie sehen Ihren Wahlschlüssel, den gesperrten Stimmzettel, seinen Code und den Erfassungszeitpunkt.",
   "qv.vis.orgBody": "Sie führen die Wahl durch. Sie wissen vielleicht, welcher Wahlschlüssel Ihrer ist.",
   "qv.vis.trusteesBody": "Genügend gemeinsam könnten einen Stimmzettel öffnen. Vorgesehen ist nur das Öffnen der Summe.",
-  "qv.vis.serverBody": "Sieht das öffentliche Protokoll und dass sich Ihr Gerät verbunden hat.",
+  "qv.vis.serverBody": "Sieht das öffentliche Protokoll und Ihre Verbindung. Diese Verbindung kann Ihrem Wahlschlüssel zugeordnet werden.",
   "qv.vis.who": "Nach der Erfassung sichtbar für: {who, list}.",
   "qv.vis.choice": "Ihr Gerät sperrt Ihre Wahl. Nach dem Senden könnten nur die Treuhänder gemeinsam sie öffnen.",
   "qv.rules.title": "Regeln im Überblick",
