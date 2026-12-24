@@ -81,6 +81,24 @@ test('registry drops and counts unknown metrics, labels and values, and bounds s
   assert.equal(r.dropped, 11);
 });
 
+test('the series cap counts every exposed line, including histogram buckets, sum and count', () => {
+  const r = new MetricsRegistry({ route: Array.from({ length: 100 }, (_, i) => `/r${i}`), status_class: ['2xx'] });
+  const lines = (): string[] => r.render().split('\n').filter((l) => l.startsWith('qv_http_request_duration_seconds'));
+  const observe = (i: number): void => r.observe('qv_http_request_duration_seconds', 0.1, { route: `/r${i}`, status_class: '2xx' });
+  observe(0);
+  const perSet = lines().length;
+  const fit = Math.floor(MAX_SERIES / perSet);
+  for (let i = 1; i < fit; i++) observe(i);
+  assert.equal(r.dropped, 0);
+  observe(fit);
+  assert.equal(r.dropped, 1, 'the first label set past the limit is refused and counted');
+  assert.equal(lines().length, fit * perSet);
+  assert.ok(lines().length <= MAX_SERIES && lines().length + perSet > MAX_SERIES);
+  observe(0);
+  assert.equal(r.dropped, 1, 'an admitted label set keeps updating at the limit');
+  assert.match(r.render(), /qv_http_request_duration_seconds_count\{route="\/r0",status_class="2xx"\} 2\n/);
+});
+
 test('metrics bind: off by default, loopback or Unix socket only', () => {
   assert.equal(resolveMetricsBind(undefined), undefined);
   assert.deepEqual(resolveMetricsBind({ port: 0 }), { port: 0, host: '127.0.0.1' });

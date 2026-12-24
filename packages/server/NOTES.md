@@ -1026,4 +1026,7 @@ profile (`Onion-Location`) and no integration test with `tor`.
 `deploy/alerts.rules.yml` holds the one QV-12-REQ-011 alert expressible with emitted metrics
 (disk free) and lists five missing metrics; QV-12-REQ-011 stays partial. The telemetry lint now
 requires a privacy-review label for log fields as well as metrics, and refuses identifier labels.
-`MAX_SERIES` caps label sets per metric; a histogram renders several lines per label set.
+`MAX_SERIES` caps exposed series per metric: a histogram label set counts as seven (four buckets,
++Inf, sum, count), so at most 28 route/status combinations get a duration histogram. Which ones is
+first come, first served; later ones are dropped and counted in
+`qv_telemetry_dropped_fields_total{sink="metrics"}`.

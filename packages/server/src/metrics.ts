@@ -29,6 +29,8 @@ export const METRIC_SCHEMA: Readonly<Record<string, MetricDef>> = {
 
 export const MAX_SERIES = 200;
 export const DURATION_BUCKETS: readonly number[] = [0.05, 0.25, 1, 5];
+/** Exposed lines per histogram label set: the buckets, +Inf, sum and count. */
+const HISTOGRAM_LINES = DURATION_BUCKETS.length + 3;
 export const METHODS: readonly string[] = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'OTHER'];
 
 interface Series { labels: string; value: number; buckets: number[]; count: number }
@@ -56,7 +58,8 @@ export class MetricsRegistry {
     if (m === undefined) this.series.set(name, (m = new Map()));
     let s = m.get(text);
     if (s === undefined) {
-      if (m.size >= MAX_SERIES) {
+      // QV-31-REQ-007 bounds exposed series, not label sets.
+      if ((m.size + 1) * (type === 'histogram' ? HISTOGRAM_LINES : 1) > MAX_SERIES) {
         this.dropped++;
         return undefined;
       }
