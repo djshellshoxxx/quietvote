@@ -87,9 +87,11 @@ consequential witness/time gate failures. No verifier verdict or witness policy 
 2. **V13 is always `not_run`** (no Appendix C step; control entries of QV-ADR-022 are not parsed). Not a pass, printed as not run.
 3. **V4 never passes on absent input** (INV-17): no board export => `not_run`; unwitnessed (quorum 0 / latest checkpoint short of quorum)
    => `not_run` with "NOT WITNESSED"; redacted bodies (`PARTIAL`) => `not_run`. Any board failure => `fail` and verdict FAIL.
-4. **Board trust anchors** come from the signature-verified manifest (`bb.log_pk`, `bb.witness_quorum`); witness identities can only come from
-   the bundle (self-attested, the board warning is kept). A bundle can make the quorum stricter, never laxer. If the manifest does not verify,
-   the board layer is skipped. Author keys accepted = coordinator keys, trustee `sign_pk`, roll keys, plus caller-supplied `extraAuthorKeys`;
+4. **Board trust anchors** come from the signature-verified manifest (`bb.log_pk`, `bb.witness_quorum`, `bb.witnesses`), or for witness keys
+   the manifest does not list from the caller (X-23). The export's own `policy` is unsigned and is not read (QV-18 REQ-020; changed
+   2026-12-24: it used to supply the witness identities, so the published `log-layer-4v` files failed). A missing witness quorum fails
+   `chk.board.witness` only, as the frozen vectors expect; a rejected tree head still fails both board checks (the
+   `board-checkpoint-fork` canary pins that, the vectors do not). If the manifest does not verify, the board layer is skipped. Author keys accepted = coordinator keys, trustee `sign_pk`, roll keys, plus caller-supplied `extraAuthorKeys`;
    anything else fails closed (`QV_BOARD_AUTHOR_UNRESOLVED`). The board's manifest entry digest (`qv/body/v1`) is a different hash from the
    protocol manifest hash, so the two are not cross-pinned yet (no QV-16-encoded manifest body inside board entries). Board entry bodies are
    not parsed against protocol records (board NOTES 3/5): ordering of ballot entries between the two representations is not compared.

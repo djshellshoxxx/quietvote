@@ -9,21 +9,22 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { verifyElection, type CheckId, type CheckStatus, type LogEvidence, type VerificationReport } from '@quietvote/protocol';
 import { hostileLogCases, undecidedLogCases } from '../packages/protocol/test/helpers/hostile-log.ts';
+import { verifyBundle } from '../packages/verifier/src/verify.ts';
 import { compareReceiptChains } from './compare-verifiers-chain.ts';
 
 type Counts = Pick<VerificationReport['counts'], 'cast' | 'spoiled' | 'counted'>;
 type ExpectedReport = Pick<VerificationReport, 'verdict' | 'checks'> & { counts?: Counts; has_results?: boolean };
 type PythonReport = Pick<VerificationReport, 'verdict' | 'checks' | 'results'> & { counts: Counts; ctx_prefix?: string; codes: string[]; findings: { code: string; fatal: boolean }[] };
 type Rejection = { verdict: string; error: string; failed_checks: string[] };
-type Group = 'shared' | 'log-layer' | 'hostile-log' | 'receipt-chain';
+type Group = 'shared' | 'log-layer' | 'hostile-log' | 'composed' | 'receipt-chain';
 type Case = {
   id: string; bundle: unknown; group?: Group; allowNoLog?: true; log?: LogEvidence; expected?: ExpectedReport;
   rejection?: Rejection;
   /** Exact findings outside class L, `CODE!` when fatal. */
   findings?: string[];
-  /** The spec does not decide this input: both outcomes are printed and never counted as agreement. */
   /** The spec names no finding code for this rejection: only the verdict and the checks must agree. */
   codeOpen?: true;
+  /** The spec does not decide this input: both outcomes are printed and never counted as agreement. */
   undecided?: string;
 };
 
@@ -90,6 +91,21 @@ for (const { id, bundle, log, verdict, failed, findings, codeOpen } of hostileLo
 }
 for (const { id, bundle, log, question } of undecidedLogCases()) cases.push({ id: `undecided/${id}`, group: 'hostile-log', bundle, log, undecided: question });
 
+// `qv-verify` (packages/verifier) adds a second board layer to the same protocol verifier and reads the published export
+// as it is, so its verdict and failed checks are compared with Python too. Known differences are listed, never counted.
+const composed = (c: Case): boolean => c.log !== undefined && c.undecided === undefined
+  && (c.group === 'log-layer' || /^hostile-log\/(witness-times|heads|note|embedded)\//.test(c.id));
+const BOTH_CHECKS = 'a rejected tree head also fails chk.board.witness (pinned by the shipped board-checkpoint-fork canary)';
+const CLOSED_RECEIPTS = 'qv-verify refuses an export with an invalid embedded receipt (pinned by its archive tests; X-27 calls it class I)';
+const composedDifferences: Record<string, string> = {
+  ...Object.fromEntries(['log-layer/log-head-root-edited', 'log-layer/log-head-missing-full-size', 'log-layer/equivocation-two-roots-same-size',
+    'hostile-log/heads/two-roots-inside', 'hostile-log/heads/two-roots-beyond-the-export', 'hostile-log/heads/larger-than-the-export',
+    'hostile-log/heads/other-root'].map((id) => [id, BOTH_CHECKS])),
+  ...Object.fromEntries(['empty-object', 'number', 'null', 'array', 'forged', 'not-an-array', 'junk-beside-tail-dropped', 'tail-dropped',
+    'tail-dropped-path-emptied'].map((id) => [`hostile-log/embedded/${id}`, CLOSED_RECEIPTS])),
+};
+for (const id of Object.keys(composedDifferences)) assert.ok(cases.some((c) => c.id === id && composed(c)), `unknown composed difference: ${id}`);
+
 const py = spawnSync(process.env.QV_PYTHON ?? 'python3', ['-I', '-B', '-c', String.raw`
 import json, sys
 sys.path.insert(0, sys.argv[1])
@@ -113,8 +129,9 @@ const expectedCheckIds = [...registry.checks].sort();
 const logChecks = new Set<CheckId>(['chk.board.append_only', 'chk.board.witness', 'chk.receipts.sample']);
 const rows: { id: string; group: Group; scope: string; ts_verdict: string; python_verdict: string; compared: string[]; skipped: string[]; differences: string[]; code_differences?: { TS: string[]; Python: string[] } }[] = [];
 const undecided: { id: string; question: string; ts: string; python: string }[] = [];
-const outcome = (verdict: string, checks: Partial<Record<CheckId, CheckStatus>>): string =>
-  [verdict, ...Object.entries(checks).filter(([, s]) => s === 'fail').map(([id]) => id)].join(' ');
+const knownComposed: { id: string; reason: string; ts: string; python: string }[] = [];
+const outcome = (verdict: string, checks: Partial<Record<string, CheckStatus>>): string =>
+  [verdict, ...Object.entries(checks).filter(([, s]) => s === 'fail').map(([id]) => id).sort()].join(' ');
 for (let i = 0; i < cases.length; i++) {
   const c = cases[i]!;
   const p = python[i]!;
@@ -189,6 +206,19 @@ for (let i = 0; i < cases.length; i++) {
     compare('results present', Object.hasOwn(ts, 'results'), Object.hasOwn(pr, 'results'));
     compare('results', ts.results, pr.results);
   }
+  if (composed(c) && p.report) {
+    const { board, observed, ...evidence } = c.log!;
+    const full = await verifyBundle({ ...(c.bundle as object), board }, { ...evidence, ...(observed && { observedCheckpoints: observed as string[] }) });
+    const [a, b] = [outcome(full.verdict, full.chk), outcome(p.report.verdict, p.report.checks)];
+    const known = composedDifferences[c.id];
+    if (known === undefined) {
+      rows.push({ id: `composed/${c.id}`, group: 'composed', scope: 'log-evidence', ts_verdict: full.verdict, python_verdict: p.report.verdict,
+        compared: ['verdict', 'failed checks'], skipped: [], differences: a === b ? [] : [`qv-verify=${a} Python=${b}`] });
+    } else {
+      assert.notEqual(a, b, `stale composed difference: ${c.id}`);
+      knownComposed.push({ id: c.id, reason: known, ts: a, python: b });
+    }
+  }
   if (c.undecided) {
     undecided.push({ id: c.id, question: c.undecided, ts: outcome(ts.verdict, ts.checks), python: p.report ? outcome(p.report.verdict, p.report.checks) : 'THROW' });
     continue;
@@ -200,21 +230,22 @@ for (let i = 0; i < cases.length; i++) {
 rows.push(...compareReceiptChains(root));
 const failures = rows.filter((r) => r.differences.length);
 const verdictAgreements = rows.filter((r) => r.ts_verdict === r.python_verdict).length;
-const groups = Object.fromEntries((['shared', 'log-layer', 'hostile-log', 'receipt-chain'] as const).map((group) => {
+const groups = Object.fromEntries((['shared', 'log-layer', 'hostile-log', 'composed', 'receipt-chain'] as const).map((group) => {
   const members = rows.filter((r) => r.group === group);
   return [group, { cases: members.length, failures: members.filter((r) => r.differences.length).length }];
 }));
 const excluded = Object.entries(excludedLogVectors).map(([id, reason]) => ({ id: `log-layer/${id}`, reason }));
-if (process.argv.includes('--json')) console.log(JSON.stringify({ ok: failures.length === 0, cases: rows.length, verdict_agreements: verdictAgreements, failures: failures.length, groups, excluded, undecided, rows }, null, 2));
+if (process.argv.includes('--json')) console.log(JSON.stringify({ ok: failures.length === 0, cases: rows.length, verdict_agreements: verdictAgreements, failures: failures.length, groups, excluded, undecided, composed_differences: knownComposed, rows }, null, 2));
 else {
   for (const row of failures) console.error(`${row.id}\n${row.differences.map((d) => `  ${d}`).join('\n')}`);
   console.log(`cross-verifier: ${rows.length - failures.length}/${rows.length} agree within shared capabilities; ${failures.length} disagree`);
   console.log(`Verdicts agree on ${verdictAgreements}/${rows.length}.`);
-  console.log(`Shared corpus ${groups['shared']!.cases} cases; log-layer evidence ${groups['log-layer']!.cases} cases; hostile log input ${groups['hostile-log']!.cases} cases; receipt chain ${groups['receipt-chain']!.cases} cases; excluded ${excluded.length}.`);
+  console.log(`Shared corpus ${groups['shared']!.cases} cases; log-layer evidence ${groups['log-layer']!.cases} cases; hostile log input ${groups['hostile-log']!.cases} cases; qv-verify on raw exports ${groups['composed']!.cases} cases; receipt chain ${groups['receipt-chain']!.cases} cases; excluded ${excluded.length}.`);
   for (const row of rows.filter((r) => r.code_differences)) {
     console.log(`  note ${row.id}: finding codes differ (not a parity field): TS=${row.code_differences!.TS} Python=${row.code_differences!.Python}`);
   }
   for (const e of excluded) console.log(`  excluded ${e.id}: ${e.reason}`);
+  for (const k of knownComposed) console.log(`  qv-verify differs on ${k.id}: ${k.reason} qv-verify=${k.ts} Python=${k.python}`);
   for (const u of undecided) console.log(`  undecided ${u.id}: ${u.question} TS=${u.ts} Python=${u.python}`);
   console.log(`Log checks are compared wherever evidence is supplied. Fixtures without it require not_run for ${[...logChecks].join(', ')}.`);
 }

@@ -23,7 +23,8 @@ Where QV-18 is ambiguous or depends on QV-16 (not yet written), the safest readi
    characters below U+0020 and lone surrogates are refused. `logSignedHead` reads a head as evidence from the text and one log line.
 7. **Strict verification choices**: every bundle checkpoint must carry a valid log signature and match the recomputed
    prefix root (any failure is FAILED, not skipped); a checkpoint covering the full log must exist (no unauthenticated tail);
-   two signed roots for one size is a fork; per-witness cosignature timestamps must be monotone; a body-less entry must be
+   two signed roots for one size is a fork; a witness with decreasing cosignature times is
+   left out of the quorum with a warning, not a log failure (§9.6 witness fault, X-29; 2026-12-24); a body-less entry must be
    listed in `redactions`; receipts not honoured by the log are `broken_promise` failures.
 8. **Consistency from size 0** is an empty proof with the empty-tree root (QV-18 §7.3); equal sizes need an empty proof and equal roots.
    `verifyPromise`/`promiseFromJson` read only what the log key signed. Use them, not `verifyReceipt`, to look for a broken promise:
