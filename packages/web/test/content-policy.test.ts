@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { argNames, parse } from '../src/i18n/icu.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -43,7 +43,7 @@ test('translator-visible catalog text holds no election content, only arguments'
   const locales = sources(`${root}src/i18n`).filter((file) => /\/(es|fr|de|pt-BR|ar)\.ts$/.test(file));
   assert.equal(locales.length, 5);
   for (const file of locales) {
-    const exported = Object.values(await import(file) as Record<string, unknown>).find((value) => typeof value === 'object' && value !== null) as Record<string, string | { message: string }>;
+    const exported = Object.values(await import(pathToFileURL(file).href) as Record<string, unknown>).find((value) => typeof value === 'object' && value !== null) as Record<string, string | { message: string }>;
     for (const [key, entry] of catalog) {
       const translated = exported[key]!;
       assert.equal(placeholders(typeof translated === 'string' ? translated : translated.message), placeholders(entry.message), `${file}: ${key} changes the arguments`);

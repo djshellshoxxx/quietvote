@@ -27,7 +27,8 @@ test('an added or removed export fails the check', (t) => {
     mkdirSync(join(dir, 'packages', p), { recursive: true });
     for (const f of ['src', 'package.json']) cpSync(join(ROOT, 'packages', p, f), join(dir, 'packages', p, f), { recursive: true });
   }
-  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
+  // A junction needs no symlink privilege on Windows; POSIX ignores the type.
+  symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'junction');
   const index = join(dir, 'packages/verifier/src/index.ts');
   const source = readFileSync(index, 'utf8');
   writeFileSync(index, `${source.replace("export * from './capabilities.ts';\n", '')}export const unreviewed = 1;\n`);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Pins the exported names (values and types) of the library entry points, so an export change is reviewed.
 // Check: node scripts/conformance/api-surface.mjs    Update: node scripts/conformance/api-surface.mjs --update
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -43,7 +43,9 @@ export function differences(locked, current) {
   return out;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Node gives import.meta.url the real path but keeps argv[1] as typed (macOS temp directories are symlinked):
+// comparing them unresolved would skip the check and exit 0.
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const current = surface();
   if (process.argv[2] === '--update') writeFileSync(LOCK, `${JSON.stringify(current, null, 2)}\n`);
   else {
