@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 pub mod adapter;
+pub mod board;
 pub mod encoding;
 mod error;
 pub mod framed;
