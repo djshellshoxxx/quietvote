@@ -65,8 +65,35 @@ static release integrity separately rather than trusting client-provided headers
 Protect config files as secrets if they contain registration tokens (owner read
 only). `--check-config` performs syntax/type/policy/hard-bound validation only: it
 does not create the data directory or keys, check disk permissions/free space,
-load static assets, test DNS, probe a port, verify a backup, or replace the planned
-`quietvote doctor` acceptance checks.
+load static assets, test DNS, probe a port, verify a backup, or replace the
+`qv-server doctor` checks below.
+
+## Operator checks
+
+```sh
+node packages/server/bin/qv-server.ts doctor --config /absolute/path/server.json [--json]
+node packages/server/bin/qv-server.ts rebuild-projections --config /absolute/path/server.json
+```
+
+Neither command starts a listener or repairs anything.
+
+`doctor` reads the data directory and may run beside the server. It prints one
+`PASS`, `FAIL` or `NOT_RUN` line per check (or one JSON report with `--json`):
+log policy, data/KEK permissions, disk reserve, databases, age and completeness
+of the last backup, and the local clock against stored records. It does not test
+the clock against a time source, restore a backup or prove the host is safe.
+Exit 0 means no check failed (`not_run` checks may remain), 1 means a check failed
+or doctor could not run, 2 means invalid arguments or configuration.
+
+`rebuild-projections` recomputes each election's projections from its log and
+compares them with the stored ones; despite the name it is check-only. Stop the
+server first: it takes the data-directory lock. It prints a JSON report. Exit 0
+means every election matches, 1 means a mismatch, an unverifiable election or an
+unavailable data directory, 2 means invalid arguments or configuration.
+
+After an unclean shutdown (killed process, host crash) the next successful start
+runs the full self-audit of every election once. A mismatch quarantines the
+election; nothing is repaired automatically.
 
 ## Local smoke test
 
