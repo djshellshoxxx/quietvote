@@ -6583,13 +6583,15 @@
   "QV-30-REQ-028": {
    "status": "partial",
    "impl": [
+    "scripts/reference.mjs",
     "packages/server/test/openapi.test.ts"
    ],
    "tests": [
     "packages/server/test/openapi.test.ts",
-    "packages/cli/test/docs-commands.test.ts"
+    "packages/cli/test/docs-commands.test.ts",
+    "scripts/reference.test.mjs"
    ],
-   "note": "openapi.json is drift-checked against the route table and documented CLI commands against the command table. Error-code and configuration references are not."
+   "note": "Drift checks: openapi.json against the route table, deploy/REFERENCE.md (error codes, server configuration) against the source, and documented CLI commands against the command table. The CLI reference is checked, not generated, and the QV-09 4.3 table is still written by hand."
   },
   "QV-30-REQ-029": {
    "status": "implemented_untested",
