@@ -958,3 +958,5 @@ continuation receipt.
   are not. `loadShedding: false` turns the reduction off. CPU is percent of one core. Ratio triggers need 20 requests and the
   latency trigger 5 submissions in the 30 s window. **Unsupported:** proof of work, emergency voting token (owner-gated),
   precomputed read-only board, automatic pause/extend. Operators get only a `load_level` log event.
+- **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
+  `test/openapi.test.ts` fails on drift. Body schemas and the QV-09 endpoint tables are not covered (QV-09-REQ-002 partial).

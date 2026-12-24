@@ -17,6 +17,7 @@ import { electionBundle, logBundle, qvb } from './export.ts';
 import { registerExtRoutes } from './ext-routes.ts';
 import { GossipService } from './gossip.ts';
 import { healthRoutes } from './health.ts';
+import { openApiDocument } from './openapi.ts';
 import { adjustRate, LoadMonitor } from './load-level.ts';
 import { Telemetry } from './metrics-server.ts';
 import { RetentionSweeper } from './retention.ts';
@@ -1057,6 +1058,8 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   void audienceOf;
 
   registerExtRoutes({ env, pool, jobs, add, idem, readable, orgElection, intQ });
+  let openapi: Record<string, unknown> | undefined;
+  add({ method: 'GET', path: '/api/v1/openapi.json', cls: 'R', auth: 'none', handler: () => ({ status: 200, json: (openapi ??= openApiDocument(R, SERVER_VERSION)) }) });
 
   const telemetry = cfg.metrics && new Telemetry(cfg.metrics, { env, version: SERVER_VERSION, routes: R.map((r) => r.path) });
   const http = createHttpApp(env, R, statics, {
