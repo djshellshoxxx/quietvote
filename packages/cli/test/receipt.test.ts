@@ -41,3 +41,27 @@ test('verify-receipt distinguishes a signed promise from inclusion and binds ext
     assert.equal((await qv(['verify-receipt', path])).code, 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('verify-receipt prints the promise and the inclusion separately: unsigned junk cannot unmake a signed promise', async () => {
+  const dir = tmp();
+  try {
+    const origin = 'quietvote/v1/abcdefghijklmnopqrstuvwxyz', hash = new Uint8Array(32).fill(7);
+    const wire = receiptToJson(signPromise(LOGK.secretKey, origin, 0, hash, 1800000000));
+    const note = signCheckpoint(origin, 1, hash, LOGK.secretKey, LOGK.publicKey);
+    const run = async (value: unknown, leaf = bytesToHex(hash)) => {
+      const args = ['verify-receipt', writeJson(dir, 'receipt.json', value), '--log-key', bytesToHex(LOGK.publicKey), '--origin', origin, '--leaf-hash', leaf];
+      const json = await qv([...args, '--json']), text = await qv(args);
+      assert.equal(text.code, json.code, text.err);
+      const { promise, inclusion } = JSON.parse(json.out);
+      assert.match(text.out, new RegExp(`^RECEIPT PROMISE: ${promise}\\nRECEIPT INCLUSION: ${inclusion}\\n`));
+      return [json.code, promise, inclusion];
+    };
+    const good = { tree_size: 1, path: [], checkpoint_note: note };
+    assert.deepEqual(await run({ ...wire, inclusion: good }), [0, 'VERIFIED', 'VERIFIED']);
+    assert.deepEqual(await run({ ...wire, note: 'x' }), [3, 'VERIFIED', 'INCOMPLETE']);
+    const junk = ['junk', {}, { ...good, path: 7 }, { ...good, path: [wire.leaf_hash] }, { ...good, checkpoint_note: 'junk' }, { ...good, tree_size: 2 }];
+    for (const inclusion of junk) assert.deepEqual(await run({ ...wire, inclusion }), [1, 'VERIFIED', 'FAILED'], JSON.stringify(inclusion));
+    assert.deepEqual(await run({ ...wire, inclusion: good }, '22'.repeat(32)), [1, 'FAILED', 'FAILED']);
+    assert.deepEqual(await run({ ...wire, promise_sig: Buffer.alloc(64).toString('base64') }), [1, 'FAILED', 'FAILED']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

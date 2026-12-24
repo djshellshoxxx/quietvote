@@ -6,14 +6,16 @@ import itertools
 import json
 from pathlib import Path
 import struct
+import time
 import unittest
+from unittest import mock
 
 from qv_verifier import ed25519
 from qv_verifier.edwards import BASE, L, P, Point, ed_encode
 from qv_verifier.errors import QVError
 from qv_verifier.logwire import (
-    MAX_SAFE, b64_decode, body_digest, decode_header, key_id,
-    parse_checkpoint, parse_receipt, witness_observations, witness_times,
+    MAX_SAFE, b64_decode, body_digest, cosigner_name_ok, decode_header, key_id,
+    log_signed_head, parse_checkpoint, parse_receipt, witness_observations, witness_times,
 )
 
 FIXTURES = Path(__file__).resolve().parents[2] / "test-vectors/v1/elections/log-layer-4v"
@@ -82,6 +84,12 @@ def receipt(**changes):
     return result
 
 
+def curve_checks(run):
+    """What ``run`` returns, and how many signatures it had to verify for that."""
+    with mock.patch.object(ed25519, "verify", wraps=ed25519.verify) as verify:
+        return run(), verify.call_count
+
+
 class TestBase64(unittest.TestCase):
     def test_canonical_alphabets_and_padding(self):
         self.assertEqual(b64_decode("+/8=", 2), b"\xfb\xff")
@@ -126,13 +134,22 @@ class TestHeader(unittest.TestCase):
     def test_header_bounds_and_closed_versions(self):
         cases = [dict(version=0), dict(version=2), dict(origin=ORIGIN.upper()),
                  dict(entry_type="future_type"), dict(algorithm="Ed25519"),
+                 # Control actions, not header types: they travel in `notice` (N-12/D-87).
+                 dict(entry_type="pause"), dict(entry_type="resume"),
+                 dict(entry_type="invalidate"), dict(entry_type="security_notice"),
                  dict(created_at=MAX_SAFE + 1), dict(body_len=(1 << 20) + 1),
-                 dict(refs=(2, 1)), dict(refs=(1, 1)), dict(refs=(MAX_SAFE + 1,)),
+                 dict(refs=(MAX_SAFE + 1,)),
                  dict(signature_size=63)]
         for args in cases:
             with self.subTest(args=args), self.assertRaises(QVError):
                 decode_header(header(**args))
         self.assertEqual(decode_header(header(created_at=MAX_SAFE))["created_at"], MAX_SAFE)
+
+    def test_header_references_have_no_order_rule(self):
+        # QV-18 §5.1 says only "optional seq numbers of entries this one depends on".
+        for refs in ((2, 1), (1, 1), (5, 0, 5)):
+            with self.subTest(refs=refs):
+                self.assertEqual(decode_header(header(refs=refs))["refs"], list(refs))
 
     def test_key_and_body_type_errors_are_named(self):
         for pk in (None, "00" * 32, b"x" * 31):
@@ -182,6 +199,73 @@ class TestCheckpoints(unittest.TestCase):
         self.assertEqual(len(parsed["signatures"]), 17)
         self.assert_checkpoint_rejected(note(extra=unknown * 128))
         self.assert_checkpoint_rejected(note().replace("\n\n", "\n\n— unknown YQ==\n"))
+
+    def test_key_names_follow_c2sp(self):
+        for name in ("a\ufeffb", "a\x7fb", "a\u200bb", "\U0001f512", "a" * 300):
+            with self.subTest(name=name[:9]):
+                self.assertEqual(parse_checkpoint(note(extra=f"— {name} {b64(bytes(68))}\n"), LOG_PK, ORIGIN)["size"], 5)
+        for name in ("a\x85b", "a\xa0b", "a\u3000b", "a\x00b", "a\x1bb", "a+b", "a\ud800b", ""):
+            with self.subTest(name=name):
+                self.assert_checkpoint_rejected(note(extra=f"— {name} {b64(bytes(68))}\n"))
+        self.assertTrue(cosigner_name_ok("a" * 255))
+        self.assertFalse(cosigner_name_ok("a" * 256) or cosigner_name_ok("€" * 86))
+
+    def test_unsigned_lines_cannot_discard_a_log_signed_head(self):
+        signed = note()
+        for bad in (signed + "junk\n", signed + "junk", signed + "\n", signed.replace("\n\n", "\n\njunk\n"),
+                    signed + "— a\x85b YQ==\n" * 200, signed + signature_line(ORIGIN, LOG_PK, b"x" * 64)):
+            with self.subTest(bad=bad[-30:]):
+                self.assert_checkpoint_rejected(bad)
+                self.assertEqual(log_signed_head(bad, LOG_PK, ORIGIN)["size"], 5)
+        for unsigned in (None, 5, "", "junk", "\n\n", signed.replace("\n5\n", "\n6\n"), signed.replace("\n\n", "\nx\n\n")):
+            with self.subTest(unsigned=str(unsigned)[:30]):
+                self.assertIsNone(log_signed_head(unsigned, LOG_PK, ORIGIN))
+        self.assertIsNone(log_signed_head(signed, AUTHOR_PK, ORIGIN))
+        self.assertIsNone(log_signed_head(signed, LOG_PK, OTHER_ORIGIN))
+
+    def test_unsigned_lines_add_no_curve_work(self):
+        # Whoever relays a note can add such lines without any key.
+        signed = note()
+        text, line = signed.split("\n\n")
+        forged = signature_line(ORIGIN, LOG_PK, b"x" * 64)
+        cases = {
+            "other key id": (signature_line(ORIGIN, AUTHOR_PK, b"x" * 64) * 500, 1),
+            "short": (signature_line(ORIGIN, LOG_PK, b"x" * 63) * 500, 1),
+            "long": (signature_line(ORIGIN, LOG_PK, b"x" * 65) * 500, 1),
+            "one forged line, repeated": (forged * 500, 2),
+            "the log line itself, repeated": (line * 500, 1),
+        }
+        for name, (junk, most) in cases.items():
+            with self.subTest(name):
+                head, checks = curve_checks(lambda: log_signed_head(f"{text}\n\n{junk}{line}", LOG_PK, ORIGIN))
+                self.assertEqual(head["size"], 5)
+                self.assertLessEqual(checks, most)
+
+    def test_reading_a_note_costs_no_more_than_its_length(self):
+        def seconds(factor):
+            # Half of the note is one long text, the other half lines that name the log.
+            value = "x" * (40_000 * factor) + "\n\n" + f"— {ORIGIN} {b64(bytes(68))}\n" * (300 * factor)
+            best = float("inf")
+            for _ in range(3):
+                start = time.process_time()
+                self.assertIsNone(log_signed_head(value, LOG_PK, ORIGIN))
+                best = min(best, time.process_time() - start)
+            return best
+        # Four times the note: about 4 when linear, about 16 when the text is read again for every line.
+        small = max(seconds(4), 1e-4)
+        self.assertLess(seconds(16) / small, 9)
+
+    def test_a_repeated_cosignature_is_verified_once(self):
+        text = note_text()
+        policy = [{"name": "witness", "pk": WITNESS_PK.hex()}]
+        parsed = parse_checkpoint(note(text, cosig(text) * 100 + cosig(text, timestamp=200)), LOG_PK, ORIGIN)
+        times, checks = curve_checks(lambda: witness_observations(parsed, policy))
+        self.assertEqual((times, checks), ({WITNESS_PK.hex(): [123, 200]}, 2))
+
+    def test_a_line_under_the_name_of_the_log_is_no_cosignature(self):
+        text = note_text()
+        parsed = parse_checkpoint(note(text, cosig(text, name=ORIGIN)), LOG_PK, ORIGIN)
+        self.assertEqual(witness_times(parsed, [{"name": ORIGIN, "pk": WITNESS_PK.hex()}]), {})
 
     def test_witness_distinct_keys_and_wrong_signature_inputs(self):
         text = note_text()

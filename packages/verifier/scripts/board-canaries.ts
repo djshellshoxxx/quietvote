@@ -29,8 +29,8 @@ export function boardCanaryControl(): BoardCanaryBundle {
   if (bb.witnesses === undefined || bb.witnesses.length < bb.witness_quorum || bb.witness_quorum === 0) {
     throw new Error('board canary fixture must have manifest witness anchors and a positive quorum');
   }
-  // The frozen export was authored for protocol-layer tests, whose witness anchors come from the manifest.
-  // The composed verifier also checks the board layer, so supply the same anchors in its export policy.
+  // Both verifier layers take the witnesses from the signed manifest and never read this unsigned copy. The frozen export
+  // leaves it empty; it is filled in here only so that the generated corpus keeps its bytes.
   board.policy.witness_policy = {
     quorum: bb.witness_quorum, none_acknowledged: false,
     witnesses: bb.witnesses.map((w) => ({ name: w.name, alg: 'ed25519', pk_b64: Buffer.from(w.pk, 'hex').toString('base64') })),

@@ -105,3 +105,45 @@ test('an included entry is reported as not missing and writes nothing; wrong anc
     assert.equal(existsSync(out), false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('junk around the signed promise hides nothing: the report is still made, and a dirty report still says what it proves', async () => {
+  const dir = tmp();
+  try {
+    const { log, store } = board();
+    const bundle = exportTo(dir, store), head = log.checkpoint();
+    assert.ok(head.ok);
+    const wire = receiptToJson(signPromise(LOGK.secretKey, ORIGIN, 1, sha256(utf8('my ballot')), NOW));
+    const junk: Record<string, unknown> = {
+      'unknown member': { ...wire, note: 'SECRET' },
+      'junk inclusion': { ...wire, inclusion: 'SECRET' },
+      'broken path': { ...wire, inclusion: { tree_size: 3, path: [wire.leaf_hash], checkpoint_note: head.value } },
+      'junk note': { ...wire, inclusion: { tree_size: 3, path: [], checkpoint_note: 'SECRET' } },
+    };
+    let clean: any;
+    for (const [name, receipt] of Object.entries(junk)) {
+      const saved = writeJson(dir, 'receipt.json', receipt), out = join(dir, `${name}.json`);
+      const made = await qv(['missing-ballot', 'report', saved, ...anchors, '--export', bundle, '--out', out, '--json']);
+      assert.equal(made.code, 0, `${name}: ${made.err}`);
+      const shown = JSON.parse(made.out);
+      assert.deepEqual([shown.outcome, shown.saved_inclusion], ['promise_broken', name === 'unknown member' ? 'ABSENT' : 'FAILED'], name);
+      clean = JSON.parse(readFileSync(out, 'utf8'));
+      assert.doesNotMatch(JSON.stringify(clean), /SECRET/, name);
+      assert.equal('inclusion' in clean.receipt, false);
+      assert.equal((await qv(['missing-ballot', 'verify', out, ...anchors])).code, 0, name);
+    }
+    for (const [name, receipt] of Object.entries(junk)) {
+      const dirty = writeJson(dir, 'dirty.json', { ...clean, receipt });
+      const text = await qv(['missing-ballot', 'verify', dirty, ...anchors]), json = await qv(['missing-ballot', 'verify', dirty, ...anchors, '--json']);
+      assert.deepEqual([text.code, json.code], [1, 1], name);
+      assert.match(text.out, /PROMISE BROKEN\npacket: INVALID/, name);
+      const v = JSON.parse(json.out);
+      assert.deepEqual([v.outcome, v.packet], ['promise_broken', 'invalid'], name);
+      assert.doesNotMatch(text.out + json.out, /SECRET/, 'unchecked text is never printed');
+    }
+    // without a signed promise nothing is proven, with or without junk
+    const forged = writeJson(dir, 'forged.json', { ...clean, note: 'x', receipt: { ...clean.receipt, promise_sig: Buffer.alloc(64).toString('base64') } });
+    const refused = await qv(['missing-ballot', 'verify', forged, ...anchors, '--json']);
+    assert.equal(refused.code, 1);
+    assert.equal(JSON.parse(refused.out).outcome, 'invalid');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

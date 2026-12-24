@@ -121,10 +121,11 @@ function showReport(out: HTMLElement, text: string, anchor: string, rep: Awaited
   kids.push(el('p', t('qv.verify.itemized', { passed: rows.filter(([, v]) => v === 'pass').length, total: rows.length })));
   const ul = document.createElement('ul');
   for (const [k, v] of rows) ul.append(el('li', `${label('qv.verify.chk.', k)}: ${label('qv.verify.status.', v)}`));
-  kids.push(...rep.caveats.map((c) => el('p', c)));
+  for (const c of rep.caveats) kids.push(el('p', c));
   kids.push(ul, el('p', t('qv.verify.counts', { cast: rep.counts.cast, counted: rep.counts.counted, spoiled: rep.counts.spoiled })), el('p', t('qv.verify.scope')));
   for (const fi of rep.findings.slice(0, 50)) kids.push(el('p', `${fi.code}${fi.seq !== undefined ? ` #${fi.seq}` : ''}: ${fi.detail}`));
-  out.replaceChildren(...kids);
+  out.replaceChildren();
+  for (const kid of kids) out.append(kid); // no call spread: whoever wrote the bundle decides how many caveats there are
   // The anchor mismatch is part of what a screen-reader user must hear with the verdict.
   $('live').textContent = anchorBad ? `${t('qv.err.E-VER-ANCHOR.title')}. ${t(`qv.verify.verdict.${summary.verdict}` as MessageKey)}` : t(`qv.verify.verdict.${summary.verdict}` as MessageKey);
 }

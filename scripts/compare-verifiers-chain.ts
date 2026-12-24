@@ -2,8 +2,9 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { MerkleTree } from '@quietvote/board';
+import { MerkleTree, cosignLine } from '@quietvote/board';
 import { verifyReceiptChain, type ReceiptChainInput } from '@quietvote/protocol';
+import { kp } from '../packages/protocol/test/helpers/sim.ts';
 
 export type ChainRow = {
   id: string; group: 'receipt-chain'; scope: 'receipt-chain'; ts_verdict: string; python_verdict: string;
@@ -33,6 +34,13 @@ export function compareReceiptChains(root: string): ChainRow[] {
   type Input = { manifest: unknown; receipt: unknown; latest: string; consistency: unknown; header: string | null; voter: string | null };
   const honest: Input = { manifest, receipt: claim.receipt, latest, consistency, header: headers[seq]!.toString('hex'), voter: claim.voter };
   const { inclusion, ...bare } = claim.receipt;
+  /** The later head cosigned again: `day` moves a witness's time by whole days (the receipt head was cosigned hours before). */
+  const cosigned = (day: Record<string, number>): string => {
+    const text = latest.slice(0, latest.indexOf('\n\n') + 1);
+    const lines = latest.split('\n').slice(4, -1);
+    const ts = Number(Buffer.from(lines[1]!.split(' ')[2]!, 'base64').readBigUInt64BE(4));
+    return `${text}\n${lines[0]}\n${Object.entries(day).map(([n, d]) => { const w = kp('vec-log-layer', n); return cosignLine(n, w.secretKey, w.publicKey, text, ts + d * 86_400); }).join('')}`;
+  };
   const cases: [id: string, expected: string, change: Partial<Input>][] = [
     ['honest', 'OK', {}],
     ['quorum-zero', 'OK', { manifest: { ...manifest, bb: { ...manifest.bb, witness_quorum: 0 } } }],
@@ -46,6 +54,9 @@ export function compareReceiptChains(root: string): ChainRow[] {
     ['consistency-missing', 'E_LOG_FORK', { consistency: [] }],
     ['latest-head-edited', 'E_LOG_CHECKPOINT', { latest: latest.replace(`\n${headers.length}\n`, `\n${headers.length + 1}\n`) }],
     ['latest-head-unwitnessed', 'E_LOG_WITNESS', { latest: `${latest.split('\n').slice(0, 5).join('\n')}\n` }],
+    ['witness-times-decrease', 'E_LOG_WITNESS', { latest: cosigned({ w1: -30, w2: -30 }) }],
+    ['witness-times-decrease-quorum-lost', 'E_LOG_WITNESS', { latest: cosigned({ w1: -30, w2: 0 }) }],
+    ['witness-times-decrease-quorum-left', 'OK', { latest: cosigned({ w1: -30, w2: 0, w3: 0 }) }],
     ['log-id-unbound', 'E_LOG_BINDING', { manifest: { ...manifest, bb: { ...manifest.bb, log_id: '00'.repeat(32) } } }],
   ];
   const inputs = cases.map(([, , change]) => ({ ...honest, ...change }));

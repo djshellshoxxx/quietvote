@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ed25519Keypair } from '@quietvote/crypto';
 import {
-  BoardLog, MemoryBoardStore, authorKeyId, buildEntry, checkBrokenPromise, checkFork, checkInconsistent, decodeHeader,
-  encodeHeader, parseCheckpoint, receiptFromJson, receiptToJson, signCheckpoint, toHex, utf8, verifyConsistency,
-  verifyInclusion, verifyLogSignature, verifyPinAdvance, verifyReceipt, witnessStatus, hashLeaf, grammarStep, newGrammar,
+  BoardLog, MemoryBoardStore, authorKeyId, b64, buildEntry, checkBrokenPromise, checkEntry, checkFork, checkInconsistent, decodeHeader,
+  encodeHeader, isCosignerName, logSignedHead, maxBody, nonMonotoneWitnesses, parseCheckpoint, promiseFromJson, receiptFromJson, receiptToJson, signCheckpoint, toHex, utf8, verifyConsistency,
+  verifyInclusion, verifyLogSignature, verifyPinAdvance, verifyPromise, verifyReceipt, witnessStatus, hashLeaf, grammarStep, newGrammar,
+  type Checkpoint,
 } from '../src/index.ts';
 import { LOG, NOW, ORG, ORIGIN, POLICY, W1, W2, W3, cosign, kp, mk, newLog, register, resolveAuthorKey, seedBytes } from './helpers.ts';
 
@@ -213,6 +214,14 @@ test('receipts: promise, inclusion, JSON round trip, tamper and broken-promise e
   const bad = { ...full.value, inclusion: { ...(full.value.inclusion as NonNullable<typeof full.value.inclusion>), path: [] } };
   assert.equal(verifyReceipt(bad, LOG.publicKey).ok, false, 'path tamper');
   assert.equal(receiptFromJson({ origin: 1 }).ok, false);
+  // the promise stands on the log signature alone: no unsigned part of the receipt can take it away
+  const junk = { ...receiptToJson(full.value), inclusion: 'junk', status: 'included' };
+  const p = promiseFromJson(junk);
+  assert.ok(!receiptFromJson(junk).ok && p.ok && verifyPromise(p.value, LOG.publicKey));
+  assert.ok(verifyPromise(bad, LOG.publicKey) && !verifyPromise(bad, W1.publicKey));
+  for (const change of [{ seq: 4 }, { seq: -1 }, { sequencedAt: 1 }, { checkpointDeadline: 1 }, { origin: 'x' }, { leafHash: new Uint8Array(32) }]) {
+    assert.equal(verifyPromise({ ...full.value, ...change }, LOG.publicKey), false, JSON.stringify(change));
+  }
   assert.equal(receiptFromJson(null).ok, false);
 
   // broken promise: a log that signed a receipt for leaf L, later shows a different leaf at that seq.
@@ -226,6 +235,105 @@ test('receipts: promise, inclusion, JSON round trip, tamper and broken-promise e
   if (!note.ok || !other.ok || !proof.ok) return;
   assert.ok(checkBrokenPromise(pending, note.value, other.value.leafHash, proof.value, LOG.publicKey).ok);
   assert.equal(checkBrokenPromise(pending, note.value, pending.leafHash, proof.value, LOG.publicKey).ok, false);
+});
+
+test('signed notes: key names follow C2SP, and unsigned lines cannot discard a log-signed head', () => {
+  const note = signCheckpoint(ORIGIN, 7, new Uint8Array(32).fill(1), LOG.secretKey, LOG.publicKey);
+  const line = (name: string, bytes = 68): string => `\u2014 ${name} ${b64(new Uint8Array(bytes))}\n`;
+  for (const name of ['a\ufeffb', 'a\u007fb', 'a\u200bb', '\u{1f512}', 'a'.repeat(300)]) assert.ok(parseCheckpoint(note + line(name)).ok, JSON.stringify(name));
+  const bad = ['', 'a b', 'a+b', 'a\u0085b', 'a\u00a0b', 'a\u2028b', 'a\u3000b', 'a\u0000b', 'a\u001bb', 'a\tb', 'a\rb', 'a\ud800b'];
+  for (const name of bad) {
+    assert.equal(parseCheckpoint(note + line(name)).ok, false, JSON.stringify(name));
+    assert.equal(logSignedHead(note + line(name), ORIGIN, LOG.publicKey)?.size, 7, JSON.stringify(name));
+  }
+  assert.ok(isCosignerName('a'.repeat(255)) && !isCosignerName('a'.repeat(256)) && !isCosignerName('\u20ac'.repeat(86)));
+  assert.equal(logSignedHead(note, ORIGIN, W1.publicKey), undefined, 'other key');
+  assert.equal(logSignedHead(note, ORIGIN.replace(/.$/, 'b'), LOG.publicKey), undefined, 'other log');
+  for (const n of ['', 'junk', '\n\n', note.replace('\n7\n', '\n8\n'), note.replace('\n\n', '\nx\n\n')]) assert.equal(logSignedHead(n, ORIGIN, LOG.publicKey), undefined);
+});
+
+/** Best of two runs, in ms. Compared only with another cost of the same machine, with room for noise. */
+const cost = (f: () => unknown): number => Math.min(...[0, 1].map(() => {
+  const start = performance.now();
+  f();
+  return performance.now() - start;
+}));
+
+test('signed notes: unsigned bytes and repeated lines add no curve work and no more than linear cost', () => {
+  const note = signCheckpoint(ORIGIN, 7, new Uint8Array(32).fill(1), LOG.secretKey, LOG.publicKey);
+  const signed = note.slice(note.indexOf('\n\n') + 2);
+  // Nobody needs a key for this: a long text, and lines that carry the name of the log.
+  const junk = (chars: number): string => `${'A'.repeat(chars)}\n\n${`\u2014 ${ORIGIN} A\n`.repeat(chars / 50)}`;
+  const once = cost(() => assert.equal(logSignedHead(junk(100_000), ORIGIN, LOG.publicKey), undefined));
+  assert.ok(cost(() => logSignedHead(junk(400_000), ORIGIN, LOG.publicKey)) < 8 * once + 250);
+  // The key id is public as well, so a line can look right up to its signature.
+  const forged = `${signed.slice(0, -9)}AAAAAAA=\n`;
+  const text = note.slice(0, note.indexOf('\n\n') + 2);
+  for (const find of [
+    (n: string): number | undefined => logSignedHead(n, ORIGIN, LOG.publicKey)?.size,
+    (n: string): number | undefined => { const p = parseCheckpoint(n); return p.ok && verifyLogSignature(p.value, LOG.publicKey) ? p.value.size : undefined; },
+  ]) {
+    const single = cost(() => assert.equal(find(text + forged + signed), 7));
+    assert.ok(cost(() => assert.equal(find(text + forged.repeat(2000) + signed), 7)) < 8 * single + 250);
+  }
+});
+
+test('witness times: a repeated cosignature is verified once, however many notes carry it', () => {
+  const note = signCheckpoint(ORIGIN, 7, new Uint8Array(32).fill(1), LOG.secretKey, LOG.publicKey);
+  const p = parseCheckpoint(note + cosign(note, W1, 'w1') + cosign(note, W2, 'w2'));
+  assert.ok(p.ok);
+  if (!p.ok) return;
+  const cp = p.value;
+  const single = cost(() => nonMonotoneWitnesses([cp], POLICY));
+  assert.ok(cost(() => nonMonotoneWitnesses(Array<Checkpoint>(2000).fill(cp), POLICY)) < 8 * single + 250);
+  const lines = { ...cp, lines: Array.from({ length: 2000 }, () => cp.lines).flat() };
+  assert.ok(cost(() => assert.deepEqual([...witnessStatus(lines, POLICY).valid.keys()], ['w1', 'w2'])) < 8 * single + 250);
+  // More copies than one call can take as arguments.
+  assert.deepEqual(nonMonotoneWitnesses(Array<Checkpoint>(130_000).fill(cp), POLICY), []);
+});
+
+test('witness times that decrease with tree size: order of notes and lines is irrelevant, equal sizes never conflict', () => {
+  const head = (size: number, times: [w: typeof W1, name: string, ts: number][]): Checkpoint => {
+    const note = signCheckpoint(ORIGIN, size, new Uint8Array(32).fill(size), LOG.secretKey, LOG.publicKey);
+    const p = parseCheckpoint(note + times.map(([w, name, ts]) => cosign(note, w, name, ts)).join(''));
+    if (!p.ok) throw new Error('fixture');
+    return p.value;
+  };
+  const check = (cps: Checkpoint[], expected: string[]): void => {
+    assert.deepEqual(nonMonotoneWitnesses(cps, POLICY), expected);
+    assert.deepEqual(nonMonotoneWitnesses([...cps].reverse(), POLICY), expected);
+  };
+  check([], []);
+  check([head(1, [[W1, 'w1', 10], [W2, 'w2', 10]]), head(2, [[W1, 'w1', 10], [W2, 'w2', 9]])], ['w2']);
+  check([head(1, [[W1, 'w1', 10]]), head(2, []), head(3, [[W1, 'w1', 9]])], ['w1']);
+  check([head(2, [[W1, 'w1', 30]]), head(2, [[W1, 'w1', 10]]), head(3, [[W1, 'w1', 30]])], []);
+  check([head(2, [[W1, 'w1', 30], [W1, 'w1', 10]]), head(3, [[W1, 'w1', 20]])], ['w1']);
+  check([head(1, [[W1, 'w1', 10]]), head(2, [[W3, 'w1', 5]])], []); // not signed by w1
+});
+
+test('entry limits of QV-18 §5.2 that need context: caps per trustee, empty refs of ballot_audit', () => {
+  assert.deepEqual([maxBody('dkg_round2', 2), maxBody('joint_key', 2), maxBody('keycheck', 2)], [32_768, 16_384, 4096]);
+  assert.deepEqual([maxBody('dkg_round2', 64), maxBody('dkg_round2', 65), maxBody('joint_key', 200)], [1 << 20, 1 << 20, 1 << 20]);
+  const check = (type: 'ballot' | 'ballot_audit', refs: number[]): string => {
+    const e = mk(type, ORG, 'b', refs);
+    const r = checkEntry(e.headerBytes, e.body, ORIGIN, resolveAuthorKey, 9);
+    return r.ok ? 'ok' : r.error.code;
+  };
+  assert.deepEqual([check('ballot_audit', []), check('ballot_audit', [1]), check('ballot', [1]), check('ballot', [9])],
+    ['ok', 'QV_BOARD_MALFORMED', 'ok', 'QV_BOARD_GRAMMAR']);
+});
+
+test('two honest heads and a junk proof satisfy checkInconsistent, so its result accuses nobody (errata E-005)', () => {
+  const { log } = newLog();
+  prelude(log);
+  const a = log.checkpoint();
+  assert.ok(add(log, 'ballot').r.ok);
+  const b = log.checkpoint();
+  assert.ok(a.ok && b.ok);
+  if (!a.ok || !b.ok) return;
+  assert.ok(checkInconsistent(a.value, b.value, [], LOG.publicKey).ok);
+  assert.ok(checkInconsistent(a.value, b.value, [new Uint8Array(32)], LOG.publicKey).ok);
+  assert.equal(checkFork(a.value, b.value, LOG.publicKey).ok, false);
 });
 
 test('witness cosignatures: quorum, distinctness, forgery, wrong key, non-policy, unsupported alg', () => {
@@ -266,6 +374,17 @@ test('witness cosignatures: quorum, distinctness, forgery, wrong key, non-policy
   const ml = { ...POLICY, witnesses: [{ name: 'w1', alg: 'mldsa44' as const, publicKey: W1.publicKey }], quorum: 1 };
   const withC1 = parseCheckpoint(note.value + c1);
   assert.ok(withC1.ok && !witnessStatus(withC1.value, ml).witnessed && witnessStatus(withC1.value, ml).unsupported.length === 1);
+  // a witness that cosigned again later: the earliest valid time counts, whatever the order of the unsigned lines
+  const again = [cosign(note.value, W1, 'w1', NOW + 60), cosign(note.value, W1, 'w1', NOW), cosign(note.value, W3, 'w1', NOW - 60)];
+  for (const lines of [again, [...again].reverse()]) {
+    const twice = parseCheckpoint(note.value + lines.join(''));
+    assert.ok(twice.ok);
+    assert.deepEqual([...witnessStatus(twice.value, POLICY).valid], [['w1', NOW]]);
+    assert.deepEqual([...witnessStatus(twice.value, POLICY, NOW + 30).valid], [['w1', NOW]]);
+  }
+  const twoNames = { ...POLICY, witnesses: [...POLICY.witnesses.slice(1), { name: 'w9', alg: 'ed25519' as const, publicKey: W2.publicKey }] };
+  const sameKey = parseCheckpoint(note.value + cosign(note.value, W2, 'w2') + cosign(note.value, W2, 'w9'));
+  assert.ok(sameKey.ok && !witnessStatus(sameKey.value, twoNames).witnessed, 'one key under two names counts once');
   // quorum 0 is never "witnessed"
   assert.ok(withC1.ok && !witnessStatus(withC1.value, { ...POLICY, quorum: 0 }).witnessed);
 });

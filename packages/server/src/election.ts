@@ -4,7 +4,7 @@ import { statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  BoardLog, MAX_BODY, authorKeyId, b64, b64u, buildEntry, checkEntry, decodeHeader, nonceKey, parseCheckpoint, toHex, witnessStatus,
+  BoardLog, authorKeyId, b64, b64u, buildEntry, checkEntry, decodeHeader, maxBody, nonceKey, parseCheckpoint, toHex, witnessStatus,
   verifyLogSignature,
   type EntryHeader, type EntryType, type Receipt,
 } from '@quietvote/board';
@@ -861,9 +861,11 @@ export class ElectionRuntime {
 
   private sizeCap(type: EntryType): number {
     const cfg = this.env.cfg;
-    if (type === 'ballot' || type === 'ballot_audit') return Math.min(MAX_BODY[type], cfg.maxBallotBytes);
-    if (CTRL_TYPES.has(type)) return Math.min(MAX_BODY[type], cfg.maxControlEntryBytes);
-    return MAX_BODY[type];
+    // The QV-18 §5.2 cap that verifiers apply; two of them grow with the number of trustees.
+    const cap = maxBody(type, this.st.manifest?.n ?? 1);
+    if (type === 'ballot' || type === 'ballot_audit') return Math.min(cap, cfg.maxBallotBytes);
+    if (CTRL_TYPES.has(type)) return Math.min(cap, cfg.maxControlEntryBytes);
+    return cap;
   }
 
   private mapBoardErr(code: string, message: string): ApiError {

@@ -128,7 +128,7 @@ export class ApiClient {
     let treeSize = 0;
     for (let i = 0; next !== null && i < maxPages; i++) {
       const page: EntryPage = await this.entries(id, { from: next });
-      out.push(...page.entries);
+      for (const e of page.entries) out.push(e);
       treeSize = page.tree_size;
       if (page.next_from !== null && page.next_from <= next) throw new ApiError({ status: 200, code: BAD_RESPONSE, message: 'pagination did not advance' });
       next = page.next_from;
