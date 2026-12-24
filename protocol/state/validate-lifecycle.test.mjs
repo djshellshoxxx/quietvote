@@ -98,6 +98,14 @@ test("wrong format tag is rejected", () => {
 
 // item 4: compare against PR #71 lifecycle.ts STEPS (skipped unless QV_PR71_ROOT is set).
 import { compareWithStateMachine } from "./validate-lifecycle.mjs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, copyFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "..", "..");
 const PR71 = process.env.QV_PR71_ROOT;
 test("lifecycle entries match PR #71 lifecycle.ts STEPS", { skip: !PR71 && "QV_PR71_ROOT unset" }, () => {
   const ts = readFileSync(`${PR71}/packages/server/src/lifecycle.ts`, "utf8");
@@ -109,3 +117,29 @@ test("mutant L23 to=CANCELLED is caught by the STEPS comparison", { skip: !PR71 
   find(d, "L23").to = "CANCELLED";
   assert.ok(compareWithStateMachine(d, ts).length > 0);
 });
+
+test("CLI main-module guard runs via relative path and paths containing spaces", () => {
+  const rel = spawnSync(process.execPath, ["protocol/state/validate-lifecycle.mjs"], { cwd: REPO, encoding: "utf8" });
+  assert.equal(rel.status, 0, rel.stdout + rel.stderr);
+  assert.match(rel.stdout, /lifecycle: ok/);
+
+  const dir = mkdtempSync(join(tmpdir(), "qv lifecycle space "));
+  try {
+    const copy = join(dir, "validate-lifecycle.mjs");
+    copyFileSync(join(HERE, "validate-lifecycle.mjs"), copy);
+    const json = join(dir, "election-lifecycle.json");
+    copyFileSync(join(HERE, "election-lifecycle.json"), json);
+    const spaced = spawnSync(process.execPath, [copy, json], { encoding: "utf8" });
+    assert.equal(spaced.status, 0, spaced.stdout + spaced.stderr);
+    assert.match(spaced.stdout, /lifecycle: ok/);
+
+    const bad = join(dir, "bad.json");
+    writeFileSync(bad, JSON.stringify({ ...clone(), format: "qv-election-lifecycle/2" }));
+    const fail = spawnSync(process.execPath, [copy, bad], { encoding: "utf8" });
+    assert.equal(fail.status, 1, fail.stdout + fail.stderr);
+    assert.match(fail.stdout, /FAIL format/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+

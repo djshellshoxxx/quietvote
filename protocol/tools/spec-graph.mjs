@@ -55,12 +55,14 @@ export function parseDeps(text) {
 }
 
 // Parse the rows of the "## Specification map" table: | QV-NN | [Title](file) | scope | deps | status |.
-// Only that section is read. Duplicate ids and a missing section are errors, never silent.
+// Only that section is read. Duplicate ids, malformed rows and a missing section are errors, never silent.
 export function parseSpecIndex(markdown) {
   const rows = [];
   let inMap = false;
   let sawMap = false;
-  for (const line of String(markdown).split('\n')) {
+  const lines = String(markdown).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (/^#{1,6}\s/.test(line)) {
       inMap = /^#{1,6}\s+Specification map\s*$/.test(line);
       if (inMap) sawMap = true;
@@ -68,7 +70,9 @@ export function parseSpecIndex(markdown) {
     }
     if (!inMap || !/^\|\s*QV-\d+\s*\|/.test(line)) continue;
     const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
-    if (cells.length < 5) continue;
+    if (cells.length < 5) {
+      throw new Error(`malformed Specification map row ${cells[0] ?? '(unknown)'} at line ${i + 1}: expected at least 5 cells, got ${cells.length}`);
+    }
     const [id, docCell, scope, depsRaw, status] = cells;
     const link = docCell.match(/\]\(([^)]+)\)/);
     const doc = link ? link[1].replace(/^\.\.?\//, '').split('#')[0] : docCell;
@@ -119,7 +123,7 @@ export function findSccCycles(adj) {
   };
   for (const v of adj.keys()) if (!idx.has(v)) visit(v);
   const cycles = sccs.filter((c) => c.length > 1 || (adj.get(c[0]) ?? []).includes(c[0]));
-  return cycles.map((c) => c.sort()).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return cycles.map((c) => c.sort()).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
 // Build and check one tree from its parsed rows.
