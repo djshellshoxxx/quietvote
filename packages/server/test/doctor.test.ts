@@ -9,6 +9,8 @@ import { doctorMain, runDoctor, type DoctorReport } from '../src/doctor.ts';
 import { fullElection, waitJob } from './helpers/full.ts';
 import { kp } from './helpers/world.ts';
 
+/** A path as it looks inside JSON: Windows backslashes are doubled there. */
+const inJson = (path: string): string => JSON.stringify(path).slice(1, -1);
 const code = (r: DoctorReport, check: string): string => r.checks.find((c) => c.check === check)!.code;
 /** Every file except SQLite's shared-memory index, which readers may create or update. */
 function tree(dir: string): string {
@@ -43,7 +45,7 @@ test('doctor passes a backed-up instance and names each fault without ids or pat
     assert.equal(code(live, 'backup'), 'BACKUP_RECENT');
     assert.equal(code(live, 'clock_offset'), 'TIME_SOURCE_NOT_CHECKED');
     assert.equal(live.checks.find((c) => c.check === 'clock_offset')!.status, 'not_run');
-    assert.ok(!JSON.stringify(live).includes(w.electionId) && !JSON.stringify(live).includes(w.dir));
+    assert.ok(!JSON.stringify(live).includes(w.electionId) && !JSON.stringify(live).includes(inJson(w.dir)));
 
     await w.server.stop();
     const before = tree(w.dir);
@@ -95,7 +97,7 @@ test('doctor reports a missing data directory without creating it, and rejects b
     assert.equal(code(report, 'database'), 'NO_DATA_DIR');
     assert.equal(existsSync(dataDir), false);
     assert.doesNotMatch(out, /secret-token/);
-    assert.ok(!out.includes(root));
+    assert.ok(!out.includes(root) && !out.includes(inJson(root)));
     for (const args of [[], ['--config'], ['--config', config, '--json', '--json'], ['--config', config, '--wat']]) assert.equal(doctorMain(args, sink, sink), 2);
     out = '';
     writeFileSync(config, '{');

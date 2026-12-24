@@ -59,7 +59,6 @@ test('changed, missing, resized, unlisted and linked files fail', async () => {
     ['linked', (d) => { unlinkSync(join(d, 'sbom.cdx.json')); symlinkSync(join(d, 'qv-linux'), join(d, 'sbom.cdx.json')); }, /not_regular: sbom\.cdx\.json/],
   ];
   for (const [name, change, expected] of cases) {
-    if (name === 'linked' && process.platform === 'win32') continue;
     const dir = release();
     change(dir);
     const r = await qv(dir);
