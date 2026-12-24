@@ -2,7 +2,7 @@
 // Mirrors packages/server/src/auth.ts (`requestMessage`, `signRequest`). The web package must not import the server package,
 // so the byte layout is repeated here and pinned by test/api-signed.test.ts.
 import { authorKeyId } from '@quietvote/board';
-import { concatBytes, sha256, utf8 } from '@quietvote/crypto';
+import { concatBytes, sha256, systemRng, utf8 } from '@quietvote/crypto';
 import { b64uEncode } from '../util/hex.ts';
 
 /** Organizer signing key. Only the signature is needed here; the secret stays in the signer (key/signer.ts). */
@@ -17,7 +17,7 @@ export interface RequestSigning {
   audience: string;
   /** Unix seconds. Defaults to the wall clock. */
   now?: () => number;
-  /** At least 12 random bytes. Defaults to crypto.getRandomValues. */
+  /** At least 12 random bytes. Defaults to systemRng. */
   nonce?: () => Uint8Array;
 }
 
@@ -33,13 +33,7 @@ export function keyIdOf(publicKey: Uint8Array): string {
 /** Builds the Authorization header value. `target` is the raw request target (path + query) exactly as sent. */
 export async function qvSigHeader(cfg: RequestSigning, method: string, target: string, body: Uint8Array): Promise<string> {
   const ts = (cfg.now ?? (() => Math.floor(Date.now() / 1000)))();
-  const nonce = (cfg.nonce ?? defaultNonce)();
+  const nonce = cfg.nonce ? cfg.nonce() : systemRng.bytes(16);
   const sig = await cfg.signer.sign(requestMessage(method, target, cfg.audience, ts, nonce, body));
   return `QV-Sig keyid=${keyIdOf(cfg.signer.publicKey)},ts=${ts},nonce=${b64uEncode(nonce)},sig=${b64uEncode(sig)}`;
-}
-
-function defaultNonce(): Uint8Array {
-  const b = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(b);
-  return b;
 }

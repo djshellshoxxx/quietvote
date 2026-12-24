@@ -278,11 +278,11 @@ test('connect: default jitter uses crypto.getRandomValues within equal-jitter bo
       assert.ok(Number.isInteger(wait) && wait >= cap / 2 && wait < cap, `wait ${wait} out of [${cap / 2}, ${cap})`);
     }
 
-    // Verify extreme Uint32Array outputs (0 and 0xffffffff) map cleanly to [cap/2, cap - 1].
-    const samples = [0, 0xffffffff];
+    // Verify extreme 32-bit draws (all bits clear and all bits set) map cleanly to [cap/2, cap - 1].
+    const samples = [0, 0xff];
     let idx = 0;
     proto.getRandomValues = (<T extends ArrayBufferView | null>(array: T): T => {
-      if (array instanceof Uint32Array && array.length > 0) array[0] = samples[idx++ % samples.length]!;
+      if (array instanceof Uint8Array) array.fill(samples[idx++ % samples.length]!);
       return array;
     }) as Crypto['getRandomValues'];
     const boundWaits = await runDefault(1000, 2000, 2);
