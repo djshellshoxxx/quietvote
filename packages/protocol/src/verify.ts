@@ -431,7 +431,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
         break;
       }
       default:
-        F('E_VERSION', `unknown type ${type}`, seq, 'L');
+        F('E_VERSION', `unknown record type ${type}`, seq, 'L');
         R.checks['chk.encoding.canonical'] = 'fail';
     }
   }
@@ -531,7 +531,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   // Roll commitments are setup records: none may be appended after voting opens.
   // Checking every commitment also prevents a late duplicate from being ignored.
   if (rollCommits.some((c) => c.seq >= open.seq)) {
-    F('E_ROLL', 'late roll-commit');
+    F('E_ROLL', 'roll-commit must precede election-open');
     R.checks['chk.time.window'] = 'fail';
     return done();
   }

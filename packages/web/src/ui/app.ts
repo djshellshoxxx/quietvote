@@ -701,7 +701,6 @@ export function startApp(env: AppEnv): void {
       const confirmed = settings.confirmed[ctx.manifestHashHex] === true;
       const msg = h('div', {});
       const setC = (v: boolean): Promise<DeviceSettings | undefined> => storage.current.updateSettings((latest) => ({ ...latest, confirmed: { ...latest.confirmed, [ctx.manifestHashHex]: v } }), () => currentRoute(epoch));
-      const mismatch = (): void => { clear(msg); msg.append(h('p', { class: 'error' }, t('qv.phish.mismatch'))); say.say(t('qv.phish.announce'), true); };
       return render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), h('p', {}, t('qv.election.invited')),
         h('p', {}, t('qv.election.opens', { when: fmt(ctx.manifest.voting_open) })), h('p', {}, t('qv.election.closes', { when: fmt(ctx.manifest.voting_close) })),
         h('p', {}, t('qv.election.contests', { count: ctx.manifest.contests.length }), ' · ', t('qv.election.roll', { count: ctx.rollSize })),
@@ -711,11 +710,11 @@ export function startApp(env: AppEnv): void {
           h('div', { class: 'row' },
             btn(t('qv.election.v1.match'), async () => {
               const v = typed.value.trim();
-              if (v !== '' && !sameElectionId(v, electionIdOf(hexToBytes(ctx.manifestHashHex, 32)))) return mismatch();
+              if (v !== '' && !sameElectionId(v, electionIdOf(hexToBytes(ctx.manifestHashHex, 32)))) { clear(msg); msg.append(h('p', { class: 'error' }, t('qv.phish.mismatch'))); say.say(t('qv.phish.announce'), true); return; }
               try { if (await setC(true) && currentRoute(epoch)) go(elHref(r.id)); }
               catch { if (currentRoute(epoch)) { clear(msg); msg.append(errorBox('E-KEY-STORAGE')); } }
             }, { primary: true }),
-            btn(t('qv.election.v1.mismatch'), mismatch),
+            btn(t('qv.election.v1.mismatch'), () => { clear(msg); msg.append(h('p', { class: 'error' }, t('qv.phish.mismatch'))); say.say(t('qv.phish.announce'), true); }),
             btn(t('qv.election.v1.none'), () => go(elHref(r.id, 'rules')))), msg),
         h('p', {}, link(elHref(r.id, 'rules'), t('qv.nav.rules'))));
     }
