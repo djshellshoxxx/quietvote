@@ -2,8 +2,7 @@
 // Summarize the existing strict TypeScript/Python verifier comparator JSON.
 // This is diagnostic-only: it does not decide protocol semantics or waive mismatches.
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 export function summarizeComparatorReport(report) {
   if (report === null || typeof report !== 'object' || Array.isArray(report)) {
@@ -77,7 +76,7 @@ export function runCli(argv, stdin = undefined) {
   return { exitCode: summary.ok ? 0 : 1, output };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   try {
     const { exitCode, output } = runCli(process.argv.slice(2));
     process.stdout.write(output);

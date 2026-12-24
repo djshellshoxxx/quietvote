@@ -8,6 +8,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP = new Set(['node_modules', 'target', '.git', 'dist', '__pycache__']);
@@ -45,7 +46,7 @@ export function findChain(root = ROOT) {
   return { manifests, findings };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.length !== 0 && !(args.length === 2 && args[0] === '--root')) { console.error('Usage: node scripts/check-no-chain.mjs [--root <dir>]'); process.exit(2); }
   try {

@@ -71,7 +71,8 @@ test('real npm web precheck honors explicit lifecycle policy and preserves faile
     'packages/web/test/one.test.ts': "import {test} from 'node:test'; import {appendFileSync} from 'node:fs'; import assert from 'node:assert/strict'; import {value} from '../src/example.ts'; test('npm fixture', () => { assert.equal(value,1); appendFileSync('trace', 'test\\n'); });\n",
     'scripts/.fixture': '',
   });
-  for (const name of ['test-workspace.mjs', 'test-partition.mjs', 'coverage-report.mjs']) copyFileSync(resolve(import.meta.dirname, name), join(root, 'scripts', name));
+  mkdirSync(join(root, 'scripts/lib'));
+  for (const name of ['test-workspace.mjs', 'test-partition.mjs', 'coverage-report.mjs', 'lib/is-main.mjs']) copyFileSync(resolve(import.meta.dirname, name), join(root, 'scripts', name));
   const output = join(root, 'coverage.json');
   // npm test inherits the repository's ignore-scripts=true in CI. Select each
   // policy explicitly for this synthetic package; never enable hooks in the repository.

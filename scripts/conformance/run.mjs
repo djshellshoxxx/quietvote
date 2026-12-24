@@ -5,10 +5,10 @@
 // The runner uses no network. It does not sandbox the implementation under test.
 import { parseArgs } from 'node:util';
 import { writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { execute } from './adapter.mjs';
 import { loadTree, TreeError } from './tree.mjs';
 import { judge, profileOps, PROFILES } from './judge.mjs';
+import { isMain } from '../lib/is-main.mjs';
 
 const RUNNER = 'qv-conformance 0.1.0';
 const USAGE = `usage: node scripts/conformance/run.mjs --tree <dir> --profile <P0|P1|P2|P3> [--out <file>] [--date <ISO 8601>]
@@ -170,7 +170,7 @@ export async function main(argv) {
   return passed || o.values['report-only'] === true ? 0 : 1;
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (e) {

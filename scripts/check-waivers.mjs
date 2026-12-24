@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InputError, readRegular } from './release-input.mjs';
 import { parseSpec, RETAINED_DRAFTS } from './trace.mjs';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIELDS = ['id', 'requirement', 'reason', 'risk', 'compensatingControls', 'approvedBy', 'expires', 'releaseScope'];
@@ -54,7 +55,7 @@ export function checkWaivers(text, { requirements, today = new Date(), releaseNo
   return { waivers: list.length, findings };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   let root = ROOT, notes, file;
   for (let i = 0; i < args.length; i++) {
