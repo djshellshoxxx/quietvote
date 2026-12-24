@@ -35,9 +35,9 @@ Note on G6 to G8: the copied registry/check tables now also match the live QV-34
 
 | ID | Gate | Exact command | Source | Status |
 |---|---|---|---|---|
-| G15 | Vector tree, Python reference runner | `python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1` | `verifier-py/qv_verifier/cli.py:24` (subcommand `vectors`) | RAN (see result below) |
-| G16 | Adapter (JSON Lines) for an SDK under test | `python3 -I -B verifier-py/qv_verifier adapter --tree test-vectors/v1` | `docs/34-test-vectors-conformance.md:398-405` (protocol); Python implementation exists | DEFINED for Python; NOT YET AVAILABLE for Rust |
-| G17 | Signed conformance report (`conformance-report.json`) | none | `docs/34-test-vectors-conformance.md:412` (format only) | NOT YET AVAILABLE |
+| G15 | Vector tree, Python reference runner | `python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1` | `verifier-py/qv_verifier/cli.py:22` (subcommand `vectors`) | RAN (see result below) |
+| G16 | Adapter (JSON Lines) for an SDK under test | `node scripts/conformance/run.mjs --tree test-vectors/v1 --profile P2 -- python3 -I -B verifier-py/qv_verifier adapter --tree test-vectors/v1 --content-only` | `docs/34-test-vectors-conformance.md:398-405` (protocol); `scripts/conformance/README.md` | RAN for Python (2026-12-24): P0, P1, P2 and P3 each 290/290 passed, 0 failed, 0 not implemented, 0 code mismatches. Content-only election vectors; without `--content-only` no profile is claimed. NOT YET AVAILABLE for Rust |
+| G17 | Signed conformance report (`conformance-report.json`) | none (the G16 command writes an unsigned report) | `docs/34-test-vectors-conformance.md:412` (format only) | NOT YET AVAILABLE signed. An unsigned Python report was generated (vector tree root `95dde89c16be987045e91b76ae568f6406f4a2ab5fe5a9bcd841330a10e00f3b`, `manifest_signature_valid: false`). The vectors are candidates and the runner and implementation are from this repository, so it is not independent confirmation |
 | G18 | Vector set signed by release job | none | `test-vectors/MANIFEST.json:4` says "unsigned (release job signs)" | NOT YET AVAILABLE |
 
 Historical B8 result for G15 (PR #71 head 891092b, read-only tree, `PYTHONDONTWRITEBYTECODE=1 timeout 900 python3 -I -B verifier-py/qv_verifier vectors test-vectors/v1`, exit 0; not a new combined-head run):
@@ -52,7 +52,7 @@ Historical B8 result for G15 (PR #71 head 891092b, read-only tree, `PYTHONDONTWR
 |---|---|---|---|---|
 | G19 | Recorded TS/Python differential fixtures, run twice, byte-identical | `sh protocol/differential/run.sh` (from worktree root) | `protocol/differential/run.sh:13-15` | RAN: 13 cases in seven groups; both exits zero and outputs identical; current CI runs this gate |
 | G20 | Verifier report parity, TS vs Python, on B3 fixtures | `sh protocol/differential/run.sh` (TS side needs `npm ci` in the build tree) | `protocol/differential/README.md:24` | PARTIAL: recorded fixtures pass; D-95 `schema-flag-true` remains an explicit approved capability difference (TS implementation behind the flag; Python named unsupported refusal), not an all-feature parity claim |
-| G21 | Shared report fields and one witnessed known answer | `npm run verifiers:compare -- --json` | `scripts/compare-verifiers.ts`, `docs/35-second-verifier.md:47` | PARTIAL: 34/34; 32 content-only, default no-tally INCOMPLETE, witnessed PASS with all 14 checks; not complete all-target SDK conformance |
+| G21 | Shared report fields, log evidence and receipt chain | `npm run verifiers:compare -- --json` | `scripts/compare-verifiers.ts`, `docs/35-second-verifier.md:47` | PARTIAL (2026-12-24): 95/95 agree: 34 shared cases (32 content-only, default no-tally INCOMPLETE, witnessed PASS), 48 log-layer vectors, 13 receipt-chain cases. Known differences outside these cases are in `verifier-py/NOTES.md`; not complete all-target SDK conformance |
 
 ## E. Documentation and governance gates
 
@@ -67,4 +67,4 @@ Historical B8 result for G15 (PR #71 head 891092b, read-only tree, `PYTHONDONTWR
 
 REQUIRED to claim L2 for an SDK: G1 to G9, G12, G22.
 REQUIRED to claim L3 for an SDK: all of the above plus G11, G16 for that SDK, and a passing G15-style run of the SDK under test over the same vector tree with exact comparison (docs/34 s10.3, `docs/34-test-vectors-conformance.md:404-410`).
-REQUIRED for L4: G19 style differential plus complete G20 and G21 coverage for the claimed profile. Both remain PARTIAL; the 34-case shared-capability run is not complete SDK parity.
+REQUIRED for L4: G19 style differential plus complete G20 and G21 coverage for the claimed profile. Both remain PARTIAL; the 95-case shared-capability run is not complete SDK parity.
