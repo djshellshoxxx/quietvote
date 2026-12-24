@@ -52,7 +52,7 @@ function disk(dataDir: string, minFreeBytes: number): DoctorCheck {
   } catch { return notRun('disk_reserve', 'DISK_NOT_CHECKED'); }
 }
 
-interface Evidence { newestMs: number; open: boolean; gossip: GossipHealthRow[] }
+interface Evidence { newestMs: number; open: boolean; unaggregated: boolean; gossip: GossipHealthRow[] }
 
 /** Opens read-only, checks identity, schema lineage and structure, and hands the connection to `read`. */
 function inspect(path: string, applicationId: number, migrations: readonly Migration[], read: (db: DatabaseSync) => void): string | undefined {
@@ -85,6 +85,8 @@ function databases(dataDir: string, evidence: Evidence): DoctorCheck {
     const code = inspect(join(dataDir, 'elections', id.slice(0, 2), `${id}.sqlite`), 0x51564442, ELECTION_MIGRATIONS, (db) => {
       matches = get<{ election_id: string }>(db, 'SELECT election_id FROM election')?.election_id === id;
       newest(get<{ ts: number | null }>(db, 'SELECT max(received_at) AS ts FROM log_entry')?.ts);
+      // CLOSED means no aggregate has been appended (the aggregate moves the election to TALLYING).
+      evidence.unaggregated ||= get<{ state: string }>(db, 'SELECT state FROM election WHERE imported=0')?.state === 'CLOSED';
     });
     if (code !== undefined) return fail('database', code);
     if (!matches) return fail('database', 'DB_IDENTITY_MISMATCH');
@@ -114,7 +116,7 @@ function rollbackGuard(state: ReturnType<typeof guardStateFrom>): DoctorCheck {
 export function runDoctor(options: ServerOptions): DoctorReport {
   const cfg = resolveConfig(options);
   const nowMs = cfg.now();
-  const evidence: Evidence = { newestMs: 0, open: false, gossip: [] };
+  const evidence: Evidence = { newestMs: 0, open: false, unaggregated: false, gossip: [] };
   const present = existsSync(cfg.dataDir);
   const db = present ? databases(cfg.dataDir, evidence) : notRun('database', 'NO_DATA_DIR');
   const readable = db.status === 'pass';
@@ -125,6 +127,9 @@ export function runDoctor(options: ServerOptions): DoctorReport {
     ownerOnly('kek_permissions', join(cfg.dataDir, 'kek', 'kek.bin'), 'file'),
     present ? disk(cfg.dataDir, cfg.minFreeBytes) : notRun('disk_reserve', 'NO_DATA_DIR'),
     db,
+    // QV-01-REQ-006: a retry is pending, or the election is below its floor or awaits a witness cosignature.
+    !readable ? notRun('tally_aggregate', 'DATABASE_UNAVAILABLE')
+      : evidence.unaggregated ? fail('tally_aggregate', 'TALLY_AGGREGATE_MISSING') : pass('tally_aggregate', 'TALLY_AGGREGATE_NOT_PENDING'),
     readable ? backup(cfg.dataDir, nowMs, evidence.open) : notRun('backup', 'DATABASE_UNAVAILABLE'),
     !readable ? notRun('clock_local', 'DATABASE_UNAVAILABLE')
       : evidence.newestMs - nowMs > MAX_CLOCK_BACKSTEP_SEC * 1000 ? fail('clock_local', 'CLOCK_BEHIND_RECORDS') : pass('clock_local', 'CLOCK_NOT_BEHIND_RECORDS'),

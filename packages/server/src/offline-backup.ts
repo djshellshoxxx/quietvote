@@ -20,6 +20,7 @@ import { open as unseal } from './kek.ts';
 import { Logger } from './logger.ts';
 import { FailureCounter, RateLimiter } from './ratelimit.ts';
 import { controlSecurityFloor, inviteSecurityFloor, operationReceiptSecurityFloor, pinnedRollSecurityFloor, preservesSecurityFloor, type BackupSecurityFloor } from './backup-security-floor.ts';
+import { openField, openLegacy, withWebhookKey } from './webhook-seal.ts';
 
 export class BackupError extends Error {
   readonly code: string;
@@ -207,9 +208,13 @@ async function verifyCopy(dir: string, kek: Buffer, m: Manifest, floor?: Verifie
     };
     const report: BackupReport = { instance_id: control.instanceId(), files: m.files.length, authenticated_envelopes: 0, deleted_elections: deleted, elections: [] };
     if (minimum && minimum.instance_id !== report.instance_id) fail('BACKUP_INSTANCE');
-    for (const hook of control.db.prepare('SELECT webhook_id,url_enc,secret_enc FROM webhook').all()) {
-      for (const field of ['url', 'secret']) {
-        const plaintext = unseal(kek, hook[`${field}_enc`] as Uint8Array, `webhook:${hook['webhook_id']}:${field}`);
+    for (const hook of control.db.prepare('SELECT webhook_id,election_id,url_enc,secret_enc FROM webhook').all()) {
+      const row = hook as unknown as { webhook_id: string; election_id: string | null; url_enc: Uint8Array; secret_enc: Uint8Array };
+      const reg = row.election_id === null ? undefined : control.election(row.election_id);
+      for (const field of ['url', 'secret'] as const) {
+        // Backups taken before election webhooks moved to the DEK hold them under the KEK; startup reseals those.
+        const plaintext = openLegacy(kek, row, field) ??
+          withWebhookKey(kek, row.election_id, reg?.dek_wrapped ?? null, (key) => openField(key, row, field));
         plaintext.fill(0); report.authenticated_envelopes++;
       }
     }

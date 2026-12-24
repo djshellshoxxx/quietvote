@@ -38,6 +38,7 @@ import { StaticAssets } from './static.ts';
 import { WEBHOOK_EVENTS, WebhookService } from './webhooks.ts';
 import { ctEq, fArr, fBool, fEnum, fInt, fObj, fStr, opt, originOf as _o, req, toIso } from './util.ts';
 import { effectiveMinCounted } from '@quietvote/protocol';
+import { VerifyPool } from './verify-pool.ts';
 void _M; void _o;
 
 export interface QuietVoteServer {
@@ -99,6 +100,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     nowMs, nowSec: () => Math.floor(nowMs() / 1000),
     witnessPolicy: (quorum): WitnessPolicy => ({ witnesses, quorum, noneAcknowledged: quorum === 0 }),
   };
+  if (cfg.verifyWorkers > 0) env.verifier = new VerifyPool(cfg.verifyWorkers, cfg.verifyTimeoutMs);
   control.failInterruptedIdempotency();
   for (const k of cfg.adminKeys) control.seedAdmin(keyIdOf(hexToBytes(k, 32)), hexToBytes(k, 32));
   control.revokeRemovedAdmins(new Set(cfg.adminKeys.map((k) => keyIdOf(hexToBytes(k, 32)))));
@@ -1090,6 +1092,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       const metricsStopped = telemetry?.close();
       await Promise.all([gossipStopped, retentionStopped, jobsStopped, httpStopped, metricsStopped, webhooks.idle()]);
       await pool.shutdown();
+      await env.verifier?.close();
       selfAudit.markStopped();
       control.close();
       releaseLock();
@@ -1115,7 +1118,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         if (env.cfg.retentionSweepMs > 0) await retention.runOnce();
         const a = await http.listen();
         await telemetry?.listen();
-        loadTimer = setInterval(() => load.tick(), 1000);
+        loadTimer = setInterval(() => { load.tick(); void pool.retryAggregates(); }, 1000);
         loadTimer.unref();
         retention.start();
         selfAudit.start();

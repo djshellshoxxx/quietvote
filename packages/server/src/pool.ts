@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { AggregateRetries } from './aggregate-retry.ts';
 import { ed25519Keypair } from '@quietvote/crypto';
 import { ElectionDb } from './electiondb.ts';
 import { ElectionRuntime, SERVER_VERSION } from './election.ts';
@@ -24,6 +25,8 @@ export class ElectionPool {
   private readonly createdHere = new Set<string>();
   private closing: Promise<void> | undefined;
   private stopping = false;
+  private readonly aggregates = new AggregateRetries();
+  private retrying = false;
   constructor(env: Env) {
     this.env = env;
     // No election handles exist yet; finish crypto-erased files before accepting any work.
@@ -95,8 +98,12 @@ export class ElectionPool {
     try {
       if (rt.log.size > 0) this.createdHere.delete(id);
       // Finish recovery before the handle becomes available to later callers.
-      // Tally failure retains its established retry-on-cosignature behavior.
-      await rt.recoverTally().catch(() => this.env.logger.event('tally_recover', { outcome: 'error' }));
+      // A failed aggregate is retried by the periodic tick (and, as before, on cosignature).
+      rt.onAggregateFailed = () => this.aggregates.failed(id, performance.now());
+      await rt.recoverTally().catch(() => {
+        if (!this.aggregates.has(id)) this.aggregates.failed(id, performance.now());
+        this.env.logger.event('tally_recover', { outcome: 'error' });
+      });
       rt.recoverEvents();
       this.open.set(id, rt);
       return rt;
@@ -104,6 +111,29 @@ export class ElectionPool {
       rt.close();
       throw error;
     }
+  }
+
+  /** Periodic: retries due aggregate appends, one pass at a time. Never throws. */
+  async retryAggregates(): Promise<void> {
+    if (this.retrying || this.stopping) return;
+    this.retrying = true;
+    try {
+      for (const id of this.aggregates.due(performance.now())) {
+        const attempts = this.aggregates.attempts(id);
+        try {
+          const rt = await this.get(id);
+          if (!rt) { this.aggregates.done(id); continue; }
+          if (this.aggregates.attempts(id) !== attempts) continue; // reopening the handle already tried
+          rt.inUse++;
+          try { await rt.recoverTally(); }
+          finally { rt.inUse--; }
+          if (this.aggregates.attempts(id) === attempts) this.aggregates.done(id);
+        } catch {
+          if (this.aggregates.attempts(id) === attempts) this.aggregates.failed(id, performance.now());
+          this.env.logger.event('tally_aggregate', { outcome: 'error', note: 'retry_pending' });
+        }
+      }
+    } finally { this.retrying = false; }
   }
 
   async evict(id: string): Promise<void> {
@@ -190,7 +220,8 @@ export class ElectionPool {
   async recoverStored(reg: RegistryRow): Promise<void> {
     let pending = false;
     this.stored(reg, (db) => {
-      pending = db.hasAppendCompletions();
+      // CLOSED means no aggregate yet: opening the election appends it (or leaves it for the tick to retry).
+      pending = db.hasAppendCompletions() || (reg.imported !== 1 && db.row().state === 'CLOSED');
       // Recover a committed append's independent anchor before startup forwards its durable events.
       const anchor = this.env.control.runtimeAnchor(reg.election_id);
       const size = db.store.size();

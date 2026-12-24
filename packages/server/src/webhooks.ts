@@ -23,9 +23,9 @@ import { anchoredEvents } from './runtime-anchor.ts';
 import { ElectionDb, type EventRow } from './electiondb.ts';
 import { SERVER_VERSION } from './election.ts';
 import type { Env } from './env.ts';
-import { open as unseal, seal } from './kek.ts';
 import { TargetRejected, httpsTransport, systemResolver, validateTarget, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
 import { randomId, toIso } from './util.ts';
+import { openField, openLegacy, sealField, withWebhookKey } from './webhook-seal.ts';
 
 export const WEBHOOK_EVENTS = ['entry', 'checkpoint', 'phase', 'witness', 'alert'] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number];
@@ -78,7 +78,42 @@ export class WebhookService {
     this.env = env;
     this.resolve = env.cfg.webhookResolver ?? systemResolver;
     this.transport = env.cfg.webhookTransport ?? httpsTransport();
+    this.resealLegacy();
     this.restore();
+  }
+
+  /**
+   * One transaction at startup: election-bound rows still sealed under the KEK move to the election's DEK. Rows left
+   * behind by a deleted election are removed, since the KEK could still open them.
+   */
+  private resealLegacy(): void {
+    const { control: ctl, kek } = this.env;
+    let changed = 0;
+    ctl.tx(() => {
+      for (const row of ctl.electionWebhooks()) {
+        const reg = ctl.election(row.election_id!);
+        if (!reg) {
+          if (ctl.electionAny(row.election_id!)) { ctl.deleteElectionWebhooks(row.election_id!); changed++; }
+          continue;
+        }
+        if (reg.dek_wrapped === null) continue;
+        const url = openLegacy(kek, row, 'url');
+        const secret = openLegacy(kek, row, 'secret');
+        if (url === undefined || secret === undefined) continue;
+        withWebhookKey(kek, row.election_id, reg.dek_wrapped, (key) => ctl.resealWebhook(row.webhook_id,
+          sealField(key, row.webhook_id, 'url', new TextDecoder().decode(url)),
+          sealField(key, row.webhook_id, 'secret', new TextDecoder().decode(secret))));
+        changed++;
+      }
+    });
+    if (changed > 0) ctl.truncateWal(); // the old ciphertext must not linger in the write-ahead log
+  }
+
+  private withKey<T>(electionId: string | null, use: (key: Uint8Array) => T): T {
+    if (electionId === null) return use(this.env.kek);
+    const reg = this.env.control.election(electionId);
+    if (!reg) throw new Error('webhook election is gone');
+    return withWebhookKey(this.env.kek, electionId, reg.dek_wrapped, use);
   }
 
   // ------------------------------------------------------------------ management
@@ -89,13 +124,13 @@ export class WebhookService {
     const t = await validateTarget(url, this.resolve);
     const id = randomId();
     const secret = 'whsec_' + randomBytes(32).toString('base64url');
-    const row = {
-      webhook_id: id, org_id: orgId, election_id: electionId ?? null,
-      url_enc: seal(this.env.kek, new TextEncoder().encode(t.url.href), `webhook:${id}:url`),
-      secret_enc: seal(this.env.kek, new TextEncoder().encode(secret), `webhook:${id}:secret`),
-      events: JSON.stringify([...new Set(events)].sort()),
-    };
     return this.env.control.tx(() => {
+      // Sealed inside the transaction: the election may have been deleted while the target was being resolved.
+      const row = this.withKey(electionId ?? null, (key) => ({
+        webhook_id: id, org_id: orgId, election_id: electionId ?? null,
+        url_enc: sealField(key, id, 'url', t.url.href), secret_enc: sealField(key, id, 'secret', secret),
+        events: JSON.stringify([...new Set(events)].sort()),
+      }));
       this.env.control.insertWebhook(row);
       const created = { row: this.env.control.webhook(id)!, secret };
       committed?.(created);
@@ -111,10 +146,10 @@ export class WebhookService {
   }
 
   private urlOf(r: WebhookRow): string {
-    return new TextDecoder().decode(unseal(this.env.kek, r.url_enc, `webhook:${r.webhook_id}:url`));
+    return this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'url')));
   }
   private secretOf(r: WebhookRow): string {
-    return new TextDecoder().decode(unseal(this.env.kek, r.secret_enc, `webhook:${r.webhook_id}:secret`));
+    return this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'secret')));
   }
 
   // ------------------------------------------------------------------ fan-out

@@ -1,6 +1,7 @@
 import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
 import { resolveOnion, type OnionOptions } from './onion.ts';
 import { parseTargetUrl, TargetRejected, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
+import { availableParallelism } from 'node:os';
 // Server configuration with compiled-in hard bounds (QV-29 §5): a misconfiguration refuses start.
 
 export interface RateSpec {
@@ -64,6 +65,10 @@ export interface ServerOptions {
   maxConnections?: number;
   maxRequestsPerSocket?: number;
   maxVerifyQueue?: number;
+  /** Worker threads for ballot proof checks; 0 checks inline. Default: cores - 1, at most 4. */
+  verifyWorkers?: number;
+  /** A worker that has not answered after this long is stopped and its ballot refused. */
+  verifyTimeoutMs?: number;
   /** Minimum seconds between accepted ballots/audits from one voter key (hard floor 2). */
   minBallotIntervalSec?: number;
   /** Attempts per voter key per hour, counted after signature verification. */
@@ -248,6 +253,8 @@ export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = proc
     maxConnections: bound('maxConnections', o.maxConnections ?? 4096, HARD.maxConnections),
     maxRequestsPerSocket: bound('maxRequestsPerSocket', o.maxRequestsPerSocket ?? 1000, 1_000_000),
     maxVerifyQueue: bound('maxVerifyQueue', o.maxVerifyQueue ?? 1000, HARD.maxVerifyQueue),
+    verifyWorkers: bound('verifyWorkers', o.verifyWorkers ?? Math.min(4, availableParallelism() - 1), 16, 0),
+    verifyTimeoutMs: bound('verifyTimeoutMs', o.verifyTimeoutMs ?? 30_000, 120_000, 100),
     minBallotIntervalSec: bound('minBallotIntervalSec', o.minBallotIntervalSec ?? 10, 3600, HARD.minBallotIntervalSec),
     maxBallotAttemptsPerHour: bound('maxBallotAttemptsPerHour', o.maxBallotAttemptsPerHour ?? 30, 120),
     maxLogBytes: bound('maxLogBytes', o.maxLogBytes ?? 1024 ** 3, 4 * 1024 ** 3),
