@@ -8959,12 +8959,13 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    ".github/workflows/ci.yml",
     "packages/web/src/build/site.ts"
    ],
    "tests": [
     "packages/web/test/build.test.ts"
    ],
-   "note": "In-process deterministic rebuild test only; no repro-check.sh or two-builder gate."
+   "note": "CI builds the web bundle twice in separate processes on one runner and compares every byte, and a test checks deterministic rebuild; no two independent builders and no server/CLI/verifier artifacts."
   },
   {
    "id": "QV-19-REQ-024",

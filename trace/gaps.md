@@ -236,7 +236,7 @@
 | QV-19-REQ-017 | `blocked_decision` | Held D-92..D-96: strict comparator scripts/compare-verifiers.ts intentionally exits 1. |
 | QV-19-REQ-020 | `partial` | Static graph pinned; lazy catalog/chart chunks and module worker lack SRI (NOTES). |
 | QV-19-REQ-021 | `partial` | Help about copy exists; explicit operator-risk wording and mitigations not verified. |
-| QV-19-REQ-023 | `partial` | In-process deterministic rebuild test only; no repro-check.sh or two-builder gate. |
+| QV-19-REQ-023 | `partial` | CI builds the web bundle twice in separate processes on one runner and compares every byte, and a test checks deterministic rebuild; no two independent builders and no server/CLI/verifier artifacts. |
 | QV-19-REQ-024 | `partial` | npm ci --ignore-scripts and pinned esbuild exist; no digest-pinned image or SOURCE_DATE_EPOCH found. |
 | QV-19-REQ-025 | `not_implemented` | No release tooling or qv verify-release in repo. |
 | QV-19-REQ-028 | `partial` | SBOM generator exists and runs in CI; it is not published per release, signed or listed in a manifest. |

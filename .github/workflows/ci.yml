@@ -247,6 +247,13 @@ jobs:
         run: python3 -I verifier-py/qv_verifier vectors test-vectors/v1
       - name: Production web build
         run: npm run build -w @quietvote/web
+      # QV-19-REQ-023, one-builder slice only: two separate build processes must emit identical bytes.
+      - name: Rebuild the web bundle twice and compare every byte
+        shell: bash
+        run: |
+          node packages/web/src/build/cli.ts "$RUNNER_TEMP/web-a"
+          node packages/web/src/build/cli.ts "$RUNNER_TEMP/web-b"
+          diff -r "$RUNNER_TEMP/web-a" "$RUNNER_TEMP/web-b"
       - name: Scoped i18n checks
         run: npm run i18n:check -w @quietvote/web
       - name: Dependency licence snapshot

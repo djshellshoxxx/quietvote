@@ -4879,12 +4879,13 @@
   "QV-19-REQ-023": {
    "status": "partial",
    "impl": [
-    "packages/web/src/build/site.ts"
+    "packages/web/src/build/site.ts",
+    ".github/workflows/ci.yml"
    ],
    "tests": [
     "packages/web/test/build.test.ts"
    ],
-   "note": "In-process deterministic rebuild test only; no repro-check.sh or two-builder gate."
+   "note": "CI builds the web bundle twice in separate processes on one runner and compares every byte, and a test checks deterministic rebuild; no two independent builders and no server/CLI/verifier artifacts."
   },
   "QV-19-REQ-024": {
    "status": "partial",
