@@ -339,3 +339,34 @@ is overwritten, acknowledged, noticed or purged. A finished directory is only
 re-hashed. Elections with nothing to export (drafts) give exit 3. Creating a
 recorded export is a server-side action subject to its limits and pruning.
 Import into a fresh instance with an identical PASS and purge are not covered.
+
+`test/org-export-import.test.ts` imports every exported archive into a fresh
+instance through the existing `POST /imports`; verdict and report hash are
+identical. A server-tallied election needs the server's public key as an
+independently obtained `--extra-author-key`, which the export does not vouch for.
+
+Purge is not built. It would need an organization removal/tombstone route (only
+per-election delete exists), a published reason code for operator removal, the
+ARCHIVED export-acknowledgement/notice conditions, and a decision on which hashes
+and pseudonymous keys are retained (QV-25).
+
+## Mirror (QV-08-REQ-025, partial)
+
+`qv mirror --server --id --log-key --dir` copies one election log and accepts a
+new tree head only if the saved entries plus newly served ones reproduce both the
+saved and the new root (no server proof is used). Rollback, fork (kept as
+`qv-equivocation/v1`), non-extension and body-digest mismatch exit 1 and keep
+evidence without replacing anything. `head.note` is an ordinary private file, not
+the durable checkpoint custody of QV-18-REQ-026: deleting or restoring `--dir`
+resets what is remembered. Not covered: exchange of tree heads between monitors,
+entry authority/ballot verification and re-serving (QV-18-REQ-025), polling
+(rerun it from a scheduler).
+
+## Saved tree heads per election (QV-08-REQ-026, partial)
+
+`qv board verify` already took `--pin-file`; `qv verify` and `qv-verify` now do
+too. The caller keeps one signed note per election and passes it; a larger saved
+size is a rollback finding and a non-prefix root a fork finding. Nothing is
+persisted or updated automatically (durable custody is owner-gated), so REQ-026
+is not met by this. `checkpoint-pin.ts` is still unconnected, and its origin
+pattern (32 hex) does not match real `quietvote/v1/<base32>` origins.
