@@ -608,7 +608,7 @@ export const ES = {
   "qv.vis.publicBody": "Ven su clave de voto, su papeleta cerrada, su código y cuándo se registró.",
   "qv.vis.orgBody": "Dirigen la elección. Pueden saber qué clave de voto es suya.",
   "qv.vis.trusteesBody": "Varios juntos podrían abrir una papeleta. Por diseño solo abren el total.",
-  "qv.vis.serverBody": "Ve el registro público y que su dispositivo se conectó a este sitio.",
+  "qv.vis.serverBody": "Ve el registro público y su conexión. Puede vincular esa conexión con su clave de voto.",
   "qv.vis.who": "Quién puede verlo una vez registrado: {who, list}.",
   "qv.vis.choice": "Su dispositivo cierra su elección. Tras enviarla, solo los custodios juntos podrían abrirla.",
   "qv.rules.title": "Reglas de un vistazo",
