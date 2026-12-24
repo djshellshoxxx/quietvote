@@ -161,17 +161,14 @@ binding = true;
 const address = await server.start();
 binding = false;
 // The distributed offline tools, under the same guards: CLI self-test, vector check and bundle verification.
-async function offline(bundle: string): Promise<void> {
+async function offline(argv: string[]): Promise<void> {
   const { run } = await import('../../../cli/src/main.ts');
   const { systemRng } = await import('@quietvote/crypto');
   let out = '';
   const io = { out: (s: string) => { out += s; }, err: (s: string) => { out += s; }, stdin: async () => new Uint8Array(0), rng: systemRng, prompt: async () => undefined };
-  for (const argv of [['version'], ['selftest'], ['verify', bundle]]) {
-    out = '';
-    const code = await run(argv, io);
-    // 3 is the CLI's INCOMPLETE verdict (no external witnesses in this election).
-    assert.ok(code === 0 || (argv[0] === 'verify' && /INCOMPLETE/.test(out)), `qv ${argv[0]} exited ${code}: ${out.slice(0, 600)}`);
-  }
+  const code = await run(argv, io);
+  // 3 is the CLI's INCOMPLETE verdict (no external witnesses in this election).
+  assert.ok(code === 0 || (argv[0] === 'verify' && /INCOMPLETE/.test(out)), `qv ${argv[0]} exited ${code}: ${out.slice(0, 600)}`);
 }
 const state = () => ({ calls: [...calls], bindLookups, stats: { ...server.webhooks.stats }, outbox: stopped ? null : server.env.control.outboxCount() });
 port.postMessage({ id: 0, ok: true, value: { ...address, ...state() } });
@@ -182,7 +179,7 @@ port.on('message', async ({ id, op, arg }: { id: number; op: string; arg?: strin
     } else if (op === 'clear') calls.length = 0;
     else if (op === 'rebind') rebind = true;
     else if (op === 'idle') { await server.webhooks.idle(); await server.gossip.runOnce(); }
-    else if (op === 'offline') await offline(arg!);
+    else if (op === 'offline') await offline(JSON.parse(arg!) as string[]);
     else if (op === 'stop') { await server.stop(); stopped = true; }
     else throw new Error(`unknown test command ${op}`);
     port.postMessage({ id, ok: true, value: { ...state(), ...(op === 'probe' ? { guards: [...guards.keys()] } : {}) } });

@@ -5,8 +5,9 @@
 // Usage: node scripts/check-security-txt.mjs [--release] [path/to/security.txt]
 import { closeSync, openSync, readSync } from 'node:fs';
 import { isIP } from 'node:net';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = 'Usage: node scripts/check-security-txt.mjs [--release] [path/to/security.txt]';
@@ -201,4 +202,4 @@ export function main(args = process.argv.slice(2)) {
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
   return report.valid ? 0 : 1;
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (isMain(import.meta.url)) process.exitCode = main();

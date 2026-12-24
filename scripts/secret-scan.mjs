@@ -6,6 +6,7 @@ import { constants, closeSync, fstatSync, lstatSync, openSync, readSync } from '
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
+import { isMain } from './lib/is-main.mjs';
 
 export const RULES = Object.freeze(['PRIVATE_KEY_PEM', 'TOKEN_PREFIX', 'HEX_SECRET']);
 export const LIMITS = Object.freeze({ fileBytes: 16 * 1024 * 1024, totalBytes: 256 * 1024 * 1024,
@@ -421,4 +422,4 @@ export async function main(argv) {
     return 2;
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
+if (isMain(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

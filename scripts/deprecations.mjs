@@ -9,6 +9,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InputError, readRegular } from './release-input.mjs';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP = new Set(['node_modules', 'target', '.git', 'dist', '__pycache__', 'test', 'tests', 'vendor']);
@@ -47,7 +48,7 @@ export function renderDeprecations(found) {
   ].join('\n');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   let root = ROOT, write = false;
   for (let i = 0; i < args.length; i++) {

@@ -12,6 +12,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkWaivers, requirementIds } from './check-waivers.mjs';
 import { evidencePath, InputError, readRegular } from './release-input.mjs';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const FILES = ['manifest.json', 'rtm.json', 'waivers.yaml', 'claims-lint.log', 'known-bad-versions.json'];
@@ -66,7 +67,7 @@ export function checkEvidenceBundle(dir, { requirements = requirementIds(ROOT), 
   return { findings };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.length !== 1 || args[0].startsWith('-')) {
     console.error('Usage: node scripts/check-evidence-bundle.mjs <evidence-dir>');

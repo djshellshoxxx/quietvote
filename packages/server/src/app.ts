@@ -15,7 +15,8 @@ import { SERVER_VERSION, type ElectionRuntime } from './election.ts';
 import type { Env } from './env.ts';
 import { electionBundle, logBundle, qvb } from './export.ts';
 import { registerExtRoutes } from './ext-routes.ts';
-import { GossipService } from './gossip.ts';
+import { GossipService, ownSignedNote, witnessJudge } from './gossip.ts';
+import { WitnessSubmitter } from './witness-submit.ts';
 import { healthRoutes } from './health.ts';
 import { openApiDocument } from './openapi.ts';
 import { LoadMonitor, takeAtLevel } from './load-level.ts';
@@ -38,6 +39,7 @@ import { StaticAssets } from './static.ts';
 import { WEBHOOK_EVENTS, WebhookService } from './webhooks.ts';
 import { ctEq, fArr, fBool, fEnum, fInt, fObj, fStr, opt, originOf as _o, req, toIso } from './util.ts';
 import { effectiveMinCounted } from '@quietvote/protocol';
+import { VerifyPool } from './verify-pool.ts';
 void _M; void _o;
 
 export interface QuietVoteServer {
@@ -51,6 +53,7 @@ export interface QuietVoteServer {
   webhooks: WebhookService;
   jobs: JobRunner;
   gossip: GossipService;
+  witnessSubmit: WitnessSubmitter;
   retention: RetentionSweeper;
   /** With the onion profile: port 0, empty host and url, and the socket path. */
   start(): Promise<{ port: number; host: string; url: string; socketPath?: string }>;
@@ -99,6 +102,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     nowMs, nowSec: () => Math.floor(nowMs() / 1000),
     witnessPolicy: (quorum): WitnessPolicy => ({ witnesses, quorum, noneAcknowledged: quorum === 0 }),
   };
+  if (cfg.verifyWorkers > 0) env.verifier = new VerifyPool(cfg.verifyWorkers, cfg.verifyTimeoutMs);
   control.failInterruptedIdempotency();
   for (const k of cfg.adminKeys) control.seedAdmin(keyIdOf(hexToBytes(k, 32)), hexToBytes(k, 32));
   control.revokeRemovedAdmins(new Set(cfg.adminKeys.map((k) => keyIdOf(hexToBytes(k, 32)))));
@@ -111,6 +115,20 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const jobs = new JobRunner(env);
   const gossip = new GossipService(env, pool);
   cleanup.push(() => gossip.stop());
+  const witnessSubmit = new WitnessSubmitter({
+    env, ownNote: ownSignedNote, judge: witnessJudge(env), get: (id) => pool.get(id),
+    ids: () => {
+      const ids: string[] = [];
+      for (let after: string | undefined; ;) {
+        const rows = control.listAllElections(undefined, after, 100);
+        for (const r of rows) ids.push(after = r.election_id);
+        if (rows.length < 100) return ids;
+      }
+    },
+    attached: (id) => dropExports(id),
+  });
+  cleanup.push(() => witnessSubmit.stop());
+  env.onEvent = (who, ev) => { if (ev.type === 'checkpoint') witnessSubmit.kick(who.electionId); };
   const retention = new RetentionSweeper(env);
   const selfAudit = new SelfAuditScheduler(env, pool, jobs);
   env.recoverEvents = (who, db) => webhooks.recover(who, db);
@@ -925,9 +943,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       if (!rt.edb.store.getCheckpoint(b.checkpoint_size)) throw notFound('checkpoint');
       const r = await rt.attachCosignatures(b.checkpoint_size, b.lines);
       if (r.accepted.length > 0) {
-        exportGen.set(rt.id, (exportGen.get(rt.id) ?? 0) + 1);
-        exportCache.delete(`${rt.id}:qvb`);
-        exportCache.delete(`${rt.id}:json`);
+        dropExports(rt.id);
       }
       return { status: 200, json: r };
     },
@@ -1012,6 +1028,12 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const exportGen = new Map<string, number>();
   const exportCache = new Map<string, { etag: string; bytes: Uint8Array; at: number }>();
   const EXPORT_CACHE_MAX = 128 * 1024 * 1024;
+  /** Cosignatures changed: cached bundles are rebuilt under a new ETag. */
+  function dropExports(id: string): void {
+    exportGen.set(id, (exportGen.get(id) ?? 0) + 1);
+    exportCache.delete(`${id}:qvb`);
+    exportCache.delete(`${id}:json`);
+  }
   const exportEtag = (rt: ElectionRuntime): string => `"${rt.log.size}:${toHex(rt.log.root()).slice(0, 16)}:${exportGen.get(rt.id) ?? 0}:${rt.edb.pinnedRoll()?.root ?? '-'}"`;
   const cachedExport = (rt: ElectionRuntime, format: 'qvb' | 'json'): { bytes: Uint8Array; etag: string } => {
     const etag = exportEtag(rt);
@@ -1084,12 +1106,14 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       // Signal every producer before awaiting any of them; no live task may write after the directory lock is released.
       selfAudit.stop();
       const gossipStopped = gossip.stop();
+      const submitStopped = witnessSubmit.stop();
       const retentionStopped = retention.stop();
       const jobsStopped = jobs.stop();
       const httpStopped = http.close();
       const metricsStopped = telemetry?.close();
-      await Promise.all([gossipStopped, retentionStopped, jobsStopped, httpStopped, metricsStopped, webhooks.idle()]);
+      await Promise.all([gossipStopped, submitStopped, retentionStopped, jobsStopped, httpStopped, metricsStopped, webhooks.idle()]);
       await pool.shutdown();
+      await env.verifier?.close();
       selfAudit.markStopped();
       control.close();
       releaseLock();
@@ -1097,7 +1121,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     return stopped;
   };
   return {
-    http, env, pool, sse, load, telemetry, webhooks, jobs, gossip, retention,
+    http, env, pool, sse, load, telemetry, webhooks, jobs, gossip, witnessSubmit, retention,
     async start() {
       if (stopped) throw new Error('server has stopped; build a new instance to restart');
       try {
@@ -1115,11 +1139,12 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         if (env.cfg.retentionSweepMs > 0) await retention.runOnce();
         const a = await http.listen();
         await telemetry?.listen();
-        loadTimer = setInterval(() => load.tick(), 1000);
+        loadTimer = setInterval(() => { load.tick(); void pool.retryAggregates(); }, 1000);
         loadTimer.unref();
         retention.start();
         selfAudit.start();
         gossip.startup();
+    witnessSubmit.startup();
         return { ...a, url: a.socketPath === undefined ? `http://${a.host}:${a.port}` : '' };
       } catch (error) {
         await stop();

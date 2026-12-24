@@ -48,7 +48,10 @@ test('default configuration: a full election lifecycle and offline verification 
 
     const bundle = join(out, 'bundle.json');
     writeFileSync(bundle, json.text);
-    assert.deepEqual((await server.send('offline', bundle)).calls, [], 'qv version, selftest and verify');
+    // One step each: `selftest`, and the self-test inside `verify`, take seconds of CPU apiece.
+    for (const argv of [['version'], ['selftest'], ['verify', bundle]]) {
+      assert.deepEqual((await server.send('offline', JSON.stringify(argv))).calls, [], `qv ${argv[0]}`);
+    }
     const idle = await server.send('idle');
     assert.equal(idle.outbox, 0); assert.deepEqual(idle.calls, []);
     assert.deepEqual((await server.stop()).calls, [], 'shutdown');

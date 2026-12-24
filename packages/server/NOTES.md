@@ -249,8 +249,11 @@ not add control sequencing or authenticated freshness.
   bucket (429 + Retry-After), `maxSseTotal` per process (503 BUSY). Streams end when the runtime is evicted/deleted or the server stops.
   Outbox is pruned 30 days after ARCHIVED (checked lazily on connect). The outbox is not otherwise size-capped (3 rows per entry).
 * **Webhooks** (`webhooks.ts`, `ssrf.ts`): `POST/GET /orgs/{org}/webhooks`, `DELETE /orgs/{org}/webhooks/{id}` (owner, signed, POST needs Idempotency-Key).
-  Body `{url, events[], election_id?}`; response includes the signing secret exactly once (`whsec_...`); URL and secret are sealed under the KEK in
-  `control.webhook`; the idempotency cache drops `secret` and `url`. Quota `maxWebhooksPerOrg` (10). Delivery: `POST` JSON with `QV-Webhook-Id`
+  Body `{url, events[], election_id?}`; response includes the signing secret exactly once (`whsec_...`); URL and secret are sealed in `control.webhook`
+  under the bound election's DEK, or under the KEK for organization-wide hooks and imported mirrors (no DEK). Startup
+  reseals older KEK-sealed election rows in one transaction; deleting an election deletes its hooks (with `webhook.delete`
+  audit rows). A full older copy of `control.sqlite` that still holds the wrapped DEK, plus the KEK, can still open them
+  (`test/req-webhook-sealing.test.ts`); the idempotency cache drops `secret` and `url`. Quota `maxWebhooksPerOrg` (10). Delivery: `POST` JSON with `QV-Webhook-Id`
   (stable across retries), `-Event`, `-Timestamp`, `-Signature: v1=hex(HMAC-SHA256(secret, "<ts>.<id>.<body>"))`. 2xx = delivered; 408/429/5xx/network/
   DNS failure = retry with exponential backoff (`webhookBackoffBaseMs` x2^n, cap `webhookMaxBackoffMs`, `webhookMaxAttempts` incl. first); other 4xx and
   3xx are permanent (redirects are NEVER followed). `webhookDisableAfter` consecutive failed deliveries disable the hook. Bounds: per-attempt deadline
@@ -277,8 +280,7 @@ not add control sequencing or authenticated freshness.
 
 ## Not implemented (known gaps)
 OpenAPI/JSON-Schema generation (imports, jobs, `/admin/*`, gossip and single-range `Range` are implemented, see the last section),
-proof-of-work challenges and L0-L3 load levels (queue shedding via `maxVerifyQueue` -> 503 BUSY exists), worker-thread proof
-verification (verification runs on the event loop under a per-election mutex), `merkle_node` table and `rebuild-projections`
+proof-of-work challenges and L0-L3 load levels (queue shedding via `maxVerifyQueue` -> 503 BUSY exists), `merkle_node` table and `rebuild-projections`
 command (tree is rebuilt from leaf hashes at open), encrypted backups, scheduled integrity checks, TLS termination, per-org quotas
 beyond election/voter/invitation counts, separate `witness` table (cosignature lines live in the stored checkpoint note; the event table exists).
 
@@ -336,7 +338,14 @@ start-up and first-use checks). An answer counts only with this log's signature 
 (larger size or different root quarantines). Anything else, including 409, proves nothing: the election keeps signing (REQ-051) and `/status`,
 `/admin/status` and `doctor` say `not_confirmed`. A link election is named only to witnesses its manifest lists. Recovery is QV-28 §10.2.
 Mirrors (`gossipPeers`) keep their stricter rule: a public election does not sign until every peer has answered at first open.
-Not done: submitting checkpoints to witnesses (`add-checkpoint`, REQ-021). A sweep covers at most 256 elections.
+A sweep covers at most 256 elections.
+
+**Witness submission (QV-18-REQ-021, `witness-submit.ts`).** The same `url` is the submission prefix (`<url>/add-checkpoint`) and the monitoring prefix; a
+witness with two different prefixes cannot be configured. One queue per witness holds election ids, so only the newest checkpoint is sent; 2 requests in flight
+per witness, `gossipTimeoutMs` each, backoff 1..60 s (whole queue when the witness does not serve, one election when it refuses that election). Queue state is
+in memory: start-up looks at every election again, and a forgotten size costs one 409. Nothing is sent while the election may not sign or is quarantined.
+`422` quarantines (§9.2, §14) on the witness's unsigned word; a 409 with a larger size does not. A policy witness without a configured `url` is left to
+`POST log/cosignatures`. Not done: manifest submission URL (REQ-020, signed encoding), ML-DSA-44, interop against a third-party reference witness.
 
 **Imports (`POST /imports`, class X, `application/x-tar`).** Request: signed (QV-08) over the whole body; headers (shape, +-120 s, key known) are pre-checked
 BEFORE the body is read; `Content-Length` mandatory (chunked -> 411) and <= `maxImportBytes` (default 64 MiB, hard 1 GiB; `limits.max_import_bytes` in
@@ -525,6 +534,10 @@ Report: `docs/reports/security-review-2026-10-21.md`. Regression tests: `test/se
   refuses on the replayed `logState`. Test: `test/delete-authoritative-state.test.ts`.
 * **Tally aggregate**: `maybeAggregateLocked` is a no-op once `aggregateSeq` is set (no second aggregate). A close that is durable
   but has no aggregate (crash in between) is retried when the election is loaded. Test: `test/tally-crash-window.test.ts`.
+  A failed aggregate append is also retried by the 1 s tick (backoff 1 s doubling to 60 s, memory only); startup opens
+  every `CLOSED` election, so a restart completes it too. `qv-server doctor` fails `tally_aggregate`
+  (`TALLY_AGGREGATE_MISSING`) while a local election is `CLOSED` without one, which also covers a below-floor election and
+  one awaiting a witness cosignature. Test: `test/req-aggregate-retry.test.ts`.
 
 ## S1-02 reverse spoil/cast guard (2026-11-14; AI-assisted, pending CI)
 
@@ -1041,22 +1054,33 @@ requires a privacy-review label for log fields as well as metrics, and refuses i
 appear never depends on traffic; consistency proofs, `export.json` and all other routes keep the
 request counter only.
 
+## Ballot verification workers
+
+Proof checks take most of a ballot's append time, so they run in `verifyWorkers` threads (default cores - 1, at most 4; 0 =
+inline) before the election lock. A ballot is sent only after it passes the state checks; all of them run again under the
+lock. A worker's answer counts only with the request id and the digests of the exact body and parameters; a crash,
+timeout (`verifyTimeoutMs`), wrong answer or shutdown is a retryable 503 `BUSY` and nothing is appended. Waiting appends
+count toward `maxVerifyQueue`. Ballots of different voters are sequenced in verification order (QV-18 §15 claims no order
+for concurrent arrivals); any other entry, and a voter's own replacement ballot, waits for the ballots that came first.
+Test: `test/req-verify-pool.test.ts`.
+
 ## Requirement evidence tests (2026-12-24)
 
 `test/req-*.test.ts` hold direct evidence for QV-01-REQ-006, QV-28-REQ-001/002/006/009/016/021 and
 QV-18-REQ-011. Changes they forced: a failed `tally_aggregate` append no longer turns a committed
-`election_close` into a 500 (retried on next open); the launcher refuses `minFreeBytes` below 500 MiB
+`election_close` into a 500 (retried by the running server); the launcher refuses `minFreeBytes` below 500 MiB
 and names an outdated SQLite.
 
 Limits:
 
 - QV-18-REQ-011: every `included` response is covered by a checkpoint (same transaction), but 50
-  ballot appends/s was **not** reached: about 14/s on 4 x Xeon 2.30 GHz shared with other work, with
-  request-to-response p99 about 25 s from queueing. Run `QV_LOAD=1` on the target machine.
+  ballot appends/s was **not** reached. On 4 x Xeon 2.30 GHz shared with other work (load average 7-10),
+  500 ballots: inline 12.0 and 14.4/s (p99 31 and 24 s), 3 workers 20.4 and 14.7/s (p99 15 and 24 s).
+  Run `QV_LOAD=1` on an idle target machine.
 - QV-28-REQ-006: there is no `qv audit-schema` command; the column check is a test.
 - QV-28-REQ-009: the KEK is `<dataDir>/kek/kek.bin`, beside the databases, so a copy of the whole data
-  directory made before deletion can still decrypt. Webhook URLs and secrets, including those bound to
-  one election, are sealed with the KEK rather than the election DEK and are not erased with it.
+  directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
+  DEK and deleted with the election.
 - QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
 
 ## Self-hosted witness and schema audit (QV-18-REQ-024, QV-28-REQ-006)

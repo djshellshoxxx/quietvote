@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { isMain } from '../lib/is-main.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const LOCK = fileURLToPath(new URL('./api-surface.json', import.meta.url));
@@ -43,9 +44,14 @@ export function differences(locked, current) {
   return out;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length === 1 && args[0] !== '--update')) {
+    process.stderr.write('Usage: node scripts/conformance/api-surface.mjs [--update]\n');
+    process.exit(2);
+  }
   const current = surface();
-  if (process.argv[2] === '--update') writeFileSync(LOCK, `${JSON.stringify(current, null, 2)}\n`);
+  if (args[0] === '--update') writeFileSync(LOCK, `${JSON.stringify(current, null, 2)}\n`);
   else {
     const found = differences(JSON.parse(readFileSync(LOCK, 'utf8')), current);
     for (const d of found) process.stderr.write(`${d}\n`);

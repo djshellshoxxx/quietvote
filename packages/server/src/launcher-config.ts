@@ -10,7 +10,7 @@ const ARRAYS = ['registrationTokens', 'adminKeys', 'allowedOrigins', 'gossipPeer
 const NUMBERS = [
   'port', 'maxBallotBytes', 'maxControlEntryBytes', 'maxRequestBytes', 'maxJsonBytes', 'maxHeaderBytes',
   'headersTimeoutMs', 'requestTimeoutMs', 'keepAliveTimeoutMs', 'maxConnections', 'maxRequestsPerSocket',
-  'maxVerifyQueue', 'minBallotIntervalSec', 'maxBallotAttemptsPerHour', 'maxLogBytes', 'maxPageBytes',
+  'maxVerifyQueue', 'verifyWorkers', 'verifyTimeoutMs', 'minBallotIntervalSec', 'maxBallotAttemptsPerHour', 'maxLogBytes', 'maxPageBytes',
   'minFreeBytes', 'maxOpenElections', 'maxElectionsPerOrg', 'maxVotersPerElection', 'maxHalts', 'stalledMaxSec',
   'auditWindowSec', 'maxSseStreams', 'maxSseTotal', 'sseHeartbeatMs', 'sseIdleCloseMs', 'sseSlowClientMs',
   'sseMaxBufferBytes', 'sseBatch', 'maxWebhooksPerOrg', 'webhookTimeoutMs', 'webhookMaxAttempts',

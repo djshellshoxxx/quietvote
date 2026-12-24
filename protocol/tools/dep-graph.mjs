@@ -17,8 +17,8 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, posix, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { isMain } from '../../scripts/lib/is-main.mjs';
 
 export const SCHEMA = 'quietvote.dep-graph/2';
 export const RULES_SCHEMA = 'quietvote.dep-rules/1';
@@ -646,6 +646,6 @@ function main(argv) {
   }
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }

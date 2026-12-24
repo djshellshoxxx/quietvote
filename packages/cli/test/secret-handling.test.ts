@@ -13,7 +13,7 @@ import { BIN, ROOT, TINY, tmp, utf8, writePrivateFixture } from './helpers.ts';
 const TRUSTEE = join(ROOT, 'packages/trustee/src/cli.ts');
 const PASS = 'Zebra-orbit-kettle-91-plum-lantern';
 const SEED = bytesToHex(sha256(utf8('vec-tiny/voter0')));
-const posix = { skip: process.platform === 'win32' && 'python3 pty is POSIX only', timeout: 300_000 };
+const posix = { skip: process.platform === 'win32' && 'python3 pty is POSIX only; on Windows only the prompt-order test runs: real terminal echo and the process argument list are NOT covered', timeout: 300_000 };
 
 // Runs argv on a new pseudo-terminal, answers each prompt as soon as it appears and records, while the tool runs, the
 // argument list of it and of every descendant.
