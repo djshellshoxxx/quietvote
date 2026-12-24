@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { verifyElection, type CheckId, type CheckStatus, type LogEvidence, type VerificationReport } from '@quietvote/protocol';
-import { hostileLogCases, undecidedLogCases } from '../packages/protocol/test/helpers/hostile-log.ts';
+import { hostileLogCases, undecidedLogCases, witnessListCases } from '../packages/protocol/test/helpers/hostile-log.ts';
 import { verifyBundle } from '../packages/verifier/src/verify.ts';
 import { compareReceiptChains } from './compare-verifiers-chain.ts';
 
@@ -86,7 +86,7 @@ for (const v of vectors) {
   }
   cases.push(c);
 }
-for (const { id, bundle, log, verdict, failed, findings, codeOpen } of hostileLogCases()) {
+for (const { id, bundle, log, verdict, failed, findings, codeOpen } of [...hostileLogCases(), ...await witnessListCases()]) {
   cases.push({ id: `hostile-log/${id}`, group: 'hostile-log', bundle, log, findings, ...(codeOpen && { codeOpen }), rejection: { verdict, error: '', failed_checks: failed } });
 }
 for (const { id, bundle, log, question } of undecidedLogCases()) cases.push({ id: `undecided/${id}`, group: 'hostile-log', bundle, log, undecided: question });

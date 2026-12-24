@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { baseMul, bytesToHex, ed25519Keypair, pointToBytes, sha256, utf8 } from '@quietvote/crypto';
-import { b64, bundleFromJson, bundleToJson, hashLeaf, type ReceiptJson } from '@quietvote/board';
+import { b64, bundleFromJson, bundleToJson, hashLeaf, witnessStatus, type ReceiptJson } from '@quietvote/board';
 import {
   manifestHash, signRecordRaw, validateManifest, verifyElection, verifyMultiSig, verifyReceiptChain, type ElectionBundle, type LogEvidence,
-  type MarkerBody, type MultiSignedRecord, type ReceiptClaim, type VerificationReport,
+  verifyLogStructure, witnessedHeads, type MarkerBody, type MultiSignedRecord, type ReceiptClaim, type VerificationReport,
 } from '../src/index.ts';
 import { buildBoard, isoSec, witnessKeys, type BoardView, type Cosig, type Head } from './helpers/board.ts';
 import { bundleOf, castBallot, clone, closeElection, defaultContests, kp, multiSign, publishTally, setup, type Sim } from './helpers/sim.ts';
@@ -340,6 +340,66 @@ test('R-01 #5/#6: dropped revote is caught by the voter receipt; split view caug
     latest: av.notes.get(av.tree.size)!, consistency: av.tree.consistencyProof(honest.sim.closeSeq!, av.tree.size).map(b64),
   });
   assert.ok(!chainBad.ok && chainBad.error === 'E_LOG_FORK', JSON.stringify(chainBad));
+});
+
+test('an exception in a late step keeps what was proven before it', async () => {
+  await init();
+  const adv = await election({ revote: false, tally: true });
+  const board = view(adv).json;
+  const broken = claim(hv.receipt(honest.revoteSeq, honest.sim.closeSeq!), voterHex(honest, 0));
+  const lostAt = <T>(list: T[], i: number): T[] => Object.defineProperty(list, i, { get: () => { throw new Error('gone'); } });
+  // receipts: the first sample proves a broken promise, the second cannot be read
+  let r = await verify(adv.bundle, { board, receipts: lostAt([broken, broken], 1) });
+  assert.deepEqual([r.verdict, r.checks['chk.receipts.sample'], has(r, 'E_LOG_RECEIPT', 'F')], ['FAIL', 'fail', true], JSON.stringify(r.findings));
+  assert.ok(r.caveats.some((c) => c.includes('could not be fully checked')));
+  // structure: a log-signed head of another view, then one that cannot be read
+  r = await verify(adv.bundle, { board, observed: lostAt([hv.notes.get(honest.sim.closeSeq!)!, ''], 1) });
+  assert.deepEqual([r.verdict, r.checks['chk.board.append_only'], has(r, 'E_LOG_FORK', 'F')], ['FAIL', 'fail', true], JSON.stringify(r.findings));
+  // nothing proven: the same interruption is INCOMPLETE, not a fault of the log
+  r = await verify(adv.bundle, { board, observed: lostAt([''], 0) });
+  assert.deepEqual([r.verdict, r.checks['chk.board.append_only'], r.findings.length], ['INCOMPLETE', 'not_run', 0]);
+  // the record check itself breaks off: that is one more finding, and does not replace the others
+  const b = clone(adv.bundle);
+  b.log[4]!.entry = { get body(): never { throw new Error('gone'); } } as never;
+  r = await verifyElection(b, { log: { board } });
+  assert.deepEqual([r.verdict, has(r, 'E_LOG_BINDING', 'F'), has(r, 'E_SCHEMA', 'F')], ['FAIL', true, true], JSON.stringify(r.findings));
+});
+
+test('junk ballots in volume neither fail nor hide an election', async () => {
+  await init();
+  const b = clone(honest.bundle);
+  const last = b.log.at(-1)!.seq;
+  for (let i = 1; i <= 130_000; i++) b.log.push({ seq: last + i, entry: { intent: 'cast' } as never });
+  const r = await verifyElection(b, { allowNoLog: true });
+  assert.equal(r.verdict, 'PASS', JSON.stringify(r.findings.filter((f) => f.cls !== 'L')));
+});
+
+test('witnessedHeads: a witness whose times go backwards counts at no head, so its quorum needs a spare (X-29)', async () => {
+  await init();
+  const m = honest.bundle.manifest.body;
+  const [vo, vc] = [isoSec(m.voting_open), isoSec(m.voting_close)];
+  const policy = { witnesses: WITNESSES.map(({ name }, i) => ({ name, alg: 'ed25519' as const, publicKey: [W1, W2, W3][i]!.publicKey })), quorum: 2, noneAcknowledged: false };
+  const read = (heads: Head[]) => {
+    const { json } = view(honest, heads);
+    const ls = verifyLogStructure(m, honest.bundle.manifest, honest.bundle.roll, honest.bundle.log, { board: json });
+    assert.ok(ls.ok, JSON.stringify(ls.findings));
+    return { json, ls, ...witnessedHeads(ls, policy) };
+  };
+  const sizes = (heads: ReadonlyMap<{ size: number }, unknown>): number[] => [...heads.keys()].map((cp) => cp.size);
+  const std = stdHeads(honest);
+  assert.deepEqual([read(std).excluded, sizes(read(std).heads)], [[], std.map((h) => h.size)]);
+  assert.deepEqual(sizes(witnessedHeads(read(std).ls, { ...policy, quorum: 0 }).heads), [], 'no quorum, no witnessed head');
+  // w1 signs the first head long after the later ones. With exactly the quorum cosigning, those heads are not witnessed.
+  const back = [...cos(vc + 9999, 'w1'), ...cos(vo - 3600, 'w2')];
+  const bare = read(stdHeads(honest, { setup: back }));
+  assert.deepEqual([bare.excluded, sizes(bare.heads)], [['w1'], [honest.sim.closeSeq!]]);
+  assert.equal(bare.ls.checkpoints.filter((cp) => witnessStatus(cp, policy).witnessed).length, std.length, 'a count without the rule accepts them all');
+  assert.equal((await verify(honest.bundle, { board: bare.json })).verdict, 'FAIL');
+  // A third witness at every head carries the quorum, and the times of w1 are not used either.
+  const spare = read(std.map((h, i) => ({ size: h.size, cosigs: [...(i === 0 ? back : cos(h.cosigs![0]!.ts, 'w1', 'w2')), ...cos(h.cosigs![0]!.ts, 'w3')] })));
+  assert.deepEqual([spare.excluded, sizes(spare.heads)], [['w1'], std.map((h) => h.size)]);
+  for (const times of spare.heads.values()) assert.deepEqual([...times.keys()], ['w2', 'w3']);
+  assert.equal((await verify(honest.bundle, { board: spare.json })).verdict, 'PASS');
 });
 
 test('receipt chain (voter side): positive, rollback, wrong log key, unwitnessed head, malformed proof', async () => {

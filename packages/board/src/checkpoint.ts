@@ -67,19 +67,6 @@ export function isCosignerName(name: string): boolean {
   return NAME_RE.test(name) && !NOT_NOTE_TEXT.test(name) && utf8(name).length <= 255;
 }
 
-/** The signed text on its own: exactly 3 lines (no extensions), canonical size and root. */
-function parseText(text: string): Result<Omit<Checkpoint, 'lines'>> {
-  const t = text.split('\n');
-  if (t.length !== 4 || t[3] !== '') return err('QV_BOARD_BAD_CHECKPOINT', 'checkpoint must have exactly 3 text lines');
-  const [origin, sizeS, rootS] = t as [string, string, string, string];
-  if (!/^(0|[1-9][0-9]{0,15})$/.test(sizeS)) return err('QV_BOARD_BAD_CHECKPOINT', 'bad size');
-  const size = Number(sizeS);
-  const root = unb64(rootS);
-  if (!Number.isSafeInteger(size) || !root || root.length !== 32) return err('QV_BOARD_BAD_CHECKPOINT', 'bad root');
-  if (origin.length === 0) return err('QV_BOARD_BAD_CHECKPOINT', 'empty origin');
-  return ok({ origin, size, root, text });
-}
-
 function parseLine(line: string): SigLine | undefined {
   const sp = line.lastIndexOf(' ');
   const name = line.slice(DASH.length, sp);
@@ -92,8 +79,15 @@ export function parseCheckpoint(note: string): Result<Checkpoint> {
   if (NOT_NOTE_TEXT.test(note)) return err('QV_BOARD_BAD_CHECKPOINT', 'control character or invalid Unicode in note');
   const cut = note.indexOf('\n\n');
   if (cut < 0 || !note.endsWith('\n')) return err('QV_BOARD_BAD_CHECKPOINT', 'malformed note');
-  const head = parseText(note.slice(0, cut + 1));
-  if (!head.ok) return head;
+  const text = note.slice(0, cut + 1);
+  const t = text.split('\n');
+  if (t.length !== 4) return err('QV_BOARD_BAD_CHECKPOINT', 'checkpoint must have exactly 3 text lines');
+  const [origin, sizeS, rootS] = t as [string, string, string, string];
+  if (!/^(0|[1-9][0-9]{0,15})$/.test(sizeS)) return err('QV_BOARD_BAD_CHECKPOINT', 'bad size');
+  const size = Number(sizeS);
+  const root = unb64(rootS);
+  if (!Number.isSafeInteger(size) || !root || root.length !== 32) return err('QV_BOARD_BAD_CHECKPOINT', 'bad root');
+  if (origin.length === 0) return err('QV_BOARD_BAD_CHECKPOINT', 'empty origin');
   const parts = note.slice(cut + 2).split('\n');
   if (parts.pop() !== '' || parts.length === 0) return err('QV_BOARD_BAD_CHECKPOINT', 'no signature lines');
   const lines: SigLine[] = [];
@@ -102,20 +96,14 @@ export function parseCheckpoint(note: string): Result<Checkpoint> {
     if (line === undefined) return err('QV_BOARD_BAD_CHECKPOINT', 'bad signature line');
     lines.push(line);
   }
-  return ok({ ...head.value, lines });
+  return ok({ origin, size, root, text, lines });
 }
 
 /** The first valid log-key signature line. Whatever cannot be one costs no curve operation, and a repeated one costs one. */
 function logLine(cp: Checkpoint, logPublicKey: Uint8Array): SigLine | undefined {
   const kh = keyHash(cp.origin, ALG_ED25519, logPublicKey);
-  const tried = new Set<string>();
-  return cp.lines.find((l) => {
-    if (l.name !== cp.origin || l.sig.length !== 64 || !bytesEqual(l.keyHash, kh)) return false;
-    const id = l.sig.join();
-    if (tried.has(id)) return false;
-    tried.add(id);
-    return ed25519Verify(logPublicKey, l.sig, utf8(cp.text));
-  });
+  const own = cp.lines.filter((l) => l.name === cp.origin && l.sig.length === 64 && bytesEqual(l.keyHash, kh));
+  return [...new Map(own.map((l) => [l.sig.join(), l])).values()].find((l) => ed25519Verify(logPublicKey, l.sig, utf8(cp.text)));
 }
 
 /** True iff a valid log-key signature over the text is present. */
@@ -127,19 +115,14 @@ export function verifyLogSignature(cp: Checkpoint, logPublicKey: Uint8Array): bo
  * The log-signed head inside a note, for a caller that looks for evidence against the log. Only the text and one valid
  * log signature line count. Whoever relayed the note can add or change other lines, so none of them may discard the head.
  * The result carries the log line only; cosignatures need the strict parseCheckpoint of the whole note. Total, and linear
- * in the size of the note: the text is judged once, before any line.
+ * in the size of the note: the text is judged once, with every line that could be the log's.
  */
 export function logSignedHead(note: string, origin: string, logPublicKey: Uint8Array): Checkpoint | undefined {
-  const cut = note.indexOf('\n\n');
-  const head = cut < 0 ? undefined : parseText(note.slice(0, cut + 1));
-  if (!head?.ok || head.value.origin !== origin || NOT_NOTE_TEXT.test(origin)) return undefined;
-  const lines: SigLine[] = [];
-  for (const p of note.slice(cut + 2).split('\n')) {
-    const line = p.startsWith(`${DASH}${origin} `) ? parseLine(p) : undefined;
-    if (line !== undefined) lines.push(line);
-  }
-  const line = logLine({ ...head.value, lines }, logPublicKey);
-  return line && { ...head.value, lines: [line] };
+  const cut = note.indexOf('\n\n') + 2;
+  const lines = note.slice(cut).split('\n').filter((p) => p.startsWith(`${DASH}${origin} `) && parseLine(p));
+  const cp = parseCheckpoint(`${note.slice(0, cut)}${lines.join('\n')}\n`);
+  const line = cp.ok && cp.value.origin === origin ? logLine(cp.value, logPublicKey) : undefined;
+  return cp.ok && line ? { ...cp.value, lines: [line] } : undefined;
 }
 
 export interface PolicyWitness {
@@ -166,10 +149,10 @@ export interface WitnessStatus {
 
 /** Counts valid cosignatures from distinct policy witnesses. `maxTimestamp` rejects future-dated cosigs (online use). */
 export function witnessStatus(cp: Checkpoint, policy: WitnessPolicy, maxTimestamp?: number): WitnessStatus {
-  const { times, nonPolicy, unsupported } = observer(policy, maxTimestamp)(cp);
-  const valid = new Map([...times].map(([name, t]) => [name, t.first]));
-  const witnessed = policy.quorum >= 1 && valid.size >= policy.quorum;
-  return { valid, nonPolicy, unsupported, witnessed };
+  const { signed, nonPolicy, unsupported } = observer(policy, maxTimestamp)(cp);
+  const valid = new Map<string, number>();
+  for (const [name, ts] of signed) valid.set(name, Math.min(ts, valid.get(name) ?? ts));
+  return { valid, nonPolicy, unsupported, witnessed: policy.quorum >= 1 && valid.size >= policy.quorum };
 }
 
 /**
@@ -179,72 +162,52 @@ export function witnessStatus(cp: Checkpoint, policy: WitnessPolicy, maxTimestam
  */
 export function nonMonotoneWitnesses(checkpoints: readonly Checkpoint[], policy: WitnessPolicy): string[] {
   const observe = observer(policy);
-  const sizes = new Map<number, Times>();
-  for (const cp of checkpoints) {
-    const at = sizes.get(cp.size) ?? new Map<string, Span>();
-    for (const [name, t] of observe(cp).times) widen(at, name, t);
-    sizes.set(cp.size, at);
-  }
-  const latest = new Map<string, number>();
+  /** Per witness: the size read last, its latest time so far, and its latest time at any smaller size. */
+  const seen = new Map<string, { size: number; latest: number; before: number }>();
   const bad = new Set<string>();
-  for (const [, at] of [...sizes].sort(([a], [b]) => a - b)) {
-    for (const [name, t] of at) {
-      const before = latest.get(name) ?? 0;
-      if (t.first < before) bad.add(name);
-      latest.set(name, Math.max(before, t.last));
+  for (const cp of [...checkpoints].sort((a, b) => a.size - b.size)) {
+    for (const [name, ts] of observe(cp).signed) {
+      const s = seen.get(name) ?? { size: cp.size, latest: 0, before: 0 };
+      if (s.size < cp.size) s.before = s.latest;
+      if (ts < s.before) bad.add(name);
+      seen.set(name, { size: cp.size, latest: Math.max(s.latest, ts), before: s.before });
     }
   }
   return [...bad].sort();
 }
 
-interface Span { first: number; last: number }
-/** First and last valid cosignature time per policy witness. */
-type Times = Map<string, Span>;
-
-function widen(times: Times, name: string, t: Span): void {
-  const s = times.get(name);
-  times.set(name, s === undefined ? t : { first: Math.min(s.first, t.first), last: Math.max(s.last, t.last) });
-}
-
 /** Reads cosignatures under one policy, whatever their order. The same signature over the same text is verified once. */
-function observer(policy: WitnessPolicy, maxTimestamp = Infinity): (cp: Checkpoint) => { times: Times; nonPolicy: string[]; unsupported: string[] } {
-  const trusted = new Map<string, { w: PolicyWitness; keyId: Uint8Array | undefined; key: string }>();
-  for (const w of policy.witnesses) {
-    const keyId = w.alg === 'ed25519' ? keyHash(w.name, ALG_COSIG_ED25519, w.publicKey) : undefined;
-    if (!trusted.has(w.name)) trusted.set(w.name, { w, keyId, key: String(w.publicKey) });
-  }
-  const checked = new Map<string, Map<string, number | undefined>>();
-  /** The signed time, or undefined when the cosignature is not valid. */
-  const timeOf = (text: string, l: SigLine, publicKey: Uint8Array): number | undefined => {
-    const known = checked.get(text) ?? new Map<string, number | undefined>();
-    checked.set(text, known);
-    const id = `${l.name} ${l.sig.join()}`;
-    if (!known.has(id)) {
-      const ts = Number(new DataView(l.sig.buffer, l.sig.byteOffset, 8).getBigUint64(0));
-      known.set(id, Number.isSafeInteger(ts) && ed25519Verify(publicKey, l.sig.slice(8), cosigMessage(ts, text)) ? ts : undefined);
-    }
-    return known.get(id);
-  };
+function observer(policy: WitnessPolicy, maxTimestamp = Infinity): (cp: Checkpoint) => { signed: [name: string, time: number][]; nonPolicy: string[]; unsupported: string[] } {
+  /** Note text -> line -> its signed time, NaN when the cosignature is not valid. */
+  const checked = new Map<string, Map<string, number>>();
   return (cp) => {
-    const times: Times = new Map();
+    const known = checked.get(cp.text) ?? new Map<string, number>();
+    checked.set(cp.text, known);
+    const signed: [string, number][] = [];
     const keyOwner = new Map<string, string>(); // distinct *keys*: one key listed under two names counts once
     const nonPolicy: string[] = [];
     const unsupported: string[] = [];
     for (const l of cp.lines) {
       if (l.name === cp.origin) continue;
-      const t = trusted.get(l.name);
-      if (t !== undefined && t.keyId === undefined) {
+      const t = policy.witnesses.find((w) => w.name === l.name);
+      if (t && t.alg !== 'ed25519') {
         unsupported.push(l.name);
         continue;
       }
-      const ts = t?.keyId && l.sig.length === 72 && bytesEqual(l.keyHash, t.keyId) ? timeOf(cp.text, l, t.w.publicKey) : undefined;
-      if (t === undefined || ts === undefined || ts > maxTimestamp || (keyOwner.get(t.key) ?? l.name) !== l.name) {
-        if (!times.has(l.name)) nonPolicy.push(l.name);
-        continue;
+      let ts = NaN;
+      if (t && l.sig.length === 72 && bytesEqual(l.keyHash, keyHash(t.name, ALG_COSIG_ED25519, t.publicKey))) {
+        const id = `${l.name} ${l.sig.join()}`;
+        ts = known.get(id) ?? Number(new DataView(l.sig.buffer, l.sig.byteOffset, 8).getBigUint64(0));
+        if (!known.has(id) && !(Number.isSafeInteger(ts) && ed25519Verify(t.publicKey, l.sig.slice(8), cosigMessage(ts, cp.text)))) ts = NaN;
+        known.set(id, ts);
       }
-      keyOwner.set(t.key, l.name);
-      widen(times, l.name, { first: ts, last: ts });
+      const key = String(t?.publicKey);
+      const owner = keyOwner.get(key);
+      if (t && ts <= maxTimestamp && (owner ?? l.name) === l.name) {
+        keyOwner.set(key, l.name);
+        signed.push([l.name, ts]);
+      } else if (owner !== l.name) nonPolicy.push(l.name);
     }
-    return { times, nonPolicy, unsupported };
+    return { signed, nonPolicy, unsupported };
   };
 }

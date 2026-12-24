@@ -8,7 +8,8 @@ import {
   signedBytes, unb64, unb64u, type EntryHeader, type ReceiptJson,
 } from '@quietvote/board';
 import type { CheckId, ElectionBundle, LogEvidence } from '../../src/index.ts';
-import { kp } from './sim.ts';
+import { buildBoard, isoSec, type Head } from './board.ts';
+import { bundleOf, castBallot, closeElection, defaultContests, kp, publishTally, setup } from './sim.ts';
 
 const SEED = 'vec-log-layer';
 const DIR = new URL('../../../../test-vectors/v1/elections/log-layer-4v/', import.meta.url);
@@ -19,7 +20,7 @@ export interface HostileCase {
   id: string;
   bundle: ElectionBundle;
   log: LogEvidence;
-  verdict: 'PASS' | 'FAIL';
+  verdict: 'PASS' | 'FAIL' | 'INCOMPLETE';
   /** Exact set of findings outside class L, as `CODE` or, for a fatal one, `CODE!`. */
   findings: string[];
   failed: CheckId[];
@@ -128,6 +129,14 @@ const JUNK: [name: string, change: (claim: Json) => void][] = [
   ['receipt-extra-member', (c) => { c['receipt'].status = 'included'; }],
   ['claim-extra-member', (c) => { c['comment'] = ''; }],
 ];
+/** The signed fields lie in the wrapper, and what it wraps is junk. */
+const WRAPPED: typeof JUNK = [
+  ['wrapper-around-null', (c) => { Object.assign(c, c['receipt'], { receipt: null }); }],
+  ['wrapper-around-junk', (c) => { Object.assign(c, c['receipt'], { receipt: { ...c['receipt'], promise_sig: '' } }); }],
+];
+
+/** More elements than one JavaScript call can take as arguments. */
+const MANY = 130_000;
 
 /** Names of unknown signers. C2SP: no Unicode space, no plus, no control character below U+0020; nothing else is excluded. */
 const GOOD_NAMES: Record<string, string> = {
@@ -158,6 +167,11 @@ export function hostileLogCases(): HostileCase[] {
       change(c);
       add(`${id}/${name}`, adv, { receipts: [c as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
     }
+    for (const [name, change] of WRAPPED) {
+      const c = claimOf(id);
+      change(c);
+      add(`${id}/${name}`, adv, { receipts: [c as never] }, ['E_LOG_RECEIPT', 'E_LOG_RECEIPT!'], RECEIPTS);
+    }
     const anonymous = claimOf(id);
     delete anonymous['voter'];
     add(`${id}/no-holder-named`, adv, { receipts: [anonymous as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
@@ -168,7 +182,7 @@ export function hostileLogCases(): HostileCase[] {
     add(`${id}/signed-other-deadline`, adv, { receipts: [late as never] }, ['E_LOG_RECEIPT!'], RECEIPTS);
   }
   // ---- the same junk on an honoured promise is nobody's fault but the holder's: the named check fails, the verdict stands
-  for (const [name, change] of JUNK) {
+  for (const [name, change] of [...JUNK, ...WRAPPED]) {
     const c = claimOf('receipt-inclusion-older-head');
     change(c);
     add(`receipt-honoured/${name}`, honest, { receipts: [c as never] }, ['E_LOG_RECEIPT'], RECEIPTS);
@@ -176,6 +190,20 @@ export function hostileLogCases(): HostileCase[] {
   const late = claimOf('receipt-inclusion-older-head');
   late['receipt'] = resign(late['receipt'] as ReceiptJson, 60);
   add('receipt-honoured/signed-other-deadline', honest, { receipts: [late as never] }, ['E_LOG_RECEIPT'], RECEIPTS);
+
+  // ---- one sample with two signed promises: each is judged, whichever of them the log does not honour (X-27)
+  const kept = receiptToJson(signPromise(logKey.secretKey, adv.origin, 3, adv.tree.leafHash(3)!, 1_793_000_000));
+  const lost = claimOf('receipt-tail-dropped')['receipt'] as ReceiptJson;
+  for (const [name, outer, inner] of [['outside', lost, kept], ['inside', kept, lost]] as const) {
+    add(`two-promises/broken-one-${name}`, adv, { receipts: [{ ...outer, receipt: inner } as never] }, ['E_LOG_RECEIPT', 'E_LOG_RECEIPT!'], RECEIPTS);
+  }
+  // ---- junk in volume, which needs no key, beside evidence that proves a fault
+  const many = <T>(x: T): T[] => Array<T>(MANY).fill(x);
+  const broken = claimOf('receipt-tail-dropped') as never;
+  add('volume/claims', adv, { receipts: [broken, ...many(0 as never)] }, ['E_LOG_RECEIPT', 'E_LOG_RECEIPT!'], RECEIPTS);
+  add('volume/embedded', adv, { board: { ...adv.board, receipts: [lost, ...many(0)] } }, ['E_LOG_RECEIPT', 'E_LOG_RECEIPT!'], RECEIPTS);
+  add('volume/observed', adv, { observed: many(''), receipts: [broken] }, ['E_LOG_RECEIPT!'], RECEIPTS);
+  add('volume/embedded-on-an-honest-log', honest, { board: { ...honest.board, receipts: many(0) } }, ['E_LOG_RECEIPT'], RECEIPTS);
 
   // ---- a log-signed receipt head that is not a prefix of the export, path emptied so that the proof itself fails
   const sharedSeq = claimOf('receipt-inclusion-older-head')['receipt'].seq as number;
@@ -212,6 +240,7 @@ export function hostileLogCases(): HostileCase[] {
   add('heads/two-roots-beyond-the-export', honest, { board: withHeads(signed(900, 1), signed(900, 2)) }, ['E_LOG_FORK!', 'E_LOG_ROLLBACK!'], APPEND);
   add('heads/larger-than-the-export', honest, { board: withHeads(signed(900, 1)) }, ['E_LOG_ROLLBACK!'], APPEND);
   add('heads/other-root', honest, { board: withHeads(signed(5, 1)) }, ['E_LOG_FORK!'], APPEND);
+  add('volume/heads', honest, { board: { ...honest.board, checkpoints: [...heads, signed(5, 1), ...many('')] } }, ['E_LOG_CHECKPOINT!', 'E_LOG_FORK!'], APPEND);
 
   // ---- C2SP signed-note grammar of the unsigned signature lines. `junk` is a well-formed line of an unknown signer.
   const junk = (name: string, payload = new Uint8Array(68)): string => `\u2014 ${name} ${b64(payload)}\n`;
@@ -257,6 +286,8 @@ export function hostileLogCases(): HostileCase[] {
   const later = [cosigned(close, [['w1', YEAR], ['w2', YEAR]]), close];
   times('close-head-in-two-notes', [setup, open, ...later, cosigned(tally, [['w1', 2 * YEAR], ['w2', 2 * YEAR]])]);
   times('close-head-in-two-notes-reversed', [setup, open, ...later.reverse(), cosigned(tally, [['w1', 2 * YEAR], ['w2', 2 * YEAR]])]);
+  times('bare-copies-last', [setup, open, close, tally, ...[setup, open, close, tally].map((n) => cosigned(n, []))]);
+  times('one-cosignature-per-note', [setup, open, close, tally].flatMap((n) => [cosigned(n, [['w1', 0]]), cosigned(n, [['w2', 0]])]));
   const all: [string, number][] = [['w1', 0], ['w2', 0], ['w3', 0]];
   times('one-witness-backwards', [cosigned(setup, all), cosigned(open, [['w1', YEAR], ['w2', 0], ['w3', 0]]), cosigned(close, all), cosigned(tally, all)], ['E_LOG_WITNESS']);
 
@@ -314,6 +345,61 @@ export function hostileLogCases(): HostileCase[] {
   return cases;
 }
 
+/**
+ * Who may count as a witness (X-23): lists from the caller, for a manifest that has none, and a manifest that names a
+ * witness that can never cosign. These need manifests of their own, so the elections are simulated.
+ */
+export async function witnessListCases(): Promise<HostileCase[]> {
+  const cases: HostileCase[] = [];
+  const contests = defaultContests().filter((c) => c.id === 'budget');
+  const [w1, w2, w3] = ['w1', 'w2', 'w3'].map((name) => ({ name, key: keyOf(name), pk: bytesToHex(keyOf(name).publicKey) })) as [Signer, Signer, Signer];
+  const listed = (...ws: Signer[]): { name: string; pk: string }[] => ws.map(({ name, pk }) => ({ name, pk }));
+  const run = async (witnessQuorum: number, witnesses?: { name: string; pk: string }[]): Promise<(...by: Signer[]) => { bundle: ElectionBundle; board: unknown; origin: string }> => {
+    const sim = await setup({ seed: SEED, n: 2, t: 2, voters: 3, contests, boundLog: true, witnessQuorum, ...(witnesses && { witnesses }) });
+    for (let i = 0; i < 3; i++) castBallot(sim, i, { budget: ['yes'] });
+    closeElection(sim);
+    publishTally(sim, [1, 2]);
+    const bundle = JSON.parse(JSON.stringify(bundleOf(sim))) as ElectionBundle;
+    const { voting_open, voting_close } = bundle.manifest.body;
+    const [open, close] = [sim.openSeq!, sim.closeSeq!];
+    return (...by) => {
+      const head = (size: number, ts: number): Head => ({ size, cosigs: by.map(({ name, key }) => ({ name, key, ts })) });
+      const end = isoSec(voting_close);
+      const view = buildBoard(sim, bundle, [head(open, isoSec(voting_open) - 3600), head(close + 1, end + 60), head(bundle.log.at(-1)!.seq + 1, end + 120)], { logKey });
+      return { bundle, board: view.json, origin: view.origin };
+    };
+  };
+  const add = (id: string, { bundle, board }: { bundle: ElectionBundle; board: unknown }, witnesses: unknown, verdict: HostileCase['verdict'], failed: CheckId[] = []): void => {
+    cases.push({ id: `witness-list/${id}`, bundle, log: { board, ...(witnesses !== undefined && { witnesses: witnesses as never }) }, verdict,
+      findings: verdict === 'FAIL' ? ['E_LOG_WITNESS!'] : [], failed, codeOpen: true });
+  };
+  const GATES: CheckId[] = ['chk.board.witness', 'chk.time.window'];
+  const two = await run(2);
+  const std = two(w1, w2);
+  const log = { name: 'operator', key: logKey, pk: bytesToHex(logKey.publicKey) };
+  const like = { ...w1, name: std.origin };
+  add('valid', std, listed(w1, w2, w3), 'PASS');
+  add('absent', std, undefined, 'FAIL', GATES);
+  add('extra-member', std, listed(w1, w2, w3).map((w) => ({ ...w, url: 'x' })), 'FAIL', GATES);
+  add('null-entry', std, [null, ...listed(w1, w2)], 'FAIL', GATES);
+  add('not-a-list', std, { 0: listed(w1)[0], length: 1 }, 'FAIL', GATES);
+  add('null', std, null, 'FAIL', GATES);
+  add('log-as-witness', two(w1, log), listed(w1, log), 'FAIL', GATES);
+  add('named-like-the-log', two(like, w2), listed(like, w2), 'FAIL', GATES); // such a line reads as the log's own signature
+  add('named-like-the-log-with-a-spare', two(w2, w3), listed(like, w2, w3), 'PASS');
+  const zero = (await run(0))(w1, w2);
+  add('quorum-0/valid', zero, listed(w1, w2), 'INCOMPLETE');
+  add('quorum-0/extra-member', zero, listed(w1, w2).map((w) => ({ ...w, url: 'x' })), 'FAIL', ['chk.board.witness']);
+  add('quorum-0/not-a-list', zero, { length: 1 }, 'FAIL', ['chk.board.witness']);
+  // The signed schema admits these names, C2SP does not: the witness never signs, and that is not the log's fault.
+  for (const [id, name] of [['control-character', 'w\u0001x'], ['nel', 'w\u0085x']] as const) {
+    add(`manifest-name-${id}`, (await run(2, listed({ ...w1, name }, w2, w3)))(w2, w3), undefined, 'PASS');
+  }
+  add('manifest-name-control-character-without-a-spare', (await run(2, listed({ ...w1, name: 'w\u0001x' }, w2)))(w2), undefined, 'FAIL', GATES);
+  return cases;
+}
+interface Signer { name: string; key: Ed25519Keypair; pk: string }
+
 /** Input the approved text does not decide. Listed so that the difference stays visible; never asserted. */
 export function undecidedLogCases(): { id: string; question: string; bundle: ElectionBundle; log: LogEvidence }[] {
   const { bundle, board } = view('');
@@ -327,6 +413,10 @@ export function undecidedLogCases(): { id: string; question: string; bundle: Ele
     { id: 'export-extra-member', question: 'reject an unknown member of the export (QV-09 lets responses gain members, QV-34 check 13 closes schemas)?', bundle, log: { board: { ...board, note: '' } } },
     { id: 'export-entry-extra-member', question: 'the same for one entry of the export?', bundle,
       log: { board: { ...board, entries: (board['entries'] as Json[]).map((e, i) => (i === 18 ? { ...e, note: '' } : e)) } } },
+    { id: 'redaction-past-the-end', question: 'reject an unsigned `redactions` row that names no entry (QV-18 §12 gives the row only a shape)?', bundle,
+      log: { board: { ...board, redactions: [{ seq: 900, redacted_at: 1, reason: '' }] } } },
+    { id: 'redaction-repeated', question: 'the same for two rows that name one entry?', bundle,
+      log: { board: { ...board, redactions: [1, 2].map(() => ({ seq: 3, redacted_at: 1, reason: '' })) } } },
     { id: 'receipt-without-holder', question: 'does an honoured receipt pass when nobody is named as its holder?', bundle, log: { board, receipts: [claim as never] } },
     note('export-head-129-signature-lines', 'which limit on signature lines (C2SP: SHOULD have one, MUST accept 16)?', junk(68).repeat(129)),
     note('export-head-9000-byte-signature', 'which limit on one signature?', junk(9000)),
