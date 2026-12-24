@@ -13,7 +13,9 @@ export const WEIGHTS = {
   'server/pinned-roll.test.ts': 115, 'server/e2e.test.ts': 100, 'server/eligibility-property.test.ts': 85,
   'server/offline-backup-migration.test.ts': 45, 'server/archive-readonly.test.ts': 45,
   'server/migration-preflight.test.ts': 40, 'server/import-availability.test.ts': 40,
-  'server/spoil-shares.test.ts': 40, 'server/b2-fixes.test.ts': 35, 'server/recorded-exports.test.ts': 35,
+  'server/spoil-shares.test.ts': 40,
+  // Newer files: local Linux time scaled by about 1.5.
+  'server/startup-kill.test.ts': 50, 'server/rebuild.test.ts': 20, 'cli/org-export-import.test.ts': 20, 'server/b2-fixes.test.ts': 35, 'server/recorded-exports.test.ts': 35,
 };
 
 /** @returns the files of part `index` (1-based) of `total`, sorted. */
