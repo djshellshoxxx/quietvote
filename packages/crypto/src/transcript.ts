@@ -1,5 +1,5 @@
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
-import { concatBytes, lp, u32, utf8 } from './bytes.ts';
+import { concatBytes, lp, u32, utf8, wipe } from './bytes.ts';
 import { QvCryptoError } from './errors.ts';
 import { scalarFromWide, type Scalar } from './ristretto.ts';
 
@@ -60,22 +60,44 @@ function check(label: string, kind: Kind): asserts label is Label {
  */
 export function frame(label: string, fields: readonly Uint8Array[]): Uint8Array {
   const parts: Uint8Array[] = [lp(utf8('QV1-HASH')), lp(utf8(SUITE)), lp(utf8(label)), u32(fields.length)];
-  for (const f of fields) parts.push(lp(f));
-  return concatBytes(...parts);
+  try {
+    for (const f of fields) parts.push(lp(f));
+    return concatBytes(...parts);
+  } finally {
+    for (const p of parts) wipe(p);
+  }
 }
 
 export function h256(label: Label, ...fields: Uint8Array[]): Uint8Array {
   check(label, 'H256');
-  return sha256(frame(label, fields));
+  const pre = frame(label, fields);
+  try {
+    return sha256(pre);
+  } finally {
+    wipe(pre);
+  }
 }
 export function h512(label: Label, ...fields: Uint8Array[]): Uint8Array {
   check(label, 'H512');
-  return sha512(frame(label, fields));
+  const pre = frame(label, fields);
+  try {
+    return sha512(pre);
+  } finally {
+    wipe(pre);
+  }
 }
 /** hs(L; f...) = LE_int(H512(frame)) mod l. */
 export function hs(label: Label, ...fields: Uint8Array[]): Scalar {
   check(label, 'hs');
-  return scalarFromWide(sha512(frame(label, fields)));
+  const pre = frame(label, fields);
+  let digest: Uint8Array | undefined;
+  try {
+    digest = sha512(pre);
+    return scalarFromWide(digest);
+  } finally {
+    wipe(pre);
+    if (digest !== undefined) wipe(digest);
+  }
 }
 
 /**
@@ -93,7 +115,17 @@ export function firstNonZero(derive: (counter: number) => Scalar): Scalar {
 /** hs_nz: counter u32(c) is ALWAYS the last field, starting at 0. */
 export function hsNz(label: Label, ...fields: Uint8Array[]): Scalar {
   check(label, 'hs_nz');
-  return firstNonZero((c) => scalarFromWide(sha512(frame(label, [...fields, u32(c)]))));
+  return firstNonZero((c) => {
+    const pre = frame(label, [...fields, u32(c)]);
+    let digest: Uint8Array | undefined;
+    try {
+      digest = sha512(pre);
+      return scalarFromWide(digest);
+    } finally {
+      wipe(pre);
+      if (digest !== undefined) wipe(digest);
+    }
+  });
 }
 
 /** Test/vector hook: framed preimage for a registered label (any kind). */

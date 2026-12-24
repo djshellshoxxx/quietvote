@@ -1,6 +1,6 @@
 import { ristretto255 } from '@noble/curves/ed25519.js';
 import { QvCryptoError } from './errors.ts';
-import { bigintToLe, leToBigint } from './bytes.ts';
+import { bigintToLe, leToBigint, wipe } from './bytes.ts';
 import type { Rng } from './rng.ts';
 
 const RP = ristretto255.Point;
@@ -57,7 +57,13 @@ export function scalarFromWide(b: Uint8Array): Scalar {
 /** Uniform non-zero scalar from the injected RNG; resamples on zero (QV-16-REQ-003). */
 export function scalarRandomNonZero(rng: Rng): Scalar {
   for (let i = 0; i < 64; i++) {
-    const s = scalarFromWide(rng.bytes(64));
+    const raw = rng.bytes(64);
+    let s: Scalar;
+    try {
+      s = scalarFromWide(raw);
+    } finally {
+      wipe(raw);
+    }
     if (s !== 0n) return s;
   }
   throw new QvCryptoError('E_ARG', 'rng produced only zero scalars');
