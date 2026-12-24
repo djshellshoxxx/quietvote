@@ -89,7 +89,8 @@ rows. The convenience copy in `election.json` can omit derived records.
 Every available board record still reaches verification. Missing bodies and
 redaction records remain in the supplied evidence. Use `--observed`,
 `--receipts`, `--witnesses` and `--extra-author-key` as for a JSON bundle.
-The archive supplies its own board. Obtain any trusted supplemental keys
+Any refusal of the archive's content is `E_ARCHIVE` (exit 2), with the decoder's
+code in the detail. The archive supplies its own board. Obtain any trusted supplemental keys
 independently. The archive reader treats key metadata as public input.
 
 The supported transport is a regular file up to 64 MiB, with at most 10,000
@@ -202,6 +203,26 @@ scope and validation. Full V13 control effects and the future signed `control_se
 are separate work. Also not implemented: trustee-decryption spoil mode
 (§5.13.4), the ristretto255 one-way map / hash-to-group, scale vectors, and anything
 from Phase 2 or 3. The QV-34 §10.2 stdin/stdout adapter is implemented above.
+
+### Programmatic entry
+
+Still experimental and unaudited; not for real elections.
+
+```python
+from qv_verifier.api import capabilities, verify_path
+from qv_verifier.receiptchain import verify_receipt_chain
+
+report = verify_path('election.qvb')            # or a JSON bundle with board='board.json'
+report['verdict']                               # 'PASS', 'FAIL' or 'INCOMPLETE'
+capabilities()                                  # operations and named unsupported features
+verify_receipt_chain(manifest_body, receipt, latest_note, consistency, header=own_header, voter=pk_hex)
+```
+
+`capabilities` is also a CLI command. `verify_receipt_chain` (QV-05 §4.3, QV-18 §7)
+checks one voter's receipt promise, inclusion, own header, consistency to a later
+log-signed head and the manifest witness quorum on that head. It returns
+`{seq, size, witnessed}` or raises `QVError`. The manifest body must already be
+checked against the out-of-band hash. It is not an election verdict.
 
 ## Experimental signed governance history
 

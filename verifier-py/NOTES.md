@@ -3,6 +3,24 @@
 Unaudited reference skeleton; not for real elections. This implementation remains independent of the TypeScript arithmetic and
 does not import or call it. Audit regression tests also consume the synthetic public bundles preserved with the 2026-10-28 report.
 
+## Log-layer differential, receipt chain and programmatic entry (2026-12-24)
+
+`npm run verifiers:compare` now also compares both implementations on all 48
+log-layer vectors and on receipt-chain cases. New modules `receiptchain.py` and
+`api.py`. Archive content errors are uniformly `E_ARCHIVE`. Known differences the
+vectors do not cover, not changed here because the claim or export shape is not
+pinned by a spec, or the fix belongs to the other implementation:
+
+* A receipt sample without `voter` passes here and fails `chk.receipts.sample` in TypeScript.
+* Receipts embedded in the board export are judged as samples here; TypeScript
+  ignores them, and rejects the whole export when one is malformed.
+* A signed, unhonoured promise with a bad inclusion proof is fatal here (X-27);
+  TypeScript reports it as a non-fatal malformed receipt.
+* Sampled receipts do not require `checkpoint_deadline = sequenced_at + 30 s`
+  here; the receipt chain does (QV-18 §7.1).
+* The receipt chain here also excludes a witness whose timestamp goes backwards
+  between the two heads (X-29).
+
 ## Recovered archive text/shape refusal (2026-12-02)
 
 The preserved [QV-PY-ARCHIVE-ERROR-BOUNDS repair](https://github.com/djshellshoxxx/quietvote/pull/71#issuecomment-7256400833)
