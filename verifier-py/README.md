@@ -131,21 +131,25 @@ form above: it runs `qv_verifier/__main__.py`, which puts the package's parent d
 ```
 
 There is one flushed JSON response per input line; diagnostics use stderr. The
-handshake identifies the implementation and version but advertises `profiles: []`:
-transport support is not a claim that all operations in a P0/P1 profile exist.
-All operations in `qv_verifier.ops.OPS`, plus `verify.election` and
-`log.verify_election`, use the independent Python implementation. Unknown operations
+handshake advertises the QV-34 profiles the in-repository runner passes for that
+session: `P0`-`P3` with `--content-only`, none without it (the election corpus has
+no board log), and `P0`, `P3` on platforms without safe file reads. A profile
+claim means agreement with the candidate vectors, nothing more.
+All operations in `qv_verifier.ops.OPS`, plus `verify.election`, `verify.mutation`
+and `log.verify_election`, use the independent Python implementation. Unknown operations
 return `ERR_UNSUPPORTED_OP` with the request ID. Known protocol rejections retain
 their `E_*` code; malformed transport/envelopes return `E_PARSE`/`E_SCHEMA`.
 
 `verify.election` reads exactly `{path}` and returns the report's verdict, exact
 check map, counts, context prefix and available results in `output`; the complete
-report is in informational `details`. A fatal report returns `ok:false`, its first
+report is in informational `details`. `verify.mutation` reads `{path}` and verifies
+the file's `bundle` member the same way. A fatal report returns `ok:false`, its first
 emitted code, `failed_checks`, and `details`. `log.verify_election` uses the corpus's
 `{bundle:{path},board:{path,replace?},receipts?,observed?,witnesses?,extraAuthorKeys?}`
-input; positive output is exactly `{verdict,checks}`. Any emitted log finding uses
-`ok:false` and its first code; `details` retains **all** codes and the independent
-verdict, including nonfatal receipt findings. No expected-output file is consulted.
+input; positive output is exactly `{verdict,checks}`. A fatal verdict or a failed
+receipt claim (even with verdict PASS) uses `ok:false`; other nonfatal findings,
+such as ignored unknown records, do not. `details` retains **all** codes and the
+independent verdict. No expected-output file is consulted.
 
 `ok:true` means the operation completed; inspect `output.verdict`, which can still
 be `INCOMPLETE`. Default election verification requires log evidence. To compare
