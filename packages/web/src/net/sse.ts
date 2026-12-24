@@ -4,6 +4,7 @@
 //  * every frame is validated strictly before the UI sees it.
 // Delivery is at-least-once and ordered (server outbox cursor), so frames with an id <= the last delivered id are dropped here.
 // Event payloads are public hints only: the UI treats them as "something changed, re-read the log" and never as proof.
+import { systemRng } from '@quietvote/crypto';
 
 export type LiveEvent =
   | { type: 'entry'; id: number; seq: number; entryType: string; author: string; leafHash: string }
@@ -233,11 +234,7 @@ const defaultSleep = (ms: number, signal: AbortSignal): Promise<void> =>
 const statusOf = (e: unknown): number | undefined => (isObj(e) && typeof e.status === 'number' ? e.status : undefined);
 const retryAfterOf = (e: unknown): number | undefined => (isObj(e) && typeof e.retryAfter === 'number' && e.retryAfter > 0 ? e.retryAfter : undefined);
 
-const defaultRandom = (): number => {
-  const a = new Uint32Array(1);
-  globalThis.crypto.getRandomValues(a);
-  return a[0]! / 2 ** 32;
-};
+const defaultRandom = (): number => new DataView(systemRng.bytes(4).buffer).getUint32(0) / 2 ** 32;
 
 export function connectEvents(o: ConnectOptions): EventConnection {
   const baseDefault = o.baseMs ?? 1000;

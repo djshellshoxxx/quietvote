@@ -93,9 +93,9 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 5,
-     "partial": 4,
-     "not_implemented": 6,
+     "partial": 5,
      "blocked_decision": 1,
+     "not_implemented": 5,
      "process": 1
     }
    },
@@ -180,8 +180,8 @@
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 11,
-     "not_implemented": 3,
+     "partial": 12,
+     "not_implemented": 2,
      "external": 1,
      "process": 2
     }
@@ -196,8 +196,8 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 6,
-     "not_implemented": 4,
+     "partial": 7,
+     "not_implemented": 3,
      "process": 1,
      "implemented_tested": 1
     }
@@ -328,9 +328,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 6,
+     "partial": 8,
      "blocked_decision": 1,
-     "not_implemented": 3,
+     "not_implemented": 1,
      "process": 1,
      "implemented_tested": 1
     }
@@ -362,10 +362,10 @@
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 6,
-     "not_implemented": 7,
+     "partial": 7,
      "process": 1,
-     "implemented_untested": 1
+     "implemented_untested": 1,
+     "not_implemented": 6
     }
    },
    {
@@ -378,11 +378,10 @@
     "must_out_of_scope": 9,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 8,
+     "partial": 10,
      "external": 8,
      "process": 4,
      "deferred_out_of_v1": 3,
-     "not_implemented": 2,
      "blocked_decision": 1,
      "implemented_untested": 1
     }
@@ -444,14 +443,14 @@
     "total": 12,
     "must": 10,
     "must_in_scope": 10,
-    "must_covered": 4,
+    "must_covered": 7,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 4,
-     "partial": 4,
+     "implemented_tested": 7,
      "implemented_untested": 1,
-     "not_implemented": 3
+     "partial": 2,
+     "not_implemented": 2
     }
    },
    {
@@ -478,10 +477,10 @@
     "must_out_of_scope": 5,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 3,
+     "partial": 5,
      "external": 4,
      "process": 5,
-     "not_implemented": 3
+     "not_implemented": 1
     }
    },
    {
@@ -510,12 +509,11 @@
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 4,
-     "implemented_tested": 2,
+     "partial": 3,
+     "implemented_tested": 4,
      "blocked_decision": 4,
      "process": 1,
      "implemented_untested": 2,
-     "not_implemented": 1,
      "external": 1
     }
    }
@@ -524,15 +522,15 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 177,
+   "must_covered": 180,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 283,
+    "partial": 290,
     "implemented_untested": 45,
     "process": 36,
-    "not_implemented": 105,
-    "implemented_tested": 188,
+    "not_implemented": 93,
+    "implemented_tested": 193,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34
@@ -2510,12 +2508,14 @@
    "file": "docs/06-privacy-data-lifecycle.md",
    "line": 227,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "No restore hook; older-DB restore is not detected (B2-07). Backups are online SQLite copies only."
+   "tests": [
+    "packages/server/test/startup-retention.test.ts"
+   ],
+   "note": "Start applies retention before accepting requests; tested with an aged database and invite data only, not an actual backup restore or every retention class."
   },
   {
    "id": "QV-06-REQ-006",
@@ -5334,7 +5334,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Admin stub shows no mapping or participation; no e2e or privacy test on organizer screens."
+   "note": "Organizer console exists; no test asserts that it shows no ballot-to-voter mapping or finer participation."
   },
   {
    "id": "QV-10-REQ-018",
@@ -5749,12 +5749,17 @@
    "file": "docs/11-testing-assurance.md",
    "line": 51,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No release-build hook-absence test."
+   "impl": [
+    "scripts/check-test-hooks.mjs",
+    "scripts/test-hooks-known-gaps.json"
+   ],
+   "tests": [
+    "scripts/check-test-hooks.test.mjs"
+   ],
+   "note": "Test-hook ratchet: the web build carries none, but crypto entry points still export deterministic RNGs and a weak-KDF option (listed gaps). Release builds are NOT free of hooks."
   },
   {
    "id": "QV-11-REQ-017",
@@ -5901,12 +5906,16 @@
    "file": "docs/12-operations-administration.md",
    "line": 95,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No alert rules or unit tests with synthetic data."
+   "impl": [
+    "deploy/alerts.rules.yml"
+   ],
+   "tests": [
+    "packages/server/test/alert-rules.test.ts"
+   ],
+   "note": "Disk, stale-checkpoint and backup-age alerts are shipped and tested on synthetic samples; ballot-reject spike, certificate expiry and clock offset lack metrics."
   },
   {
    "id": "QV-12-REQ-012",
@@ -8841,7 +8850,7 @@
     "packages/cli/test/audit-package.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "CLI audits a qv-audit/1 package offline. The test rebuilds the package shape itself rather than taking it from web/src/flow/audit.ts."
+   "note": "CLI audits the real web audit export offline (tested); it also needs the election export, and no verifier-page input takes a package."
   },
   {
    "id": "QV-19-REQ-014",
@@ -9047,8 +9056,10 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "No release tooling or qv verify-release in repo."
+   "tests": [
+    "packages/cli/test/verify-release.test.ts"
+   ],
+   "note": "qv verify-release checks hashes only and always ends INCOMPLETE; no release manifest is produced or signed (needs release keys)."
   },
   {
    "id": "QV-19-REQ-026",
@@ -9618,12 +9629,16 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 454,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No waiver file or evidence directory."
+   "impl": [
+    "scripts/check-waivers.mjs"
+   ],
+   "tests": [
+    "scripts/check-waivers.test.mjs"
+   ],
+   "note": "Waiver file format, approver count and expiry are checked; no waivers or release evidence exist, and approver authenticity is not checked."
   },
   {
    "id": "QV-24-REQ-007",
@@ -9678,12 +9693,16 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 458,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No evidence/ directory or bundle validator."
+   "impl": [
+    "scripts/check-evidence-bundle.mjs"
+   ],
+   "tests": [
+    "scripts/check-waivers.test.mjs"
+   ],
+   "note": "A validator checks evidence-bundle items, hashes and signature presence; no release candidate or bundle exists and nothing pins it in a release manifest."
   },
   {
    "id": "QV-24-REQ-011",
@@ -9871,12 +9890,14 @@
    "file": "docs/26-network-metadata-privacy.md",
    "line": 62,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
-   "note": "No onion profile or socket binding found in server."
+   "tests": [
+    "packages/server/test/onion.test.ts"
+   ],
+   "note": "Onion profile serves only on a Unix socket with no TCP listener (tested without tor); the tor integration and dual-publish profile are not tested."
   },
   {
    "id": "QV-26-REQ-011",
@@ -10265,12 +10286,17 @@
    "file": "docs/27-project-governance-release.md",
    "line": 191,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No advisory template with mandatory fields in the repository."
+   "impl": [
+    "docs/templates/ADVISORY-TEMPLATE.md",
+    "scripts/check-advisories.mjs"
+   ],
+   "tests": [
+    "scripts/check-advisories.test.mjs"
+   ],
+   "note": "Advisory template and validator check mandatory fields; no advisory or post-mortem exists, and the 30-day duty is a process."
   },
   {
    "id": "QV-27-REQ-014",
@@ -10291,12 +10317,17 @@
    "file": "docs/27-project-governance-release.md",
    "line": 193,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No DEPRECATIONS.md, code annotations or drift check."
+   "impl": [
+    "DEPRECATIONS.md",
+    "scripts/deprecations.mjs"
+   ],
+   "tests": [
+    "scripts/deprecations.test.mjs"
+   ],
+   "note": "DEPRECATIONS.md is generated and drift-checked; announcement, warnings, migration path and notice period are not checked."
   },
   {
    "id": "QV-27-REQ-016",
@@ -11860,14 +11891,14 @@
    "file": "docs/31-telemetry-observability.md",
    "line": 88,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [],
    "tests": [
     "packages/server/test/metrics.test.ts"
    ],
-   "note": "Server test fails on unlisted metric, label or log field against the QV-31 tables; log fields carry no privacy-review label."
+   "note": "Server lint fails on an unlisted or unreviewed metric, label or log field, with negative fixtures; runs in the CI test shards."
   },
   {
    "id": "QV-31-REQ-003",
@@ -11930,9 +11961,10 @@
     "packages/server/src/metrics-server.ts"
    ],
    "tests": [
-    "packages/server/test/metrics.test.ts"
+    "packages/server/test/metrics.test.ts",
+    "packages/server/test/onion.test.ts"
    ],
-   "note": "No metrics listener by default; when configured it is loopback or Unix socket only, and the public listener has no /metrics."
+   "note": "No metrics listener by default; loopback or Unix socket only; public listener and onion socket answer 404."
   },
   {
    "id": "QV-31-REQ-007",
@@ -11940,8 +11972,8 @@
    "file": "docs/31-telemetry-observability.md",
    "line": 93,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/metrics.ts"
@@ -11949,7 +11981,7 @@
    "tests": [
     "packages/server/test/metrics.test.ts"
    ],
-   "note": "200 label sets per metric and no election or voter labels (tested); a histogram can exceed 200 exposed series because each label set adds bucket lines."
+   "note": "Every exposed line per metric is capped at 200, histograms included; election, voter and client labels are refused by lint."
   },
   {
    "id": "QV-31-REQ-008",
@@ -12017,12 +12049,16 @@
    "file": "docs/31-telemetry-observability.md",
    "line": 98,
    "priority": "Must",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No alert rules or metrics."
+   "impl": [
+    "deploy/alerts.rules.yml"
+   ],
+   "tests": [
+    "packages/server/test/alert-rules.test.ts"
+   ],
+   "note": "Shipped alert rules are linted to use only allowlisted, emitted metrics."
   },
   {
    "id": "QV-32-REQ-001",
@@ -12235,12 +12271,16 @@
    "file": "docs/33-vulnerability-disclosure.md",
    "line": 236,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No advisory template or validator script; signing needs a key (external)."
+   "impl": [
+    "scripts/check-advisories.mjs"
+   ],
+   "tests": [
+    "scripts/check-advisories.test.mjs"
+   ],
+   "note": "Format and signature-file presence are validated; signatures are not verified (no key)."
   },
   {
    "id": "QV-33-REQ-008",
@@ -12248,12 +12288,17 @@
    "file": "docs/33-vulnerability-disclosure.md",
    "line": 237,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No CI check linking advisory IDs to test names or RTM rows; no advisories yet."
+   "impl": [
+    ".github/workflows/claims-lint.yml",
+    "scripts/check-advisories.mjs"
+   ],
+   "tests": [
+    "scripts/check-advisories.test.mjs"
+   ],
+   "note": "CI checks that a fixed advisory id appears in a test name and some trace row; it cannot check that the affected rows were updated. No advisories yet."
   },
   {
    "id": "QV-33-REQ-009",
@@ -12480,13 +12525,14 @@
    "covered": true,
    "in_engineering_scope": true,
    "impl": [
+    ".github/workflows/ci.yml",
     "packages/cli/src/cmd-vectors.ts",
     "scripts/conformance/run.mjs"
    ],
    "tests": [
     "packages/cli/test/vectors-conformance-runner.test.ts"
    ],
-   "note": "scripts/conformance/run.mjs drives adapters over JSON Lines and writes conformance-report.json; fault modes tested; runs in CI. manifest_signature_valid is false and impl source/build_hash are null."
+   "note": "scripts/conformance/run.mjs drives the TypeScript and Python adapters over JSON Lines in CI and writes a report each. manifest_signature_valid is false and impl source/build_hash are null."
   },
   {
    "id": "QV-34-REQ-009",
@@ -12574,9 +12620,10 @@
     "packages/crypto/src/rng.ts"
    ],
    "tests": [
-    "packages/crypto/test"
+    "packages/crypto/test",
+    "scripts/check-test-hooks.test.mjs"
    ],
-   "note": "Injectable RNG exists; no --no-test-hooks build or release-build assertion that injection is absent."
+   "note": "Injectable RNG exists and check-test-hooks records that deterministic RNG exports remain in package entry points; release builds do not reject injected entropy everywhere."
   },
   {
    "id": "QV-34-REQ-014",
@@ -12781,12 +12828,17 @@
    "file": "docs/35-second-verifier.md",
    "line": 54,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No adapter and no shared runner exists (see QV-34-REQ-008)."
+   "impl": [
+    ".github/workflows/ci.yml",
+    "verifier-py/qv_verifier/adapter.py"
+   ],
+   "tests": [
+    "verifier-py/tests/test_adapter.py"
+   ],
+   "note": "The Python stdin/stdout adapter is driven by the shared runner in CI at P2 (290/290, content-only; unsigned report, candidate vectors)."
   },
   {
    "id": "QV-35-REQ-011",
@@ -12794,17 +12846,18 @@
    "file": "docs/35-second-verifier.md",
    "line": 55,
    "priority": "unknown",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/qv_verifier/logcheck.py"
    ],
    "tests": [
+    "test-vectors/v1/elections/log-layer-4v/vectors.json",
     "verifier-py/tests/test_logcheck.py",
     "verifier-py/tests/test_receiptchain.py"
    ],
-   "note": "Python has a log layer; the P1 run still rejects two accepted notice vectors (notice-waiver, notice-extension) and leaves 28 vectors not implemented."
+   "note": "All log.verify_election vectors pass through the shared runner (candidate vectors; unaudited, not independently reviewed)."
   },
   {
    "id": "QV-35-REQ-012",

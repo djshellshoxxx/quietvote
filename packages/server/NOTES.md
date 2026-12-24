@@ -1033,3 +1033,21 @@ requires a privacy-review label for log fields as well as metrics, and refuses i
 +Inf, sum, count). Only the templates in `HISTOGRAM_ROUTES` get a duration histogram, so which routes
 appear never depends on traffic; consistency proofs, `export.json` and all other routes keep the
 request counter only.
+
+## Requirement evidence tests (2026-12-24)
+
+`test/req-*.test.ts` hold direct evidence for QV-01-REQ-006, QV-28-REQ-001/002/006/009/016/021 and
+QV-18-REQ-011. Changes they forced: a failed `tally_aggregate` append no longer turns a committed
+`election_close` into a 500 (retried on next open); the launcher refuses `minFreeBytes` below 500 MiB
+and names an outdated SQLite.
+
+Limits:
+
+- QV-18-REQ-011: every `included` response is covered by a checkpoint (same transaction), but 50
+  ballot appends/s was **not** reached: about 14/s on 4 x Xeon 2.30 GHz shared with other work, with
+  request-to-response p99 about 25 s from queueing. Run `QV_LOAD=1` on the target machine.
+- QV-28-REQ-006: there is no `qv audit-schema` command; the column check is a test.
+- QV-28-REQ-009: the KEK is `<dataDir>/kek/kek.bin`, beside the databases, so a copy of the whole data
+  directory made before deletion can still decrypt. Webhook URLs and secrets, including those bound to
+  one election, are sealed with the KEK rather than the election DEK and are not erased with it.
+- QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.

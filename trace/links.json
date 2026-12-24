@@ -1156,10 +1156,12 @@
    "note": "Hourly sweep covers invite label/contact only; no content-free log summary entry; other schedule items (archive, backups, receipts) not covered."
   },
   "QV-06-REQ-005": {
-   "status": "not_implemented",
+   "status": "partial",
    "impl": [],
-   "tests": [],
-   "note": "No restore hook; older-DB restore is not detected (B2-07). Backups are online SQLite copies only."
+   "tests": [
+    "packages/server/test/startup-retention.test.ts"
+   ],
+   "note": "Start applies retention before accepting requests; tested with an aged database and invite data only, not an actual backup restore or every retention class."
   },
   "QV-06-REQ-006": {
    "status": "partial",
@@ -2811,7 +2813,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Admin stub shows no mapping or participation; no e2e or privacy test on organizer screens."
+   "note": "Organizer console exists; no test asserts that it shows no ballot-to-voter mapping or finer participation."
   },
   "QV-10-REQ-018": {
    "status": "partial",
@@ -3043,10 +3045,15 @@
    "note": "Policy text exists with placeholders; no exercise record possible in repo yet."
   },
   "QV-11-REQ-016": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No release-build hook-absence test."
+   "status": "partial",
+   "impl": [
+    "scripts/check-test-hooks.mjs",
+    "scripts/test-hooks-known-gaps.json"
+   ],
+   "tests": [
+    "scripts/check-test-hooks.test.mjs"
+   ],
+   "note": "Test-hook ratchet: the web build carries none, but crypto entry points still export deterministic RNGs and a weak-KDF option (listed gaps). Release builds are NOT free of hooks."
   },
   "QV-11-REQ-017": {
    "status": "process",
@@ -3127,10 +3134,14 @@
    "note": "No metrics endpoint or scrape lint."
   },
   "QV-12-REQ-011": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No alert rules or unit tests with synthetic data."
+   "status": "partial",
+   "impl": [
+    "deploy/alerts.rules.yml"
+   ],
+   "tests": [
+    "packages/server/test/alert-rules.test.ts"
+   ],
+   "note": "Disk, stale-checkpoint and backup-age alerts are shipped and tested on synthetic samples; ballot-reject spike, certificate expiry and clock offset lack metrics."
   },
   "QV-12-REQ-012": {
    "status": "not_implemented",
@@ -4838,7 +4849,7 @@
     "packages/cli/test/audit-package.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "CLI audits a qv-audit/1 package offline. The test rebuilds the package shape itself rather than taking it from web/src/flow/audit.ts."
+   "note": "CLI audits the real web audit export offline (tested); it also needs the election export, and no verifier-page input takes a package."
   },
   "QV-19-REQ-014": {
    "status": "implemented_tested",
@@ -4952,8 +4963,10 @@
   "QV-19-REQ-025": {
    "status": "not_implemented",
    "impl": [],
-   "tests": [],
-   "note": "No release tooling or qv verify-release in repo."
+   "tests": [
+    "packages/cli/test/verify-release.test.ts"
+   ],
+   "note": "qv verify-release checks hashes only and always ends INCOMPLETE; no release manifest is produced or signed (needs release keys)."
   },
   "QV-19-REQ-026": {
    "status": "process",
@@ -5273,10 +5286,14 @@
    "note": "No release script; N-23c (report-only vs blocking Must gate) undecided or unrecorded as approved."
   },
   "QV-24-REQ-006": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No waiver file or evidence directory."
+   "status": "partial",
+   "impl": [
+    "scripts/check-waivers.mjs"
+   ],
+   "tests": [
+    "scripts/check-waivers.test.mjs"
+   ],
+   "note": "Waiver file format, approver count and expiry are checked; no waivers or release evidence exist, and approver authenticity is not checked."
   },
   "QV-24-REQ-007": {
    "status": "partial",
@@ -5305,10 +5322,14 @@
    "note": "trace.mjs --write and the completion matrix are deterministic and tested; docs/24 itself has no generated regions."
   },
   "QV-24-REQ-010": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No evidence/ directory or bundle validator."
+   "status": "partial",
+   "impl": [
+    "scripts/check-evidence-bundle.mjs"
+   ],
+   "tests": [
+    "scripts/check-waivers.test.mjs"
+   ],
+   "note": "A validator checks evidence-bundle items, hashes and signature presence; no release candidate or bundle exists and nothing pins it in a release manifest."
   },
   "QV-24-REQ-011": {
    "status": "process",
@@ -5407,10 +5428,12 @@
    "note": "Static _headers sets includeSubDomains; server header lacks includeSubDomains; TLS termination is deployment (external) and untested."
   },
   "QV-26-REQ-010": {
-   "status": "not_implemented",
+   "status": "partial",
    "impl": [],
-   "tests": [],
-   "note": "No onion profile or socket binding found in server."
+   "tests": [
+    "packages/server/test/onion.test.ts"
+   ],
+   "note": "Onion profile serves only on a Unix socket with no TCP listener (tested without tor); the tor integration and dual-publish profile are not tested."
   },
   "QV-26-REQ-011": {
    "status": "partial",
@@ -5613,10 +5636,15 @@
    "note": "Policy text exists but contact, PVR and keys are placeholders; no quarterly report."
   },
   "QV-27-REQ-013": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No advisory template with mandatory fields in the repository."
+   "status": "partial",
+   "impl": [
+    "docs/templates/ADVISORY-TEMPLATE.md",
+    "scripts/check-advisories.mjs"
+   ],
+   "tests": [
+    "scripts/check-advisories.test.mjs"
+   ],
+   "note": "Advisory template and validator check mandatory fields; no advisory or post-mortem exists, and the 30-day duty is a process."
   },
   "QV-27-REQ-014": {
    "status": "external",
@@ -5625,10 +5653,15 @@
    "note": "Needs operators, mail infrastructure and published terms."
   },
   "QV-27-REQ-015": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No DEPRECATIONS.md, code annotations or drift check."
+   "status": "partial",
+   "impl": [
+    "DEPRECATIONS.md",
+    "scripts/deprecations.mjs"
+   ],
+   "tests": [
+    "scripts/deprecations.test.mjs"
+   ],
+   "note": "DEPRECATIONS.md is generated and drift-checked; announcement, warnings, migration path and notice period are not checked."
   },
   "QV-27-REQ-016": {
    "status": "blocked_decision",
@@ -6499,12 +6532,12 @@
    "note": "Log and metric allowlists; unknown fields and labels are dropped and counted; canary test."
   },
   "QV-31-REQ-002": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [],
    "tests": [
     "packages/server/test/metrics.test.ts"
    ],
-   "note": "Server test fails on unlisted metric, label or log field against the QV-31 tables; log fields carry no privacy-review label."
+   "note": "Server lint fails on an unlisted or unreviewed metric, label or log field, with negative fixtures; runs in the CI test shards."
   },
   "QV-31-REQ-003": {
    "status": "implemented_tested",
@@ -6539,19 +6572,20 @@
     "packages/server/src/metrics-server.ts"
    ],
    "tests": [
-    "packages/server/test/metrics.test.ts"
+    "packages/server/test/metrics.test.ts",
+    "packages/server/test/onion.test.ts"
    ],
-   "note": "No metrics listener by default; when configured it is loopback or Unix socket only, and the public listener has no /metrics."
+   "note": "No metrics listener by default; loopback or Unix socket only; public listener and onion socket answer 404."
   },
   "QV-31-REQ-007": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/metrics.ts"
    ],
    "tests": [
     "packages/server/test/metrics.test.ts"
    ],
-   "note": "200 label sets per metric and no election or voter labels (tested); a histogram can exceed 200 exposed series because each label set adds bucket lines."
+   "note": "Every exposed line per metric is capped at 200, histograms included; election, voter and client labels are refused by lint."
   },
   "QV-31-REQ-008": {
    "status": "partial",
@@ -6586,10 +6620,14 @@
    "note": "Health and status bodies are identical with and without caller headers."
   },
   "QV-31-REQ-012": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No alert rules or metrics."
+   "status": "implemented_tested",
+   "impl": [
+    "deploy/alerts.rules.yml"
+   ],
+   "tests": [
+    "packages/server/test/alert-rules.test.ts"
+   ],
+   "note": "Shipped alert rules are linted to use only allowlisted, emitted metrics."
   },
   "QV-32-REQ-001": {
    "status": "partial",
@@ -6699,16 +6737,25 @@
    "note": "Stated in policy; applies only when advisories exist."
   },
   "QV-33-REQ-007": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No advisory template or validator script; signing needs a key (external)."
+   "status": "partial",
+   "impl": [
+    "scripts/check-advisories.mjs"
+   ],
+   "tests": [
+    "scripts/check-advisories.test.mjs"
+   ],
+   "note": "Format and signature-file presence are validated; signatures are not verified (no key)."
   },
   "QV-33-REQ-008": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No CI check linking advisory IDs to test names or RTM rows; no advisories yet."
+   "status": "partial",
+   "impl": [
+    ".github/workflows/claims-lint.yml",
+    "scripts/check-advisories.mjs"
+   ],
+   "tests": [
+    "scripts/check-advisories.test.mjs"
+   ],
+   "note": "CI checks that a fixed advisory id appears in a test name and some trace row; it cannot check that the affected rows were updated. No advisories yet."
   },
   "QV-33-REQ-009": {
    "status": "not_implemented",
@@ -6830,13 +6877,14 @@
   "QV-34-REQ-008": {
    "status": "implemented_tested",
    "impl": [
+    ".github/workflows/ci.yml",
     "packages/cli/src/cmd-vectors.ts",
     "scripts/conformance/run.mjs"
    ],
    "tests": [
     "packages/cli/test/vectors-conformance-runner.test.ts"
    ],
-   "note": "scripts/conformance/run.mjs drives adapters over JSON Lines and writes conformance-report.json; fault modes tested; runs in CI. manifest_signature_valid is false and impl source/build_hash are null."
+   "note": "scripts/conformance/run.mjs drives the TypeScript and Python adapters over JSON Lines in CI and writes a report each. manifest_signature_valid is false and impl source/build_hash are null."
   },
   "QV-34-REQ-009": {
    "status": "partial",
@@ -6889,9 +6937,10 @@
     "packages/crypto/src/rng.ts"
    ],
    "tests": [
-    "packages/crypto/test"
+    "packages/crypto/test",
+    "scripts/check-test-hooks.test.mjs"
    ],
-   "note": "Injectable RNG exists; no --no-test-hooks build or release-build assertion that injection is absent."
+   "note": "Injectable RNG exists and check-test-hooks records that deterministic RNG exports remain in package entry points; release builds do not reject injected entropy everywhere."
   },
   "QV-34-REQ-014": {
    "status": "partial",
@@ -7003,21 +7052,27 @@
    "note": "requirements.txt empty; no automated dependency check."
   },
   "QV-35-REQ-010": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No adapter and no shared runner exists (see QV-34-REQ-008)."
+   "status": "implemented_tested",
+   "impl": [
+    ".github/workflows/ci.yml",
+    "verifier-py/qv_verifier/adapter.py"
+   ],
+   "tests": [
+    "verifier-py/tests/test_adapter.py"
+   ],
+   "note": "The Python stdin/stdout adapter is driven by the shared runner in CI at P2 (290/290, content-only; unsigned report, candidate vectors)."
   },
   "QV-35-REQ-011": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "verifier-py/qv_verifier/logcheck.py"
    ],
    "tests": [
+    "test-vectors/v1/elections/log-layer-4v/vectors.json",
     "verifier-py/tests/test_logcheck.py",
     "verifier-py/tests/test_receiptchain.py"
    ],
-   "note": "Python has a log layer; the P1 run still rejects two accepted notice vectors (notice-waiver, notice-extension) and leaves 28 vectors not implemented."
+   "note": "All log.verify_election vectors pass through the shared runner (candidate vectors; unaudited, not independently reviewed)."
   },
   "QV-35-REQ-012": {
    "status": "blocked_decision",

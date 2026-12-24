@@ -96,10 +96,10 @@ function outputCollector(entries, limits) {
     };
     for (const match of detectLine(source)) {
       const local = lineAt(match.valueAt);
+      // New text: against every parent, at least one line of the match is added.
       if (added) {
-        let introduced = false;
-        for (let line = lineAt(match.start); line <= local; line++) if (added.has(line)) { introduced = true; break; }
-        if (!introduced) continue;
+        const first = lineAt(match.start);
+        if (!added.every((lines) => { for (let line = first; line <= local; line++) if (lines.has(line)) return true; return false; })) continue;
       }
       if (entries.some((row) => row.path === path && row.rule === match.rule && row.sha256 === match.sha256 && (row.commit === undefined || row.commit === commit))) { allowed++; continue; }
       const line = firstLine + local;
@@ -207,45 +207,91 @@ function diffPath(raw) {
   if (!left.startsWith('a/') || !right.startsWith('b/') || left.slice(2) !== right.slice(2) || !validPath(left.slice(2))) fail('GIT_PATH');
   return left.slice(2);
 }
+/** Combined ("diff --cc") headers name one path without a/ or b/ prefixes. */
+function combinedPath(raw) {
+  const path = decodeGitPath(raw);
+  if (!validPath(path)) fail('GIT_PATH');
+  return path;
+}
 function historyParser(output, limits, readBlob) {
   let commit, file, oldLeft = 0, newLeft = 0, lineNumber = 0, commits = 0, hunkStart = 0, textBytes = 0;
-  let textLines = [], added = new Set();
+  let textLines = [], added = [new Set()], parentsLeft = [];
+  const pending = () => newLeft > 0 || oldLeft > 0 || parentsLeft.some((n) => n > 0);
   function finishHunk() {
-    if (!oldLeft && !newLeft && textLines.length) {
+    if (!pending() && textLines.length) {
       if (!file.excluded) output.addText(file.path, hunkStart, textLines.join('\n'), commit, added);
-      textLines = []; added = new Set(); textBytes = 0;
+      textLines = []; added = added.map(() => new Set()); textBytes = 0;
     }
   }
-  function takeText(source, isAdded) {
+  function takeText(source, addedAgainst) {
     textBytes += Buffer.byteLength(source) + 1;
     if (textBytes > limits.fileBytes || textLines.length >= limits.fileLines) fail('FILE_LIMIT', file.path);
-    if (isAdded) added.add(textLines.length);
+    addedAgainst.forEach((isAdded, parent) => { if (isAdded) added[parent].add(textLines.length); });
     textLines.push(source); newLeft--; lineNumber++;
   }
+  /** One prefix column per parent: result lines use "+" and " ", lines absent from the result use "-" and " ". */
+  function combinedLine(source) {
+    if (source === '\\ No newline at end of file') return;
+    const marks = source.slice(0, file.parents);
+    if (marks.length !== file.parents || !/^(?:[+ ]+|[- ]+)$/.test(marks)) fail('GIT_TRUNCATED');
+    const removed = marks.includes('-');
+    for (let i = 0; i < marks.length; i++) {
+      if (removed ? marks[i] === '-' : marks[i] === ' ') { if (parentsLeft[i] <= 0) fail('GIT_TRUNCATED'); parentsLeft[i]--; }
+    }
+    if (!removed) {
+      if (newLeft <= 0) fail('GIT_TRUNCATED');
+      takeText(source.slice(file.parents), [...marks].map((mark) => mark === '+'));
+    }
+    finishHunk();
+  }
   function finishFile() {
-    if (oldLeft !== 0 || newLeft !== 0) fail('GIT_TRUNCATED');
+    // Git prints "---"/"+++" without a hunk only where the modes differ.
+    if (pending() || (file?.parents && (file.parents === -1 || file.old !== file.next || (file.old && !file.hunks && !file.modes)))) fail('GIT_TRUNCATED');
     if (file && !file.excluded) output.scanned();
     file = undefined;
   }
   function line(source) {
     if (Buffer.byteLength(source) > limits.lineBytes) fail('LINE_LIMIT');
-    if (oldLeft || newLeft) {
+    if (pending()) {
+      if (file.parents) { combinedLine(source); return; }
       const prefix = source[0];
       if (prefix === '\\' && source === '\\ No newline at end of file') return;
-      if (prefix === '+' && newLeft > 0) { takeText(source.slice(1), true); finishHunk(); return; }
+      if (prefix === '+' && newLeft > 0) { takeText(source.slice(1), [true]); finishHunk(); return; }
       if (prefix === '-' && oldLeft > 0) { oldLeft--; finishHunk(); return; }
-      if (prefix === ' ' && oldLeft > 0 && newLeft > 0) { oldLeft--; takeText(source.slice(1), false); finishHunk(); return; }
+      if (prefix === ' ' && oldLeft > 0 && newLeft > 0) { oldLeft--; takeText(source.slice(1), [false]); finishHunk(); return; }
       fail('GIT_TRUNCATED');
     }
     const marker = /^\0QV-SCAN:([a-f0-9]{40}|[a-f0-9]{64})\0$/.exec(source);
     if (marker) { finishFile(); commit = marker[1]; if (++commits > limits.files) fail('COMMIT_LIMIT'); return; }
     if (source === '') return;
     if (!commit) fail('GIT_FORMAT');
-    if (source.startsWith('diff --git ')) { finishFile(); file = { path: diffPath(source.slice(11)), old: false, next: false, excluded: false }; return; }
+    if (source.startsWith('diff --git ')) { finishFile(); file = { path: diffPath(source.slice(11)), old: false, next: false, excluded: false }; added = [new Set()]; return; }
+    if (source.startsWith('diff --cc ')) { finishFile(); file = { path: combinedPath(source.slice(10)), old: false, next: false, excluded: false, parents: -1, hunks: 0 }; return; }
     if (!file) fail('GIT_FORMAT');
+    if (file.parents) {
+      const merged = /^index ((?:[a-f0-9]{40}|[a-f0-9]{64})(?:,(?:[a-f0-9]{40}|[a-f0-9]{64}))+)\.\.([a-f0-9]{40}|[a-f0-9]{64})$/.exec(source);
+      if (merged) {
+        if (file.parents !== -1) fail('GIT_FORMAT');
+        file.parents = merged[1].split(',').length; added = Array.from({ length: file.parents }, () => new Set());
+        // Only the result is new; every parent blob was read in the commit that introduced it.
+        file.blobs = [merged[2]].filter((id) => !/^0+$/.test(id));
+        return;
+      }
+      if (file.parents === -1) fail('GIT_FORMAT');
+      const modes = /^(?:mode ([0-7]{6}(?:,[0-7]{6})+)\.\.|new file mode |deleted file mode (?=[0-7]{6},))([0-7]{6}(?:,[0-7]{6})*)$/.exec(source);
+      if (modes) {
+        const all = [...(modes[1]?.split(',') ?? []), ...modes[2].split(',')];
+        if (all.some((value) => !['000000', '100644', '100755', '120000', '160000'].includes(value))) fail('GIT_FORMAT');
+        if (all.includes('160000')) fail('UNSUPPORTED_GITLINK', file.path);
+        file.modes = true;
+        // The result mode follows ".." or "new file mode".
+        if (!source.startsWith('deleted') && modes[2] === '120000') { file.excluded = true; output.exclude(file.path, 'symlink', commit); }
+        return;
+      }
+    }
     const index = /^index ([a-f0-9]{40}|[a-f0-9]{64})\.\.([a-f0-9]{40}|[a-f0-9]{64})(?: (100644|100755|120000|160000))?$/.exec(source);
     if (index) {
-      if (file.blobs) fail('GIT_FORMAT');
+      if (file.blobs || file.parents) fail('GIT_FORMAT');
       file.blobs = [...new Set([index[1], index[2]].filter((id) => !/^0+$/.test(id)))];
       if (index[3] === '160000') fail('UNSUPPORTED_GITLINK', file.path);
       if (index[3] === '120000') { file.excluded = true; output.exclude(file.path, 'symlink', commit); }
@@ -269,6 +315,17 @@ function historyParser(output, limits, readBlob) {
       else { if (!file.old || file.next) fail('GIT_FORMAT'); file.next = true; }
       return;
     }
+    if (file.parents && source.startsWith('@')) {
+      if (!file.old || !file.next) fail('GIT_FORMAT');
+      const fence = '@'.repeat(file.parents + 1);
+      const header = new RegExp(`^${fence}((?: -\\d+(?:,\\d+)?){${file.parents}}) \\+(\\d+)(?:,(\\d+))? ${fence}(?: .*)?$`).exec(source);
+      if (!header) fail('GIT_FORMAT');
+      const ranges = header[1].trim().split(' ').map((range) => range.slice(1).split(',').map(Number));
+      parentsLeft = ranges.map(([, count]) => count ?? 1);
+      newLeft = Number(header[3] ?? 1); lineNumber = Number(header[2]); hunkStart = lineNumber; file.hunks++;
+      if (![...ranges.flat(), ...parentsLeft, newLeft, lineNumber].every((n) => Number.isSafeInteger(n) && n <= limits.totalBytes)) fail('HUNK_LIMIT');
+      return;
+    }
     const hunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$/.exec(source);
     if (hunk) {
       if (!file.old || !file.next) fail('GIT_FORMAT');
@@ -277,7 +334,9 @@ function historyParser(output, limits, readBlob) {
       if (![Number(hunk[1]), oldLeft, newLeft, lineNumber].every((n) => Number.isSafeInteger(n) && n <= limits.totalBytes)) fail('HUNK_LIMIT');
       return;
     }
-    if (/^Binary files .+ and .+ differ$/.test(source)) {
+    if (file.parents ? source === 'Binary files differ' : /^Binary files .+ and .+ differ$/.test(source)) {
+      // A combined diff of a file deleted by the merge has no result to read.
+      if (file.parents && file.blobs.length === 0) return;
       if (!readBlob || !file.blobs?.length) fail('BINARY_UNREAD', file.path);
       let text = false;
       for (const id of file.blobs) {
@@ -305,7 +364,7 @@ export async function scanHistory(root, entries = [], limits = LIMITS) {
   if (shallow !== 'false') fail('GIT_FORMAT');
   const output = outputCollector(entries, limits);
   const parser = historyParser(output, limits, (id) => git(root, ['cat-file', 'blob', id], { ...limits, gitBytes: limits.fileBytes }));
-  const args = ['--no-pager', '-c', 'core.quotePath=true', 'log', '-p', '--root', '-m', '--full-history', '--no-renames', '--no-color',
+  const args = ['--no-pager', '-c', 'core.quotePath=true', 'log', '-p', '--root', '--diff-merges=dense-combined', '--full-history', '--no-renames', '--no-color',
     '--no-ext-diff', '--no-textconv', '--no-notes', '--no-show-signature', '--full-index', '--unified=8', '--format=%x00QV-SCAN:%H%x00', 'HEAD', '--branches', '--remotes', '--tags', '--'];
   await new Promise((resolvePromise, reject) => {
     const child = spawn('git', args, { cwd: root, env: gitEnv(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });

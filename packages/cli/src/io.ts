@@ -23,8 +23,9 @@ export function nodeIo(): Io {
     prompt: async (label) => {
       const stdin = process.stdin;
       if (!stdin.isTTY) return undefined;
-      process.stderr.write(label);
+      // Echo goes off before the question shows, so an answer that arrives at once cannot be echoed (QV-30-REQ-033).
       stdin.setRawMode(true);
+      process.stderr.write(label);
       stdin.resume();
       return new Promise<string>((resolve) => {
         let buf = '';
