@@ -352,6 +352,9 @@ Trustee ceremony messages and tally shares are log entries (§8). `GET /election
 
 ### 7.3 Further routes of the reference server
 
+**Outbound witness submission (QV-18-REQ-021).** For each witness of the election's policy whose key has a `url` in the server configuration, the reference server sends `POST <url>/add-checkpoint` (tlog-witness) with `old <N>`, the consistency proof from its own log, an empty line and the latest checkpoint with the log signature only. A returned cosignature line is stored only if it verifies under that witness's pinned key over exactly the checkpoint sent. `409` with a size not above the checkpoint: the proof is recomputed and sent once more; with a larger size: not believed on its own, the monitoring checkpoint is asked (a signed, cosigned larger checkpoint quarantines). `422` quarantines the election (`WITNESS_INCONSISTENT`, QV-18 §9.2); clearing it follows §10. `403` and `404` raise a `witness` alert. Submission never delays an append; retries back off from 1 s to 60 s. A `link` election is submitted only to witnesses its manifest lists. The manifest does not yet carry the submission URL of QV-18-REQ-020.
+
+
 This subsection describes what `packages/server` does. "Read key" means that for a `link` election the route needs `QV-Read-Key` (`403 READ_KEY_REQUIRED` without it). An unknown election is `404`, and rate limits of §4.7 apply (`429`).
 
 **`GET /elections/{id}/ceremony/inbox/{j}`** (unsigned, read key, class R). Caller: anyone who may read the election; in practice trustee `j`. Input: the trustee index `j` in the path. Output: `200 {trustee, dealings:[{seq, i}], shares:[{seq, from, share}], complaints:[{seq, accuser, accused}]}`. `dealings` and `complaints` cover all trustees; `shares` holds only the entries addressed to `j`, as posted (encrypted per QV-16). `j` is not validated: a value that is no trustee index gets an empty `shares` list.

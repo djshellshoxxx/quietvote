@@ -47,6 +47,8 @@ Product analytics (none exist: no analytics, ADR-009); billing metrics (QV-14); 
 | `qv_active_elections` | gauge | `state` | counts only |
 
 ### 4.2 Logs (server)
+The reference server logs witness submission failures as event `witness_submit` with an enumerated `code` (`WITNESS_UNREACHABLE`, `WITNESS_TARGET_BLOCKED`, `WITNESS_HTTP_STATUS`, `WITNESS_409`, `WITNESS_422`, `WITNESS_KEY_REFUSED`, `WITNESS_UNKNOWN_ORIGIN`, `WITNESS_BAD_COSIGNATURE`, `WITNESS_SUBMIT_FAILED`); no witness URL or election id.
+
 Allowed fields: `ts` (rounded to the minute, UTC), `level`, `event` (enumerated name), `route` (template), `status`, `dur_bucket` (`<50ms`, `<250ms`, `<1s`, `<5s`, `>=5s`), `code` (error enumeration), `component`, `build`, `msg` (static message from catalog, no interpolated user data), `epoch_no`, `tree_size`. Admin audit events (`org_created`, `manifest_published`, `close`, `extend`, `pause`, `key_rotated`) may carry the public object ids already present in the public log.
 
 ### 4.3 Forbidden everywhere (logs, metrics, traces, crash dumps, tickets)
