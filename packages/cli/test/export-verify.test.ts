@@ -203,13 +203,13 @@ test('election-export requires final-snapshot witnesses from the signed manifest
   checkpoints[checkpoints.length - 1] = { size: f.election.log.length + 1 };
   const missing = await invoke(downloads(f, checkpoints).qvb, f, 'qvb', 3);
   assert.equal(missing.snapshot_witness, 'not_run');
-  // The full verifier's board layer trusts this policy copy, while the protocol checks phase heads.
+  // This policy copy is unsigned: neither the full verifier nor the export check takes a witness from it.
   // A self-attested witness for only the final head must not promote that snapshot to verified.
   const substitute = witnessKeys(SEED)[1]!;
   checkpoints[checkpoints.length - 1] = { size: f.election.log.length + 1,
     cosigs: [{ name: 'w2', key: substitute, ts: isoSec(f.sim.manifest.voting_close) + 120 }] };
   const swapped = await invoke(downloads(f, checkpoints, [{ name: 'w1', key: WITNESS }, { name: 'w2', key: substitute }]).json, f, 'json', 3);
-  assert.equal(swapped.verifier_verdict, 'PASS'); assert.equal(swapped.snapshot_witness, 'not_run');
+  assert.equal(swapped.verifier_verdict, 'INCOMPLETE'); assert.equal(swapped.snapshot_witness, 'not_run');
 });
 
 test('election-export refuses subordinate ballot failures even when the verifier verdict is PASS', async () => {
