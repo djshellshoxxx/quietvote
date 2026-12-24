@@ -126,7 +126,7 @@ export interface HttpApp {
 
 /** Observation and load shedding, keyed by route template ("METHOD /path", "(static)" or "-"), never by request data. */
 export interface HttpHooks {
-  rate(route: string, spec: RateSpec): RateSpec;
+  take(key: string, spec: RateSpec, route: string): Take;
   done(route: string, method: string, status: number, ms: number): void;
 }
 
@@ -299,7 +299,7 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
           if (r) {
             status = r.status;
             routeTpl = '(static)';
-            const rl = env.limiter.take(`R:${bucket}`, hooks?.rate(routeTpl, cfg.rate.read) ?? cfg.rate.read);
+            const rl = (hooks?.take(`R:${bucket}`, cfg.rate.read, routeTpl) ?? env.limiter.take(`R:${bucket}`, cfg.rate.read));
             if (!rl.ok) throw new ApiError(429, 'RATE_LIMITED', 'too many requests', { retryAfter: rl.retryAfterSec });
             const h: Record<string, string> = { ...headers, 'Content-Type': r.contentType ?? 'application/octet-stream', 'Cache-Control': r.cache ?? 'no-cache', 'Content-Security-Policy': r.csp ?? STATIC_CSP };
             if (r.etag) h['ETag'] = r.etag;
@@ -336,7 +336,7 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
       const pre = route.cls === 'X' && route.scope === 'election'
         ? { key: `xpre:${route.auth === 'sig' ? 'M' : 'R'}:${bucket}`, spec: route.auth === 'sig' ? cfg.rate.manage : cfg.rate.read, cls: route.auth === 'sig' ? 'M' : 'R' }
         : { key: `${route.cls}:${bucket}`, spec: cfg.rate[CLASS_KEY[route.cls]], cls: route.cls };
-      const rl = env.limiter.take(pre.key, hooks?.rate(routeTpl, pre.spec) ?? pre.spec);
+      const rl = hooks?.take(pre.key, pre.spec, routeTpl) ?? env.limiter.take(pre.key, pre.spec);
       setRateHeaders(headers, rl);
       if (!rl.ok) {
         env.logger.limitHit(pre.cls);
