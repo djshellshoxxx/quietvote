@@ -1,10 +1,13 @@
 // @verifies QV-13-REQ-044
+// @verifies QV-08-REQ-003
 // Production bootstrap under the real CSP; unavailable features are removed before any page script runs.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build as bundle } from 'esbuild';
 import { buildSite, csp } from '../src/build/site.ts';
 import { EN } from '../src/i18n/en.ts';
 import { launchBrowser } from './browser.ts';
@@ -72,6 +75,40 @@ try {
       console.log(`ok - ${optional}: supported read-only startup${optional === 'IndexedDB' ? ' and explicit page-session choice' : ''}`);
     } finally { await context.close(); }
   }
+  // QV-08-REQ-003: the crypto package, unmodified, gives the corpus's known answers inside the browser. The same
+  // operation table as `qv vectors check` is bundled for the browser; a Node built-in would fail the bundle.
+  const corpus = fileURLToPath(new URL('../../../test-vectors/v1/', import.meta.url));
+  const files = ['primitives', 'protocol'].flatMap((top) => readdirSync(join(corpus, top), { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.json')).map((name) => JSON.parse(readFileSync(join(corpus, top, name), 'utf8')) as { operation: string; vectors: { id: string; input: unknown; expect: { ok: boolean; output?: unknown; error?: string } }[] }));
+  const script = await bundle({
+    stdin: { contents: `import { runners } from './vectors-ops.ts'; import { canonicalize } from '@quietvote/crypto';
+      globalThis.qvVectors = async (files) => {
+        const failed = []; let passed = 0;
+        for (const file of files) for (const v of file.vectors) {
+          const got = await runners[file.operation](v.input);
+          const same = v.expect.ok ? !got.__err && canonicalize(got) === canonicalize(v.expect.output) : got.__err === v.expect.error;
+          if (same) passed++; else failed.push(file.operation + ' ' + v.id);
+        }
+        return { passed, failed };
+      };`, resolveDir: fileURLToPath(new URL('../../cli/src/', import.meta.url)), loader: 'ts' },
+    bundle: true, write: false, platform: 'browser', format: 'iife', target: 'es2022',
+  });
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(origin);
+    await page.evaluate(script.outputFiles[0]!.text);
+    const run = (input: typeof files): Promise<{ passed: number; failed: string[] }> => page.evaluate((all) => (window as unknown as { qvVectors(f: unknown): Promise<{ passed: number; failed: string[] }> }).qvVectors(all), input);
+    // Positive control: a wrong expected answer is reported.
+    const wrong = structuredClone(files.find((f) => f.operation === 'hash.sha256')!);
+    wrong.vectors[0]!.expect.output = { digest_hex: '00' };
+    assert.equal((await run([wrong])).failed.length, 1);
+    const result = await run(files);
+    assert.deepEqual(result.failed, []);
+    assert.equal(result.passed, files.reduce((n, f) => n + f.vectors.length, 0));
+    assert.ok(result.passed > 100 && files.some((f) => f.operation.startsWith('ed25519.')) && files.some((f) => f.operation.startsWith('ristretto.')));
+    console.log(`ok - ${result.passed} known-answer vectors from ${files.length} files match in the browser`);
+  } finally { await context.close(); }
 } finally {
   await browser?.close(); server.closeAllConnections();
   await new Promise<void>((resolve) => server.close(() => resolve()));
