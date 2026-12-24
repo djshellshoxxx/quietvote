@@ -1,7 +1,7 @@
 // Application assembly: services + route table (QV-09 §6-§10 subset; see NOTES.md for what is not implemented).
 import { createHash, randomBytes } from 'node:crypto';
 import {
-  MerkleTree as _M, authorKeyId, b64, b64u, bundleToJson, parseCheckpoint, toHex, unb64u, witnessStatus, ENTRY_TYPES,
+  MerkleTree as _M, authorKeyId, decodeHeader, b64, b64u, bundleToJson, parseCheckpoint, toHex, unb64u, witnessStatus, ENTRY_TYPES,
   type EntryHeader, type Receipt, type WitnessPolicy,
 } from '@quietvote/board';
 import { bytesToHex, ed25519IsStrictPoint, ed25519Keypair, ed25519Sign, ed25519Verify, hexToBytes, jcs, sha256, utf8 } from '@quietvote/crypto';
@@ -773,6 +773,13 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       try {
         const o = await rt.append(header, body);
         return { status: o.duplicate ? 200 : 201, headers: { Location: `/api/v1/elections/${rt.id}/log/entries/${o.seq}` }, json: { status: o.status, receipt: receiptView(o.receipt) } };
+      } catch (error) {
+        const h = telemetry && error instanceof ApiError ? decodeHeader(header) : undefined;
+        if (h?.ok && (h.value.type === 'ballot' || h.value.type === 'ballot_audit')) {
+          const e = error as ApiError;
+          telemetry!.ballotRejected(e.code, e.extra.reason);
+        }
+        throw error;
       } finally {
         rt.inUse--;
       }
@@ -1112,6 +1119,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         loadTimer.unref();
         retention.start();
         selfAudit.start();
+        gossip.startup();
         return { ...a, url: a.socketPath === undefined ? `http://${a.host}:${a.port}` : '' };
       } catch (error) {
         await stop();

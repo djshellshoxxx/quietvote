@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ServerOptions } from './config.ts';
 import { resolveConfig } from './config.ts';
-import { MIGRATIONS as CONTROL_MIGRATIONS } from './controldb.ts';
+import { MIGRATIONS as CONTROL_MIGRATIONS, type GossipHealthRow } from './controldb.ts';
 import { all, closeDb, get, openDb, type Migration } from './db.ts';
+import { guardStateFrom } from './witness-watch.ts';
 import { MIGRATIONS as ELECTION_MIGRATIONS } from './electiondb.ts';
 import { SERVER_VERSION } from './election.ts';
 import { readLauncherConfig } from './launcher-config.ts';
@@ -51,7 +52,7 @@ function disk(dataDir: string, minFreeBytes: number): DoctorCheck {
   } catch { return notRun('disk_reserve', 'DISK_NOT_CHECKED'); }
 }
 
-interface Evidence { newestMs: number; open: boolean }
+interface Evidence { newestMs: number; open: boolean; gossip: GossipHealthRow[] }
 
 /** Opens read-only, checks identity, schema lineage and structure, and hands the connection to `read`. */
 function inspect(path: string, applicationId: number, migrations: readonly Migration[], read: (db: DatabaseSync) => void): string | undefined {
@@ -75,6 +76,7 @@ function databases(dataDir: string, evidence: Evidence): DoctorCheck {
     ids = rows.map((r) => r.election_id);
     evidence.open = rows.some((r) => r.state === 'OPEN' || r.state === 'PAUSED');
     newest(get<{ ts: number | null }>(db, 'SELECT max(ts) AS ts FROM operator_audit')?.ts);
+    evidence.gossip = all<GossipHealthRow>(db, 'SELECT * FROM gossip_health');
   });
   if (control !== undefined) return fail('database', control);
   for (const id of ids) {
@@ -102,11 +104,17 @@ function backup(dataDir: string, nowMs: number, open: boolean): DoctorCheck {
     ? fail('backup', 'BACKUP_STALE') : pass('backup', 'BACKUP_RECENT');
 }
 
+/** QV-18-REQ-053. `not_run` when nothing confirmed the log: the server keeps serving, so it is not a failure. */
+function rollbackGuard(state: ReturnType<typeof guardStateFrom>): DoctorCheck {
+  return state === 'confirmed' ? pass('rollback_guard', 'ROLLBACK_GUARD_CONFIRMED')
+    : notRun('rollback_guard', state === 'not_configured' ? 'ROLLBACK_GUARD_NOT_CONFIGURED' : 'ROLLBACK_GUARD_NOT_CONFIRMED');
+}
+
 /** Runs every check without writing to the data directory. Safe to run while the server is running. */
 export function runDoctor(options: ServerOptions): DoctorReport {
   const cfg = resolveConfig(options);
   const nowMs = cfg.now();
-  const evidence: Evidence = { newestMs: 0, open: false };
+  const evidence: Evidence = { newestMs: 0, open: false, gossip: [] };
   const present = existsSync(cfg.dataDir);
   const db = present ? databases(cfg.dataDir, evidence) : notRun('database', 'NO_DATA_DIR');
   const readable = db.status === 'pass';
@@ -121,6 +129,7 @@ export function runDoctor(options: ServerOptions): DoctorReport {
     !readable ? notRun('clock_local', 'DATABASE_UNAVAILABLE')
       : evidence.newestMs - nowMs > MAX_CLOCK_BACKSTEP_SEC * 1000 ? fail('clock_local', 'CLOCK_BEHIND_RECORDS') : pass('clock_local', 'CLOCK_NOT_BEHIND_RECORDS'),
     notRun('clock_offset', 'TIME_SOURCE_NOT_CHECKED'),
+    !readable ? notRun('rollback_guard', 'DATABASE_UNAVAILABLE') : rollbackGuard(guardStateFrom(cfg, evidence.gossip, nowMs)),
   ];
   return { ok: checks.every((c) => c.status !== 'fail'), checks };
 }

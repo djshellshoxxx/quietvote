@@ -84,9 +84,10 @@ export function readLauncherConfig(path: string): ServerOptions {
     const keys = new Set<string>();
     for (const value of cfg['witnesses']) {
       const w = object(value, 'witnesses');
-      if (Object.keys(w).some((k) => k !== 'name' && k !== 'publicKey') || typeof w['name'] !== 'string' ||
+      if (Object.keys(w).some((k) => k !== 'name' && k !== 'publicKey' && k !== 'url') || typeof w['name'] !== 'string' ||
           !/^[A-Za-z0-9._-]{1,128}$/.test(w['name'])) invalid('witnesses');
       publicKey(w['publicKey'], 'witnesses.publicKey');
+      if (w['url'] !== undefined && (typeof w['url'] !== 'string' || w['url'].length > 2048)) invalid('witnesses.url');
       if (names.has(w['name']) || keys.has(w['publicKey'] as string)) invalid('witnesses');
       names.add(w['name']); keys.add(w['publicKey'] as string);
     }
