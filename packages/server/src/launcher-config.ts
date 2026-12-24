@@ -3,6 +3,7 @@ import { constants, closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { ed25519IsStrictPoint, hexToBytes, parseQvJson } from '@quietvote/crypto';
 import { resolveConfig, type ServerOptions } from './config.ts';
+import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
 
 const STRINGS = ['dataDir', 'publicUrl', 'host', 'registrationMode', 'staticDir'] as const;
 const ARRAYS = ['registrationTokens', 'adminKeys', 'allowedOrigins', 'gossipPeers'] as const;
@@ -18,7 +19,7 @@ const NUMBERS = [
   'maxImportUploads', 'importQueueMax', 'inviteRetentionMs', 'retentionSweepMs', 'importVerifyTimeoutMs',
   'jobRetentionMs', 'gossipIntervalMs', 'gossipTimeoutMs', 'gossipSeenMax',
 ] as const;
-const ALLOWED = new Set<string>([...STRINGS, ...ARRAYS, ...NUMBERS, 'witnesses', 'rate']);
+const ALLOWED = new Set<string>([...STRINGS, ...ARRAYS, ...NUMBERS, 'witnesses', 'rate', 'metrics', 'loadShedding']);
 function invalid(field: string): never { throw new Error(`invalid configuration field: ${field}`); }
 function object(value: unknown, field: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) invalid(field);
@@ -101,6 +102,15 @@ export function readLauncherConfig(path: string): ServerOptions {
           (r['burst'] !== undefined && !Number.isSafeInteger(r['burst']))) invalid('rate');
     }
   }
+  if (cfg['metrics'] !== undefined) {
+    const m = object(cfg['metrics'], 'metrics');
+    if (Object.keys(m).some((k) => !['port', 'host', 'socketPath'].includes(k)) ||
+        (m['port'] !== undefined && !Number.isSafeInteger(m['port'])) ||
+        ['host', 'socketPath'].some((k) => m[k] !== undefined && (typeof m[k] !== 'string' || (m[k] as string).includes('\0')))) invalid('metrics');
+    // Which combinations and addresses are allowed (loopback or, on POSIX, a socket) is decided in one place.
+    try { resolveMetricsBind(m as MetricsOptions); } catch { invalid('metrics'); }
+  }
+  if (cfg['loadShedding'] !== undefined && typeof cfg['loadShedding'] !== 'boolean') invalid('loadShedding');
   // All accepted JSON fields have been checked; run the service's existing hard-bound checks too.
   const options = cfg as unknown as ServerOptions;
   try { resolveConfig(options); } catch { throw new Error('configuration exceeds server bounds or has an invalid target'); }

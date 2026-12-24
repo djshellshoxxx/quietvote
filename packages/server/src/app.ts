@@ -18,7 +18,7 @@ import { registerExtRoutes } from './ext-routes.ts';
 import { GossipService } from './gossip.ts';
 import { healthRoutes } from './health.ts';
 import { openApiDocument } from './openapi.ts';
-import { adjustRate, LoadMonitor } from './load-level.ts';
+import { LoadMonitor, takeAtLevel } from './load-level.ts';
 import { Telemetry } from './metrics-server.ts';
 import { RetentionSweeper } from './retention.ts';
 import { SelfAuditScheduler } from './self-audit.ts';
@@ -1063,7 +1063,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
 
   const telemetry = cfg.metrics && new Telemetry(cfg.metrics, { env, version: SERVER_VERSION, routes: R.map((r) => r.path) });
   const http = createHttpApp(env, R, statics, {
-    rate: (route, spec) => (cfg.loadShedding ? adjustRate(spec, route, load.level) : spec),
+    take: (key, spec, route) => takeAtLevel(env.limiter, key, spec, route, cfg.loadShedding ? load.level : 0),
     done: (route, method, status, ms) => { load.record(route, status, ms); telemetry?.request(route, method, status, ms); },
   });
   let loadTimer: NodeJS.Timeout | undefined;

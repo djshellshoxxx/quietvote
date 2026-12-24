@@ -114,3 +114,42 @@ test('at L3 a ballot is still cast and /status shows the level; other buckets ar
     await w.stop();
   }
 });
+
+test('halved board reads never shrink the budget for receipts, add no budget, and a level flip refills nothing', async () => {
+  const w = new World({ seed: 'load-bucket', n: 3, t: 2, voters: 1, server: { rate: { read: { limit: 10, windowSec: 60 }, proof: { limit: 10, windowSec: 60 } } } });
+  await w.start();
+  try {
+    await w.setupOrgAndElection();
+    let level = 3;
+    Object.defineProperty(w.server.load, 'level', { get: () => level });
+    const base = `/api/v1/elections/${w.electionId}`;
+    const hit = async (path: string): Promise<[number, number]> => {
+      const r = await fetch(w.base + base + path);
+      await r.arrayBuffer();
+      return [r.status === 429 ? 429 : 200, Number(r.headers.get('ratelimit-remaining'))];
+    };
+    const fresh = (): void => { w.clock += 3_600_000; };
+    fresh();
+    // one board read at L3, then a receipt read: it must still see the whole L0 bucket minus the two requests
+    assert.equal((await hit('/roll'))[0], 200);
+    assert.deepEqual(await hit('/log/checkpoint'), [200, 8]);
+    // board reads stop at half; the rest of the shared bucket stays for receipts, 10 in total as at L0
+    for (let i = 0; i < 4; i++) assert.equal((await hit('/roll'))[0], 200, `board ${i}`);
+    assert.equal((await hit('/roll'))[0], 429);
+    for (let i = 0; i < 4; i++) assert.equal((await hit('/log/checkpoint'))[0], 200, `receipt ${i}`);
+    assert.equal((await hit('/log/checkpoint'))[0], 429);
+    // flipping the level neither way refills anything
+    level = 0;
+    assert.equal((await hit('/roll'))[0], 429);
+    level = 3;
+    assert.equal((await hit('/roll'))[0], 429);
+    assert.equal((await hit('/log/checkpoint'))[0], 429);
+    level = 0;
+    fresh();
+    for (let i = 0; i < 10; i++) assert.equal((await hit('/roll'))[0], 200, `L0 ${i}`);
+    level = 3;
+    assert.equal((await hit('/roll'))[0], 429, 'an unused reduced bucket adds no budget to a spent one');
+  } finally {
+    await w.stop();
+  }
+});

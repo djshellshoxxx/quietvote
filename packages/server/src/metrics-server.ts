@@ -1,25 +1,28 @@
 // The metrics listener (QV-31-REQ-003/006): off unless configured, and then a second server bound only to loopback or a Unix
 // socket. Nothing here is registered on the public listener, and nothing is ever sent anywhere: a scraper must pull.
-import { readdirSync, statfsSync, statSync } from 'node:fs';
+import { statfsSync } from 'node:fs';
+import { readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { isAbsolute, join } from 'node:path';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import type { Env } from './env.ts';
+import { listenOwnerOnly } from './metrics-socket.ts';
 import { METHODS, MetricsRegistry } from './metrics.ts';
 
 export interface MetricsOptions {
   /** TCP port on a loopback address (0 picks a free one). Exactly one of `port` and `socketPath`. */
   port?: number;
   host?: '127.0.0.1' | '::1';
-  /** Absolute Unix socket path (a named pipe on Windows). */
+  /** Absolute Unix socket path, mode 0600. POSIX only: refused on Windows, where no file mode protects a named pipe. */
   socketPath?: string;
 }
 
-export function resolveMetricsBind(o: MetricsOptions | undefined): MetricsOptions | undefined {
+export function resolveMetricsBind(o: MetricsOptions | undefined, platform: NodeJS.Platform = process.platform): MetricsOptions | undefined {
   if (o === undefined) return undefined;
   const { port, host, socketPath } = o;
   if ((port === undefined) === (socketPath === undefined)) throw new Error('config metrics: exactly one of port and socketPath is required');
   if (socketPath !== undefined) {
+    if (platform === 'win32') throw new Error('config metrics: socketPath is not supported on Windows; use a loopback port');
     if (host !== undefined || typeof socketPath !== 'string' || !isAbsolute(socketPath)) throw new Error('config metrics: socketPath must be absolute, without host');
     return { socketPath };
   }
@@ -40,7 +43,40 @@ export interface MetricsSources {
 
 const STATES = ['DRAFT', 'SETUP', 'CEREMONY', 'SETUP_KEYED', 'READY', 'OPEN', 'PAUSED', 'CLOSED', 'TALLYING', 'STALLED', 'TALLIED', 'CHALLENGED', 'AUDIT', 'ARCHIVED', 'INVALIDATED', 'CANCELLED', 'ABORTED', 'IMPORTED'];
 
+/** Database sizes are re-read at most this often, so scraping cannot be used to make the server walk the data directory. */
+export const SIZE_CACHE_MS = 5000;
+
+/** Asynchronous so that thousands of election files never stall the event loop. */
+async function databaseSizes(dataDir: string): Promise<{ db: number; wal: number }> {
+  const total = { db: 0, wal: 0 };
+  const size = async (path: string): Promise<void> => {
+    if (!path.endsWith('.sqlite') && !path.endsWith('.sqlite-wal')) return;
+    try {
+      const n = (await stat(path)).size;
+      if (path.endsWith('.sqlite')) total.db += n;
+      else total.wal += n;
+    } catch {
+      /* removed while scraping */
+    }
+  };
+  const walk = async (dir: string): Promise<void> => {
+    try {
+      for (const e of await readdir(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) await walk(join(dir, e.name));
+        else await size(join(dir, e.name));
+      }
+    } catch {
+      /* no elections yet */
+    }
+  };
+  await size(join(dataDir, 'control.sqlite'));
+  await size(join(dataDir, 'control.sqlite-wal'));
+  await walk(join(dataDir, 'elections'));
+  return total;
+}
+
 export class Telemetry {
+  private sizes: { at: number; value: Promise<{ db: number; wal: number }> } | undefined;
   readonly registry: MetricsRegistry;
   private readonly src: MetricsSources;
   private readonly bind: MetricsOptions;
@@ -65,36 +101,15 @@ export class Telemetry {
     if (status === 429) this.registry.inc('qv_rate_limited_total', { route: template });
   }
 
-  render(): string {
+  async render(): Promise<string> {
+    const at = performance.now();
+    if (this.sizes === undefined || at - this.sizes.at >= SIZE_CACHE_MS) this.sizes = { at, value: databaseSizes(this.src.env.cfg.dataDir) };
+    const { db, wal } = await this.sizes.value;
     const r = this.registry;
     const { env, version } = this.src;
     r.set('qv_log_entries_total', env.stats.appended);
     const byState = env.control.electionsByState();
     for (const s of STATES) r.set('qv_active_elections', byState[s] ?? 0, { state: s });
-    let db = 0;
-    let wal = 0;
-    const size = (path: string): void => {
-      try {
-        const n = statSync(path).size;
-        if (path.endsWith('.sqlite')) db += n;
-        else if (path.endsWith('.sqlite-wal')) wal += n;
-      } catch {
-        /* removed while scraping */
-      }
-    };
-    const walk = (dir: string): void => {
-      try {
-        for (const e of readdirSync(dir, { withFileTypes: true })) {
-          if (e.isDirectory()) walk(join(dir, e.name));
-          else size(join(dir, e.name));
-        }
-      } catch {
-        /* no elections yet */
-      }
-    };
-    size(join(env.cfg.dataDir, 'control.sqlite'));
-    size(join(env.cfg.dataDir, 'control.sqlite-wal'));
-    walk(join(env.cfg.dataDir, 'elections'));
     r.set('qv_db_size_bytes', db);
     r.set('qv_wal_size_bytes', wal);
     try {
@@ -130,19 +145,15 @@ export class Telemetry {
       if (tcp && !LOOPBACK_HOST.test(req.headers.host ?? '')) return reply(421, '');
       if (req.url !== '/metrics') return reply(404, '');
       if (req.method !== 'GET') return reply(405, '');
-      try {
-        reply(200, this.render());
-      } catch {
-        reply(500, '');
-      }
+      this.render().then((text) => reply(200, text), () => reply(500, ''));
     });
     server.maxConnections = 8;
     this.server = server;
     this.lag.enable();
+    if (!tcp) return listenOwnerOnly(server, this.bind.socketPath!);
     return new Promise((resolve, reject) => {
       server.once('error', reject);
-      if (tcp) server.listen(this.bind.port, this.bind.host, () => resolve());
-      else server.listen(this.bind.socketPath, () => resolve());
+      server.listen(this.bind.port, this.bind.host, () => resolve());
     });
   }
 

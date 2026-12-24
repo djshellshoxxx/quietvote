@@ -1,6 +1,7 @@
 // QV-29 §9 load levels L0-L3 (QV-29-REQ-016): a pure state machine with an injected clock, a small request-window sampler and
 // the priority order used when buckets are reduced. Ballot submission and receipt retrieval are never reduced or refused here.
 import type { RateSpec } from './config.ts';
+import type { RateLimiter, Take } from './ratelimit.ts';
 
 export type LoadLevel = 0 | 1 | 2 | 3;
 
@@ -84,6 +85,21 @@ export function adjustRate(spec: RateSpec, route: string, level: LoadLevel): Rat
   if (level === 0 || p === undefined || p <= 2) return spec;
   const half = (n: number): number => Math.max(1, Math.floor(n / 2));
   return { limit: half(spec.limit), windowSec: spec.windowSec, burst: half(spec.burst ?? spec.limit) };
+}
+
+/**
+ * Takes from the route's bucket, after an extra half-sized `low:` bucket when the route is reduced. A reduced route still
+ * spends the shared bucket, so nobody gains budget, and it can never use more than its half. The shared bucket is only ever
+ * read with its own spec: taking from it with a halved one would clamp what receipts and proofs have left.
+ */
+export function takeAtLevel(limiter: RateLimiter, key: string, spec: RateSpec, route: string, level: LoadLevel): Take {
+  const reduced = adjustRate(spec, route, level);
+  if (reduced === spec) return limiter.take(key, spec);
+  const low = limiter.take(`low:${key}`, reduced);
+  if (!low.ok) return low;
+  const shared = limiter.take(key, spec);
+  if (!shared.ok) return shared;
+  return { ...low, remaining: Math.min(low.remaining, shared.remaining), resetSec: Math.max(low.resetSec, shared.resetSec) };
 }
 
 /** §9 actions this server does not perform (proof of work and tokens are owner-gated; snapshots do not exist). */
