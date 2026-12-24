@@ -321,3 +321,13 @@ kinds, including `rollback`, `broken_promise` and `witness_conflict`, are
 no `--no-color` flag (it is an unknown option, exit 2). Verdicts are words. Control
 characters from untrusted files or arguments are printed as `\uXXXX`. Localised
 messages by `LANG` are not implemented.
+
+## Organization export (QV-12-REQ-002, export half)
+
+`qv online org-export --org <id> --out <dir>` creates a recorded public export for
+every election and writes `org.json`, `elections/<id>.qvb|.json` and
+`manifest.json` (file hashes, `qv-org-export/draft-1`). Rerun to resume; nothing
+is overwritten, acknowledged, noticed or purged. A finished directory is only
+re-hashed. Elections with nothing to export (drafts) give exit 3. Creating a
+recorded export is a server-side action subject to its limits and pruning.
+Import into a fresh instance with an identical PASS and purge are not covered.

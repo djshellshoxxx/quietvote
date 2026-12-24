@@ -15,6 +15,7 @@ import { cmdPolicyDraftTemplate, cmdPolicyDraftValidate } from './cmd-policy-dra
 import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovernanceVerify } from './cmd-governance.ts';
 import { EXIT, type Io } from './io.ts';
 import { printable } from '@quietvote/verifier';
+import { cmdOnlineOrgExport } from './cmd-online-org-export.ts';
 import { cmdEquivocationVerify } from './cmd-equivocation.ts';
 import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
@@ -101,6 +102,10 @@ usage:
                     --name <name> --idempotency-key <key> [--registration-token-file <private.txt>] [passphrase options] [--json]
                                    register the supplied key as organization owner; registration tokens never come from argv
   qv online org-inspect --server <origin> --org <id> --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
+  qv online org-export --server <origin> --org <id> --audience <qv:id@publicUrl> --key <keyfile> --out <dir> [passphrase options]
+                                   recorded public export of every election plus manifest.json of file hashes (experimental);
+                                   rerun the same command to resume; never overwrites, acknowledges or purges;
+                                   drafts have nothing to export (exit 3); downloads are not election verification
   qv online election-create --server <origin> --audience <qv:id@publicUrl> --key <keyfile>
                     --org <id> --title <title> --access public|link --idempotency-key <key>
                     [--pinned-roll <sorted-keys.json>] [passphrase options] [--json]
@@ -183,7 +188,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },
-  online: { ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
+  online: { 'org-export': cmdOnlineOrgExport, ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
   vectors: { check: cmdVectorsCheck },
   'policy-draft': { template: cmdPolicyDraftTemplate, validate: cmdPolicyDraftValidate },
   governance: { prepare: cmdGovernancePrepare, sign: cmdGovernanceSign, export: cmdGovernanceExport, verify: cmdGovernanceVerify },
