@@ -209,6 +209,11 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   governance: { prepare: cmdGovernancePrepare, sign: cmdGovernanceSign, export: cmdGovernanceExport, verify: cmdGovernanceVerify },
 };
 
+/** Every command this executable dispatches, as typed after `qv` (used by the documentation drift test). */
+export function commandNames(): string[] {
+  return Object.entries(TABLE).flatMap(([name, entry]) => (typeof entry === 'function' ? [name] : Object.keys(entry).map((sub) => `${name} ${sub}`)));
+}
+
 export async function run(argv: string[], raw: Io): Promise<number> {
   const io: Io = { ...raw, out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
   try {
