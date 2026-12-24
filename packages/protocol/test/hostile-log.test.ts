@@ -3,11 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyElection } from '../src/index.ts';
-import { hostileLogCases, witnessListCases } from './helpers/hostile-log.ts';
+import { asParsed, hostileLogCases, witnessListCases } from './helpers/hostile-log.ts';
 
 for (const c of [...hostileLogCases(), ...await witnessListCases()]) {
   test(`hostile log input: ${c.id}`, async () => {
-    const r = await verifyElection(structuredClone(c.bundle), { log: structuredClone(c.log) });
+    const r = await verifyElection(asParsed(c.bundle), { log: asParsed(c.log) });
     const findings = [...new Set(r.findings.filter((f) => f.cls !== 'L').map((f) => `${f.code}${f.cls === 'F' ? '!' : ''}`))].sort();
     const detail = JSON.stringify(r.findings.filter((f) => f.cls !== 'L'));
     if (c.codeOpen) assert.equal(findings.some((f) => f.endsWith('!')), c.verdict === 'FAIL', detail);

@@ -16,7 +16,7 @@ from . import ballot, ed25519, merkle, qvjson
 from .errors import QVError
 from .logwire import (b64_decode, body_digest, cosigner_name_ok, decode_header, key_id, log_signed_head,
                       parse_checkpoint, parse_promise, parse_receipt, witness_observations)
-from .recordfields import hex_field
+from .recordfields import MARKER_TYPES, hex_field
 
 APPEND = 'chk.board.append_only'
 WITNESS = 'chk.board.witness'
@@ -57,9 +57,7 @@ def _entry_type(record: Any) -> str | None:
     if kind == 'marker':
         if not isinstance(b.get('name'), str):
             return None
-        return {'dkg-open': 'ceremony_start', 'dkg-r1-open': 'notice', 'dkg-r1-close': 'notice',
-                'dkg-r2-close': 'notice', 'dkg-r3-close': 'notice', 'dkg-final': 'joint_key',
-                'election-open': 'election_open', 'election-close': 'election_close'}.get(b.get('name'))
+        return MARKER_TYPES.get(b['name'])
     return {'manifest': 'manifest', 'dkg-commit': 'dkg_round1', 'dkg-dealing': 'dkg_round1',
             'dkg-shares': 'dkg_round2', 'dkg-complaint': 'dkg_complaint', 'dkg-keyconf': 'key_confirm',
             'roll-commit': 'roll_commit', 'tally': 'tally_result'}.get(kind)
@@ -236,7 +234,8 @@ def _records(bundle: dict) -> tuple[dict, bool]:
 
 
 def _phases(records: dict) -> dict:
-    markers = {b.get('name'): seq for seq, r in records.items() if (b := _body(r)).get('type') == 'marker'}
+    markers = {b['name']: seq for seq, r in records.items()
+               if (b := _body(r)).get('type') == 'marker' and isinstance(b.get('name'), str)}
     rollseq = [s for s, r in records.items() if _body(r).get('type') == 'roll-commit']
     return {'setup': max([markers.get('dkg-final', -1), *rollseq]) + 1,
             'open': markers.get('election-open'), 'close': markers.get('election-close'),

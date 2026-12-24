@@ -110,6 +110,13 @@ function decode(bytes: Uint8Array): EntryHeader {
   return { ...h, refs, sig: take(u16()) };
 }
 
+/**
+ * The case as every shipped entry point hands it over: `parseQvJson` makes objects without a prototype, and turning such
+ * an object into a string throws. (`parseQvJson` itself refuses the nulls that some cases need.)
+ */
+export const asParsed = <T>(value: T): T => JSON.parse(JSON.stringify(value), (_key, v: unknown) =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? Object.assign(Object.create(null) as object, v) : v) as T;
+
 /** An export that cannot be read leaves every gate of the manifest unmet as well (QV-34 §9.1 #5, X-25). */
 const UNREADABLE = ['E_LOG_FORMAT!', 'E_LOG_WITNESS!', 'E_TIME_WINDOW!'];
 const NO_LOG: CheckId[] = ['chk.board.append_only', 'chk.board.witness', 'chk.time.window'];
@@ -330,6 +337,19 @@ export function hostileLogCases(): HostileCase[] {
   const record = (pad: number): Json => ({ body: { proto: 'qv1-r255-sha2', type: 'unknown-to-both', pad: 'x'.repeat(pad) } });
   for (const type of ['pause', 'resume', 'invalidate', 'security_notice', 'unheard_of']) more(`unnamed-record-as-${type}`, type, record(5), FORMAT);
   more('unnamed-record-as-notice', 'notice', record(5), BINDING);
+  // Only the exact text of a marker name selects an entry type (X-33), and a record that cannot be bound hides nothing else.
+  const marker = (name: unknown): Json => ({ body: { proto: 'qv1-r255-sha2', type: 'marker', name }, sigs: [] });
+  const NAMES: Record<string, unknown> = {
+    'array-of-a-name': ['dkg-r1-open'], 'array-of-an-object': [{}], 'object': {}, 'number': 5, 'true': true, 'empty': '', 'unknown': 'x', 'constructor': 'constructor',
+  };
+  for (const [id, name] of Object.entries(NAMES)) {
+    more(`marker-name-${id}`, 'notice', marker(name), BINDING);
+    const failed: CheckId[] = [...APPEND, 'chk.encoding.canonical'];
+    const forked = relog(honest, {}, [{ record: marker(name), type: 'notice' }]);
+    add(`marker-name-${id}/fork-beside-it`, forked, { observed: [signed(5, 1)] }, ['E_LOG_BINDING!', 'E_LOG_FORK!'], failed);
+    const dropped = relog(adv, {}, [{ record: marker(name), type: 'notice' }]);
+    add(`marker-name-${id}/broken-promise-beside-it`, dropped, { receipts: [broken] }, ['E_LOG_BINDING!', 'E_LOG_RECEIPT!'], [...failed, ...RECEIPTS]);
+  }
   const LIMITS: [string, number][] = [['trustee_accept', 2], ['trustee_decline', 1], ['dkg_justification', 4], ['keycheck', 4], ['tally_aggregate', 64],
     ['decryption_share', 16], ['trustee_compromise_report', 2], ['key_destruction', 2], ['anchor', 64], ['audit_close', 1]];
   const empty = jcs(record(0)).length;

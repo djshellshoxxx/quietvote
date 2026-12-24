@@ -182,7 +182,9 @@ class Keys {
     }
     const type = body['type'];
     if (type === 'marker') {
-      const t = MARKER_TYPE[String(body['name'])];
+      // Only the text itself: `['dkg-r1-open']` converts to a valid name, and converting an object from parseQvJson throws.
+      const name = body['name'];
+      const t = typeof name === 'string' && Object.hasOwn(MARKER_TYPE, name) ? MARKER_TYPE[name] : undefined;
       return t === undefined ? { types: [], keys: new Map() } : { types: [t], keys: this.coord };
     }
     if (type === 'roll-commit') return { types: ['roll_commit'], keys: this.coord };

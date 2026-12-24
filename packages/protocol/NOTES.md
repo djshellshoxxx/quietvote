@@ -174,7 +174,8 @@ terminal/window/steward effects remain separate from this evidence report.
   signatures over this election's manifest hash (so a waiver replayed from another election fails) -> `E_LOG_BINDING`; a control
   record in the wrong entry type -> `E_LOG_BINDING`; malformed record (unknown/extra fields) -> `E_LOG_FORMAT`; unknown action (incl.
   prototype names, case variants, QV-18's underscore spelling) -> `E_LOG_BINDING`; a `notice` entry whose body is neither a DKG
-  round marker (X-22) nor a control record -> `E_LOG_BINDING`. QV-03 §5.5 / QV-ADR-022 give extension authority to k stewards;
+  round marker (X-22) nor a control record -> `E_LOG_BINDING`; a marker name counts only as text, never what it converts to
+  (`["dkg-r1-open"]` names nothing), and a record that cannot be bound leaves every other log finding in place. QV-03 §5.5 / QV-ADR-022 give extension authority to k stewards;
   stewards are not in the QV-16 manifest, so the coordinator m-of-k stands in (ambiguity, owner to confirm).
 * **[X-34] Retroactive extension.** An authenticated `extension` sequenced after `election-close` is `E_TIME_WINDOW` (F,
   `chk.time.window` fail): QV-03 §5.5 allows extensions only before close, and the close seq is the cutoff (QV-ADR-P18-3). It is F
