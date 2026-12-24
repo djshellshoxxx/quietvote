@@ -45,7 +45,8 @@ function filePath(value: unknown, what: string): string {
   return p;
 }
 
-function parseManifest(bytes: Uint8Array): { version: string; expected: Expected[] } {
+/** `expected`: every file of the release; `client`: the part a deployment serves (client assets and the verifier page). */
+export function parseManifest(bytes: Uint8Array): { version: string; expected: Expected[]; client: Expected[] } {
   let value: unknown;
   try { value = parseQvJson(bytes); } catch { bad('not QV-JSON'); }
   const canonical = Buffer.from(jcs(value));
@@ -74,12 +75,14 @@ function parseManifest(bytes: Uint8Array): { version: string; expected: Expected
     if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 0) bad('artifact size must be a non-negative integer');
     expected.push({ path: filePath(o['name'], 'artifact name'), algo: 'sha256', hex: digest(o['sha256'], 'artifact sha256', 64), size: size as number });
   }
+  const artifactCount = expected.length;
   for (const a of list(m['client_assets'], 'client_assets')) {
     const o = record(a, 'client asset', ['path', 'sha384']);
     expected.push({ path: filePath(o['path'], 'client asset path'), algo: 'sha384', hex: digest(o['sha384'], 'client asset sha384', 96) });
   }
   // QV-19 §10.1 gives the verifier page a digest only; the web build names that file verifier.html.
   expected.push({ path: 'verifier.html', algo: 'sha256', hex: digest(record(m['verifier_page'], 'verifier_page', ['sha256'])['sha256'], 'verifier_page.sha256', 64) });
+  const client = expected.slice(artifactCount);
   for (const key of ['sbom', 'provenance']) {
     for (const a of list(m[key], key)) {
       const o = record(a, `${key} entry`, ['name', 'sha256']);
@@ -87,7 +90,7 @@ function parseManifest(bytes: Uint8Array): { version: string; expected: Expected
     }
   }
   if (expected.length > MAX_FILES || new Set(expected.map((e) => e.path)).size !== expected.length) bad('a file is listed twice');
-  return { version, expected };
+  return { version, expected, client };
 }
 
 /** Every entry under the directory, without following any symbolic link. */

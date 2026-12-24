@@ -373,3 +373,7 @@ is not met by this. `checkpoint-pin.ts` is still unconnected.
 ## Release directory check (QV-19-REQ-025, partial)
 
 `qv verify-release <dir>` checks a downloaded directory against its `release-manifest.json` (`qv-release/1`, canonical JSON, closed schema): sizes and hashes of artifacts, client assets, `verifier.html`, SBOM and provenance files; missing, unlisted and non-regular files fail (exit 1). Maintainer signatures, Sigstore and provenance are **not checked**, so it never passes: matching hashes end as exit 3 with a refusal. URLs are not fetched.
+
+## Served client check (QV-19-REQ-033, partial)
+
+`qv verify-client <url> --manifest <release-manifest.json>` fetches the entry page and every client asset the local manifest lists, compares hashes and reports page references the manifest does not list. The manifest must list `index.html` among `client_assets` (the QV-19 example does not say so), otherwise the entry page is unpinned and the check fails. Signatures are not checked, so matching bytes end as exit 3, never a pass. https only (http on loopback), no cross-origin redirects, no cookies or credentials, size, time and concurrency caps. The manifest is not fetched from the deployment.
