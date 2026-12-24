@@ -13,3 +13,6 @@ sha2 = "=0.11.3"
 [lints]
 workspace = true
 
+[[bin]]
+name = "qv-rs-adapter"
+path = "src/bin/qv-rs-adapter.rs"
