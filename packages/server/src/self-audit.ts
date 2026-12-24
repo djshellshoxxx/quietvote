@@ -8,6 +8,10 @@ export const SELF_AUDIT_INTERVAL_MS = 6 * 60 * 60 * 1000;
 export const SQLITE_QUICK_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const GROUP = 'periodic-self-audit';
 const QUICK_GROUP = 'periodic-sqlite-quick-check';
+// Control metadata. `RUN_STATE` is 'running' from startup until a clean stop; `AUDIT_PENDING` stays '1' until a sweep
+// that was owed after an unclean shutdown has covered every election.
+export const RUN_STATE = 'server_run_state';
+export const AUDIT_PENDING = 'unclean_audit_pending';
 
 export class SelfAuditScheduler {
   private readonly env: Env;
@@ -16,11 +20,31 @@ export class SelfAuditScheduler {
   private timer: NodeJS.Timeout | undefined;
   private quickTimer: NodeJS.Timeout | undefined;
   private stopped = false;
+  private marked = false;
+  private owed = false;
 
   constructor(env: Env, pool: ElectionPool, jobs: JobRunner) {
     this.env = env;
     this.pool = pool;
     this.jobs = jobs;
+  }
+
+  /** Call before startup recovery, so a process that dies from here on is seen as unclean by the next one. */
+  markRunning(): void {
+    const c = this.env.control;
+    this.owed = c.meta(RUN_STATE) === 'running' || c.meta(AUDIT_PENDING) === '1';
+    c.tx(() => {
+      if (this.owed) c.setMeta(AUDIT_PENDING, '1');
+      c.setMeta(RUN_STATE, 'running');
+    });
+    this.marked = true;
+  }
+
+  /** Call after every writer has drained, immediately before the control database closes. */
+  markStopped(): void {
+    if (!this.marked) return; // a server that never started must not erase an earlier crash's evidence
+    try { this.env.control.setMeta(RUN_STATE, 'stopped'); }
+    catch { this.env.logger.event('run_state', { outcome: 'error', error_code: 'RUN_STATE_NOT_SAVED' }); }
   }
 
   /** Called only after successful server startup. Restore already performs a full audit before publication. */
@@ -30,6 +54,7 @@ export class SelfAuditScheduler {
     this.timer.unref();
     this.quickTimer = setInterval(() => this.schedule(true), SQLITE_QUICK_CHECK_INTERVAL_MS);
     this.quickTimer.unref();
+    if (this.owed) this.schedule(false, 'unclean_start'); // QV-28-REQ-020
   }
 
   /** Stop admission first; JobRunner.stop owns cancellation/draining before storage and directory ownership close. */
@@ -41,12 +66,12 @@ export class SelfAuditScheduler {
     this.quickTimer = undefined;
   }
 
-  private schedule(quick = false): void {
+  private schedule(quick = false, trigger: 'periodic' | 'unclean_start' = 'periodic'): void {
     const group = quick ? QUICK_GROUP : GROUP;
     if (this.stopped || this.jobs.active(group) > 0 || (quick && this.jobs.active(GROUP) > 0)) return;
     try {
       this.jobs.submit(group, 1, { kind: 'self_audit', election_id: null,
-        params: { scope: 'all', trigger: 'periodic', ...(quick ? { check: 'sqlite_quick' } : {}) }, created_by: 'system' },
+        params: { scope: 'all', trigger, ...(quick ? { check: 'sqlite_quick' } : {}) }, created_by: 'system' },
         (ctl) => this.sweep(ctl, quick));
     } catch {
       this.env.logger.event(quick ? 'sqlite_quick_check_schedule' : 'self_audit_schedule',
@@ -83,6 +108,8 @@ export class SelfAuditScheduler {
       if (page.length < 100) break;
     }
     const result = { ok: mismatched === 0 && unavailable === 0, checked, mismatched, unavailable };
+    // Mismatches are already quarantined; only an election that could not be checked keeps the audit owed.
+    if (!quick && unavailable === 0) this.env.control.setMeta(AUDIT_PENDING, '0');
     this.env.control.audit('system', quick ? 'sqlite_quick_check.sweep' : 'self_audit.sweep', null, result);
     this.env.logger.event(quick ? 'sqlite_quick_check_sweep' : 'self_audit_sweep', unavailable > 0
       ? { outcome: 'error', error_code: 'SELF_AUDIT_INCOMPLETE' }
