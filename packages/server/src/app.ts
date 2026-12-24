@@ -101,7 +101,6 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
     witnessPolicy: (quorum): WitnessPolicy => ({ witnesses, quorum, noneAcknowledged: quorum === 0 }),
   };
   if (cfg.verifyWorkers > 0) env.verifier = new VerifyPool(cfg.verifyWorkers, cfg.verifyTimeoutMs);
-  cleanup.push(() => env.verifier?.close());
   control.failInterruptedIdempotency();
   for (const k of cfg.adminKeys) control.seedAdmin(keyIdOf(hexToBytes(k, 32)), hexToBytes(k, 32));
   control.revokeRemovedAdmins(new Set(cfg.adminKeys.map((k) => keyIdOf(hexToBytes(k, 32)))));
