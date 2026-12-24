@@ -143,12 +143,13 @@ def _author_keys(record: dict, manifest: dict, roll: set[str], extra: set[str]) 
 
 
 def _body_limit(kind: str, trustees: int) -> int:
-    return min(1 << 20, {'manifest': 256 << 10, 'dkg_round1': 8 << 10,
-        'dkg_round2': (16 << 10) * trustees, 'dkg_complaint': 4 << 10,
-        'key_confirm': 1 << 10, 'joint_key': (8 << 10) * trustees,
-        'roll_commit': 4 << 10, 'ballot': 256 << 10, 'ballot_audit': 256 << 10,
-        'tally_result': 16 << 10, 'anchor': 64 << 10, 'tally_aggregate': 64 << 10,
-        'decryption_share': 16 << 10, 'notice': 4 << 10}.get(kind, 1 << 10))
+    """QV-18 §5.2, column "Max body"; types not named here have 1 KiB."""
+    kib = {'manifest': 256, 'trustee_accept': 2, 'dkg_round1': 8, 'dkg_round2': 16 * trustees,
+           'dkg_complaint': 4, 'dkg_justification': 4, 'joint_key': 8 * trustees, 'keycheck': 4,
+           'roll_commit': 4, 'ballot': 256, 'ballot_audit': 256, 'notice': 4, 'tally_aggregate': 64,
+           'decryption_share': 16, 'tally_result': 16, 'trustee_compromise_report': 2,
+           'key_destruction': 2, 'anchor': 64}.get(kind, 1)
+    return min(1 << 20, kib << 10)
 
 
 def _witness_policy(manifest: dict, evidence: dict, st: Any) -> list[dict]:
@@ -278,7 +279,8 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
         try:
             if not _object(entry, {'seq', 'header_b64u', 'body_b64u'}) or entry['seq'] != seq or type(entry['seq']) is not int:
                 raise QVError('E_LOG_FORMAT', f'entry {seq}: malformed or non-gapless seq')
-            raw = b64_decode(entry['header_b64u'], url=True, max_bytes=2048)
+            # The log hashed these bytes whatever their size; decode_header refuses more than 2 KiB.
+            raw = b64_decode(entry['header_b64u'], url=True)
             leaves.append(merkle.leaf_hash(raw))
             h = decode_header(raw)
             headers[seq] = h

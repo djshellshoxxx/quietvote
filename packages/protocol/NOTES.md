@@ -85,6 +85,8 @@ safest reading was taken. Items marked **[X-n]** are spec errata (for the QV-16 
   manifest, markers and `roll-commit` (QV-18 "organizer" = QV-16 coordinator), the trustee `sign_pk` of the record's index, the roll key
   equal to `body.voter`, or the tally's own `sig.key` ("anyone"); unrecognised bodies: coordinator/trustee/caller `extraAuthorKeys`.
   Header signatures are strict Ed25519. Every violation is F (QV-18 REQ-006: server acceptance is never evidence).
+  The §5.2 body caps include the ones per trustee (`dkg_round2` 16 KiB * n, `joint_key` 8 KiB * n). The phase grammar of §5.3 step 5
+  is applied by `board.verifyLog`, so by `packages/verifier`, not here.
 * **[X-23] Witness keys.** QV-16 `bb` has only `witness_quorum`; QV-18 REQ-020 requires the manifest to carry the witness list. Added
   optional `bb.witnesses: [{name, pk}]` (Ed25519 tlog-cosignature 0x04 only; distinct names/keys, strict points, not the log key,
   quorum <= list). Trust order: manifest list (hash-pinned), else caller anchors (`log.witnesses`, reported as a caveat); the export's
@@ -117,6 +119,8 @@ safest reading was taken. Items marked **[X-n]** are spec errata (for the QV-16 
   third party (same reasoning as X-10). `verifyReceiptChain` (voter side) fails closed on the same mismatch.
 * **[X-29] Witness monotonicity.** A witness whose cosignature timestamps decrease as tree size grows is excluded from quorum counting
   with an ALARM (QV-18 §9.6 `witness_conflict` is a witness fault; one witness must not force a FAIL, nor help reach quorum).
+  `board.nonMonotoneWitnesses` decides it for the log, for `verifyLog` and for the receipt chain, over the set of signed times: the
+  order of notes and of cosignature lines is unsigned and changes nothing, and the earliest valid time of a head counts (2026-12-24).
 * **[X-30] API/codes.** `verifyElection(bundle, {log})`: `log.board` is the `board.bundleToJson` export; absent => C3 checks `not_run`
   (unchanged). New F-family codes `E_LOG_FORMAT/BINDING/CHECKPOINT/FORK/ROLLBACK/WITNESS/RECEIPT` and ALARM `E_LOG_RECEIPT_CLASH`
   (QV-16 §8 `E_LOG_*`). `verifyReceiptChain` (QV-05 §4.3): promise + inclusion + own header/voter + consistency to a later log-signed head;

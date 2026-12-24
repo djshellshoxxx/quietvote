@@ -22,6 +22,8 @@ MAX_NOTE_BYTES = 1 << 20
 MAX_SIGNATURES = 128
 ORIGIN = re.compile(r"quietvote/v1/[a-z2-7]{26}\Z")
 HEX_KEY = re.compile(r"[0-9a-f]{64}\Z")
+# The QV-18 §5.2 table. The approved suite-v1 control record (N-12/D-87) carries pause,
+# resume, invalidate and security-notice inside `notice`, so they are not header types.
 ENTRY_TYPES = frozenset({
     "manifest", "trustee_accept", "trustee_decline", "ceremony_start",
     "dkg_round1", "dkg_round2", "dkg_complaint", "dkg_justification",
@@ -29,7 +31,7 @@ ENTRY_TYPES = frozenset({
     "election_open", "ballot", "ballot_audit", "notice", "election_close",
     "tally_aggregate", "decryption_share", "tally_result",
     "trustee_compromise_report", "key_destruction", "anchor", "audit_close",
-    "election_cancel", "pause", "resume", "invalidate", "security_notice",
+    "election_cancel",
 })
 
 

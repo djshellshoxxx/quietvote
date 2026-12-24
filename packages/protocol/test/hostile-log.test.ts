@@ -10,7 +10,8 @@ for (const c of hostileLogCases()) {
     const r = await verifyElection(structuredClone(c.bundle), { log: structuredClone(c.log) });
     const findings = [...new Set(r.findings.filter((f) => f.cls !== 'L').map((f) => `${f.code}${f.cls === 'F' ? '!' : ''}`))].sort();
     const detail = JSON.stringify(r.findings.filter((f) => f.cls !== 'L'));
-    assert.deepEqual(findings, [...c.findings].sort(), detail);
+    if (c.codeOpen) assert.equal(findings.some((f) => f.endsWith('!')), c.verdict === 'FAIL', detail);
+    else assert.deepEqual(findings, [...c.findings].sort(), detail);
     assert.equal(r.verdict, c.verdict, detail);
     assert.deepEqual(Object.entries(r.checks).filter(([, s]) => s === 'fail').map(([k]) => k).sort(), [...c.failed].sort(), detail);
   });

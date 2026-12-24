@@ -5,8 +5,8 @@
 // and reported but never relax a gate).
 import { bytesToHex, ed25519IsStrictPoint, hexToBytes, isHex, jcs, sha256, utf8 } from '@quietvote/crypto';
 import {
-  MerkleTree, authorKeyId, bundleFromJson, bytesEqual, checkEntry, decodeHeader, hashLeaf, isCosignerName, logSignedHead, nonceKey, parseCheckpoint,
-  promiseFromJson, receiptFromJson, unb64, verifyConsistency, verifyLogSignature, verifyPromise, verifyReceipt, witnessStatus,
+  MerkleTree, authorKeyId, bundleFromJson, bytesEqual, checkEntry, decodeHeader, hashLeaf, isCosignerName, logSignedHead, maxBody, nonMonotoneWitnesses, nonceKey,
+  parseCheckpoint, promiseFromJson, receiptFromJson, unb64, verifyConsistency, verifyLogSignature, verifyPromise, verifyReceipt, witnessStatus,
   type Checkpoint, type EntryHeader, type EntryType, type LogBundle, type PolicyWitness, type Receipt, type WitnessPolicy,
 } from '@quietvote/board';
 import type { Finding, FindingClass } from './ballotlog.ts';
@@ -320,6 +320,7 @@ export function verifyLogStructure(
       continue;
     }
     const h = c.value;
+    if (h.bodyLen > maxBody(h.type, m.n)) F('E_LOG_FORMAT', `entry body exceeds the ${h.type} limit for ${m.n} trustees`, i);
     if (e.body === null) {
       if (!redacted.has(i)) F('E_LOG_BINDING', 'entry body missing without a recorded redaction', i);
     } else if (!bytesEqual(e.body, canon)) F('E_LOG_BINDING', 'entry body bytes differ from the canonical protocol record', i);
@@ -538,19 +539,9 @@ export function verifyWitnessing(m: Manifest, ls: LogStructure, ev: LogEvidence,
   }
   // Per-witness monotone timestamps over increasing tree sizes (QV-18 §9.6 witness_conflict). A witness that violates it
   // is excluded from counting (ALARM: a single witness must not be able to force a FAIL, nor to help reach quorum).
-  const excluded = new Set<string>();
-  const policyAll: WitnessPolicy = { witnesses: anchors, quorum: k, noneAcknowledged: false };
-  const lastTs = new Map<string, number>();
-  for (const cp of ls.checkpoints) {
-    for (const [w, ts] of witnessStatus(cp, policyAll).valid) {
-      if ((lastTs.get(w) ?? -1) > ts && !excluded.has(w)) {
-        excluded.add(w);
-        F('E_LOG_WITNESS', `witness ${w}: cosignature timestamps not monotone in tree size; witness excluded`, undefined, 'ALARM');
-      }
-      lastTs.set(w, Math.max(ts, lastTs.get(w) ?? -1));
-    }
-  }
-  const policy: WitnessPolicy = { witnesses: anchors.filter((w) => !excluded.has(w.name)), quorum: k, noneAcknowledged: false };
+  const excluded = nonMonotoneWitnesses(ls.checkpoints, { witnesses: anchors, quorum: k, noneAcknowledged: false });
+  for (const w of excluded) F('E_LOG_WITNESS', `witness ${w}: cosignature timestamps not monotone in tree size; witness excluded`, undefined, 'ALARM');
+  const policy: WitnessPolicy = { witnesses: anchors.filter((w) => !excluded.includes(w.name)), quorum: k, noneAcknowledged: false };
   const status = new Map(ls.checkpoints.map((cp) => [cp.size, witnessStatus(cp, policy)]));
   const witnessed = (cp: Checkpoint): boolean => status.get(cp.size)?.witnessed === true;
   const latest = ls.checkpoints.at(-1);
@@ -789,7 +780,9 @@ export function verifyReceiptChain(i: ReceiptChainInput): Result<{ seq: number; 
     if (k > 0) {
       const { anchors } = witnessAnchors(m, i.witnesses);
       if (anchors.length < k) return err('E_LOG_WITNESS', 'witness quorum cannot be met with trusted keys');
-      witnessed = witnessStatus(cp, { witnesses: anchors, quorum: k, noneAcknowledged: false }).witnessed;
+      // X-29: a witness whose time decreases from the receipt head to this one counts for nothing.
+      const excluded = nonMonotoneWitnesses([first.value, cp], { witnesses: anchors, quorum: k, noneAcknowledged: false });
+      witnessed = witnessStatus(cp, { witnesses: anchors.filter((w) => !excluded.includes(w.name)), quorum: k, noneAcknowledged: false }).witnessed;
       if (!witnessed) return err('E_LOG_WITNESS', 'later tree head lacks witness quorum (split view not excluded)');
     }
     return ok({ seq: rc.seq, size: cp.size, witnessed });

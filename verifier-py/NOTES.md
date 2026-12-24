@@ -12,8 +12,10 @@ vectors do not cover, not changed here because the claim or export shape is not
 pinned by a spec, or the fix belongs to the other implementation:
 
 * A receipt sample without `voter` passes here and fails `chk.receipts.sample` in TypeScript.
-* The receipt chain here also excludes a witness whose timestamp goes backwards
-  between the two heads (X-29).
+* Phase grammar (QV-18 §5.3 step 5): `qv-verify` applies all of it. Here a record that no
+  spec names passes under `trustee_accept`, `trustee_decline`, `dkg_justification` or
+  `keycheck` after the open, `ceremony_abort` after `joint_key`, `election_cancel` after the
+  close, `tally_aggregate` after `tally_result`, and `key_destruction` before `audit_close`.
 
 ## Hostile log and receipt input (2026-12-24)
 
@@ -32,6 +34,13 @@ finding codes and fatality must match, not only verdicts and named checks. Chang
   the 255-byte limit applies to trusted witness names.
 * An unreadable export leaves the witness and time gates unmet (`fail`), and an
   export of another log leaves receipts `not_run` (X-35).
+* `pause`, `resume`, `invalidate` and `security_notice` are no header types: the approved
+  control record carries those actions in `notice` (QV-18 §5.2, N-12/D-87). Before, an
+  unnamed record of an authorised author passed under them.
+* Per-type body limits follow the §5.2 table; five types had 1 KiB instead of 2 or 4 KiB.
+* A header above 2 KiB is still hashed into the tree, so it is one format error, not a fork.
+* The comparator prints input the specs do not decide as `undecided`: order of header `refs`,
+  extra members of the export, note limits, a second invalid log line, a sample without `voter`.
 * An excluded non-monotone witness is a non-fatal `E_LOG_WITNESS` finding (X-29).
 
 ## Recovered archive text/shape refusal (2026-12-02)

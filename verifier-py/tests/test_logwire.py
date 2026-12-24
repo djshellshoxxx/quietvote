@@ -126,6 +126,9 @@ class TestHeader(unittest.TestCase):
     def test_header_bounds_and_closed_versions(self):
         cases = [dict(version=0), dict(version=2), dict(origin=ORIGIN.upper()),
                  dict(entry_type="future_type"), dict(algorithm="Ed25519"),
+                 # Control actions, not header types: they travel in `notice` (N-12/D-87).
+                 dict(entry_type="pause"), dict(entry_type="resume"),
+                 dict(entry_type="invalidate"), dict(entry_type="security_notice"),
                  dict(created_at=MAX_SAFE + 1), dict(body_len=(1 << 20) + 1),
                  dict(refs=(2, 1)), dict(refs=(1, 1)), dict(refs=(MAX_SAFE + 1,)),
                  dict(signature_size=63)]

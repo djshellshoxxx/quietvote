@@ -135,7 +135,7 @@ export interface WitnessPolicy {
 }
 
 export interface WitnessStatus {
-  /** policy witness name -> cosignature timestamp, for valid cosignatures (distinct). */
+  /** policy witness name -> earliest valid cosignature timestamp (distinct keys). */
   valid: Map<string, number>;
   /** names of lines that did not verify or are not in the policy. */
   nonPolicy: string[];
@@ -145,8 +145,39 @@ export interface WitnessStatus {
 
 /** Counts valid cosignatures from distinct policy witnesses. `maxTimestamp` rejects future-dated cosigs (online use). */
 export function witnessStatus(cp: Checkpoint, policy: WitnessPolicy, maxTimestamp?: number): WitnessStatus {
-  const valid = new Map<string, number>();
-  const usedKeys = new Set<string>(); // distinct *keys*: one key listed under two names counts once
+  const { times, nonPolicy, unsupported } = observations(cp, policy, maxTimestamp);
+  const valid = new Map([...times].map(([name, ts]) => [name, Math.min(...ts)]));
+  const witnessed = policy.quorum >= 1 && valid.size >= policy.quorum;
+  return { valid, nonPolicy, unsupported, witnessed };
+}
+
+/**
+ * Policy witnesses that signed a smaller tree later than a larger one. QV-18 §9.6 calls that the witness's own fault, so
+ * callers leave it out of every quorum and never fail the log for it (protocol X-29). Note order, line order and
+ * repeated cosignatures of one size decide nothing.
+ */
+export function nonMonotoneWitnesses(checkpoints: readonly Checkpoint[], policy: WitnessPolicy): string[] {
+  const latest = new Map<string, number>();
+  const bad = new Set<string>();
+  const sizes = new Map<number, Map<string, number[]>>();
+  for (const cp of checkpoints) {
+    const at = sizes.get(cp.size) ?? new Map<string, number[]>();
+    for (const [name, ts] of observations(cp, policy).times) at.set(name, [...(at.get(name) ?? []), ...ts]);
+    sizes.set(cp.size, at);
+  }
+  for (const [, at] of [...sizes].sort(([a], [b]) => a - b)) {
+    for (const [name, ts] of at) {
+      if (Math.min(...ts) < (latest.get(name) ?? 0)) bad.add(name);
+      latest.set(name, Math.max(...ts, latest.get(name) ?? 0));
+    }
+  }
+  return [...bad].sort();
+}
+
+/** Every valid cosignature time per policy witness, whatever the order of the unsigned lines. */
+function observations(cp: Checkpoint, policy: WitnessPolicy, maxTimestamp?: number): { times: Map<string, number[]>; nonPolicy: string[]; unsupported: string[] } {
+  const times = new Map<string, number[]>();
+  const keyOwner = new Map<string, string>(); // distinct *keys*: one key listed under two names counts once
   const nonPolicy: string[] = [];
   const unsupported: string[] = [];
   for (const l of cp.lines) {
@@ -160,25 +191,23 @@ export function witnessStatus(cp: Checkpoint, policy: WitnessPolicy, maxTimestam
       unsupported.push(l.name);
       continue;
     }
-    if (valid.has(w.name) || l.sig.length !== 72 || !bytesEqual(l.keyHash, keyHash(w.name, ALG_COSIG_ED25519, w.publicKey))) {
-      if (!valid.has(w.name)) nonPolicy.push(l.name);
+    const seen = times.get(w.name);
+    if (l.sig.length !== 72 || !bytesEqual(l.keyHash, keyHash(w.name, ALG_COSIG_ED25519, w.publicKey))) {
+      if (seen === undefined) nonPolicy.push(l.name);
       continue;
     }
     const tsBytes = l.sig.slice(0, 8);
     const ts = Number(new DataView(tsBytes.buffer, tsBytes.byteOffset, 8).getBigUint64(0));
     const okSig = Number.isSafeInteger(ts) && ed25519Verify(w.publicKey, l.sig.slice(8), cosigMessage(ts, cp.text));
-    if (!okSig || (maxTimestamp !== undefined && ts > maxTimestamp)) {
-      nonPolicy.push(l.name);
-      continue;
-    }
     const kid = `${w.alg}:${Array.from(w.publicKey, (b) => b.toString(16).padStart(2, '0')).join('')}`;
-    if (usedKeys.has(kid)) {
-      nonPolicy.push(l.name);
+    const owner = keyOwner.get(kid) ?? w.name;
+    if (!okSig || (maxTimestamp !== undefined && ts > maxTimestamp) || owner !== w.name) {
+      if (seen === undefined) nonPolicy.push(l.name);
       continue;
     }
-    usedKeys.add(kid);
-    valid.set(w.name, ts);
+    keyOwner.set(kid, w.name);
+    if (seen === undefined) times.set(w.name, [ts]);
+    else if (!seen.includes(ts)) seen.push(ts);
   }
-  const witnessed = policy.quorum >= 1 && valid.size >= policy.quorum;
-  return { valid, nonPolicy, unsupported, witnessed };
+  return { times, nonPolicy, unsupported };
 }

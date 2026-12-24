@@ -2,8 +2,11 @@
 // test/hostile-log.test.ts runs it on the TypeScript verifier, scripts/compare-verifiers.ts on both verifiers.
 // The cases start from the public log-layer fixtures; the fixture log key (a test key) signs what an operator could sign.
 import { readFileSync } from 'node:fs';
-import { ed25519Sign, type Ed25519Keypair } from '@quietvote/crypto';
-import { MerkleTree, b64, promiseMessage, receiptToJson, signCheckpoint, signPromise, unb64, unb64u, type ReceiptJson } from '@quietvote/board';
+import { bytesToHex, ed25519Sign, jcs, sha256, utf8, type Ed25519Keypair } from '@quietvote/crypto';
+import {
+  MerkleTree, authorKeyId, b64, b64u, bodyDigest, cosignLine, encodeHeader, promiseMessage, receiptToJson, signCheckpoint, signPromise,
+  signedBytes, unb64, unb64u, type EntryHeader, type ReceiptJson,
+} from '@quietvote/board';
 import type { CheckId, ElectionBundle, LogEvidence } from '../../src/index.ts';
 import { kp } from './sim.ts';
 
@@ -20,6 +23,8 @@ export interface HostileCase {
   /** Exact set of findings outside class L, as `CODE` or, for a fatal one, `CODE!`. */
   findings: string[];
   failed: CheckId[];
+  /** The text rejects this input but names no finding code: verdict and failed checks must agree, codes may differ. */
+  codeOpen?: true;
 }
 
 export const logKey: Ed25519Keypair = kp(SEED, 'log');
@@ -31,6 +36,77 @@ function view(prefix: string): View {
   const tree = new MerkleTree();
   for (const e of board['entries']) tree.appendLeaf(unb64u(e.header_b64u)!);
   return { bundle, board, tree, origin: board['origin'] as string };
+}
+
+const KEYS = ['coord', 'trustee1', 'trustee2', 'voter0', 'voter1', 'voter2', 'voter3', 'w1', 'w2', 'w3'].map((n) => ({ name: n, key: kp(SEED, n) }));
+const keyOf = (name: string): Ed25519Keypair => KEYS.find((k) => k.name === name)!.key;
+const authorOf = (id: Uint8Array): Ed25519Keypair => KEYS.find((k) => bytesToHex(authorKeyId('ed25519', k.key.publicKey)) === bytesToHex(id))!.key;
+
+interface HeaderEdit {
+  header?: Partial<Omit<EntryHeader, 'type'>> & { type?: string };
+  /** Changes the signature after signing. */
+  sig?: (s: Uint8Array) => Uint8Array;
+}
+/**
+ * The log an operator with the log key could have built instead: headers changed and signed again by their author,
+ * records appended at the end, all heads signed again by the log and the same witnesses at the same times.
+ */
+function relog(v: View, edits: Record<number, HeaderEdit>, append: { record: Json; type: string }[] = []): View {
+  const bundle = structuredClone(v.bundle);
+  const board = structuredClone(v.board);
+  const tree = new MerkleTree();
+  const seal = (h: EntryHeader, key: Ed25519Keypair, sig = (s: Uint8Array): Uint8Array => s): Uint8Array =>
+    encodeHeader({ ...h, sig: sig(ed25519Sign(key.secretKey, signedBytes(h))) });
+  for (const e of board['entries']) {
+    const edit = edits[e.seq as number];
+    if (edit !== undefined) {
+      const h = decode(unb64u(e.header_b64u)!);
+      e.header_b64u = b64u(seal({ ...h, ...(edit.header as Partial<EntryHeader>) }, authorOf(h.author), edit.sig));
+    }
+    tree.appendLeaf(unb64u(e.header_b64u)!);
+  }
+  for (const a of append) {
+    const seq = tree.size;
+    const body = jcs(a.record);
+    const key = keyOf('coord');
+    const bytes = seal({
+      v: 1, origin: v.origin, type: a.type as never, author: authorKeyId('ed25519', key.publicKey), authorAlg: 'ed25519',
+      authorNonce: sha256(utf8(`hostile-${seq}`)).slice(0, 16), createdAt: 1_793_000_000, bodyLen: body.length, bodyDigest: bodyDigest(body),
+      refs: [], sig: new Uint8Array(0),
+    }, key);
+    tree.appendLeaf(bytes);
+    board['entries'].push({ seq, header_b64u: b64u(bytes), body_b64u: b64u(body) });
+    (bundle.log as Json[]).push({ seq, entry: a.record });
+  }
+  const last = (board['checkpoints'] as string[]).at(-1)!;
+  const old: [string, number][] = (board['checkpoints'] as string[]).map((n) => [n, Number(n.split('\n')[1])]);
+  if (append.length > 0) old.push([last, tree.size]);
+  board['checkpoints'] = old.map(([n, size]) => {
+    let note = signCheckpoint(v.origin, size, tree.root(size), logKey.secretKey, logKey.publicKey);
+    const text = note.slice(0, note.indexOf('\n\n') + 1);
+    for (const line of n.split('\n').slice(5, -1)) {
+      const [, name, payload] = line.split(' ') as [string, string, string];
+      const w = keyOf(name);
+      note += cosignLine(name, w.secretKey, w.publicKey, text, Number(new DataView(unb64(payload)!.buffer).getBigUint64(4)));
+    }
+    return note;
+  });
+  board['tree_size'] = tree.size;
+  board['root_b64'] = b64(tree.root());
+  return { bundle, board, tree, origin: v.origin };
+}
+
+/** Header fields without any judgement, so that a case may start from any bytes the encoder can write. */
+function decode(bytes: Uint8Array): EntryHeader {
+  const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let at = 0;
+  const take = (n: number): Uint8Array => bytes.slice(at, (at += n));
+  const u16 = (): number => (at += 2, d.getUint16(at - 2));
+  const u64 = (): number => (at += 8, Number(d.getBigUint64(at - 8)));
+  const str = (): string => new TextDecoder().decode(take(u16()));
+  const h = { v: u16(), origin: str(), type: str() as EntryHeader['type'], author: take(32), authorAlg: str(), authorNonce: take(16), createdAt: u64(), bodyLen: u64(), bodyDigest: take(32) };
+  const refs = Array.from({ length: u16() }, u64);
+  return { ...h, refs, sig: take(u16()) };
 }
 
 /** An export that cannot be read leaves every gate of the manifest unmet as well (QV-34 §9.1 #5, X-25). */
@@ -162,6 +238,74 @@ export function hostileLogCases(): HostileCase[] {
   add('observed-ahead/junk-line-first', honest, { observed: [ahead.replace('\n\n', '\n\njunk\n')] }, ['E_LOG_ROLLBACK!'], APPEND);
   add('observed-junk/unsigned', honest, { observed: [ahead.replace('\n900\n', '\n901\n') + 'junk\n', 'junk', '', null as never, 5 as never] });
   older['receipt'].inclusion.checkpoint_note = `${ahead}junk\n`;
+  // ---- witness times: a set of signed observations, so the order of the unsigned lines and notes decides nothing (X-25, X-29)
+  const cosigned = (note: string, by: [name: string, shift: number][]): string => {
+    const text = note.slice(0, note.indexOf('\n\n') + 1);
+    const [own, w] = note.split('\n').slice(4) as [string, string];
+    const ts = Number(Buffer.from(w.split(' ')[2]!, 'base64').readBigUInt64BE(4));
+    return `${text}\n${own}\n${by.map(([n, shift]) => cosignLine(n, keyOf(n).secretKey, keyOf(n).publicKey, text, ts + shift)).join('')}`;
+  };
+  const YEAR = 365 * 86_400;
+  const [setup, open, close, tally] = heads as [string, string, string, string];
+  const times = (id: string, notes: string[], findings: string[] = [], failed: CheckId[] = []): void => add(`witness-times/${id}`, honest, { board: { ...honest.board, checkpoints: notes } }, findings, failed);
+  times('cosigned-again-later', [setup, open, cosigned(close, [['w1', 0], ['w2', 0], ['w1', 60], ['w2', 60]]), tally]);
+  times('cosigned-again-later-line-first', [setup, open, cosigned(close, [['w1', 60], ['w2', 60], ['w1', 0], ['w2', 0]]), tally]);
+  const twice = [cosigned(tally, [['w1', YEAR], ['w2', YEAR]]), tally];
+  times('last-head-in-two-notes', [setup, open, close, ...twice]);
+  times('last-head-in-two-notes-reversed', [setup, open, close, ...twice.reverse()]);
+  const later = [cosigned(close, [['w1', YEAR], ['w2', YEAR]]), close];
+  times('close-head-in-two-notes', [setup, open, ...later, cosigned(tally, [['w1', 2 * YEAR], ['w2', 2 * YEAR]])]);
+  times('close-head-in-two-notes-reversed', [setup, open, ...later.reverse(), cosigned(tally, [['w1', 2 * YEAR], ['w2', 2 * YEAR]])]);
+  const all: [string, number][] = [['w1', 0], ['w2', 0], ['w3', 0]];
+  times('one-witness-backwards', [cosigned(setup, all), cosigned(open, [['w1', YEAR], ['w2', 0], ['w3', 0]]), cosigned(close, all), cosigned(tally, all)], ['E_LOG_WITNESS']);
+
+  // ---- entry headers (QV-18 §5.1, §5.2)
+  const FORMAT = ['E_LOG_FORMAT!'];
+  const BINDING = ['E_LOG_BINDING!'];
+  const at = (id: string, e: HeaderEdit, findings: string[] = [], seq = 18): void => {
+    const v = relog(honest, { [seq]: e });
+    add(`entry/${id}`, v, {}, findings, findings.length === 0 ? [] : APPEND);
+    if (findings.length > 0) cases.at(-1)!.codeOpen = true;
+  };
+  // An unnamed record is reported as non-canonical (class L) by both verifiers; only the log findings are listed here.
+  const more = (id: string, type: string, record: Json, findings: string[] = []): void => {
+    const v = relog(honest, {}, [{ record, type }]);
+    add(`entry/${id}`, v, {}, findings, [...(findings.length === 0 ? [] : APPEND), 'chk.encoding.canonical']);
+    cases.at(-1)!.codeOpen = true;
+  };
+  at('signed-again', {});
+  at('refs-ascending', { header: { refs: [1, 2] } });
+  at('refs-self', { header: { refs: [18] } }, FORMAT);
+  at('refs-forward', { header: { refs: [1, 19] } }, FORMAT);
+  at('author-alg-other', { header: { authorAlg: 'ml-dsa-44' } }, FORMAT);
+  at('author-alg-empty', { header: { authorAlg: '' } }, FORMAT);
+  at('version-2', { header: { v: 2 } }, FORMAT);
+  at('type-unknown', { header: { type: 'ballot2' } }, FORMAT);
+  at('type-other', { header: { type: 'ballot_audit' } }, BINDING);
+  at('origin-other', { header: { origin: `quietvote/v1/${'a'.repeat(26)}` } }, FORMAT);
+  at('origin-malformed', { header: { origin: 'quietvote/v1/A' } }, FORMAT);
+  at('signature-63-bytes', { sig: (s) => s.slice(0, 63) }, FORMAT);
+  at('signature-65-bytes', { sig: (s) => new Uint8Array([...s, 0]) }, FORMAT);
+  at('signature-empty', { sig: () => new Uint8Array(0) }, FORMAT);
+  at('signature-wrong', { sig: (s) => s.map((x, i) => (i === 40 ? x ^ 1 : x)) }, FORMAT);
+  at('body-len-other', { header: { bodyLen: 5 } }, BINDING);
+  at('body-len-over-1-mib', { header: { bodyLen: (1 << 20) + 1 } }, FORMAT);
+  at('body-len-over-the-type', { header: { bodyLen: (256 << 10) + 1 } }, FORMAT);
+  at('header-over-2-kib', { header: { refs: Array.from({ length: 256 }, () => 1) } }, FORMAT);
+  const record = (pad: number): Json => ({ body: { proto: 'qv1-r255-sha2', type: 'unknown-to-both', pad: 'x'.repeat(pad) } });
+  for (const type of ['pause', 'resume', 'invalidate', 'security_notice', 'unheard_of']) more(`unnamed-record-as-${type}`, type, record(5), FORMAT);
+  more('unnamed-record-as-notice', 'notice', record(5), BINDING);
+  const LIMITS: [string, number][] = [['trustee_accept', 2], ['trustee_decline', 1], ['dkg_justification', 4], ['keycheck', 4], ['tally_aggregate', 64],
+    ['decryption_share', 16], ['trustee_compromise_report', 2], ['key_destruction', 2], ['anchor', 64], ['audit_close', 1]];
+  const empty = jcs(record(0)).length;
+  for (const [type, kib] of LIMITS) {
+    // at the limit only for types that QV-18 §5.2 admits after the tally, where these records are appended
+    if (['decryption_share', 'trustee_compromise_report', 'anchor', 'audit_close'].includes(type)) more(`body-at-limit-${type}`, type, record(kib * 1024 - empty));
+    more(`body-over-limit-${type}`, type, record(kib * 1024 - empty + 1), FORMAT);
+  }
+  // caps that grow with the number of trustees (2 here); at the limit these setup types are refused after the open anyway
+  more('body-over-limit-dkg_round2', 'dkg_round2', record(2 * 16 * 1024 - empty + 1), FORMAT);
+  more('body-over-limit-joint_key', 'joint_key', record(2 * 8 * 1024 - empty + 1), FORMAT);
   add('receipt-head-ahead/junk-line', honest, { receipts: [older as never] }, ['E_LOG_ROLLBACK!'], RECEIPTS);
   return cases;
 }
@@ -175,7 +319,16 @@ export function undecidedLogCases(): { id: string; question: string; bundle: Ele
   const note = (id: string, question: string, lines: string): ReturnType<typeof undecidedLogCases>[number] =>
     ({ id, question, bundle, log: { board: { ...board, checkpoints: [head! + lines, ...rest] } } });
   const junk = (bytes: number): string => `\u2014 someone ${b64(new Uint8Array(bytes))}\n`;
+  const refs = (id: string, list: number[]): ReturnType<typeof undecidedLogCases>[number] => {
+    const v = relog(view(''), { 18: { header: { refs: list } } });
+    return { id, question: 'must header refs be ascending and unique (QV-18 §5.1: `[uint]`)?', bundle: v.bundle, log: { board: v.board } };
+  };
   return [
+    refs('entry-refs-descending', [2, 1]),
+    refs('entry-refs-repeated', [1, 1]),
+    { id: 'export-extra-member', question: 'reject an unknown member of the export (QV-09 lets responses gain members, QV-34 check 13 closes schemas)?', bundle, log: { board: { ...board, note: '' } } },
+    { id: 'export-entry-extra-member', question: 'the same for one entry of the export?', bundle,
+      log: { board: { ...board, entries: (board['entries'] as Json[]).map((e, i) => (i === 18 ? { ...e, note: '' } : e)) } } },
     { id: 'receipt-without-holder', question: 'does an honoured receipt pass when nobody is named as its holder?', bundle, log: { board, receipts: [claim as never] } },
     note('export-head-129-signature-lines', 'which limit on signature lines (C2SP: SHOULD have one, MUST accept 16)?', junk(68).repeat(129)),
     note('export-head-9000-byte-signature', 'which limit on one signature?', junk(9000)),
@@ -190,3 +343,4 @@ export function resign(r: ReceiptJson, delay: number): ReceiptJson {
   const sig = ed25519Sign(logKey.secretKey, promiseMessage(r.origin, r.seq, unb64(r.leaf_hash)!, r.sequenced_at, deadline));
   return { ...r, checkpoint_deadline: deadline, promise_sig: b64(sig) };
 }
+

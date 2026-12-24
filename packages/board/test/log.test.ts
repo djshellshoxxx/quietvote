@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ed25519Keypair } from '@quietvote/crypto';
 import {
-  BoardLog, MemoryBoardStore, authorKeyId, b64, buildEntry, checkBrokenPromise, checkFork, checkInconsistent, decodeHeader,
-  encodeHeader, isCosignerName, logSignedHead, parseCheckpoint, promiseFromJson, receiptFromJson, receiptToJson, signCheckpoint, toHex, utf8, verifyConsistency,
+  BoardLog, MemoryBoardStore, authorKeyId, b64, buildEntry, checkBrokenPromise, checkEntry, checkFork, checkInconsistent, decodeHeader,
+  encodeHeader, isCosignerName, logSignedHead, maxBody, nonMonotoneWitnesses, parseCheckpoint, promiseFromJson, receiptFromJson, receiptToJson, signCheckpoint, toHex, utf8, verifyConsistency,
   verifyInclusion, verifyLogSignature, verifyPinAdvance, verifyPromise, verifyReceipt, witnessStatus, hashLeaf, grammarStep, newGrammar,
+  type Checkpoint,
 } from '../src/index.ts';
 import { LOG, NOW, ORG, ORIGIN, POLICY, W1, W2, W3, cosign, kp, mk, newLog, register, resolveAuthorKey, seedBytes } from './helpers.ts';
 
@@ -251,6 +252,50 @@ test('signed notes: key names follow C2SP, and unsigned lines cannot discard a l
   for (const n of ['', 'junk', '\n\n', note.replace('\n7\n', '\n8\n'), note.replace('\n\n', '\nx\n\n')]) assert.equal(logSignedHead(n, ORIGIN, LOG.publicKey), undefined);
 });
 
+test('witness times that decrease with tree size: order of notes and lines is irrelevant, equal sizes never conflict', () => {
+  const head = (size: number, times: [w: typeof W1, name: string, ts: number][]): Checkpoint => {
+    const note = signCheckpoint(ORIGIN, size, new Uint8Array(32).fill(size), LOG.secretKey, LOG.publicKey);
+    const p = parseCheckpoint(note + times.map(([w, name, ts]) => cosign(note, w, name, ts)).join(''));
+    if (!p.ok) throw new Error('fixture');
+    return p.value;
+  };
+  const check = (cps: Checkpoint[], expected: string[]): void => {
+    assert.deepEqual(nonMonotoneWitnesses(cps, POLICY), expected);
+    assert.deepEqual(nonMonotoneWitnesses([...cps].reverse(), POLICY), expected);
+  };
+  check([], []);
+  check([head(1, [[W1, 'w1', 10], [W2, 'w2', 10]]), head(2, [[W1, 'w1', 10], [W2, 'w2', 9]])], ['w2']);
+  check([head(1, [[W1, 'w1', 10]]), head(2, []), head(3, [[W1, 'w1', 9]])], ['w1']);
+  check([head(2, [[W1, 'w1', 30]]), head(2, [[W1, 'w1', 10]]), head(3, [[W1, 'w1', 30]])], []);
+  check([head(2, [[W1, 'w1', 30], [W1, 'w1', 10]]), head(3, [[W1, 'w1', 20]])], ['w1']);
+  check([head(1, [[W1, 'w1', 10]]), head(2, [[W3, 'w1', 5]])], []); // not signed by w1
+});
+
+test('entry limits of QV-18 §5.2 that need context: caps per trustee, empty refs of ballot_audit', () => {
+  assert.deepEqual([maxBody('dkg_round2', 2), maxBody('joint_key', 2), maxBody('keycheck', 2)], [32_768, 16_384, 4096]);
+  assert.deepEqual([maxBody('dkg_round2', 64), maxBody('dkg_round2', 65), maxBody('joint_key', 200)], [1 << 20, 1 << 20, 1 << 20]);
+  const check = (type: 'ballot' | 'ballot_audit', refs: number[]): string => {
+    const e = mk(type, ORG, 'b', refs);
+    const r = checkEntry(e.headerBytes, e.body, ORIGIN, resolveAuthorKey, 9);
+    return r.ok ? 'ok' : r.error.code;
+  };
+  assert.deepEqual([check('ballot_audit', []), check('ballot_audit', [1]), check('ballot', [1]), check('ballot', [9])],
+    ['ok', 'QV_BOARD_MALFORMED', 'ok', 'QV_BOARD_GRAMMAR']);
+});
+
+test('two honest heads and a junk proof satisfy checkInconsistent, so its result accuses nobody (errata E-005)', () => {
+  const { log } = newLog();
+  prelude(log);
+  const a = log.checkpoint();
+  assert.ok(add(log, 'ballot').r.ok);
+  const b = log.checkpoint();
+  assert.ok(a.ok && b.ok);
+  if (!a.ok || !b.ok) return;
+  assert.ok(checkInconsistent(a.value, b.value, [], LOG.publicKey).ok);
+  assert.ok(checkInconsistent(a.value, b.value, [new Uint8Array(32)], LOG.publicKey).ok);
+  assert.equal(checkFork(a.value, b.value, LOG.publicKey).ok, false);
+});
+
 test('witness cosignatures: quorum, distinctness, forgery, wrong key, non-policy, unsupported alg', () => {
   const { log } = newLog();
   prelude(log);
@@ -289,6 +334,17 @@ test('witness cosignatures: quorum, distinctness, forgery, wrong key, non-policy
   const ml = { ...POLICY, witnesses: [{ name: 'w1', alg: 'mldsa44' as const, publicKey: W1.publicKey }], quorum: 1 };
   const withC1 = parseCheckpoint(note.value + c1);
   assert.ok(withC1.ok && !witnessStatus(withC1.value, ml).witnessed && witnessStatus(withC1.value, ml).unsupported.length === 1);
+  // a witness that cosigned again later: the earliest valid time counts, whatever the order of the unsigned lines
+  const again = [cosign(note.value, W1, 'w1', NOW + 60), cosign(note.value, W1, 'w1', NOW), cosign(note.value, W3, 'w1', NOW - 60)];
+  for (const lines of [again, [...again].reverse()]) {
+    const twice = parseCheckpoint(note.value + lines.join(''));
+    assert.ok(twice.ok);
+    assert.deepEqual([...witnessStatus(twice.value, POLICY).valid], [['w1', NOW]]);
+    assert.deepEqual([...witnessStatus(twice.value, POLICY, NOW + 30).valid], [['w1', NOW]]);
+  }
+  const twoNames = { ...POLICY, witnesses: [...POLICY.witnesses.slice(1), { name: 'w9', alg: 'ed25519' as const, publicKey: W2.publicKey }] };
+  const sameKey = parseCheckpoint(note.value + cosign(note.value, W2, 'w2') + cosign(note.value, W2, 'w9'));
+  assert.ok(sameKey.ok && !witnessStatus(sameKey.value, twoNames).witnessed, 'one key under two names counts once');
   // quorum 0 is never "witnessed"
   assert.ok(withC1.ok && !witnessStatus(withC1.value, { ...POLICY, quorum: 0 }).witnessed);
 });

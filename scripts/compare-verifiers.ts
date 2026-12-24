@@ -22,6 +22,8 @@ type Case = {
   /** Exact findings outside class L, `CODE!` when fatal. */
   findings?: string[];
   /** The spec does not decide this input: both outcomes are printed and never counted as agreement. */
+  /** The spec names no finding code for this rejection: only the verdict and the checks must agree. */
+  codeOpen?: true;
   undecided?: string;
 };
 
@@ -83,8 +85,8 @@ for (const v of vectors) {
   }
   cases.push(c);
 }
-for (const { id, bundle, log, verdict, failed, findings } of hostileLogCases()) {
-  cases.push({ id: `hostile-log/${id}`, group: 'hostile-log', bundle, log, findings, rejection: { verdict, error: '', failed_checks: failed } });
+for (const { id, bundle, log, verdict, failed, findings, codeOpen } of hostileLogCases()) {
+  cases.push({ id: `hostile-log/${id}`, group: 'hostile-log', bundle, log, findings, ...(codeOpen && { codeOpen }), rejection: { verdict, error: '', failed_checks: failed } });
 }
 for (const { id, bundle, log, question } of undecidedLogCases()) cases.push({ id: `undecided/${id}`, group: 'hostile-log', bundle, log, undecided: question });
 
@@ -141,7 +143,7 @@ for (let i = 0; i < cases.length; i++) {
       };
       for (const label of ['TS', 'Python'] as const) {
         const got = [...new Set(seen[label])].sort();
-        if (!isDeepStrictEqual(got, want)) differences.push(`${label}: findings ${got.join(',') || 'none'}, expected ${want.join(',') || 'none'}`);
+        if (!c.codeOpen && !isDeepStrictEqual(got, want)) differences.push(`${label}: findings ${got.join(',') || 'none'}, expected ${want.join(',') || 'none'}`);
       }
     }
     for (const [label, report] of [['TS', ts], ['Python', pr]] as const) {

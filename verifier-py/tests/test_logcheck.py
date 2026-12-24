@@ -12,9 +12,9 @@ import unittest
 from qv_verifier import ed25519, merkle, qvjson
 from qv_verifier.election import State, verify_bundle
 from qv_verifier.errors import QVError
-from qv_verifier.logcheck import verify_into
+from qv_verifier.logcheck import _body_limit, verify_into
 from qv_verifier.logio import load_json, vector_input
-from qv_verifier.logwire import b64_decode, body_digest, decode_header, key_id
+from qv_verifier.logwire import ENTRY_TYPES, b64_decode, body_digest, decode_header, key_id
 from qv_verifier.runner import _run_log_vector
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -154,6 +154,17 @@ class TestStableLog(unittest.TestCase):
         self.assertIn('NOT WITNESSED', ' '.join(with_extra.notes))
         # This is only board authentication; unrecognised core record semantics
         # are not converted into a valid election or an authority decision.
+
+    def test_body_limits_are_the_table_of_qv18_section_5_2(self):
+        kib = {'manifest': 256, 'trustee_accept': 2, 'trustee_decline': 1, 'ceremony_start': 1, 'dkg_round1': 8,
+               'dkg_round2': 16 * 3, 'dkg_complaint': 4, 'dkg_justification': 4, 'key_confirm': 1, 'joint_key': 8 * 3,
+               'keycheck': 4, 'ceremony_abort': 1, 'roll_commit': 4, 'election_open': 1, 'ballot': 256,
+               'ballot_audit': 256, 'notice': 4, 'election_close': 1, 'tally_aggregate': 64, 'decryption_share': 16,
+               'tally_result': 16, 'trustee_compromise_report': 2, 'key_destruction': 2, 'anchor': 64,
+               'audit_close': 1, 'election_cancel': 1}
+        self.assertEqual(set(kib), ENTRY_TYPES)
+        self.assertEqual({kind: _body_limit(kind, 3) >> 10 for kind in ENTRY_TYPES}, kib)
+        self.assertEqual(_body_limit('dkg_round2', 65), 1 << 20)
 
     def test_author_nonce_replay_is_rejected_even_with_valid_header_signature(self):
         self.board['entries'][18] = {**copy.deepcopy(self.board['entries'][17]), 'seq': 18}
