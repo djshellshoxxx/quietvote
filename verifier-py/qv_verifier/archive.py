@@ -171,13 +171,37 @@ def load_archive(path: Path) -> dict:
         raise _invalid('malformed archive content') from exc
 
 
+def load_archive_bytes(data: bytes) -> dict:
+    """Return the full JSON-equivalent verifier input from in-memory ``.qvb`` bytes."""
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        raise _invalid('archive input must be bytes')
+    raw = bytes(data)
+    if len(raw) > MAX_JSON_BYTES:
+        raise _invalid('archive exceeds byte limit')
+    try:
+        return _parse_members(_members(io.BytesIO(raw)))
+    except QVError as exc:
+        if exc.code == 'E_ARCHIVE':
+            raise
+        raise _invalid(f'{exc.code}: {exc.detail}') from exc
+    except (KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise _invalid('malformed archive content') from exc
+
+
 def _load(path: Path) -> dict:
-    flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
+    nofollow = getattr(os, 'O_NOFOLLOW', 0)
+    if not nofollow and stat.S_ISLNK(os.lstat(path).st_mode):
+        raise OSError('refusing symbolic link archive input')
+    flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | nofollow | getattr(os, 'O_BINARY', 0)
     with os.fdopen(os.open(path, flags), 'rb') as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_JSON_BYTES:
             raise _invalid('expected a bounded regular archive file')
         files = _members(stream)
+    return _parse_members(files)
+
+
+def _parse_members(files: dict[str, bytes]) -> dict:
     descriptor = qvjson.parse(files['bundle.json'])
     policy = qvjson.parse(files['witness/policy.json'])
     election = qvjson.parse(files['election.json'])

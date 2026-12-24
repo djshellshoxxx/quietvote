@@ -74,8 +74,6 @@ def _multi(contest: dict, counts: dict) -> dict:
         return {"kind": "winners", "winners": above + at_cut[:seats], "reason": "tie-break"}
     if tb["type"] == "declare-tie":
         return {"kind": "tie", "winners": above, "tied": at_cut}
-    if tb["type"] == "status-quo" and tb.get("option") in at_cut and seats == 1:
-        return {"kind": "winners", "winners": above + [tb["option"]], "reason": "tie-break"}
     raise QVError("E_RULES", f"tie_break {tb['type']!r} cannot resolve this tie")
 
 
