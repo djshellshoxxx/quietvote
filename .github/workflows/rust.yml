@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - 'rust/**'
+      - 'test-vectors/**'
+      - 'scripts/conformance/**'
       - 'docs/34-test-vectors-conformance.md'
       - '.github/workflows/rust.yml'
   push:
@@ -18,6 +20,8 @@ on:
       - main
     paths:
       - 'rust/**'
+      - 'test-vectors/**'
+      - 'scripts/conformance/**'
       - 'docs/34-test-vectors-conformance.md'
       - '.github/workflows/rust.yml'
   merge_group:
@@ -67,6 +71,13 @@ jobs:
         run: bash scripts/test-mock-guard.sh
       - name: Mock absent from the release dependency graph
         run: bash scripts/check-no-mock-in-graph.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: The Rust adapter claims no profile it does not pass
+        run: |
+          cargo build -j 2 --locked -q -p quietvote-core --bin qv-rs-adapter
+          node ../scripts/conformance/check-claims.mjs --tree ../test-vectors/v1 -- target/debug/qv-rs-adapter
       - name: Conformance digest check on the bundled subset
         run: |
           F=crates/quietvote-conformance/fixtures/vectors
