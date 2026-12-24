@@ -217,6 +217,11 @@ export class ElectionRuntime {
   }
 
   /** Synchronous gate also protects direct BoardLog signing and duplicate receipt paths. */
+  /** Whether this election may currently sign and publish (rollback guard passed, not quarantined). */
+  maySign(): boolean {
+    return this.signaturesAllowed();
+  }
+
   private signaturesAllowed(): boolean {
     try {
       return this.signingReady && !this.poisoned && this.env.control.election(this.id) !== undefined &&

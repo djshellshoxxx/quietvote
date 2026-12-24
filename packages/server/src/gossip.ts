@@ -205,7 +205,7 @@ export async function acquireStartupAnchors(env: Env, rt: ElectionRuntime, fresh
   return complete;
 }
 
-const witnessJudge = (env: Env): Judge => (rt, cp, note) => ({ evidence: judge(env, rt, cp, note, 'outbound').assessment.evidence !== undefined });
+export const witnessJudge = (env: Env): Judge => (rt, cp, note) => ({ evidence: judge(env, rt, cp, note, 'outbound').assessment.evidence !== undefined });
 
 // ---------------------------------------------------------------------------------------------------- outbound
 
