@@ -8,11 +8,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from qv_verifier import ed25519, merkle, qvjson
 from qv_verifier.election import State, verify_bundle
 from qv_verifier.errors import QVError
-from qv_verifier.logcheck import _body_limit, verify_into
+from qv_verifier.logcheck import _body_limit, _witness_policy, verify_into
 from qv_verifier.logio import load_json, vector_input
 from qv_verifier.logwire import ENTRY_TYPES, b64_decode, body_digest, decode_header, key_id
 from qv_verifier.runner import _run_log_vector
@@ -223,6 +224,61 @@ class TestStableLog(unittest.TestCase):
                         self.assertEqual(report['verdict'], 'FAIL' if fatal else 'PASS')
                         self.assertEqual(report['checks']['chk.receipts.sample'], 'fail')
                         self.assertEqual({(f['code'], f['fatal']) for f in report['findings']}, {('E_LOG_RECEIPT', fatal)})
+
+    def test_every_signed_promise_in_a_sample_is_judged(self):
+        vectors = {v['id']: v for v in read('vectors.json')['vectors']}
+        for name in ('receipt-tail-dropped', 'receipt-broken-promise-dropped-revote'):
+            bundle, evidence = vector_input(TREE, vectors[name]['input'])
+            broken = evidence['receipts'][0]['receipt']
+            kept = vector_input(TREE, vectors['receipt-inclusion-older-head']['input'])[1]['receipts'][0]['receipt']
+            for label, sample in {
+                'around null': {**broken, 'receipt': None},
+                'around junk': {**broken, 'receipt': {**broken, 'promise_sig': ''}},
+                'around another promise': {**broken, 'receipt': kept},
+                'inside another promise': {**kept, 'receipt': broken},
+            }.items():
+                for where in ('claim', 'export'):
+                    with self.subTest(vector=name, sample=label, where=where):
+                        evidence['receipts'] = [sample] if where == 'claim' else []
+                        evidence['board']['receipts'] = [sample] if where == 'export' else []
+                        report = verify_bundle(bundle, log=evidence)
+                        self.assertEqual(report['verdict'], 'FAIL')
+                        self.assertTrue(any(f['code'] == 'E_LOG_RECEIPT' and f['fatal'] for f in report['findings']))
+
+    def test_repeated_evidence_adds_no_curve_work_and_no_long_report(self):
+        def run(copies):
+            board = {**self.board, 'checkpoints': self.board['checkpoints'] * copies, 'receipts': [0] * copies}
+            with mock.patch.object(ed25519, 'verify', wraps=ed25519.verify) as verify:
+                report = verify_bundle(self.bundle, log={'board': board, 'observed': [''] * copies})
+            self.assertEqual(report['verdict'], 'PASS')
+            return verify.call_count, len(report['findings']), len(report['notes'])
+        checks, _, _ = run(1)
+        many, findings, notes = run(200)
+        self.assertEqual(many, checks)
+        self.assertLess(findings, 50)
+        self.assertLess(notes, 50)
+
+    def test_who_may_count_as_a_witness(self):
+        listed = self.bundle['manifest']['body']['bb']['witnesses']
+        bb = {'log_pk': self.bundle['manifest']['body']['bb']['log_pk']}
+        def judge(bb, evidence):
+            st = State()
+            return [w['name'] for w in _witness_policy({'bb': bb}, evidence, st)], len(st.findings)
+        names = [w['name'] for w in listed]
+        # The signed schema admits these names, C2SP does not: such a witness never signs, and that is no fault of the log.
+        for name in ('w\x01x', 'w\x85x'):
+            with self.subTest(manifest_name=name):
+                self.assertEqual(judge({**bb, 'witnesses': [{**listed[0], 'name': name}, *listed[1:]]}, {}), (names[1:], 0))
+        # A list from the caller is taken as a whole or not at all (X-23).
+        self.assertEqual(judge(bb, {'witnesses': listed}), (names, 0))
+        self.assertEqual(judge(bb, {}), ([], 0))
+        for label, bad in {'extra member': [{**listed[0], 'url': 'x'}, *listed[1:]], 'null entry': [None, *listed],
+                           'log key': [*listed[:2], {'name': 'operator', 'pk': bb['log_pk']}], 'one key twice': [*listed, {**listed[0], 'name': 'x'}],
+                           'name': [*listed[1:], {**listed[0], 'name': 'w x'}], 'object': {'length': 1}, 'null': None}.items():
+            with self.subTest(caller=label):
+                trusted, findings = judge(bb, {'witnesses': bad})
+                self.assertEqual(trusted, [])
+                self.assertGreaterEqual(findings, 1)
 
     @staticmethod
     def promise(receipt, deadline):

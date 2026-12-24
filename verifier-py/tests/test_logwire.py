@@ -6,7 +6,9 @@ import itertools
 import json
 from pathlib import Path
 import struct
+import time
 import unittest
+from unittest import mock
 
 from qv_verifier import ed25519
 from qv_verifier.edwards import BASE, L, P, Point, ed_encode
@@ -80,6 +82,12 @@ def receipt(**changes):
            + struct.pack(">QQ", result["sequenced_at"], result["checkpoint_deadline"]))
     result["promise_sig"] = b64(ed25519.sign(LOG_SEED, msg))
     return result
+
+
+def curve_checks(run):
+    """What ``run`` returns, and how many signatures it had to verify for that."""
+    with mock.patch.object(ed25519, "verify", wraps=ed25519.verify) as verify:
+        return run(), verify.call_count
 
 
 class TestBase64(unittest.TestCase):
@@ -214,6 +222,50 @@ class TestCheckpoints(unittest.TestCase):
                 self.assertIsNone(log_signed_head(unsigned, LOG_PK, ORIGIN))
         self.assertIsNone(log_signed_head(signed, AUTHOR_PK, ORIGIN))
         self.assertIsNone(log_signed_head(signed, LOG_PK, OTHER_ORIGIN))
+
+    def test_unsigned_lines_add_no_curve_work(self):
+        # Whoever relays a note can add such lines without any key.
+        signed = note()
+        text, line = signed.split("\n\n")
+        forged = signature_line(ORIGIN, LOG_PK, b"x" * 64)
+        cases = {
+            "other key id": (signature_line(ORIGIN, AUTHOR_PK, b"x" * 64) * 500, 1),
+            "short": (signature_line(ORIGIN, LOG_PK, b"x" * 63) * 500, 1),
+            "long": (signature_line(ORIGIN, LOG_PK, b"x" * 65) * 500, 1),
+            "one forged line, repeated": (forged * 500, 2),
+            "the log line itself, repeated": (line * 500, 1),
+        }
+        for name, (junk, most) in cases.items():
+            with self.subTest(name):
+                head, checks = curve_checks(lambda: log_signed_head(f"{text}\n\n{junk}{line}", LOG_PK, ORIGIN))
+                self.assertEqual(head["size"], 5)
+                self.assertLessEqual(checks, most)
+
+    def test_reading_a_note_costs_no_more_than_its_length(self):
+        def seconds(factor):
+            # Half of the note is one long text, the other half lines that name the log.
+            value = "x" * (40_000 * factor) + "\n\n" + f"— {ORIGIN} {b64(bytes(68))}\n" * (300 * factor)
+            best = float("inf")
+            for _ in range(3):
+                start = time.process_time()
+                self.assertIsNone(log_signed_head(value, LOG_PK, ORIGIN))
+                best = min(best, time.process_time() - start)
+            return best
+        # Four times the note: about 4 when linear, about 16 when the text is read again for every line.
+        small = max(seconds(4), 1e-4)
+        self.assertLess(seconds(16) / small, 9)
+
+    def test_a_repeated_cosignature_is_verified_once(self):
+        text = note_text()
+        policy = [{"name": "witness", "pk": WITNESS_PK.hex()}]
+        parsed = parse_checkpoint(note(text, cosig(text) * 100 + cosig(text, timestamp=200)), LOG_PK, ORIGIN)
+        times, checks = curve_checks(lambda: witness_observations(parsed, policy))
+        self.assertEqual((times, checks), ({WITNESS_PK.hex(): [123, 200]}, 2))
+
+    def test_a_line_under_the_name_of_the_log_is_no_cosignature(self):
+        text = note_text()
+        parsed = parse_checkpoint(note(text, cosig(text, name=ORIGIN)), LOG_PK, ORIGIN)
+        self.assertEqual(witness_times(parsed, [{"name": ORIGIN, "pk": WITNESS_PK.hex()}]), {})
 
     def test_witness_distinct_keys_and_wrong_signature_inputs(self):
         text = note_text()

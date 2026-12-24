@@ -153,27 +153,57 @@ def _body_limit(kind: str, trustees: int) -> int:
 
 
 def _witness_policy(manifest: dict, evidence: dict, st: Any) -> list[dict]:
+    """X-23: the witnesses of the manifest, else those of the caller. One wrong entry refuses the whole list."""
     bb = manifest['bb']
-    ws = bb.get('witnesses')
-    if ws is None:
-        ws = evidence.get('witnesses', [])
-        if ws:
-            st.notes.append('Witness keys supplied by caller; absent from hash-pinned manifest')
+    pinned = bb.get('witnesses') is not None
+    ws = bb['witnesses'] if pinned else evidence.get('witnesses', [])
+    if ws and not pinned:
+        st.notes.append('Witness keys supplied by caller; absent from hash-pinned manifest')
     if not _list(ws):
         st.add(WITNESS, 'E_LOG_WITNESS', True, 'invalid trusted witness list')
         return []
     names, keys, trusted = set(), set(), []
     for w in ws:
+        if pinned and isinstance(w, dict) and not cosigner_name_ok(w.get('name')):
+            # The signed schema admits names that no cosignature can carry (C2SP). Such a witness
+            # never signs, which costs the election a spare and is no fault of the log.
+            continue
         if (not _object(w, {'name', 'pk'}) or not cosigner_name_ok(w['name'])
                 or not hex_field(w['pk'], 32) or not ed25519.valid_public_key(bytes.fromhex(w['pk']))
                 or w['pk'] == bb['log_pk']):
             st.add(WITNESS, 'E_LOG_WITNESS', True, 'invalid trusted witness name/key')
-            continue
+            return []
         if w['name'] in names or w['pk'] in keys:
             st.add(WITNESS, 'E_LOG_WITNESS', True, 'duplicate trusted witness name/key')
-            continue
+            return []
         names.add(w['name']); keys.add(w['pk']); trusted.append(w)
     return trusted
+
+
+def _distinct(notes: list) -> Any:
+    """Each different note once. What is not text is passed on, to be refused by the reader."""
+    seen = set()
+    for note in notes:
+        if isinstance(note, str):
+            if note in seen:
+                continue
+            seen.add(note)
+        yield note
+
+
+def _count_repeats(st: Any, start: int) -> None:
+    """Lists equal non-fatal findings since ``start`` once, with their number: anyone can provoke them without a key."""
+    found, st.findings[start:] = st.findings[start:], []
+    junk: dict[tuple, list] = {}
+    for f in found:
+        same = None if f.fatal else junk.setdefault((f.check, f.code, f.detail), [f, 0])
+        if same:
+            same[1] += 1
+        if same is None or same[1] == 1:
+            st.findings.append(f)
+    for f, n in junk.values():
+        if n > 1:
+            f.detail += f' ({n} times)'
 
 
 def verify_into(bundle: dict, evidence: Any, st: Any) -> None:
@@ -368,7 +398,7 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
     # Parse first, detect signed forks, then compare each prefix. Input order is not
     # chronological; checkpoint sets are routinely thinned/reordered on export.
     signed = []
-    for note in board['checkpoints']:
+    for note in _distinct(board['checkpoints']):
         try:
             signed.append(parse_checkpoint(note, log_pk, origin))
         except QVError as exc:
@@ -387,14 +417,17 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
             usable.append(head)
     if not any(h['size'] == len(entries) for h in usable):
         st.add(APPEND, 'E_LOG_CHECKPOINT', True, 'missing authenticated full-size checkpoint')
-    for note in evidence.get('observed', []):
+    ignored = 0
+    for note in _distinct(evidence.get('observed', [])):
         h = log_signed_head(note, log_pk, origin)
         if h is None:
-            st.notes.append('Ignored observed checkpoint without a valid signature of this log')
+            ignored += 1
             continue
         contradiction = _judge_head(h, len(entries), root)
         if contradiction:
             st.add(APPEND, contradiction[0], True, f'observed tree head: {contradiction[1]}')
+    if ignored:
+        st.notes.append(f'Ignored observed checkpoint without a valid signature of this log ({ignored} different)')
     _witness_gates(m, evidence, usable, len(entries), phases, st)
     # An export of another log says nothing about what this election's log holds.
     samples = list(board['receipts']) + evidence.get('receipts', []) if origin == expected_origin else []
@@ -402,9 +435,10 @@ def _verify(bundle: dict, evidence: Any, st: Any) -> None:
         st.skipped.discard(RECEIPTS)
     else:
         st.skip(RECEIPTS)
-    claims = {}
+    claims, start = {}, len(st.findings)
     for sample in samples:
         _receipt_sample(sample, log_pk, origin, leaves, headers, records, root, claims, st)
+    _count_repeats(st, start)
 
 
 def _witness_gates(m: dict, evidence: dict, usable: list[dict], size: int, phases: dict, st: Any) -> None:
@@ -423,10 +457,10 @@ def _witness_gates(m: dict, evidence: dict, usable: list[dict], size: int, phase
         # Neither checkpoint order nor cosignature line order chooses its time.
         grouped = {}
         for h in usable:
-            g = grouped.setdefault((h['size'], h['root']), {'size': h['size'], 'observations': {}})
-            for key, times in witness_observations(h, witnesses).items():
-                g['observations'].setdefault(key, set()).update(times)
+            grouped.setdefault((h['size'], h['root']), {**h, 'signatures': []})['signatures'].extend(h['signatures'])
         heads = sorted(grouped.values(), key=lambda h: h['size'])
+        for h in heads:
+            h['observations'] = witness_observations(h, witnesses)
         for h in heads:
             h['times'] = {key: min(times) for key, times in h['observations'].items()}
         disqualified = set()
@@ -501,11 +535,23 @@ def _receipt_fault(transport, claim, promise, log_pk, origin):
     return None if _object(claim, {'receipt'}, {'voter', 'code'}) else 'unknown receipt claim fields'
 
 
-def _receipt_sample(sample, log_pk, origin, leaves, headers, records, root, claims, st):
+def _receipt_sample(sample, log_pk, origin, *log):
+    """One sample holds a receipt, and can itself be a signed promise around another one. Neither discards the other."""
+    if not isinstance(sample, dict) or 'receipt' not in sample:
+        _receipt_claim({'receipt': sample}, log_pk, origin, *log)
+        return
+    _receipt_claim(sample, log_pk, origin, *log)
+    try:
+        parse_promise(sample, log_pk, origin)
+    except QVError:
+        return
+    _receipt_claim({'receipt': sample}, log_pk, origin, *log)
+
+
+def _receipt_claim(claim, log_pk, origin, leaves, headers, records, root, claims, st):
     # Neither an unauthenticated sample nor a claimant assertion can itself prove
     # log misbehaviour. A valid log promise contradicted by this export can. So the
     # signed parts are judged first; the rest can only fail the named check (X-27).
-    claim = sample if isinstance(sample, dict) and 'receipt' in sample else {'receipt': sample}
     transport = claim['receipt']
     try:
         r = parse_promise(transport, log_pk, origin)

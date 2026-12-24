@@ -20,6 +20,7 @@ from .errors import QVError
 MAX_SAFE = (1 << 53) - 1
 MAX_NOTE_BYTES = 1 << 20
 MAX_SIGNATURES = 128
+_LOG_SIGNATURE_CHARS = 92  # base64 of a 4-byte key id and a 64-byte signature
 ORIGIN = re.compile(r"quietvote/v1/[a-z2-7]{26}\Z")
 HEX_KEY = re.compile(r"[0-9a-f]{64}\Z")
 # The QV-18 §5.2 table. The approved suite-v1 control record (N-12/D-87) carries pause,
@@ -164,6 +165,23 @@ def _note_key_id(name: str, algorithm: int, pk: bytes) -> bytes:
     return hashlib.sha256(name.encode("utf-8") + b"\n" + bytes([algorithm]) + pk).digest()[:4]
 
 
+def _checkpoint_text(body: str, expected_origin: str) -> tuple[int, bytes]:
+    """Size and root of a note text (without its last newline) that names the trusted log."""
+    code = "E_LOG_CHECKPOINT"
+    lines = body.split("\n")
+    if len(lines) != 3:
+        raise _error("checkpoint extensions are unsupported by QV-18", code)
+    origin, decimal_size, root_text = lines
+    if origin != expected_origin or not _key_name_ok(origin):
+        raise _error("checkpoint origin differs from the trusted log", code)
+    if re.fullmatch(r"0|[1-9][0-9]{0,15}", decimal_size) is None:
+        raise _error("checkpoint size is not canonical decimal", code)
+    size = int(decimal_size)
+    if size > MAX_SAFE:
+        raise _error("checkpoint size exceeds exact JSON range", code)
+    return size, b64_decode(root_text, 32)
+
+
 def parse_checkpoint(note: str, log_pk: bytes, expected_origin: str) -> dict:
     """Return a checkpoint only after authenticating its exact note text.
 
@@ -184,24 +202,13 @@ def parse_checkpoint(note: str, log_pk: bytes, expected_origin: str) -> dict:
         if len(parts) != 2:
             raise _error("checkpoint needs exactly one signature separator", code)
         body, signed_lines = parts
-        lines = body.split("\n")
-        if len(lines) != 3:
-            raise _error("checkpoint extensions are unsupported by QV-18", code)
-        origin, decimal_size, root_text = lines
-        if origin != expected_origin or not _key_name_ok(origin):
-            raise _error("checkpoint origin differs from the trusted log", code)
-        if re.fullmatch(r"0|[1-9][0-9]{0,15}", decimal_size) is None:
-            raise _error("checkpoint size is not canonical decimal", code)
-        size = int(decimal_size)
-        if size > MAX_SAFE:
-            raise _error("checkpoint size exceeds exact JSON range", code)
-        root = b64_decode(root_text, 32)
-        text = body + "\n"
+        size, root = _checkpoint_text(body, expected_origin)
+        origin, text = expected_origin, body + "\n"
         sig_lines = signed_lines[:-1].split("\n")
         if not 1 <= len(sig_lines) <= MAX_SIGNATURES:
             raise _error("checkpoint signature count outside limits", code)
         expected_id = _note_key_id(origin, 1, log_pk)
-        authenticated = False
+        authenticated = set()
         signatures = []
         for line in sig_lines:
             fields = line.split(" ")
@@ -212,10 +219,10 @@ def parse_checkpoint(note: str, log_pk: bytes, expected_origin: str) -> dict:
             if len(payload) < 4:
                 raise _error("checkpoint signature lacks key identifier", code)
             signatures.append((name, payload))
-            if name == origin and payload[:4] == expected_id:
+            if name == origin and payload[:4] == expected_id and payload not in authenticated:
                 if not ed25519.verify(log_pk, text.encode("utf-8"), payload[4:]):
                     raise _error("invalid signature from the trusted log key", code)
-                authenticated = True
+                authenticated.add(payload)
         if not authenticated:
             raise _error("checkpoint lacks a valid trusted log signature", code)
         return {"origin": origin, "size": size, "root": root, "text": text,
@@ -233,15 +240,26 @@ def log_signed_head(note: str, log_pk: bytes, expected_origin: str) -> dict | No
     note can add or change other lines, so none of them may discard the head.
     The result carries the log line only; cosignatures need ``parse_checkpoint``.
     """
-    if not isinstance(note, str):
+    if not isinstance(note, str) or not isinstance(log_pk, bytes) or len(log_pk) != 32:
         return None
-    text, separator, lines = note.partition("\n\n")
-    for line in lines.split("\n") if separator else ():
-        if line.startswith(f"— {expected_origin} "):
-            try:
-                return parse_checkpoint(f"{text}\n\n{line}\n", log_pk, expected_origin)
-            except QVError:
-                continue
+    # The text is read once and each different line at most once, so the work grows with the length of the note.
+    body, separator, lines = note.partition("\n\n")
+    try:
+        size, root = _checkpoint_text(body, expected_origin)
+    except QVError:
+        return None
+    text, prefix = body + "\n", f"— {expected_origin} "
+    expected_id = _note_key_id(expected_origin, 1, log_pk)
+    for line in dict.fromkeys(lines.split("\n") if separator else ()):
+        if len(line) != len(prefix) + _LOG_SIGNATURE_CHARS or not line.startswith(prefix):
+            continue
+        try:
+            payload = b64_decode(line[len(prefix):], 68)
+        except QVError:
+            continue
+        if payload[:4] == expected_id and ed25519.verify(log_pk, text.encode("utf-8"), payload[4:]):
+            return {"origin": expected_origin, "size": size, "root": root, "text": text,
+                    "signatures": [(expected_origin, payload)]}
     return None
 
 
@@ -251,7 +269,8 @@ def witness_observations(checkpoint: dict, witnesses: list[dict]) -> dict[str, l
     The caller chooses trusted witnesses. Unknown, invalid, duplicate, and
     unsupported signature lines cannot add quorum votes. Retaining each valid
     time makes cross-checkpoint monotonicity checks independent of note order.
-    Aliases for the same public key remain one witness.
+    Aliases for the same public key remain one witness. A line under the name
+    of the log is the log's own signature, never a cosignature.
     """
     if (not isinstance(checkpoint, dict) or not isinstance(witnesses, list)
             or not isinstance(checkpoint.get("text"), str)
@@ -269,12 +288,16 @@ def witness_observations(checkpoint: dict, witnesses: list[dict]) -> dict[str, l
             continue
         trusted[(name, _note_key_id(name, 4, pk))] = (key, pk)
     result: dict[str, set[int]] = {}
+    seen = set()
     for item in checkpoint["signatures"]:
         if not isinstance(item, (list, tuple)) or len(item) != 2:
             continue
         name, payload = item
         if not isinstance(name, str) or not isinstance(payload, bytes) or len(payload) != 76:
             continue
+        if name == checkpoint.get("origin") or (name, payload) in seen:
+            continue
+        seen.add((name, payload))
         key = trusted.get((name, payload[:4]))
         if key is None:
             continue

@@ -46,7 +46,15 @@ finding codes and fatality must match, not only verdicts and named checks. Chang
 * The comparator prints input the specs do not decide as `undecided`: extra members of the
   export, note limits, a second invalid log line, a sample without `voter`. See
   `docs/engineering/LOG-VERIFIER-DECISIONS-20261224.md`.
-* An excluded non-monotone witness is a non-fatal `E_LOG_WITNESS` finding (X-29).
+* An excluded non-monotone witness is a non-fatal `E_LOG_WITNESS` finding (X-29). When exactly the
+  quorum cosigned, the log then misses its quorum and fails; only a spare witness prevents that.
+* `log_signed_head` reads the text once and each different line once, and checks length and key
+  id before any curve work. Equal notes and cosignatures are verified once. Before, 0.4 MB of
+  junk took 32 s.
+* A sample can hold two signed promises, one in `receipt` and one around it. Both are judged (X-27).
+* A witness list from the caller is refused as a whole when one entry is wrong. A manifest name
+  that no cosignature can carry (C2SP) is a witness that never signs, not a fault of the log. A
+  line under the log's own name is never a cosignature (X-23).
 
 ## Recovered archive text/shape refusal (2026-12-02)
 
