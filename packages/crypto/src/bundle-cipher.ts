@@ -29,7 +29,12 @@ export interface SealOpts {
 }
 
 async function aesKey(raw: Uint8Array, usage: 'encrypt' | 'decrypt'): Promise<CryptoKey> {
-  return globalThis.crypto.subtle.importKey('raw', new Uint8Array(raw), { name: 'AES-GCM' }, false, [usage]);
+  const copy = new Uint8Array(raw);
+  try {
+    return await globalThis.crypto.subtle.importKey('raw', copy, { name: 'AES-GCM' }, false, [usage]);
+  } finally {
+    wipe(copy);
+  }
 }
 
 async function kdf(passphrase: Uint8Array, salt: Uint8Array, logN: number): Promise<Uint8Array> {
@@ -50,31 +55,37 @@ export async function sealWithPassphrase(plaintext: Uint8Array, passphrase: stri
   const fileKey = rng.bytes(32);
   let pw: Uint8Array | undefined;
   let wrapKey: Uint8Array | undefined;
+  let fileKeyCopy: Uint8Array<ArrayBuffer> | undefined;
   let pk: Uint8Array | undefined;
+  let ptCopy: Uint8Array<ArrayBuffer> | undefined;
   try {
     pw = utf8(passphrase.normalize('NFKC'));
     wrapKey = await kdf(pw, salt, logN);
     const head = concatBytes(MAGIC, u8(logN), salt, wrapNonce);
     const aad = concatBytes(head, opts.aad ?? new Uint8Array(0));
+    fileKeyCopy = new Uint8Array(fileKey);
     const wrapped = new Uint8Array(
-      await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(wrapNonce), additionalData: new Uint8Array(aad), tagLength: 128 }, await aesKey(wrapKey, 'encrypt'), new Uint8Array(fileKey)),
+      await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(wrapNonce), additionalData: new Uint8Array(aad), tagLength: 128 }, await aesKey(wrapKey, 'encrypt'), fileKeyCopy),
     );
     const hdr = concatBytes(head, wrapped, payloadNonce);
     pk = payloadKey(fileKey, payloadNonce);
+    ptCopy = new Uint8Array(plaintext);
     const body = new Uint8Array(
       await globalThis.crypto.subtle.encrypt(
         { name: 'AES-GCM', iv: new Uint8Array(12), additionalData: new Uint8Array(concatBytes(hdr, opts.aad ?? new Uint8Array(0))), tagLength: 128 },
         await aesKey(pk, 'encrypt'),
-        new Uint8Array(plaintext),
+        ptCopy,
       ),
     );
     return concatBytes(hdr, body);
   } finally {
     // Best-effort cleanup also covers KDF, key-import and AEAD failures (QV-30 S3).
     wipe(fileKey);
+    if (fileKeyCopy !== undefined) wipe(fileKeyCopy);
     if (pw !== undefined) wipe(pw);
     if (wrapKey !== undefined) wipe(wrapKey);
     if (pk !== undefined) wipe(pk);
+    if (ptCopy !== undefined) wipe(ptCopy);
   }
 }
 

@@ -5,13 +5,14 @@
 // The runner uses no network. It does not sandbox the implementation under test.
 import { parseArgs } from 'node:util';
 import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execute } from './adapter.mjs';
 import { loadTree, TreeError } from './tree.mjs';
-import { judge, profileOps, PROFILES } from './judge.mjs';
+import { judge, profileNamed, profileOps } from './judge.mjs';
 
 const RUNNER = 'qv-conformance 0.1.0';
-const USAGE = `usage: node scripts/conformance/run.mjs --tree <dir> --profile <P0|P1|P2|P3> [--out <file>] [--date <ISO 8601>]
+const USAGE = `usage: node scripts/conformance/run.mjs --tree <dir> --profile <P0|P0-primitives|P1|P1-verifier|P2|P2-producer|P3|P3-trustee> [--out <file>] [--date <ISO 8601>]
        [--report-only] [--timeout-ms <n>] [--max-response-bytes <n>] [--language <s>] [--source <s>] [--build-hash <s>] [--iut-stderr]
        -- <implementation command> [args...] [::: <another command> [args...]]...
 `;
@@ -22,7 +23,7 @@ function positiveInt(value, fallback, name) {
   return Number(value);
 }
 
-function isoDate(value) {
+export function isoDate(value) {
   const epoch = process.env.SOURCE_DATE_EPOCH;
   const date = value !== undefined ? new Date(value) : epoch !== undefined ? new Date(Number(epoch) * 1000) : new Date();
   if (Number.isNaN(date.getTime())) throw new TypeError('--date is not a date');
@@ -121,9 +122,9 @@ export async function main(argv) {
         language: string, source: string, 'build-hash': string, 'iut-stderr': { type: 'boolean' }, 'report-only': { type: 'boolean' },
       },
     });
-    const profiles = (values.profile ?? '').split(',').map((p) => PROFILES[p.split('-')[0]]);
+    const profiles = (values.profile ?? '').split(',').map((p) => profileNamed(p));
     if (values.tree === undefined || profiles.includes(undefined) || new Set(profiles).size !== profiles.length) {
-      throw new TypeError('--tree and --profile P0|P1|P2|P3 (comma separated, no repeats) are required');
+      throw new TypeError('--tree and --profile P0|P0-primitives|P1|P1-verifier|P2|P2-producer|P3|P3-trustee (comma separated, no repeats) are required');
     }
     const commands = splitCommands(argv.slice(dash + 1));
     if (commands.length > 1 && [values.language, values.source, values['build-hash']].some((v) => v !== undefined)) {
@@ -170,7 +171,7 @@ export async function main(argv) {
   return passed || o.values['report-only'] === true ? 0 : 1;
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     process.exitCode = await main(process.argv.slice(2));
   } catch (e) {

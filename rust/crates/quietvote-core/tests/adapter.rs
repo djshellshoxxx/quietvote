@@ -95,13 +95,15 @@ fn every_operation_vector() {
         *matched.entry(op.as_str()).or_insert(0) += 1;
     }
     let want = BTreeMap::from([
+        ("ballot.encrypt", 1),
         ("enc.canon_json", 22),
         ("hash.sha256", 3),
         ("hash.sha512", 2),
         ("hash.tagged", 17),
+        ("rules.evaluate", 11),
     ]);
     assert_eq!(matched, want);
-    assert_eq!(unsupported, 258 - 44);
+    assert_eq!(unsupported, 258 - 56);
 }
 
 #[test]

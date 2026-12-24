@@ -13,6 +13,8 @@ export const PROFILES = {
   P2: { id: 'P2', name: 'P2-producer', ops: P2 },
   P3: { id: 'P3', name: 'P3-trustee', ops: P3 },
 };
+/** Resolves a canonical profile id or full name (P0/P0-primitives .. P3/P3-trustee); rejects unknown names. */
+export const profileNamed = (claim) => Object.values(PROFILES).find((p) => claim === p.id || claim === p.name);
 const KNOWN = new Set(Object.values(PROFILES).flatMap((p) => p.ops));
 
 /** An operation that no profile names counts as claimed, so a new vector set cannot be skipped silently. */
@@ -58,7 +60,7 @@ export function judge(c, outcome, codeMap) {
   const accepted = () => (r.ok ? undefined : fail('rejected an input that must be accepted'));
 
   if (c.kind === 'election') {
-    if (e.verdict === 'FAIL') return rejected([], failedOf(e.checks));
+    if (e.verdict === 'FAIL') return rejected(e.codes ?? [], failedOf(e.checks));
     const no = accepted();
     if (no !== undefined) return no;
     const differs = ['verdict', 'checks', 'counts', 'ctx_prefix', 'results'].filter((k) => e[k] !== undefined && !isDeepStrictEqual(r.output[k], e[k]));

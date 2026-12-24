@@ -143,6 +143,8 @@ def _contest(c: Any, idx: int) -> None:
             _bad(f"{w}: approval has no selection_limit")
     if "winners" in c:
         wn = _int(c["winners"], f"{w}.winners")
+        if method == "yes-no":
+            _bad(f"{w}: yes-no forbids winners")
         if not 1 <= wn <= len(ids):
             _bad(f"{w}: winners out of range")
         if method == "single-choice" and wn != 1:
@@ -151,6 +153,8 @@ def _contest(c: Any, idx: int) -> None:
         _bad(f"{w}: yes-no requires a threshold rule")
     if "rule" in c:
         r = _obj(c["rule"], {"type", "num", "den", "basis", "strict"}, set(), f"{w}.rule")
+        if method != "yes-no":
+            _bad(f"{w}: rule is only allowed for yes-no contests")
         if _str(r["type"], "rule.type") != "threshold":
             _bad(f"{w}: unknown rule type")
         num, den = _int(r["num"], "rule.num"), _int(r["den"], "rule.den")
@@ -232,6 +236,8 @@ def validate(m: Any, roll_size: int | None = None) -> None:
         _bad("roll scheme/weights not supported in Phase 1")
     if "root" in roll:
         _hex(roll["root"], HEX32, "roll.root")
+        if "size" not in roll:
+            _bad("roll.root requires roll.size")
     # QV-16 §7 max sizes: suite-v1 roll is at most 2^20, whether pinned in
     # the signed manifest or supplied with the election export.
     if roll_size is not None and _int(roll_size, "supplied roll size") > 1 << 20:
@@ -281,8 +287,12 @@ def validate(m: Any, roll_size: int | None = None) -> None:
         raise QVError("E_SCHEMA", "bb.witnesses is not an array")
     for k, w in enumerate(wit):
         _obj(w, {"name", "pk"}, set(), f"bb.witnesses[{k}]")
-        _text(w["name"], "witness.name")
-        _signing_key(w["pk"], "witness.pk")
+        wname = _text(w["name"], "witness.name")
+        wpk = _signing_key(w["pk"], "witness.pk")
+        if wname.startswith("quietvote/"):
+            _bad("witness name must not use reserved quietvote/ prefix")
+        if wpk == bb["log_pk"]:
+            _bad("witness key must not equal bb.log_pk")
     if len({w["pk"] for w in wit}) != len(wit) or len({w["name"] for w in wit}) != len(wit):
         _bad("duplicate witness")
     if wq < 0 or ("witnesses" in bb and wq > len(wit)):

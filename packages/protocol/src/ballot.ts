@@ -49,7 +49,7 @@ export function selectionBits(c: ManifestContest, selected: readonly string[]): 
 export function selvecDigest(m: Manifest, ctx: Uint8Array, sel: Selections): Result<Uint8Array> {
   const fields: Uint8Array[] = [];
   for (const c of m.contests) {
-    const b = selectionBits(c, sel[c.id] ?? []);
+    const b = selectionBits(c, Object.hasOwn(sel, c.id) ? (sel[c.id] ?? []) : []);
     if (!b.ok) return b;
     for (const x of b.value) fields.push(Uint8Array.of(x));
   }
@@ -74,7 +74,7 @@ export function encryptBallot(p: ElectionParams, voterPk: Uint8Array, supersedes
   const binder = binderFor(p.ctx, voterPk);
   const contests: BallotContest[] = [];
   for (const c of p.manifest.contests) {
-    const bits = selectionBits(c, sel[c.id] ?? []);
+    const bits = selectionBits(c, Object.hasOwn(sel, c.id) ? (sel[c.id] ?? []) : []);
     if (!bits.ok) return bits;
     const slots = contestSlots(c);
     const cts: Ciphertext[] = [];
@@ -176,7 +176,11 @@ const Sc = (h: string): Scalar => scalarFromBytes(hexToBytes(h, 32));
 /** §5.14.4 checks 5-9 (context-free): structure, points, scalars, CDS, limit. */
 export function verifyBallotContent(p: ElectionParams, body: BallotBody): Result<true> {
   const m = p.manifest;
-  const voter = hexToBytes(body.voter, 32);
+  let voter!: Uint8Array;
+  const voterErr = dec(() => {
+    voter = hexToBytes(body.voter, 32);
+  });
+  if (voterErr !== null) return err('E_SCHEMA', 'voter');
   // 5 structure
   if (body.contests.length !== m.contests.length) return err('E_STRUCTURE', 'contest count');
   for (let ci = 0; ci < m.contests.length; ci++) {

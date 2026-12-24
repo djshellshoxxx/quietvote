@@ -34,10 +34,13 @@ pub fn tree_hash(leaf_hashes: &[Hash]) -> Hash {
     match leaf_hashes {
         [] => sha256(b""),
         [only] => *only,
-        _ => {
+        [first, _, ..] => {
             // Largest power of two strictly below the length.
             let k = 1usize << (usize::BITS - 1 - (leaf_hashes.len() - 1).leading_zeros());
-            node_hash(&tree_hash(&leaf_hashes[..k]), &tree_hash(&leaf_hashes[k..]))
+            match leaf_hashes.split_at_checked(k) {
+                Some((left, right)) => node_hash(&tree_hash(left), &tree_hash(right)),
+                None => *first,
+            }
         }
     }
 }

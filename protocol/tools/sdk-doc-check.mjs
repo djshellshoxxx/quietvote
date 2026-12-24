@@ -131,10 +131,15 @@ function lineCount(text) {
 }
 
 function listMarkdown(dir) {
-  return readdirSync(dir)
-    .filter((n) => n.endsWith('.md'))
-    .sort()
-    .map((n) => join(dir, n));
+  const out = [];
+  const entries = readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listMarkdown(full));
+    else if (entry.name.endsWith('.md')) out.push(full);
+  }
+  return out;
 }
 
 /** Check every citation in every *.md under docsDir against pr71Root. */

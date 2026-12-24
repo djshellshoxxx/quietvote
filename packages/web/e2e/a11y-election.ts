@@ -191,9 +191,52 @@ async function contrast(page: Page, name: string): Promise<number> {
   return samples.length;
 }
 
-async function checkPage(page: Page, name: string): Promise<void> {
+async function activeTab(page: Page, name: string, expectedLabel: string): Promise<void> {
+  const current = await page.evaluate(() => [...document.querySelectorAll('.tabs a[aria-current="page"]')].map((a) => ({
+    text: (a.textContent ?? '').trim(),
+    href: a.getAttribute('href') ?? '',
+  })));
+  assert.equal(current.length, 1, `${name}: exactly one active .tabs link with aria-current="page", got ${JSON.stringify(current)}`);
+  assert.equal(current[0]!.text, expectedLabel, `${name}: active .tabs link should be ${expectedLabel}, got ${current[0]!.text}`);
+}
+
+async function forcedColors(page: Page, name: string): Promise<number> {
+  await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' });
+  await page.evaluate(() => { delete document.documentElement.dataset.theme; document.documentElement.removeAttribute('data-contrast'); });
+  assert.equal(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), true, `${name}: forced-colors media feature active`);
+  const state = await page.evaluate(() => {
+    const inClosedDetails = (el: Element): boolean => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        if (p instanceof HTMLDetailsElement && !p.open && !p.querySelector(':scope > summary')?.contains(el)) return true;
+      }
+      return false;
+    };
+    const hidden = [...document.querySelectorAll('main, header, footer, nav, a[href], button, input, select, h1')]
+      .filter((e) => !e.closest('.sr-only, [hidden]') && !inClosedDetails(e))
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        const cs = getComputedStyle(e);
+        return r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none';
+      })
+      .map((e) => `${e.tagName}:${(e.textContent ?? '').trim().slice(0, 20)}`);
+    const bg = getComputedStyle(document.body).backgroundColor;
+    const sameColour = [...document.querySelectorAll('main p, main a, main h1, main h2, main label, main th, main td')]
+      .filter((e) => !e.closest('.sr-only, [hidden]') && !inClosedDetails(e) && e.getBoundingClientRect().width > 0 && (e.textContent ?? '').trim() !== '')
+      .filter((e) => getComputedStyle(e).color === bg)
+      .map((e) => `${e.tagName}:${(e.textContent ?? '').trim().slice(0, 20)}`);
+    return { hidden, sameColour };
+  });
+  assert.deepEqual(state.hidden, [], `${name}/forced-colors: controls hidden`);
+  assert.deepEqual(state.sameColour, [], `${name}/forced-colors: text colour matches background`);
+  const stops = await keyboard(page, `${name}/forced-colors`);
+  await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none' });
+  return stops;
+}
+
+async function checkPage(page: Page, name: string, expectedTab: string): Promise<void> {
   await page.waitForFunction(() => document.querySelectorAll('.device-settings input').length === 2 && [...document.querySelectorAll<HTMLInputElement>('.device-settings input')].every((input) => !input.disabled));
   await landmarks(page, name);
+  await activeTab(page, name, expectedTab);
   await reflow(page, name);
   const collapsedStops = await keyboard(page, name);
   const disclosures = page.locator('main details');
@@ -225,9 +268,11 @@ async function checkPage(page: Page, name: string): Promise<void> {
     }, mode);
     samples += await contrast(page, `${name}/${mode.name}`);
   }
-  await page.emulateMedia({ colorScheme: 'light' });
+  const fcStops = await forcedColors(page, name);
+  await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none' });
   await page.evaluate(() => { delete document.documentElement.dataset.theme; document.documentElement.removeAttribute('data-contrast'); });
-  console.log(`ok - ${name}: landmarks, 320/768/1280px reflow, ${collapsedStops}/${expandedStops} collapsed/expanded keyboard stops, ${samples} text samples across 5 themes`);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  console.log(`ok - ${name}: landmarks, active tab (${expectedTab}), 320/768/1280px reflow, ${collapsedStops}/${expandedStops} collapsed/expanded keyboard stops, ${fcStops} forced-colors stops, ${samples} text samples across 5 themes`);
 }
 
 let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined;
@@ -240,15 +285,15 @@ try {
   page.on('request', (request) => { if (!request.url().startsWith(origin) && !/^(?:blob:|data:)/.test(request.url())) external.push(request.url()); });
   await page.goto(base);
   await page.getByRole('heading', { name: sim.manifest.title, exact: true }).waitFor();
-  await checkPage(page, 'overview');
+  await checkPage(page, 'overview', 'Home');
   await page.getByRole('button', { name: 'Yes, it matches', exact: true }).click();
   await page.getByText('Election ID confirmed on this device.', { exact: true }).waitFor();
   await page.goto(base + '/rules');
   await page.getByRole('heading', { name: 'Rules and privacy', exact: true }).waitFor();
-  await checkPage(page, 'rules');
+  await checkPage(page, 'rules', 'Rules and privacy');
   await page.goto(base + '/key');
   await page.getByRole('heading', { name: 'Your voting key', exact: true }).waitFor();
-  await checkPage(page, 'key');
+  await checkPage(page, 'key', 'Your voting key');
   // Check arrow-key access to radio options omitted from the native Tab-stop count above.
   const create = page.getByRole('radio', { name: 'Create a new voting key on this device', exact: true });
   const imported = page.getByRole('radio', { name: 'Use a key file I saved before', exact: true });
@@ -262,6 +307,8 @@ try {
   await page.getByRole('button', { name: 'Create key', exact: true }).click();
   await page.getByText('You are on the voter list.', { exact: true }).waitFor({ timeout: 30_000 });
   await page.getByRole('link', { name: 'Vote', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Review my choices', exact: true }).waitFor();
+  await checkPage(page, 'vote', 'Vote');
   for (const label of ['YES', 'ANN', 'A', 'C', 'P', 'Q']) await page.getByLabel(label, { exact: true }).check();
   await page.getByRole('button', { name: 'Review my choices', exact: true }).click();
   const review = page.getByRole('table', { name: 'Review your choices', exact: true });
@@ -270,7 +317,7 @@ try {
   assert.equal(await reviewHeading.count(), 1, 'review has a step heading');
   assert.equal(await reviewHeading.evaluate((element) => document.activeElement === element), true, 'review heading takes focus');
   assert.equal(await review.getByRole('button', { name: /^Change choice for / }).count(), sim.manifest.contests.length);
-  await checkPage(page, 'vote review');
+  await checkPage(page, 'vote review', 'Vote');
   const changeChair = review.getByRole('row', { name: /Chair/ }).getByRole('button', { name: /^Change choice for \u2068?Chair\u2069?$/ });
   await changeChair.focus();
   await page.keyboard.press('Enter');
@@ -287,8 +334,19 @@ try {
   console.log('ok - ballot review: heading focus, contest-specific keyboard editing, and retained choices');
   await page.getByRole('button', { name: 'Seal my ballot', exact: true }).click();
   await page.getByRole('button', { name: 'Send my vote', exact: true }).waitFor({ timeout: 30_000 });
+  await page.waitForFunction(() => !(document.getElementById('cast-btn') as HTMLButtonElement | null)?.disabled);
+  await checkPage(page, 'sealed', 'Vote');
+  await page.getByRole('button', { name: 'Double-check this vote', exact: true }).click();
+  await page.getByText('Practice vote opened', { exact: true }).waitFor({ timeout: 30_000 });
+  await checkPage(page, 'audited', 'Vote');
+  await page.getByRole('radio', { name: 'Yes', exact: true }).check();
+  await page.getByRole('button', { name: 'Seal a new ballot', exact: true }).click();
+  await page.getByRole('button', { name: 'Seal my ballot', exact: true }).click();
+  await page.getByRole('button', { name: 'Send my vote', exact: true }).waitFor({ timeout: 30_000 });
+  await page.waitForFunction(() => !(document.getElementById('cast-btn') as HTMLButtonElement | null)?.disabled);
   await page.getByRole('button', { name: 'Send my vote', exact: true }).click();
   await page.getByText('Your vote was recorded. Here is your receipt.', { exact: true }).waitFor({ timeout: 30_000 });
+  await checkPage(page, 'cast', 'Vote');
   const cast = board.entries.at(-1)!.record as CastEnvelope;
   const code = ballotCodeDisplay(ballotCode(sim.params!.ctx, cast.body), true);
   await page.goto(base + '/receipt');
@@ -296,11 +354,11 @@ try {
   await page.getByLabel('Ballot code', { exact: true }).fill(code);
   await page.getByRole('button', { name: 'Check ballot code', exact: true }).click();
   await page.getByText(/^Included in the public record at entry/).waitFor();
-  await checkPage(page, 'receipt');
+  await checkPage(page, 'receipt', 'Check a receipt');
   await page.goto(`${origin}/e/${resultsBoard.apiId}/results`);
   await page.getByRole('heading', { name: 'Supplied checks passed', exact: true }).waitFor({ timeout: 30_000 });
   assert.equal(await page.locator('table').count(), 2, 'verified results tables are present during their accessibility checks');
-  await checkPage(page, 'verified results');
+  await checkPage(page, 'verified results', 'Results');
   assert.deepEqual(errors, []); assert.deepEqual(external, []);
 } finally {
   await browser?.close(); server.closeAllConnections();

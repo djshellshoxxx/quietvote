@@ -189,3 +189,33 @@ test('CLI rejects a flag with a missing value with exit 2', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--main-file requires a value/);
 });
+
+test('parseSpecIndex reports malformed Specification map rows (< 5 cells) instead of dropping them', () => {
+  const shortRow = IDX('| QV-00 | [A](a.md) | a | — |\n');
+  assert.throws(() => parseSpecIndex(shortRow), /malformed.*QV-00|expected.*5 cells/i);
+
+  const dir = mkdtempSync(resolve(tmpdir(), 'qv-spec-graph-bad-'));
+  try {
+    const bad = resolve(dir, 'bad.md');
+    const ok = resolve(dir, 'ok.md');
+    writeFileSync(bad, shortRow);
+    writeFileSync(ok, IDX('| QV-00 | [A](a.md) | a | — | Draft |\n'));
+    const r = spawnSync(process.execPath, [CLI, '--main-file', bad, '--pr71-file', ok], { encoding: 'utf8' });
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /malformed/i);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('findSccCycles sorts multiple disjoint cycles deterministically', () => {
+  const g = new Map([
+    ['QV-20', ['QV-21']],
+    ['QV-21', ['QV-20']],
+    ['QV-05', ['QV-06']],
+    ['QV-06', ['QV-05']],
+    ['QV-10', ['QV-10']],
+  ]);
+  assert.deepEqual(findSccCycles(g), [['QV-05', 'QV-06'], ['QV-10'], ['QV-20', 'QV-21']]);
+});
+

@@ -45,7 +45,8 @@ pub fn base64_decode(text: &str, url: bool) -> Result<Vec<u8>, CoreError> {
             .take(2)
             .take_while(|&&b| b == b'=')
             .count();
-        body = &body[..body.len() - padding];
+        let trimmed_len = body.len().checked_sub(padding).ok_or(bad)?;
+        body = body.get(..trimmed_len).ok_or(bad)?;
     }
     if body.len() % 4 == 1 {
         return Err(bad);

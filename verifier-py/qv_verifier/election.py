@@ -203,7 +203,13 @@ def bsgs(D: RPoint, bound: int) -> int | None:
     return None
 
 
-def verify_bundle(bundle: dict, *, log: dict | None = None, allow_no_log: bool = False) -> dict:
+def verify_bundle(
+    bundle: dict,
+    *,
+    log: dict | None = None,
+    allow_no_log: bool = False,
+    pinned_manifest_hash: str | None = None,
+) -> dict:
     """Verify an election, optionally with independent QV-18 evidence.
 
     ``log`` contains ``board`` and optional ``receipts``, ``observed``,
@@ -217,14 +223,14 @@ def verify_bundle(bundle: dict, *, log: dict | None = None, allow_no_log: bool =
     if log is not None:
         from . import logcheck
     st = State()
-    st.skip("chk.board.append_only", "chk.receipts.sample")
+    st.skip("chk.board.append_only", "chk.board.witness", "chk.receipts.sample")
     out: dict[str, Any] = {"counts": {"cast": 0, "spoiled": 0, "counted": 0}}
     try:
-        _verify(bundle, st, out)
+        _verify(bundle, st, out, pinned_manifest_hash=pinned_manifest_hash)
     except _Stop:
         pass
     if log is not None and "chk.manifest.sig" in st.completed and not any(
-            st.failed(c) for c in ("chk.manifest.hash", "chk.manifest.sig")):
+            st.failed(c) for c in ("chk.manifest.hash", "chk.manifest.sig", "chk.board.append_only")):
         try:
             logcheck.verify_into(bundle, log, st)
         except NotImplementedOp:
@@ -296,7 +302,7 @@ def _open_binding_error(
     if ob["manifest_hash"] != mh.hex():
         return "election-open manifest_hash differs from the manifest hash"
     jk, rc = ob["joint_key_seq"], ob["roll_commit_seq"]
-    if not isinstance(jk, int) or not isinstance(rc, int) or jk >= open_seq or rc >= open_seq:
+    if not integer(jk) or not integer(rc) or jk >= open_seq or rc >= open_seq:
         return "election-open references a record that is not earlier in the log"
     if jk != mk.get("dkg-final"):
         return "election-open joint_key_seq does not point at the dkg-final marker"
@@ -308,8 +314,17 @@ def _open_binding_error(
     return None
 
 
-def _verify(bundle: dict, st: State, out: dict) -> None:
+def _verify(bundle: dict, st: State, out: dict, *, pinned_manifest_hash: str | None = None) -> None:
     # ------------------------------------------------ C1 manifest and parameters
+    if (not isinstance(bundle, dict)
+            or not {"manifest", "manifest_hash", "roll", "log"} <= set(bundle)
+            or not isinstance(bundle["manifest"], dict)
+            or not isinstance(bundle["manifest_hash"], str)
+            or not isinstance(bundle["roll"], list)
+            or not isinstance(bundle["log"], list)):
+        st.add("chk.manifest.hash", "E_SCHEMA", True, "bundle must be {manifest, manifest_hash, roll[], log[]}")
+        st.add("chk.encoding.canonical", "E_SCHEMA", True, "bundle")
+        _stop(st, *[c for c in ALL_AFTER_MANIFEST if c != "chk.encoding.canonical"])
     env = bundle.get("manifest")
     if (not _keys_ok(env, {"body", "sigs"}, set()) or not isinstance(env.get('sigs'), list)
             or not all(_keys_ok(s, {'key', 'sig'}, set()) and hex_field(s['key'], 32) and hex_field(s['sig'], 64) for s in env['sigs'])):
@@ -323,6 +338,11 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
         st.add("chk.manifest.hash", e.code, True, e.detail)
         st.add("chk.encoding.canonical", e.code, True, "manifest")
         _stop(st, *[c for c in ALL_AFTER_MANIFEST if c != "chk.encoding.canonical"])
+    if pinned_manifest_hash is not None:
+        if not isinstance(pinned_manifest_hash, str) or mh.hex() != pinned_manifest_hash:
+            st.add("chk.manifest.hash", "E_MANIFEST_HASH", True,
+                   "manifest does not hash to the pinned manifest hash")
+            _stop(st, *ALL_AFTER_MANIFEST)
     if mh.hex() != bundle.get("manifest_hash"):
         st.add("chk.manifest.hash", "E_MANIFEST_HASH", True, "manifest does not hash to the anchor")
         _stop(st, *ALL_AFTER_MANIFEST)
@@ -353,9 +373,8 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             raise QVError("E_ROLL", "roll root differs from manifest")
     except (QVError, ValueError, TypeError) as e:
         st.add("chk.manifest.sig", getattr(e, "code", "E_ROLL"), True, str(e))
-        roll_pks = []
+        _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
     roll = set(roll_pks)
-    roll_root_hex = locals().get("roll_root_hex")
     n_roll = m["roll"].get("size", len(roll_pks))
     st.complete("chk.manifest.sig")  # coordinator signatures, manifest fields and roll (App. C steps 2-4) are done
 
@@ -364,32 +383,37 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
     if not isinstance(log, list):
         st.add("chk.encoding.canonical", "E_SCHEMA", True, "log missing")
         _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
-    seqs = [e.get("seq") for e in log if isinstance(e, dict)]
-    if len(seqs) != len(log) or any(not integer(s) for s in seqs) or seqs != sorted(set(seqs)):
+    seqs = [e["seq"] for e in log if isinstance(e, dict) and "seq" in e and integer(e["seq"])]
+    if len(seqs) != len(log) or seqs != sorted(set(seqs)):
         st.add("chk.board.append_only", "E_LOG_ORDER", True, "sequence numbers not strictly increasing")
+        _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
     envelopes, records = [], []
     control_seq = 0
     rejected_tally = False  # a tally record that fails QV-JSON / closed schema / proto is rejected, never examined
     for e in log:
-        en = e.get("entry") if isinstance(e, dict) else None
+        if not isinstance(e, dict) or "seq" not in e or not integer(e["seq"]):
+            st.add("chk.encoding.canonical", "E_SCHEMA", False, "malformed log wrapper")
+            continue
+        seq = e["seq"]
+        en = e["entry"] if "entry" in e else None
         if not isinstance(en, dict):
-            st.add("chk.encoding.canonical", "E_SCHEMA", False, f"seq {e.get('seq') if isinstance(e, dict) else '?'}")
+            st.add("chk.encoding.canonical", "E_SCHEMA", False, f"seq {seq}")
             continue
         if "intent" in en:
-            envelopes.append((e["seq"], en))
+            envelopes.append((seq, en))
             continue
         is_tally = isinstance(en.get("body"), dict) and en["body"].get("type") == "tally"
         try:
             qvjson.check_value(en)
         except QVError as ex:
-            st.add("chk.encoding.canonical", ex.code, is_tally, f"seq {e['seq']}: {ex.detail}")
+            st.add("chk.encoding.canonical", ex.code, is_tally, f"seq {seq}: {ex.detail}")
             rejected_tally |= is_tally
             continue
         body_type = en.get('body', {}).get('type') if isinstance(en.get('body'), dict) else None
         if isinstance(body_type, str) and en["body"].get("proto") != PROTO:
             # ADR-027 B1-02: unknown versions are rejected as log noise, including
             # a versioned tally which this verifier must not attempt to examine.
-            st.add("chk.encoding.canonical", "E_VERSION", False, f"seq {e['seq']}: proto")
+            st.add("chk.encoding.canonical", "E_VERSION", False, f"seq {seq}: proto")
             rejected_tally |= is_tally
             continue
         if body_type == 'control' and ('control_seq' in en['body'] or control_seq > 0):
@@ -399,12 +423,12 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             except QVError as exc:
                 schema = exc.code == 'E_LOG_FORMAT' or en['body'].get('action') not in CONTROL_TYPES
                 st.add('chk.encoding.canonical' if schema else None, 'E_SCHEMA' if schema else 'E_SIG', False,
-                       f"seq {e['seq']}: {exc.detail}")
+                       f"seq {seq}: {exc.detail}")
                 continue
             try:
                 control_seq = advance_control_seq(control_seq, en['body'])
             except QVError as exc:
-                st.add('chk.time.window', exc.code, True, f"seq {e['seq']}: {exc.detail}")
+                st.add('chk.time.window', exc.code, True, f"seq {seq}: {exc.detail}")
                 _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
             continue
         if isinstance(body_type, str) and body_type not in _RECORD_KEYS:
@@ -412,16 +436,16 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             # rejected from protocol computation as class L, not an election
             # veto. Legacy control authority is checked separately with log
             # evidence (N-12 / X31-X34); this branch grants it no authority.
-            st.add('chk.encoding.canonical', 'E_VERSION', False, f"seq {e['seq']}: unknown record type {body_type}")
+            st.add('chk.encoding.canonical', 'E_VERSION', False, f"seq {seq}: unknown record type {body_type}")
             continue
         if not _record_schema_ok(en):
             # QV-16 §5.5 item 7 (closed schemas, "eliminating malleability through junk fields"), App. C step 1
             # ("reject on E_PARSE/E_SCHEMA/E_VERSION") and §5.20 (E_SCHEMA is R/L: not counted): the record is
             # rejected. A rejected tally is not examined, so its aggregate/decrypt/rules checks are not_run.
-            st.add("chk.encoding.canonical", "E_SCHEMA", is_tally, f"seq {e['seq']}: record schema")
+            st.add("chk.encoding.canonical", "E_SCHEMA", is_tally, f"seq {seq}: record schema")
             rejected_tally |= is_tally
             continue
-        records.append((e["seq"], en))
+        records.append((seq, en))
 
     trustee_pk = {t["index"]: t["sign_pk"] for t in m["trustees"]}
     n, t = m["n"], m["t"]
@@ -526,40 +550,23 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             window_markers[name] = (seq, en)
     opens = [window_markers["election-open"]] if "election-open" in window_markers else []
     closes = [window_markers["election-close"]] if "election-close" in window_markers else []
-    if opens and closes and any(seq >= opens[0][0] for seq, _ in roll_commits):
-        st.add("chk.time.window", "E_ROLL", True, "roll-commit must precede election-open")
-        _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
-    if opens:
-        bind_err = _open_binding_error(opens[0][0], opens[0][1]["body"], mh, mk, dict(records), roll_root_hex, len(roll_hex), coord)
-        if bind_err is not None:
-            st.add("chk.time.window", "E_MARKERS", True, bind_err)
     if not opens or not closes:
         st.add(None, "E_MARKERS", False, "authenticated open/close markers missing")
         _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
-    if not opens[0][0] < closes[0][0]:
-        st.add(None, "E_MARKERS", True, "open/close markers misordered")
+    open_seq, close_seq = opens[0][0], closes[0][0]
+    if any(seq >= open_seq for seq, _ in roll_commits):
+        st.add("chk.time.window", "E_ROLL", True, "roll-commit must precede election-open")
         _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
-    else:
-        open_seq, close_seq = opens[0][0], closes[0][0]
-        # QV-ADR-015 / X-40: election-open binds (manifest_hash, joint_key_seq, roll_commit_seq); fail closed.
-        ob = opens[0][1]["body"]
-        rc = {s_: b_ for s_, b_ in roll_commits}.get(ob.get("roll_commit_seq"))
-        bind_err = None
-        if any(k not in ob for k in ("manifest_hash", "joint_key_seq", "roll_commit_seq")):
-            bind_err = "election-open lacks manifest_hash/joint_key_seq/roll_commit_seq"
-        elif ob["manifest_hash"] != mh.hex():
-            bind_err = "election-open manifest_hash differs from the manifest hash"
-        elif ob["joint_key_seq"] >= open_seq or ob["roll_commit_seq"] >= open_seq:
-            bind_err = "election-open references a record that is not earlier in the log"
-        elif ob["joint_key_seq"] != mk["dkg-final"]:
-            bind_err = "election-open joint_key_seq does not point at the dkg-final marker"
-        elif rc is None:
-            bind_err = "election-open roll_commit_seq does not point at a valid roll-commit record"
-        elif rc["root"] != roll_root_hex or rc["size"] != len(roll_hex):
-            bind_err = "the roll-commit bound by election-open does not match the supplied roll"
-        if bind_err:
-            st.add("chk.time.window", "E_MARKERS", True, f"seq {open_seq}: {bind_err}")
-            _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
+    if not (mk["dkg-final"] < open_seq < close_seq):
+        st.add(None, "E_MARKERS", True, "marker order violated (dkg-final < election-open < election-close)")
+        _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
+    # QV-ADR-015 / X-40: election-open binds (manifest_hash, joint_key_seq, roll_commit_seq); fail closed.
+    bind_err = _open_binding_error(
+        open_seq, opens[0][1]["body"], mh, mk, dict(records), roll_root_hex, len(roll_hex), coord
+    )
+    if bind_err is not None:
+        st.add("chk.time.window", "E_MARKERS", True, f"seq {open_seq}: {bind_err}")
+        _stop(st, *[c for c in ALL_AFTER_MANIFEST if not st.failed(c)])
     if m["bb"]["witness_quorum"] == 0:
         st.skip("chk.board.witness")
         st.notes.append("times unwitnessed (witness_quorum = 0)")
@@ -581,10 +588,26 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
         try:
             code = ballot.verify_envelope(m, K, ctx, roll, en)
         except QVError as e:
-            st.add("chk.ballots.valid", e.code, False, f"seq {seq}: {e.detail}")
-            if e.code in ("E_PARSE", "E_SCHEMA"):
-                st.add("chk.encoding.canonical", e.code, False, f"seq {seq}")
-            continue
+            if e.code == "E_SPOIL_MISMATCH" and intent == "spoil" and "reveal" in en:
+                # P4 (REQ-015): the voter signature covers reveal_digest, not the attached
+                # reveal. If the bare spoil verifies, register the code as spoiled so it can
+                # never be counted, while failing chk.benaloh.spoiled.
+                bare = {k: v for k, v in en.items() if k != "reveal"}
+                try:
+                    code = ballot.verify_envelope(m, K, ctx, roll, bare)
+                except QVError as e2:
+                    st.add("chk.ballots.valid", e2.code, False, f"seq {seq}: {e2.detail}")
+                    if e2.code in ("E_PARSE", "E_SCHEMA"):
+                        st.add("chk.encoding.canonical", e2.code, False, f"seq {seq}")
+                    continue
+                st.add("chk.benaloh.spoiled", e.code, False, f"seq {seq}: {e.detail}")
+                en = bare
+            else:
+                st.add("chk.benaloh.spoiled" if e.code == "E_SPOIL_MISMATCH" else "chk.ballots.valid",
+                       e.code, False, f"seq {seq}: {e.detail}")
+                if e.code in ("E_PARSE", "E_SCHEMA"):
+                    st.add("chk.encoding.canonical", e.code, False, f"seq {seq}")
+                continue
         if en["intent"] == "spoil":
             spoiled_codes.add(code)
             signed_spoils.append((seq, en, code))
@@ -604,6 +627,7 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
     # S1-01: placeholder (ph) ciphertexts are alphas too (parity with ts collectAlphas); ph is optional per contest.
     cast_alphas = {s["a"] for _, en, _ in casts for c in en["body"]["contests"] for s in c["sel"] + c.get("ph", [])}
     audit_codes = {code for _, _, code in spoils}
+    contest_ids = {c["id"] for c in m["contests"]}
     reproduced: dict[str, dict] = {}
     for seq, en, code in signed_spoils:
         if code not in cast_codes and any(s["a"] in cast_alphas for c in en["body"]["contests"] for s in c["sel"] + c.get("ph", [])):
@@ -616,8 +640,13 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
                 rd = H256("reveal", ctx, qvjson.jcs(en["reveal"]))
                 if rd.hex() != en["reveal_digest"]:
                     raise QVError("E_SPOIL_MISMATCH", "reveal_digest does not match reveal")
+                sels = en["reveal"].get("selections")
+                if (not isinstance(sels, dict) or not set(sels) <= contest_ids
+                        or any(not isinstance(v, list) or not all(isinstance(x, str) for x in v)
+                               for v in sels.values())):
+                    raise QVError("E_SPOIL_MISMATCH", "reveal.selections contains invalid or unknown contest")
                 ballot.verify_spoil_reveal(m, K, ctx, en["body"], en["reveal"])
-                reproduced[code.hex()] = en["reveal"]["selections"]
+                reproduced[code.hex()] = sels
             except QVError as e:
                 st.add("chk.benaloh.spoiled", e.code, False, f"seq {seq}: {e.detail}")
         elif en["reveal_digest"] == ZERO32:
@@ -715,8 +744,8 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
     counts: dict[str, dict[str, int]] = {}
     try:
         if V < floor:
-            st.add("chk.tally.decrypt", "E_BELOW_FLOOR", True, f"V = {V} < {floor}")
-            _stop(st, "chk.result.rules")
+            st.add("chk.result.rules", "E_BELOW_FLOOR", True, f"V = {V} < {floor}")
+            _stop(st, "chk.tally.decrypt")
         shares: dict[tuple[str, str], dict[int, dict]] = {}
         for tc in tcont:
             for to in tc["options"]:
@@ -775,8 +804,18 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
         st.add("chk.tally.decrypt", "E_SCHEMA", True, f"tally unusable: {ex}")
         _stop(st, "chk.result.rules")
 
-    # published spoiled list (reveal mode) vs reproduced reveals
-    pub = {s["code"]: s.get("selections") for s in tb.get("spoiled", []) if s.get("mode") == "reveal"}
+    # published spoiled list vs reproduced reveals
+    pub: dict[str, Any] = {}
+    for s in tb.get("spoiled", []):
+        if s.get("mode") == "trustees":
+            if not m.get("spoil_trustee_decrypt"):
+                st.add("chk.benaloh.spoiled", "E_SPOIL_MISMATCH", False,
+                       f"tally.spoiled entry {s.get('code')} uses trustees mode without spoil_trustee_decrypt")
+        elif s.get("mode") == "reveal":
+            if s["code"] in pub:
+                st.add("chk.benaloh.spoiled", "E_SPOIL_MISMATCH", False,
+                       f"duplicate tally.spoiled code {s['code']}")
+            pub[s["code"]] = s.get("selections")
     if pub != reproduced:
         st.add("chk.benaloh.spoiled", "E_SPOIL_MISMATCH", False, "tally.spoiled differs from reproduced reveals")
 

@@ -3,6 +3,22 @@
 //! Not a secure implementation. Implementing these traits with a real primitive is
 //! a separate, reviewed step; using these traits does not make a system secure.
 
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )
+)]
+
 use std::fmt;
 
 /// Typed failure for cryptographic operations.

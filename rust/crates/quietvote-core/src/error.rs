@@ -23,6 +23,8 @@ pub enum CoreError {
     Domain(&'static str),
     /// Voter roll has a wrong key length, a duplicate or is unsorted.
     Roll(&'static str),
+    /// Outcome evaluation rule or domain invariant violated.
+    Rules(&'static str),
     Unsupported(Unsupported),
 }
 
@@ -35,6 +37,7 @@ impl CoreError {
             Self::Schema(_) => "E_SCHEMA",
             Self::Domain(_) => "E_DOMAIN_UNKNOWN",
             Self::Roll(_) => "E_ROLL",
+            Self::Rules(_) => "E_RULES",
             Self::Unsupported(_) => "ERR_UNSUPPORTED_OP",
         }
     }
@@ -47,6 +50,7 @@ impl fmt::Display for CoreError {
             Self::Schema(m) => write!(f, "schema error: {m}"),
             Self::Domain(m) => write!(f, "domain label error: {m}"),
             Self::Roll(m) => write!(f, "voter roll error: {m}"),
+            Self::Rules(m) => write!(f, "rules error: {m}"),
             Self::Unsupported(u) => write!(f, "unsupported: {u:?}"),
         }
     }

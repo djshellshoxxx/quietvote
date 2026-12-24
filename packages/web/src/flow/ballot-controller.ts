@@ -13,8 +13,8 @@ import { auditLink, auditText, buildAuditPackage, checkAuditPackage, makeSpoilEn
 import { initialBallotState, reduce, type BallotEvent, type BallotState, type Selections, type SubmissionOutcome } from './ballot-machine.ts';
 import { prepareEntry, type PreparedEntry } from './entries.ts';
 import type { ElectionContext } from './election.ts';
-import { BoardIntegrityError, checkHeadAgainstPin, receiptFileText, verifyAppendResult, type ReceiptFile } from './receipt.ts';
-import { parseCheckpoint, unb64 } from '@quietvote/board';
+import { BoardIntegrityError, checkHeadAgainstPin, decodeProofPath, receiptFileText, verifyAppendResult, type ReceiptFile } from './receipt.ts';
+import { parseCheckpoint } from '@quietvote/board';
 
 import { requestFor, type SealedBallot, type Sealer } from './seal.ts';
 
@@ -242,7 +242,7 @@ export class BallotController {
     let proof: Uint8Array[] | undefined;
     if (pin && cp.value.size > pin.size) {
       const cons = await this.d.api.consistency(this.d.apiElectionId, pin.size, cp.value.size);
-      proof = cons.path.map((p) => unb64(p) ?? new Uint8Array());
+      proof = decodeProofPath(cons?.path);
     }
     checkHeadAgainstPin(cp.value, pin, proof);
   }
@@ -278,7 +278,7 @@ export class BallotController {
     this.dispatch({ type: 'AUDIT_CONFIRM', matches });
   }
   newSeal(): void {
-    this.lastAudit = this.lastAudit ? { ...this.lastAudit, text: '', link: '' } : undefined;
+    this.lastAudit = undefined;
     this.dispatch({ type: 'NEW_SEAL' });
   }
 

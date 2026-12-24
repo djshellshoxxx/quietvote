@@ -111,6 +111,77 @@ const assertChoicesNotStored = async (p: import('playwright').Page): Promise<voi
   console.log('    storage databases:', Object.keys(dump.indexedDB).join(', ') || '(none)', '; localStorage keys:', Object.keys(dump.localStorage).length, '; sessionStorage keys:', Object.keys(dump.sessionStorage).length);
 };
 
+// DOM secret-absence check: inspect document.documentElement.outerHTML (excluding only public .code Crockford displays
+// whose random base32 groups can incidentally contain short option tokens) and every form control for ballot choice labels
+// or contest controls.
+const ALL_CONTEST_IDS = sim.manifest.contests.map((c) => c.id);
+const ALL_OPTION_IDS = sim.manifest.contests.flatMap((c) => c.options.map((o) => o.id));
+const ALL_CHOICE_LABELS = sim.manifest.contests.flatMap((c) => c.options.map((o) => o.label));
+const MULTI_CHAR_CHOICE_LABELS = ALL_CHOICE_LABELS.filter((label) => label.length >= 2);
+const SINGLE_CHAR_CHOICE_LABELS = ALL_CHOICE_LABELS.filter((label) => label.length === 1);
+const ALL_CONTEST_TITLES = sim.manifest.contests.map((c) => c.title);
+
+const findBallotChoicesInDom = async (p: import('playwright').Page): Promise<{ htmlHits: string[]; controlHits: string[] }> => {
+  return p.evaluate(({ contestIds, optionIds, allLabels, multiCharLabels, singleCharLabels, contestTitles }) => {
+    const htmlHits: string[] = [];
+    const controlHits: string[] = [];
+
+    const clone = document.documentElement.cloneNode(true) as HTMLElement;
+    for (const el of clone.querySelectorAll('.code')) el.textContent = '';
+    const html = clone.outerHTML;
+    for (const label of multiCharLabels) {
+      if (new RegExp(`(?<![A-Za-z0-9])${label}(?![A-Za-z0-9])`).test(html)) htmlHits.push(`label:${label}`);
+    }
+    for (const label of singleCharLabels) {
+      if (html.includes(`>${label}<`)) htmlHits.push(`tag:${label}`);
+    }
+    for (const title of contestTitles) {
+      if (title.length > 6 && html.includes(title)) htmlHits.push(`contest:${title}`);
+    }
+    for (const bdi of clone.querySelectorAll('bdi')) {
+      const text = (bdi.textContent ?? '').trim();
+      if (allLabels.includes(text)) htmlHits.push(`bdi:${text}`);
+    }
+
+    const labelSet = new Set(allLabels);
+    const optionIdSet = new Set(optionIds);
+    const contestIdSet = new Set(contestIds);
+    for (const control of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')) {
+      if (contestIdSet.has(control.name)) controlHits.push(`name:${control.name}`);
+      const val = control.value;
+      const defVal = 'defaultValue' in control ? control.defaultValue : '';
+      if (optionIdSet.has(val) || labelSet.has(val)) controlHits.push(`value:${val}`);
+      if (optionIdSet.has(defVal) || labelSet.has(defVal)) controlHits.push(`defaultValue:${defVal}`);
+      const labels = 'labels' in control && control.labels ? [...control.labels] : [];
+      for (const lbl of labels) {
+        const text = (lbl.textContent ?? '').trim();
+        if (labelSet.has(text)) controlHits.push(`controlLabel:${text}`);
+      }
+      if (control instanceof HTMLSelectElement) {
+        for (const opt of control.options) {
+          const text = opt.text.trim();
+          if (labelSet.has(text) || optionIdSet.has(opt.value)) controlHits.push(`selectOption:${text}`);
+        }
+      }
+    }
+    return { htmlHits: [...new Set(htmlHits)], controlHits: [...new Set(controlHits)] };
+  }, {
+    contestIds: ALL_CONTEST_IDS,
+    optionIds: ALL_OPTION_IDS,
+    allLabels: ALL_CHOICE_LABELS,
+    multiCharLabels: MULTI_CHAR_CHOICE_LABELS,
+    singleCharLabels: SINGLE_CHAR_CHOICE_LABELS,
+    contestTitles: ALL_CONTEST_TITLES,
+  });
+};
+
+const assertNoBallotChoicesInDom = async (p: import('playwright').Page, phase: string): Promise<void> => {
+  const { htmlHits, controlHits } = await findBallotChoicesInDom(p);
+  if (htmlHits.length > 0 || controlHits.length > 0) {
+    throw new Error(`ballot choice leakage in DOM ${phase}: html=${JSON.stringify(htmlHits)} controls=${JSON.stringify(controlHits)}`);
+  }
+};
+
 // QV-10-REQ-005: no option label of this election, chosen or not, may remain in any channel once the ballot is
 // sealed. Ballot-code symbols (.code and its spoken form) are removed first: codes spell single letters such as P.
 const OPTION_LABELS = sim.manifest.contests.flatMap((c) => c.options.map((o) => o.label));
@@ -181,7 +252,6 @@ const checkControls = async (p: import('playwright').Page, where: string): Promi
 // QV-13-REQ-069: what the client writes to files is the same in every locale.
 const downloads: { name: string; text: string }[] = [];
 const keep = (p: import('playwright').Page): void => { p.on('download', (d) => { void d.path().then((path) => downloads.push({ name: d.suggestedFilename(), text: readFileSync(path, 'utf8') })); }); };
-
 const step = async (name: string, f: () => Promise<void>): Promise<void> => {
   try {
     await f();
@@ -408,10 +478,13 @@ try {
     await page.getByRole('button', { name: 'Review my choices' }).click();
     // An in-place re-render removes the clicked button; focus must land on the new content, not fall back to <body>.
     if (await page.evaluate(() => document.activeElement === document.body)) throw new Error('focus fell back to body after review render');
+    const reviewDom = await findBallotChoicesInDom(page);
+    if (!reviewDom.htmlHits.includes('bdi:YES') || !reviewDom.htmlHits.includes('bdi:P')) throw new Error(`DOM secret check positive control failed on review: ${JSON.stringify(reviewDom)}`);
     await assertChoicesNotStored(page);
     await page.getByRole('button', { name: 'Seal my ballot' }).click();
     await page.getByText('Double-check that this vote says what you chose').waitFor({ timeout: 30000 });
     if (await page.getByRole('button', { name: 'Send my vote' }).isDisabled()) throw new Error('send disabled after code shown');
+    await assertNoBallotChoicesInDom(page, 'after seal');
     // Positive control: a label planted in an accessible name is found.
     await page.locator('main').evaluate((e) => e.setAttribute('aria-label', 'picked YES'));
     if (!(await selectionLeaks(page)).includes('YES in dom')) throw new Error('selection check did not detect a planted label');
@@ -435,6 +508,8 @@ try {
     const audit = page.getByRole('table', { name: 'Do these match what you picked?', exact: true });
     await audit.getByRole('rowheader', { name: 'Adopt the budget?', exact: true }).locator('..').getByRole('cell', { name: 'YES', exact: true }).waitFor();
     await audit.getByRole('rowheader', { name: 'Board', exact: true }).locator('..').getByRole('cell', { name: 'P', exact: true }).waitFor();
+    const auditDom = await findBallotChoicesInDom(page);
+    if (!auditDom.htmlHits.includes('bdi:YES') || !auditDom.htmlHits.includes('bdi:P')) throw new Error(`DOM secret check positive control failed on audit: ${JSON.stringify(auditDom)}`);
     const beforeQuestion = await audit.evaluate((table) => {
       const group = [...document.querySelectorAll('fieldset')].find((field) => field.querySelector('legend')?.textContent === 'Do these match what you picked?');
       return group !== undefined && Boolean(table.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -444,6 +519,7 @@ try {
     await page.getByRole('button', { name: 'Seal a new ballot' }).click();
     await page.getByRole('button', { name: 'Seal my ballot' }).click();
     await page.getByRole('button', { name: 'Send my vote' }).waitFor({ timeout: 30000 });
+    await assertNoBallotChoicesInDom(page, 'after audit -> seal new ballot');
   });
   let firstReceipt = '';
   await step('send: friendly confirmation and recorded in the log', async () => {
@@ -451,6 +527,7 @@ try {
     await page.getByRole('button', { name: 'Send my vote' }).click();
     await page.getByText('Your vote was recorded. Here is your receipt.').waitFor({ timeout: 30000 });
     if (board.entries.length <= before) throw new Error('log did not grow');
+    await assertNoBallotChoicesInDom(page, 'after cast');
     await assertNoSelections(page, 'receipt');
     await checkControls(page, 'receipt');
     firstReceipt = await shape(page);
@@ -471,6 +548,7 @@ try {
     await page.getByRole('button', { name: 'Seal my ballot' }).click();
     await page.getByRole('button', { name: 'Send my vote' }).click();
     await page.getByText('Your vote was recorded. Here is your receipt.').waitFor({ timeout: 30000 });
+    await assertNoBallotChoicesInDom(page, 'after revote cast');
     await assertNoSelections(page, 'receipt after a different choice');
     if (await shape(page) !== firstReceipt) throw new Error('the receipt screen markup depends on what was chosen');
     const after = casts();
@@ -491,10 +569,16 @@ try {
     await page.getByLabel('YES', { exact: true }).waitFor();
   });
   await step('idle timeout visibly locks the active ballot session', async () => {
+    // Select choices before idle lock so positive control confirms active form controls exist and lock wipes them.
+    await page.getByLabel('YES', { exact: true }).check();
+    await page.getByLabel('P', { exact: true }).check();
+    const beforeLock = await findBallotChoicesInDom(page);
+    if (beforeLock.controlHits.length === 0 || beforeLock.htmlHits.length === 0) throw new Error(`DOM secret check positive control failed before lock: ${JSON.stringify(beforeLock)}`);
     // Playwright owns the browser clock. No Date/document.hidden replacement or application test hook.
     await page.clock.fastForward(10 * 60_000 + 15_001);
     await page.getByRole('main').getByText('Your key is locked.', { exact: true }).waitFor();
     if (await page.getByRole('button', { name: 'Review my choices' }).count()) throw new Error('locked ballot controls remain active');
+    await assertNoBallotChoicesInDom(page, 'after idle lock');
   });
   await step('confirmed device clearing removes the key and saved receipts', async () => {
     await page.getByRole('link', { name: 'Your voting key', exact: true }).click();

@@ -82,8 +82,8 @@ consequential witness/time gate failures. No verifier verdict or witness policy 
 
 1. **V mapping.** V1 = manifest hash+sig; V2 = no `E_ROLL` and the pipeline got past the roll; V3 = DKG; V4 = log integrity: board
    append-only + witness (both layers, see item 9) and `chk.receipts.sample` when any receipt was checked; V5 = `chk.ballots.valid`; V6 = latest; V7 = time window; V8 = Benaloh; V9 = aggregate; V10/V11 split `chk.tally.decrypt`
-   by finding code (`E_DEC_PROOF`/`E_TALLY_INSUFFICIENT` vs `E_DLOG_RANGE`, both fail if neither); V12 = rules; V14 = no encoding
-   failure and a tally record present (else `not_run`). `reportHash` = SHA-256(RFC 8785 of the report without `reportHash`/`selfTest`).
+   by non-informational finding code (`E_DEC_PROOF`/`E_TALLY_INSUFFICIENT` fails V10 and marks V11 `not_run` — never `pass`, QV-35-REQ-003; `E_DLOG_RANGE` passes V10 and fails V11; both fail if neither); V12 = rules; V14 = no encoding
+   failure and a tally verified (else `not_run`, distinguishing `'no tally record in the bundle'` from `'prerequisite tally check did not pass'`). `VerifierReport` also surfaces optional `countedBallots` and sorted distinct `codes`. `reportHash` = SHA-256(RFC 8785 of the report without `reportHash`/`selfTest`).
 2. **V13 is always `not_run`** (no Appendix C step; control entries of QV-ADR-022 are not parsed). Not a pass, printed as not run.
 3. **V4 never passes on absent input** (INV-17): no board export => `not_run`; unwitnessed (quorum 0 / latest checkpoint short of quorum)
    => `not_run` with "NOT WITNESSED"; redacted bodies (`PARTIAL`) => `not_run`. Any board failure => `fail` and verdict FAIL.
@@ -99,9 +99,13 @@ consequential witness/time gate failures. No verifier verdict or witness policy 
    Protocol results: `chk.board.append_only` (entry/record binding, tree heads, forks, rollback), `chk.board.witness` (gates, X-23),
    `chk.receipts.sample` (G-V2, clash = ALARM, broken promise = F, malformed = I), `chk.time.window` (witnessed times, V7). They are
    combined with the board layer's own statuses by "any fail fails, both pass passes, otherwise not run" (`both` in verify.ts), so
-   neither layer can be bypassed. The report carries a `log` section (`LogLayerSummary`: the four protocol statuses, where witness keys
-   came from, counts) and the text output prints one `log layer (QV-16 C3)` line. Without a board export the log layer is absent and
-   `receipts`/`observedCheckpoints` are reported as not checked (caveat).
+   neither layer can be bypassed. Board witness classification uses structured rule codes (`QV_BOARD_BAD_CHECKPOINT`, `QV_BOARD_FORK`,
+   `QV_BOARD_ROLLBACK`, `E_LOG_WITNESS`, `E_LOG_CHECKPOINT`, `E_LOG_FORK`, `E_LOG_ROLLBACK`), not English-text regexes. The report carries
+   a `log` section (`LogLayerSummary`: composed `append_only`/`witness` plus `receipts`/`time_window`, where witness keys came from,
+   counts) and `formatReport` prints both the `log layer (QV-16 C3)` line and a `board (QV-18)` summary line (`integrity`, `tree size`,
+   `witness quorum`, `redacted`). Without a board export the log layer is absent, and passing any orphaned log-evidence option
+   (`witnesses`, `extraAuthorKeys`, `receipts`, `observedCheckpoints`, `pinnedCheckpoint`) emits an explicit caveat and never returns
+   `PASS` (even with `allowNoLog: true`).
 10. **Verdict PASS with failed checks.** Protocol NOTES X-10/X-11: ignored ballots (L-class) and Benaloh alarms fail named checks but keep
    the verdict PASS. The text report prints `FLAGGED: ...`; the self-test treats "some named check fails" as rejection (QV-34 section 9.3).
 6. **Pinned manifest hash** (`--manifest-hash`) replaces the bundle's own `manifest_hash`, which is attacker-controlled.
@@ -124,6 +128,13 @@ consequential witness/time gate failures. No verifier verdict or witness policy 
   No board or governance failure was reclassified during consolidation.
 * The protocol verifier now rejects unknown fields on the manifest envelope and its signatures (B1-13). No signed vector or corpus
   expectation was weakened for these changes.
+
+### Auditability & CLI hardening (2026-12-24)
+
+* **Canary/self-test (`src/canary.ts`, `src/report.ts`):** `loadCorpus` enforces `protocol_version === 'qv1'` and object shape; `syntheticCanaries` removes explicit `any` and guards control structure before mutating clones; `runSelfTest` catches synthetic-generation errors cleanly, distinguishes omitted `failed_checks` from an explicit empty `failed_checks: []` (which no longer masks unexpected check failures), and separates `FAIL` rejections (`failed`) from `INCOMPLETE` verdicts (`incomplete`) so unexpected `INCOMPLETE` verdicts never count as `FAIL` rejections.
+* **Container loader (`src/bundle.ts`):** `MAX_BUNDLE_BYTES` checks UTF-8 byte length rather than UTF-16 `.length`; pre-parsed `object` inputs are validated against QV-JSON container invariants (rejecting misplaced `null` outside `board.entries[number].body_b64u`, floats, `-0`, unsafe integers, non-plain containers, lone surrogates, non-NFC strings, sparse arrays, `undefined`, nesting > 32, and cycles).
+* **Composition & report (`src/verify.ts`, `src/report.ts`):** `r.log.checks.append_only` and `r.log.checks.witness` now report the composed `chk.board.*` statuses (never raw protocol-only `pass` when `board.verifyLog` fails or throws); `V11` is `not_run` (never `pass`) when `chk.tally.decrypt` fails on share proofs/insufficient shares (QV-35-REQ-003); `V14` distinguishes absent tally from failed prerequisite tally checks; `boardWitness` matches structured rule codes (`QV_BOARD_BAD_CHECKPOINT`, `QV_BOARD_FORK`, `QV_BOARD_ROLLBACK`, `E_LOG_*`); orphaned log-evidence options (`witnesses`, `extraAuthorKeys`, `receipts`, `observedCheckpoints`, `pinnedCheckpoint`) without a board export emit an explicit caveat and never return `PASS` even with `allowNoLog: true`; optional `countedBallots` and sorted distinct `codes` are surfaced on `VerifierReport`.
+* **Standalone CLI & formatting (`src/main.ts`, `src/format.ts`):** `verifierMain` wires `--board`, `--receipts`, `--observed`, and `--witnesses` (with both `--flag <path>` and `--flag=<path>` syntax, refusing `--board` when input already contains a board or is a `.qvb` archive), supports `--manifest-hash=<hex>` and `--pin-file=<path>`, and enforces strict upfront 64-char lower-hex validation on `--manifest-hash` (exit 2 before I/O, never consuming `--json`). For `--extra-author-key`, duplicate valid keys are deduplicated by `validateExtraAuthorKeys` while preserving the existing raw 32-flag anti-DoS cap before deduplication (pinned by `author-pins-fresh-review.test.ts`, `cli/supplemental-author.test.ts`, and `protocol/author-keys.ts`). `formatReport` renders board integrity/tree size/witness quorum/redaction details and reports explicit omitted/total counts when a check has more than 5 notes.
 
 ## Known gaps
 

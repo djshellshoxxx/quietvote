@@ -11,32 +11,39 @@ Test data only. This workspace implements no cryptographic protocol: no group or
 | `quietvote-conformance` | Lib and bin `qv-conformance`: digest-only verifier for a manifest of test-vector files; fixture drift guards | done |
 | `quietvote-crypto-api` | Trait definitions only (`HashFunction`, `SignatureScheme`, `CryptoError`). No providers | done |
 | `quietvote-crypto-mock-testonly` | INSECURE test double behind feature `test-only-mock` (off by default) | done, guarded |
-| `quietvote-core` | Hash-only primitives (QV-JSON, hex, framing, SHA-2, RFC 9162 Merkle) and bin `qv-rs-adapter` | partial, see below |
+| `quietvote-core` | Hash-only primitives (QV-JSON, hex, framing, SHA-2, RFC 9162 Merkle), exact-integer `rules.evaluate`, pure-hash ballot/receipt helpers, hash-only board & governance structural checks, and bin `qv-rs-adapter` | partial, see below |
 
 Crates are added under `crates/*` (workspace glob). Parallel work adds crates without editing this file.
 
 ## Portable capabilities (`quietvote-core`)
 
-Checked against the candidate vectors in `test-vectors/v1`. A passing known answer is not an audit.
+Checked against the candidate vectors in `test-vectors/v1` and governance fixtures in `conformance/governance/v1` and `protocol/fixtures/governance-rules`. A passing known answer is not an audit.
 
 | Capability | Library | Adapter op | Vectors answered by the adapter |
 |---|---|---|---|
 | SHA-256, SHA-512 | yes | `hash.sha256`, `hash.sha512` | 3 of 3, 2 of 2 |
 | Framed hash `H256` / `H512` | yes | `hash.tagged` | 17 of 34 (includes the unknown-label rejection) |
 | Framed hash `hs` / `hs_nz` | preimage only | `ERR_UNSUPPORTED_OP` | 0 of the remaining 17 (needs scalar reduction) |
-| Strict QV-JSON and RFC 8785 | yes, with the NFC limit below | `enc.canon_json` | 22 of 23 |
+| Strict QV-JSON and RFC 8785 | yes, with the NFC limit below | `enc.canon_json` | 22 of 23 (1 `reject-non-nfc` unsupported) |
+| Exact-integer outcome evaluation (QV-16 s5.19.3, ADR-027/N-27) | yes (`rules::evaluate`, `rules::evaluate_input`) | `rules.evaluate` | 11 of 11 |
+| Ballot `xi` seed derivation (QV-16 s5.11) | yes (`ballot::derive_xi`) | `ballot.encrypt` (without `params` only) | 1 of 2 (`ballot-yes-p-q` with `params` returns `ERR_UNSUPPORTED_OP`) |
+| Pure-hash ballot, receipt, record and unvalidated manifest helpers | library only (`ballot::ballot_code`, `binder_roll`, `sig_cast_msg`, `sig_spoil_msg`, `sig_record_msg`, `selvec_digest`, `reveal_digest`, `voter_nonce_key`, `ctx_prefix`, `manifest_hash_unvalidated_keys`) | none | cross-checked against candidate vector bytes; keys and signatures are **not** verified |
 | RFC 9162 tree hash, inclusion and consistency checks | yes | none | no inclusion or consistency vectors exist as ops; tested on all trees up to 33 leaves |
 | Board export structure | library only: `board::check_board_structure_signatures_not_checked` | none | 13 board exports in `log-layer-4v` are consistent. **Signatures are not checked**, so this is not log verification |
+| Governance rule-history structure (`qv-governance/1`) | library only: `governance::verify_rule_history_signatures_not_checked` | none | 6 valid + 56 exact structural rejections across 64 cases in `conformance/governance/v1/cases.json` and 25 fixtures in `protocol/fixtures/governance-rules/`. **Signatures and Ed25519 key validity are not checked**; returns no governance verdict |
 | Voter roll hashing | hashing only, keys **not** validated | `ERR_UNSUPPORTED_OP` | library reproduces 5 roots and 2 rejections; the small-order-key rejection is not implemented |
-| Signatures, ristretto255, proofs, DKG, ballots, tally, manifest, rules, election and log verification | no | `ERR_UNSUPPORTED_OP` | 0 |
+| Signatures, ristretto255, proofs, DKG, encrypted ballots, tally, manifest validation, election and log verification | no | `ERR_UNSUPPORTED_OP` | 0 (201 crypto-blocked + 1 NFC-blocked = 202 remaining) |
 
-The adapter answers 44 of 258 operation vectors. It claims no conformance profile.
+The adapter answers 56 of 258 operation vectors (`hash.sha256` 3, `hash.sha512` 2, `hash.tagged` 17, `enc.canon_json` 22, `rules.evaluate` 11, `ballot.encrypt` `xi`-derivation 1). It claims no conformance profile (`"profiles": []`).
 
 - **NFC limit:** no Unicode tables are available without a new dependency. A string is accepted only if every character is in a short list of ranges that are always NFC (`crates/quietvote-core/src/nfc.rs`: Latin up to U+02FF, basic Greek and Cyrillic, Arabic letters without marks, Hiragana, common CJK, Hangul syllables, some punctuation, currency, fullwidth and emoticon ranges). Anything else is `unsupported`, including valid NFC text.
 - **Board check:** recomputes leaf hashes, size and root, compares bodies with header length and digest, and parses checkpoint note text. It skips author authorization, entry types, references, receipts, policy and witnesses. Where the TypeScript and Python note parsers differ it returns `ReferencesDisagree`.
-- **Guards:** `tests/label_drift.rs` compares the label registry with the QV-16 s5.4 table. `tests/python_parity.rs` compares the Rust and Python adapters and needs `python3`.
+- **Governance check:** validates QV-JSON (up to 4 MiB export / 64 KiB body), closed `qv-governance/1` policy schema and bounds, `group_id` derivation, canonical `rules_hash` and `signature_digest`, version sequence, predecessor hash chain, conservative `entrenched` amendment-class protection, and structural signer-set membership/quorum counts. It skips Ed25519 prime-subgroup key checks, signature verification, and ratification evidence, and returns no governance verdict.
+- **No-panic enforcement:** all four library crates (`quietvote-types`, `quietvote-crypto-api`, `quietvote-core`, `quietvote-conformance`) deny `clippy::unwrap_used`, `clippy::expect_used`, `clippy::panic`, and `clippy::indexing_slicing` in non-test code (`docs/sdk/SDK-ERROR-MODEL.md` s5).
+- **Guards:** `tests/label_drift.rs` compares the label registry with the QV-16 s5.4 table. `tests/python_parity.rs` compares the Rust and Python adapters across all 56 supported vectors and needs `python3`.
 - **Errors:** `CoreError` is local to this crate. Its wire strings repeat what the candidate vectors expect. It defines no mapping to the `ERR_*` registry (OD-03 open).
 - **Adapter:** `cargo run --locked -p quietvote-core --bin qv-rs-adapter`. No arguments and no file access. Request lines are limited to 1 MiB and JSON nesting to depth 32.
+- **Crypto provider roadmap:** adding cryptographic and Unicode NFC crates requires owner approval of [DR-CRYPTO-001](../docs/decisions/DR-CRYPTO-001.md) and the [Proposed Rust crypto-provider dependency ADR](../docs/adr/rust-crypto-provider-dependencies.md).
 
 ## Cryptography statement
 

@@ -1,4 +1,4 @@
-import { u8, u16, u32, utf8 } from './bytes.ts';
+import { u8, u16, u32, utf8, wipe } from './bytes.ts';
 import { QvCryptoError } from './errors.ts';
 import type { Rng } from './rng.ts';
 import { hs, hsNz } from './transcript.ts';
@@ -11,6 +11,7 @@ import {
   pointSub,
   pointToBytes,
   scalarAdd,
+  scalarFromBytes,
   scalarMul,
   scalarSub,
   scalarToBytes,
@@ -30,6 +31,26 @@ const sc = scalarToBytes;
 /** 32 fresh CSPRNG bytes for a hedged nonce (`rand32` in the QV-16 §5.4 field lists). */
 const rand32 = (rng: Rng): Uint8Array => rng.bytes(32);
 const inRange = (x: Scalar): boolean => typeof x === 'bigint' && x >= 0n && x < ORDER;
+
+/** Constant-time byte-wise selection: copies `when0` if `mask === 0x00`, `when1` if `mask === 0xff`. */
+function ctSelectBytes(when0: Uint8Array, when1: Uint8Array, mask: number): Uint8Array {
+  const invMask = mask ^ 0xff;
+  const out = new Uint8Array(when0.length);
+  for (let i = 0; i < out.length; i++) out[i] = (when0[i]! & invMask) | (when1[i]! & mask);
+  return out;
+}
+
+function hedgedNonce(label: 'pok-nonce' | 'pok-share-nonce' | 'cp-dh-nonce' | 'cp-dec-nonce', secret: Scalar, rng: Rng, ...fields: Uint8Array[]): Scalar {
+  const s = sc(secret);
+  let e: Uint8Array | undefined;
+  try {
+    e = rand32(rng);
+    return hsNz(label, s, ...fields, e);
+  } finally {
+    wipe(s);
+    if (e !== undefined) wipe(e);
+  }
+}
 
 function guard(fn: () => boolean): boolean {
   try {
@@ -53,7 +74,7 @@ function commit(B1: Point, X1: Point, c: Scalar, s: Scalar): Point {
  * across different coefficients, dealers or manifests.
  */
 export function pokProve(manifestHash: Uint8Array, i: number, k: number, a: Scalar, A: Point, rng: Rng): CompactProof {
-  const u = hsNz('pok-nonce', sc(a), manifestHash, u8(i), u16(k), pt(A), rand32(rng));
+  const u = hedgedNonce('pok-nonce', a, rng, manifestHash, u8(i), u16(k), pt(A));
   const R = baseMul(u);
   const c = hs('pok', manifestHash, u8(i), u16(k), pt(A), pt(R));
   return { c, s: scalarAdd(u, scalarMul(c, a)) };
@@ -71,7 +92,7 @@ export function pokVerify(manifestHash: Uint8Array, i: number, k: number, A: Poi
 
 /** Nonce is hedged (QV-16 §5.4 `pok-share-nonce`): secret s_j, ctx, j, Y_j and 32 CSPRNG bytes. */
 export function shareKeyProve(ctx: Uint8Array, j: number, Yj: Point, sj: Scalar, rng: Rng): CompactProof {
-  const u = hsNz('pok-share-nonce', sc(sj), ctx, u8(j), pt(Yj), rand32(rng));
+  const u = hedgedNonce('pok-share-nonce', sj, rng, ctx, u8(j), pt(Yj));
   const R = baseMul(u);
   const c = hs('pok-share', ctx, u8(j), pt(Yj), pt(R));
   return { c, s: scalarAdd(u, scalarMul(c, sj)) };
@@ -92,7 +113,7 @@ export function shareKeyVerify(ctx: Uint8Array, j: number, Yj: Point, proof: Com
  * points (E_j, R, S) and 32 CSPRNG bytes.
  */
 export function dhProve(mh: Uint8Array, i: number, j: number, Ej: Point, R: Point, S: Point, ej: Scalar, rng: Rng): CompactProof {
-  const u = hsNz('cp-dh-nonce', sc(ej), mh, u8(i), u8(j), pt(Ej), pt(R), pt(S), rand32(rng));
+  const u = hedgedNonce('cp-dh-nonce', ej, rng, mh, u8(i), u8(j), pt(Ej), pt(R), pt(S));
   const a1 = baseMul(u);
   const a2 = pointMul(R, u);
   const c = hs('cp-dh', mh, u8(i), u8(j), pt(Ej), pt(R), pt(S), pt(a1), pt(a2));
@@ -134,25 +155,35 @@ function cdsChallenge(st: CdsStatement, a0: Point, b0: Point, a1: Point, b1: Poi
 
 /** Deterministic CDS prover: all nonces derive from the 64-byte ballot seed xi (§5.11). */
 export function cdsProve(st: CdsStatement, m: 0 | 1, r: Scalar, xi: Uint8Array): CdsProof {
-  const cidB = utf8(st.cid);
-  const oidB = utf8(st.oid);
-  const w = hsNz('proof-w', xi, cidB, oidB, u8(m));
-  const cSim = hs('proof-csim', xi, cidB, oidB);
-  const sSim = hs('proof-ssim', xi, cidB, oidB);
-  const { A, B } = st.ct;
-  const beta = [B, pointSub(B, G)] as const;
-  const real = m;
-  const sim = (1 - m) as 0 | 1;
-  const aReal = baseMul(w);
-  const bReal = pointMul(st.K, w);
-  const aSim = commit(G, A, cSim, sSim);
-  const bSim = commit(st.K, beta[sim], cSim, sSim);
-  const a = real === 0 ? [aReal, aSim] : [aSim, aReal];
-  const b = real === 0 ? [bReal, bSim] : [bSim, bReal];
-  const c = cdsChallenge(st, a[0]!, b[0]!, a[1]!, b[1]!);
-  const cReal = scalarSub(c, cSim);
-  const sReal = scalarAdd(w, scalarMul(cReal, r));
-  return real === 0 ? { c0: cReal, s0: sReal, c1: cSim, s1: sSim } : { c0: cSim, s0: sSim, c1: cReal, s1: sReal };
+  if (typeof m !== 'number' || !Number.isSafeInteger(m) || m < 0 || m > 1) throw new QvCryptoError('E_ARG', 'CDS bit must be 0 or 1');
+  const cidB = utf8(st.cid), oidB = utf8(st.oid), mByte = u8(m), mask = (-m) & 0xff;
+  const temps: Uint8Array[] = [mByte];
+  const tr = (b: Uint8Array): Uint8Array => (temps.push(b), b);
+  const sel = (a: Uint8Array, b: Uint8Array): Uint8Array => tr(ctSelectBytes(a, b, mask));
+  try {
+    const w = hsNz('proof-w', xi, cidB, oidB, mByte);
+    const cSim = hs('proof-csim', xi, cidB, oidB);
+    const sSim = hs('proof-ssim', xi, cidB, oidB);
+    const { A, B } = st.ct;
+    // Unconditionally evaluate the real branch and both simulated branches (no secret branch or array index on m).
+    const aRealB = tr(pt(baseMul(w))), bRealB = tr(pt(pointMul(st.K, w)));
+    const aSimB = tr(pt(commit(G, A, cSim, sSim)));
+    const bSim0B = tr(pt(commit(st.K, B, cSim, sSim))), bSim1B = tr(pt(commit(st.K, pointSub(B, G), cSim, sSim)));
+    // mask === 0x00 (m=0): slot 0 is real, slot 1 is simulated on beta_1 = B - G.
+    // mask === 0xff (m=1): slot 0 is simulated on beta_0 = B, slot 1 is real.
+    const c = hs('cds01', st.ctx, st.binder, cidB, oidB, pt(st.K), pt(A), pt(B),
+      sel(aRealB, aSimB), sel(bRealB, bSim0B), sel(aSimB, aRealB), sel(bSim1B, bRealB));
+    const cReal = scalarSub(c, cSim), sReal = scalarAdd(w, scalarMul(cReal, r));
+    const cRealB = tr(sc(cReal)), sRealB = tr(sc(sReal)), cSimB = tr(sc(cSim)), sSimB = tr(sc(sSim));
+    return {
+      c0: scalarFromBytes(sel(cRealB, cSimB)),
+      s0: scalarFromBytes(sel(sRealB, sSimB)),
+      c1: scalarFromBytes(sel(cSimB, cRealB)),
+      s1: scalarFromBytes(sel(sSimB, sRealB)),
+    };
+  } finally {
+    for (const buf of temps) wipe(buf);
+  }
 }
 
 export function cdsVerify(st: CdsStatement, p: CdsProof): boolean {
@@ -233,7 +264,7 @@ export function decProve(
 ): { M: Point; proof: CompactProof } {
   const M = pointMul(st.A, sj);
   const full: DecStatement = { ...st, M };
-  const u = hsNz('cp-dec-nonce', sc(sj), st.ctx, utf8(st.cid), utf8(st.oid), u8(st.j), pt(st.A), pt(st.B), rand32(rng));
+  const u = hedgedNonce('cp-dec-nonce', sj, rng, st.ctx, utf8(st.cid), utf8(st.oid), u8(st.j), pt(st.A), pt(st.B));
   const a = baseMul(u);
   const b = pointMul(st.A, u);
   const c = decChallenge(full, a, b);
@@ -290,7 +321,7 @@ export function spoilDecProve(
   // ballot code is appended to the oid field (erratum E-12; IDs never contain 0x00) and (A, B) = (alpha, beta), so a
   // failed RNG cannot repeat u across different ballots, trustee indices or ciphertexts.
   const oidField = new Uint8Array([...utf8(st.oid), 0, ...st.ballotCode]);
-  const u = hsNz('cp-dec-nonce', sc(sj), st.ctx, utf8(st.cid), oidField, u8(st.j), pt(st.alpha), pt(st.beta), rand32(rng));
+  const u = hedgedNonce('cp-dec-nonce', sj, rng, st.ctx, utf8(st.cid), oidField, u8(st.j), pt(st.alpha), pt(st.beta));
   const a = baseMul(u);
   const b = pointMul(st.alpha, u);
   const c = spoilChallenge(full, a, b);

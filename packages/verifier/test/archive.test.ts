@@ -66,9 +66,36 @@ test('archive: strict tar framing and complete checksums refuse modified input',
   const tampered = f.bytes.slice(); tampered[512] = tampered[512]! ^ 1;
   const noSums = writeTar(files.filter((file) => file.name !== 'SHA256SUMS'));
   const extra = writeTar([...files, { name: 'unlisted.txt', data: encode('extra') }]);
+  const rawTar = (items: { name: string; data: Uint8Array }[]): Uint8Array => {
+    const blocks: Uint8Array[] = [];
+    for (const { name, data } of items) {
+      const h = new Uint8Array(512);
+      h.set(encode(name), 0);
+      h.set(encode('0000644\0'), 100);
+      h.set(encode('0000000\0'), 108);
+      h.set(encode('0000000\0'), 116);
+      h.set(encode(data.length.toString(8).padStart(11, '0') + '\0'), 124);
+      h.set(encode('00000000000\0'), 136);
+      h.fill(0x20, 148, 156);
+      h[156] = 0x30;
+      h.set(encode('ustar\0'), 257);
+      h.set(encode('00'), 263);
+      const sum = h.reduce((n, b) => n + b, 0);
+      h.set(encode(sum.toString(8).padStart(6, '0') + '\0 '), 148);
+      blocks.push(h, data);
+      const rem = data.length % 512;
+      if (rem !== 0) blocks.push(new Uint8Array(512 - rem));
+    }
+    blocks.push(new Uint8Array(1024));
+    const total = blocks.reduce((n, b) => n + b.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const b of blocks) { out.set(b, off); off += b.length; }
+    return out;
+  };
   const variants: [string, Uint8Array][] = [
     ['header checksum', badSum], ['member checksum', tampered], ['no checksums', noSums], ['unlisted member', extra],
-    ['duplicate member', writeTar([...files, files[0]!])], ['unsafe path', writeTar([{ name: '../escape', data: encode('x') }])],
+    ['duplicate member', rawTar([...files, files[0]!])], ['unsafe path', rawTar([{ name: '../escape', data: encode('x') }])],
     ['missing end', f.bytes.subarray(0, f.bytes.length - 1024)], ['trailing data', new Uint8Array([...f.bytes, 1])],
   ];
   for (const [label, bytes] of variants) {

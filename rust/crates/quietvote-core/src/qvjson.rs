@@ -35,7 +35,12 @@ impl Value {
 
 /// Parse under the QV-JSON profile.
 pub fn parse(input: &[u8]) -> Result<Value, CoreError> {
-    let (value, unproven) = run(input, false)?;
+    parse_with_limit(input, MAX_INPUT_BYTES)
+}
+
+/// Parse under the QV-JSON profile with an explicit caller byte bound.
+pub(crate) fn parse_with_limit(input: &[u8], max_bytes: usize) -> Result<Value, CoreError> {
+    let (value, unproven) = run(input, false, max_bytes)?;
     // Checked last, so a definite structural rejection wins over "unsupported".
     if unproven {
         return Err(CoreError::Unsupported(Unsupported::UnprovenNfc));
@@ -46,11 +51,11 @@ pub fn parse(input: &[u8]) -> Result<Value, CoreError> {
 /// Parse an adapter request line: as [`parse`], but `null` is allowed and no
 /// NFC rule applies. Never use it for protocol artifacts.
 pub fn parse_transport(input: &[u8]) -> Result<Value, CoreError> {
-    run(input, true).map(|(value, _)| value)
+    run(input, true, MAX_INPUT_BYTES).map(|(value, _)| value)
 }
 
-fn run(input: &[u8], transport: bool) -> Result<(Value, bool), CoreError> {
-    if input.len() > MAX_INPUT_BYTES {
+fn run(input: &[u8], transport: bool, max_bytes: usize) -> Result<(Value, bool), CoreError> {
+    if input.len() > max_bytes {
         return Err(CoreError::Parse("input too large"));
     }
     let text = std::str::from_utf8(input).map_err(|_| CoreError::Parse("invalid UTF-8"))?;
@@ -96,7 +101,11 @@ impl Parser<'_> {
     }
 
     fn literal(&mut self, word: &str) -> bool {
-        let found = self.text.as_bytes()[self.pos..].starts_with(word.as_bytes());
+        let found = self
+            .text
+            .as_bytes()
+            .get(self.pos..)
+            .is_some_and(|rest| rest.starts_with(word.as_bytes()));
         if found {
             self.pos += word.len();
         }
@@ -175,7 +184,10 @@ impl Parser<'_> {
         while matches!(self.peek(), Some(b'0'..=b'9')) {
             self.pos += 1;
         }
-        let body = &self.text[digits..self.pos];
+        let body = self
+            .text
+            .get(digits..self.pos)
+            .ok_or(CoreError::Parse("bad number"))?;
         if body.is_empty() || (body.len() > 1 && body.starts_with('0')) {
             return Err(CoreError::Parse("bad number"));
         }
@@ -185,16 +197,21 @@ impl Parser<'_> {
         if negative && body == "0" {
             return Err(CoreError::Parse("negative zero is not allowed"));
         }
-        match self.text[start..self.pos].parse::<i64>() {
+        let raw = self
+            .text
+            .get(start..self.pos)
+            .ok_or(CoreError::Parse("bad number"))?;
+        match raw.parse::<i64>() {
             Ok(n) if (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&n) => Ok(Value::Int(n)),
             _ => Err(CoreError::Parse("integer outside the safe range")),
         }
     }
 
     fn next_char(&mut self) -> Result<char, CoreError> {
-        let c = self.text[self.pos..]
-            .chars()
-            .next()
+        let c = self
+            .text
+            .get(self.pos..)
+            .and_then(|rest| rest.chars().next())
             .ok_or(CoreError::Parse("unterminated string"))?;
         self.pos += c.len_utf8();
         Ok(c)
