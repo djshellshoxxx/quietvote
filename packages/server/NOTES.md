@@ -1075,3 +1075,9 @@ Limits:
   directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
   DEK and deleted with the election.
 - QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
+
+## Secret types
+
+- QV-30-REQ-005 (server only): the KEK, DEKs, server signing seed, webhook secrets, registration tokens and release seed
+  are `Secret` values (`src/secret.ts`). Not covered: the log signing key once handed to `BoardLog` (`@quietvote/board`
+  keeps it in an ordinary field, so inspecting `rt.log` shows it), other packages, and a lint rule for `unsafeExport`.

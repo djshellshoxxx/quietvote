@@ -10,7 +10,6 @@ import {
 } from '@quietvote/board';
 import {
   bytesToHex, hexToBytes, jcs, parseQvJson, pointFromBytes, pointToBytes, decVerify, spoilDecVerify, type Point,
-  type Ed25519Keypair,
 } from '@quietvote/crypto';
 import {
   NO_SUPERSEDES, CONTROL_ENTRY, S, advanceControlSeq, checkControlRecord, adjudicateDkg, aggregate, analyzeBallotLog, ballotCode, buildTallyFromAggregate, castEnvelopeSchema, check, checkDealing,
@@ -31,7 +30,8 @@ import {
   type AggregateBody, type ControlBody, type DecSharesBody,
 } from './records.ts';
 import { Mutex } from './util.ts';
-import { open as unseal } from './kek.ts';
+import { openSecret } from './kek.ts';
+import type { Secret } from './secret.ts';
 import { randomBytes } from 'node:crypto';
 import { samePinnedRoll, type PinnedRoll } from './pinned-roll.ts';
 import { anchorMatches } from './runtime-anchor.ts';
@@ -128,7 +128,7 @@ export class ElectionRuntime {
   readonly mutex = new Mutex();
   readonly logPk: Uint8Array;
   readonly srvPk: Uint8Array;
-  private readonly srvKeys: Ed25519Keypair | undefined;
+  private readonly srvKeys: { secretKey: Secret<Uint8Array>; publicKey: Uint8Array } | undefined;
   poisoned = false;
   /** Set by gossip / admin integrity checks (QV-18 REQ-053/054): JSON `{code, incident, min_size}`. Persisted in election.quarantine. */
   forcedQuarantine: string | undefined;
@@ -146,7 +146,7 @@ export class ElectionRuntime {
   private freshlyCreated = false;
   private closed = false;
 
-  private constructor(env: Env, reg: RegistryRow, edb: ElectionDb, logSk: Uint8Array | undefined, srvSk: Uint8Array | undefined) {
+  private constructor(env: Env, reg: RegistryRow, edb: ElectionDb, logSk: Secret<Uint8Array> | undefined, srvSk: Secret<Uint8Array> | undefined) {
     const row = edb.row();
     this.env = env;
     this.reg = reg;
@@ -161,7 +161,7 @@ export class ElectionRuntime {
     this.srvPk = new Uint8Array(row.srv_pk);
     this.srvKeys = srvSk ? { secretKey: srvSk, publicKey: this.srvPk } : undefined;
     this.log = new BoardLog({
-      origin: row.origin, store: edb.store, ...(logSk === undefined ? {} : { secretKey: logSk }), publicKey: this.logPk,
+      origin: row.origin, store: edb.store, ...(logSk === undefined ? {} : { secretKey: logSk.unsafeExport() }), publicKey: this.logPk,
       clock: () => env.nowSec(), resolveAuthorKey: (h) => this.resolveAuthor(h), maxClockSkew: 86400,
       canSign: () => this.signaturesAllowed(),
     });
@@ -176,12 +176,12 @@ export class ElectionRuntime {
       const create = (): ElectionRuntime => {
         const row = edb.row();
         if (row.election_id !== reg.election_id || row.org_id !== reg.org_id || row.imported !== (reg.imported ?? 0)) throw new Error('election db does not match registry');
-        let logSk: Uint8Array | undefined;
-        let srvSk: Uint8Array | undefined;
+        let logSk: Secret<Uint8Array> | undefined;
+        let srvSk: Secret<Uint8Array> | undefined;
         if (!edb.readOnly && reg.dek_wrapped && row.log_sk_enc) {
-          const dek = unseal(env.kek, reg.dek_wrapped, `dek:${reg.election_id}`);
-          logSk = unseal(dek, row.log_sk_enc, 'log_sk');
-          if (row.srv_sk_enc) srvSk = unseal(dek, row.srv_sk_enc, 'srv_sk');
+          const dek = openSecret(env.kek.unsafeExport(), reg.dek_wrapped, `dek:${reg.election_id}`);
+          logSk = openSecret(dek.unsafeExport(), row.log_sk_enc, 'log_sk');
+          if (row.srv_sk_enc) srvSk = openSecret(dek.unsafeExport(), row.srv_sk_enc, 'srv_sk');
         }
         const rt = new ElectionRuntime(env, reg, edb, logSk, srvSk);
         rt.freshlyCreated = freshlyCreated;
@@ -1496,10 +1496,10 @@ export class ElectionRuntime {
       counted_root: bytesToHex(countedRoot(an.counted)),
       aggregates: [...aggs].flatMap(([contest, m]) => [...m].map(([option, a]) => ({ contest, option, A: bytesToHex(pointToBytes(a.A)), B: bytesToHex(pointToBytes(a.B)) }))),
     };
-    const record = signRecord(this.srvKeys.secretKey, this.srvKeys.publicKey, st.params.ctx, body);
+    const record = signRecord(this.srvKeys.secretKey.unsafeExport(), this.srvKeys.publicKey, st.params.ctx, body);
     const bytes = jcs(record);
     const e = buildEntry({
-      origin: this.origin, type: 'tally_aggregate', secretKey: this.srvKeys.secretKey, publicKey: this.srvKeys.publicKey,
+      origin: this.origin, type: 'tally_aggregate', secretKey: this.srvKeys.secretKey.unsafeExport(), publicKey: this.srvKeys.publicKey,
       nonce: new Uint8Array(randomBytes(16)), createdAt: this.env.nowSec(), body: bytes, refs: [st.closeSeq],
     });
     await this.processLocked(e.headerBytes, bytes);

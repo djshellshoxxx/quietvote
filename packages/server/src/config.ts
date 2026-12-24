@@ -2,6 +2,7 @@ import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
 import { resolveOnion, type OnionOptions } from './onion.ts';
 import { parseTargetUrl, TargetRejected, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
 import { availableParallelism } from 'node:os';
+import { Secret } from './secret.ts';
 // Server configuration with compiled-in hard bounds (QV-29 §5): a misconfiguration refuses start.
 
 export interface RateSpec {
@@ -154,11 +155,12 @@ export interface ServerOptions {
   loadShedding?: boolean;
 }
 
-export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
+export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'registrationTokens' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
   metrics: MetricsOptions | undefined;
   onion: OnionOptions | undefined;
   staticDir: string | undefined;
-  releaseSeedHex: string | undefined;
+  releaseSeedHex: Secret<string> | undefined;
+  registrationTokens: Secret<string>[];
   bucketHeader: string | undefined;
   rate: RateConfig;
   webhookResolver: WebhookResolver | undefined;
@@ -233,11 +235,11 @@ export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = proc
     port: o.port ?? 0,
     now: o.now ?? Date.now,
     registrationMode: o.registrationMode ?? 'open',
-    registrationTokens: o.registrationTokens ?? [],
+    registrationTokens: (o.registrationTokens ?? []).map((t) => new Secret(t)),
     adminKeys: o.adminKeys ?? [],
     allowedOrigins: o.allowedOrigins ?? [],
     staticDir: o.staticDir,
-    releaseSeedHex: o.releaseSeedHex,
+    releaseSeedHex: o.releaseSeedHex === undefined ? undefined : new Secret(o.releaseSeedHex),
     logSink: o.logSink ?? ((l) => void process.stderr.write(l + '\n')),
     bucketHeader: o.bucketHeader,
     witnesses: o.witnesses ?? [],
