@@ -1,9 +1,18 @@
 #!/usr/bin/env node
+import { writeSync } from 'node:fs';
 import type { QuietVoteServer } from '../src/app.ts';
 import { readLauncherConfig } from '../src/launcher-config.ts';
 
 const USAGE = 'Usage: qv-server --config FILE [--check-config] [--force-migrate-open]\n       qv-server doctor --config FILE [--json]\n' +
   '       qv-server rebuild-projections --config FILE\n       qv-server --help\n';
+// QV-30-REQ-032: nothing is known about the state after an unhandled error, so end at once: no cleanup (the next start must
+// see an unclean stop, and the data lock stays for the operator) and no error text, which can carry ids or secrets.
+function fatal(code: 'UNCAUGHT_EXCEPTION' | 'UNHANDLED_REJECTION'): never {
+  try { writeSync(2, `qv-server: fatal ${code}; stopping\n`); } catch { /* stderr is gone; still exit */ }
+  process.exit(1);
+}
+process.on('uncaughtException', () => fatal('UNCAUGHT_EXCEPTION'));
+process.on('unhandledRejection', () => fatal('UNHANDLED_REJECTION'));
 const args = process.argv.slice(2);
 // Offline operator commands: they never start a listener.
 const command = args[0] === 'doctor' || args[0] === 'rebuild-projections' ? args.shift() : undefined;

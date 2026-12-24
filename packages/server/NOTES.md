@@ -1082,3 +1082,11 @@ Limits:
   directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
   DEK and deleted with the election.
 - QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
+
+## Unhandled errors end the server process (QV-30-REQ-032)
+
+`bin/qv-server.ts` handles `uncaughtException` and `unhandledRejection` by writing one fixed line (`qv-server: fatal <code>; stopping`) and exiting 1.
+Node's default also exits 1 but prints the message, stack and attached properties of the error, which can carry ids or tokens. No cleanup runs:
+the next start sees an unclean stop (QV-28-REQ-020), and `.qv-server.lock` stays, so a restart needs the operator to remove it after checking that
+no process uses the volume (`data-lock.ts`). A supervisor that restarts automatically will therefore fail until then. `qv-backup` and
+`qv-migrate-archive` are one-shot tools and are not covered.
