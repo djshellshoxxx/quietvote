@@ -314,3 +314,10 @@ origin, without contacting witnesses. `fork` is conclusive (0 proven, 1 not).
 non-verifying proof exits 3 (`unattributable`); a verifying one exits 1. Other
 kinds, including `rollback`, `broken_promise` and `witness_conflict`, are
 `unsupported` (exit 3). Missing-ballot reports cover the broken-promise case.
+
+## Plain output (QV-13-REQ-047)
+
+`qv` and `qv-verify` emit no colour, so `NO_COLOR` needs no handling and there is
+no `--no-color` flag (it is an unknown option, exit 2). Verdicts are words. Control
+characters from untrusted files or arguments are printed as `\uXXXX`. Localised
+messages by `LANG` are not implemented.
