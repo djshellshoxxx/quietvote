@@ -253,7 +253,7 @@
    "note": "Schema allows n<=32 and t=1; low t only yields W-* warnings, never rejects. No overlap declaration. Warnings are never rendered in the web UI."
   },
   "QV-02-REQ-033": {
-   "status": "implemented_tested",
+   "status": "partial",
    "impl": [
     "packages/web/src/ui/app.ts",
     "packages/web/src/ui/rules-glance.ts"
@@ -261,7 +261,7 @@
    "tests": [
     "packages/web/test/rules-glance.test.ts"
    ],
-   "note": "rules-glance renders every listed item from the manifest argument only; snapshot test runs with TZ=UTC, the signed UTC instant is printed beside the local reading (display zone B3-27 is owner-gated)."
+   "note": "rules-glance renders every listed item from the manifest argument only; snapshot test runs with TZ=UTC, the signed UTC instant is printed beside the local reading (display zone B3-27 is owner-gated). The plain-language review (QV-10) has not been done."
   },
   "QV-02-REQ-034": {
    "status": "blocked_decision",

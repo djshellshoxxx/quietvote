@@ -13,7 +13,7 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | Spec | File | Reqs | Must | Must in scope | Must covered | Covered / in scope | Out of scope | Unassessed |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 0 | 0% | 0 | 0 |
-| QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 20 | 40% | 0 | 0 |
+| QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 19 | 38% | 0 | 0 |
 | QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 3 | 23% | 0 | 0 |
 | QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 6 | 40% | 0 | 0 |
 | QV-05 | `docs/05-ballot-protocol.md` | 16 | 15 | 13 | 6 | 46% | 2 | 0 |
@@ -43,14 +43,14 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 2 | 22% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 178 | 33% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 177 | 33% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 282 |
-| `implemented_tested` | 189 |
+| `partial` | 283 |
+| `implemented_tested` | 188 |
 | `not_implemented` | 105 |
 | `implemented_untested` | 45 |
 | `process` | 36 |

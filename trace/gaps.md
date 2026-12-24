@@ -29,6 +29,7 @@
 | QV-02-REQ-023 | `not_implemented` | Manifest has no proposal_hash. The manifest itself is hash-pinned and immutable once signed. |
 | QV-02-REQ-030 | `partial` | Has contests, method params, times, roll root, trustees n/t, m-of-k signatures. Lacks rules hash and proposal hashes; joint key is a separate log entry. |
 | QV-02-REQ-032 | `partial` | Schema allows n<=32 and t=1; low t only yields W-* warnings, never rejects. No overlap declaration. Warnings are never rendered in the web UI. |
+| QV-02-REQ-033 | `partial` | rules-glance renders every listed item from the manifest argument only; snapshot test runs with TZ=UTC, the signed UTC instant is printed beside the local reading (display zone B3-27 is owner-gated). The plain-language review (QV-10) has not been done. |
 | QV-02-REQ-034 | `blocked_decision` | Ballots are gated by manifest times, but election_open/close entries are posted manually; automatic scheduler is owner decision D-91 (not in MVP). |
 | QV-02-REQ-047 | `implemented_untested` | Invite-to-voter link is not stored (server NOTES); voter_kid is a public key id. No schema review or red-team test asserting absence of a join. |
 | QV-02-REQ-060 | `not_implemented` | No challenge object, window, endpoint or log entry type; CHALLENGED exists only as an enum value with no producer (server NOTES). |
