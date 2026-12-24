@@ -1,9 +1,9 @@
-import { parseQvJson } from '@quietvote/crypto';
-import { b64uDecode } from '../util/hex.ts';
 // The console prepares public packets for explicit review and sends only exact
 // reviewed bytes. No trustee secrets, retained organizer unlock or automatic retries.
 import type { ApiClient } from '../api/client.ts';
-import { ADMIN_ACTIONS, AdminError, MAX_ADMIN_BYTES, adminSnapshot, coSignAdminPacket, prepareAdminAction, reviewSavedAdminPacket, submitAdminPacket, trusteePacket, type AdminAction, type AdminPacket, type AdminSnapshot } from '../flow/admin.ts';
+import { ApiError, isDefiniteRefusal } from '../api/errors.ts';
+import { ADMIN_ACTIONS, AdminError, MAX_ADMIN_BYTES, adminSnapshot, coSignAdminPacket, prepareAdminAction, reviewSavedAdminPacket, submitAdminPacket, type AdminAction, type AdminPacket, type AdminSnapshot } from '../flow/admin.ts';
+import { RelayRefusal, checkTrusteeRelay, looksPrivate, type RelayReason } from '../flow/relay.ts';
 import { ORGANIZER_SLOT, unlockKey } from '../flow/onboarding.ts';
 import type { KeystoreDeps } from '../key/keystore.ts';
 import type { DeviceStorage } from '../key/storage.ts';
@@ -11,12 +11,18 @@ import type { Signer } from '../key/signer.ts';
 import type { MessageKey, Translator } from '../i18n/index.ts';
 import { add, clear, h, nextId, type Announcer } from './dom.ts';
 
-const ACTION_KEYS: Record<AdminAction, MessageKey> = {
+export const ACTION_KEYS: Record<AdminAction, MessageKey> = {
   'dkg-open': 'qv.admin.dkgOpen', 'dkg-r1-open': 'qv.admin.r1Open', 'dkg-r1-close': 'qv.admin.r1Close',
   'dkg-r2-close': 'qv.admin.r2Close', 'dkg-r3-close': 'qv.admin.r3Close', 'dkg-final': 'qv.admin.final',
   'roll-commit': 'qv.admin.roll', 'election-open': 'qv.org.open', 'election-close': 'qv.org.close', tally: 'qv.admin.tally',
 };
+const REFUSALS: Record<RelayReason, MessageKey> = {
+  size: 'qv.console.relay.size', private: 'qv.console.relay.private', format: 'qv.console.relay.format',
+  binding: 'qv.console.relay.binding', signer: 'qv.console.relay.signer', type: 'qv.console.relay.type', schema: 'qv.console.relay.schema',
+};
 export interface AdminViewDeps {
+  /** Called with each freshly checked export so other organizer views can follow it. */
+  onSnapshot?: (s: AdminSnapshot) => void;
   tr: Translator; say: Announcer; api: Pick<ApiClient, 'exportJson' | 'tallyDraft' | 'postEntry'>; apiId: string;
   storage: DeviceStorage; keyDeps: () => KeystoreDeps; current: () => boolean;
   download: (name: string, text: string) => void;
@@ -24,7 +30,7 @@ export interface AdminViewDeps {
   unlock?: (passphrase: string) => Promise<Signer>;
 }
 
-export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate: () => void } {
+export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate: () => void; pin: () => string; suggest: (a: AdminAction) => void } {
   const t = (key: MessageKey): string => d.tr.t(key);
   const root = h('section', {}), result = h('div', {}), preview = h('pre', { tabindex: 0, dir: 'ltr', class: 'admin-packet' });
   const pin = h('input', { type: 'text', spellcheck: false, autocomplete: 'off', maxlength: 64, dir: 'ltr' }) as HTMLInputElement;
@@ -48,13 +54,26 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
   };
   for (const control of [pin, action, file]) control.addEventListener('input', () => { invalidate(); snapshot = undefined; });
   file.addEventListener('change', () => { invalidate(); snapshot = undefined; });
-  const load = async (): Promise<AdminSnapshot> => adminSnapshot(await d.api.exportJson(d.apiId), pin.value.trim().toLowerCase(), d.apiId);
+  const pinned = (): string => pin.value.trim().toLowerCase();
+  const load = async (): Promise<AdminSnapshot> => {
+    const s = adminSnapshot(await d.api.exportJson(d.apiId), pinned(), d.apiId);
+    if (d.current()) d.onSnapshot?.(s);
+    return s;
+  };
+  /** Secret files are refused as soon as they are read, before any request or signature. */
+  const chosenText = async (): Promise<string> => {
+    const chosen = file.files?.[0]; if (!chosen) throw new AdminError('input');
+    if (chosen.size > MAX_ADMIN_BYTES) throw new RelayRefusal('size');
+    const text = await chosen.text();
+    if (looksPrivate(text)) throw new RelayRefusal('private');
+    return text;
+  };
   const run = async (fn: (current: () => boolean) => Promise<void>): Promise<void> => {
     if (busy || !d.current()) return;
     busy = true; update(); const at = revision;
     const current = (): boolean => d.current() && revision === at;
     try { await fn(current); }
-    catch (e) { if (current()) { clear(result); if (e instanceof AdminError) status('qv.admin.refused', true); else { result.append(d.error(e)); } } }
+    catch (e) { if (current()) { clear(result); if (e instanceof RelayRefusal) status(REFUSALS[e.reason], true); else if (e instanceof AdminError) status('qv.admin.refused', true); else { result.append(d.error(e)); } } }
     finally { busy = false; update(); }
   };
   const setPacket = (p: AdminPacket, record: unknown, ready = true): void => { packet = p; attempted = false; quorum = ready; preview.textContent = JSON.stringify(record, null, 2); status(ready ? 'qv.admin.review' : 'qv.admin.partial'); };
@@ -84,16 +103,16 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
   }); } }, t('qv.admin.prepare'));
   const relay = h('button', { type: 'button', class: 'btn', onclick: () => { void run(async (current) => {
     if (packet) return;
-    const chosen = file.files?.[0]; if (!chosen || chosen.size > MAX_ADMIN_BYTES) throw new AdminError('input');
-    const text = await chosen.text(); if (!current()) return;
+    const text = await chosenText(); if (!current()) return;
     const s = await load(); if (!current()) return; snapshot = s;
-    const p = trusteePacket(text, s); setPacket(p, parseQvJson(b64uDecode(p.body)!));
+    const relayed = await checkTrusteeRelay(text, s); if (!current()) return;
+    setPacket(relayed.packet, relayed.record);
+    result.append(h('p', {}, d.tr.t('qv.console.relay.from', { name: relayed.trustee.name, index: relayed.trustee.index, type: relayed.type })));
   }); } }, t('qv.admin.relay'));
   const cosign = h('button', { type: 'button', class: 'btn', onclick: () => { void run(async (current) => {
     if (packet) return;
     const phrase = pass.value; pass.value = '';
-    const chosen = file.files?.[0]; if (!chosen || chosen.size > MAX_ADMIN_BYTES) throw new AdminError('input');
-    const text = await chosen.text(); if (!current()) return;
+    const text = await chosenText(); if (!current()) return;
     const s = await load(); if (!current()) return; snapshot = s;
     const signer = await (d.unlock ? d.unlock(phrase) : unlockKey({ storage: d.storage, slot: ORGANIZER_SLOT, passphrase: phrase, rewrap: false, deps: d.keyDeps() }).then((k) => k.signer));
     try {
@@ -104,8 +123,7 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
   }); } }, t('qv.admin.cosign'));
   const restore = h('button', { type: 'button', class: 'btn', onclick: () => { void run(async (current) => {
     if (packet) return;
-    const chosen = file.files?.[0]; if (!chosen || chosen.size > MAX_ADMIN_BYTES) throw new AdminError('input');
-    const text = await chosen.text(); if (!current()) return;
+    const text = await chosenText(); if (!current()) return;
     const s = await load(); if (!current()) return; snapshot = s;
     const saved = await reviewSavedAdminPacket(text, s);
     if (current()) setPacket(saved.packet, saved.record, saved.quorum);
@@ -119,7 +137,14 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
       await submitAdminPacket(d.api, d.apiId, packet, snapshot);
       if (!current()) return;
       packet = undefined; attempted = false; preview.textContent = ''; status('qv.admin.accepted');
-    } catch { if (current()) status('qv.admin.uncertain', true); }
+      // Show the updated state without another click; a failed reread leaves the accepted notice in place.
+      if (d.onSnapshot) await load().catch(() => {});
+    } catch (e) {
+      if (!current()) return;
+      // A refusal is final for these bytes, so the packet may be discarded. Anything else may have arrived.
+      if (e instanceof ApiError && isDefiniteRefusal(e)) { attempted = false; status('qv.console.rejected', true); result.append(d.error(e)); }
+      else status('qv.admin.uncertain', true);
+    }
   }); } }, t('qv.admin.submit'));
   const save = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => { if (packet) d.download(`quietvote-${d.apiId}-packet.json`, JSON.stringify(packet)); } }, t('qv.admin.save'));
   const discard = h('button', { type: 'button', class: 'btn', onclick: () => { if (busy || attempted) return; packet = undefined; preview.textContent = ''; invalidate(); update(); } }, t('qv.key.cancel'));
@@ -127,5 +152,5 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
     field('qv.admin.pin', pin), refresh, field('qv.admin.action', action), field('qv.key.passphrase', pass), prepare,
     field('qv.admin.file', file), relay, cosign, restore, preview, h('div', { class: 'row' }, save, send, discard), result]);
   update();
-  return { element: root, invalidate };
+  return { element: root, invalidate, pin: pinned, suggest: (a) => { if (!busy && !packet) action.value = a; } };
 }

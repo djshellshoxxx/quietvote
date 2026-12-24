@@ -47,7 +47,9 @@ import { electionPath, parseRoute, type Route } from './route.ts';
 import { isCurrentPage, shouldHandleNavigation } from './navigation.ts';
 import { spoilSharesPanel } from './spoil-shares.ts';
 import { pinnedPreloads } from '../util/pinned-preload.ts';
-import { adminPanel } from './admin.ts';
+import { organizerConsole } from './organizer-console.ts';
+import { organizationLookup } from './org-lookup.ts';
+import { withOrganizerClient } from '../flow/signed-client.ts';
 import { manifestWarnings } from './manifest-warnings.ts';
 import { optionDisclosure, smallRollDisclosure } from './result-disclosures.ts';
 
@@ -626,7 +628,7 @@ export function startApp(env: AppEnv): void {
     if (!currentRoute(epoch)) return;
     active = L;
     if (r.view === 'admin') {
-      const panel = adminPanel({ tr, say, api: L.api, apiId: L.apiId, storage: L.storage, keyDeps, current: () => currentRoute(epoch), download, error: errorFor });
+      const panel = organizerConsole({ tr, say, api: L.api, apiId: L.apiId, storage: L.storage, keyDeps, current: () => currentRoute(epoch), download, error: errorFor, apiBase: board, origin: location.origin, invites: inviteEnv });
       keyLock = panel.invalidate;
       return render(t('qv.shell.adminTitle'), electionHeader(L), panel.element);
     }
@@ -1494,8 +1496,10 @@ export function startApp(env: AppEnv): void {
     const keys = organizerKeyPanel({ tr, storage: organizerStorage, deps: keyDeps, hasKey: org !== undefined, backupRequired: storage.isSession, current: () => currentRoute(epoch),
       busyChanged: (busy) => { if (currentRoute(epoch)) { organizerBusy = busy; if (previewButton) previewButton.disabled = busy; } },
       ready: (pk) => { organizerPk = pk; }, error: (e) => errorFor(e), download: (text) => download('organizer.qvkey', text) });
+    const lookup = organizationLookup({ tr, say, current: () => currentRoute(epoch), error: errorFor, electionLink: (id, label) => link(electionPath(id, 'admin'), label),
+      signed: (passphrase, use) => withOrganizerClient({ apiBase: policy.defaultBoard, origin: location.origin, unlock: () => publicationUnlock()(passphrase) }, use) });
     let lockPublication = (): void => {};
-    keyLock = (): void => { keys.lock(); lockPublication(); };
+    keyLock = (): void => { keys.lock(); lookup.lock(); lockPublication(); };
     // Set by a successful preview; the publish section uses it. The state of a failed publish is kept here, in memory only.
     let prepared: { form: PublishForm; rollHex: string[] } | undefined;
     let pubState: PublishState | undefined;
@@ -1572,7 +1576,7 @@ export function startApp(env: AppEnv): void {
         h('p', {}, t('qv.org.enrollHelp')), field(t('qv.org.organizationName'), orgName), field(t('qv.org.registrationToken'), orgToken), orgBtn,
         field(t('qv.org.orgId'), orgIn, t('qv.org.orgIdHint')), field(t('qv.key.passphrase'), pw), pubBtn, pubOut);
     };
-    render(t('qv.nav.create'), heading(t('qv.org.title')), keys.element,
+    render(t('qv.nav.create'), heading(t('qv.org.title')), keys.element, lookup.element,
       field(t('qv.org.name'), title), field(t('qv.org.template'), tpl), field(t('qv.org.question'), q), field(t('qv.org.options'), opts), field(t('qv.org.k'), k), field(t('qv.org.maxBallots'), maxBallots), field(t('qv.org.quorum'), quorum),
       times.element, field(t('qv.org.roll'), rollT, t('qv.org.rollHelp')),
       field(t('qv.org.trustees'), trustees, t('qv.org.trusteeFormat')), field(t('qv.org.threshold'), tt),

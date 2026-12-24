@@ -37,7 +37,7 @@ const SCREENS: [string, string][] = [
   ['Election page (step 1)', 'qv.election'], ['Privacy panel (More details)', 'qv.privacy'], ['Voting key (step 2)', 'qv.key'], ['Ballot', 'qv.ballot'],
   ['Vote screen', 'qv.vote'], ['Double-check step (optional)', 'qv.audit'], ['Receipt', 'qv.receipt'], ['Results', 'qv.results'], ['Live updates', 'qv.live'], ['Errors', 'qv.err'],
   ['Anti-phishing', 'qv.phish'], ['Glossary', 'qv.glossary'], ['Step indicator', 'qv.step'], ['Device', 'qv.device'], ['Status chips', 'qv.status'],
-  ['Verify an election', 'qv.verify'], ['Organizer', 'qv.org'], ['Help', 'qv.help'], ['Navigation', 'qv.nav'], ['Accessibility names', 'qv.a11y'],
+  ['Verify an election', 'qv.verify'], ['Organizer', 'qv.org'], ['Organizer console', 'qv.console'], ['Help', 'qv.help'], ['Navigation', 'qv.nav'], ['Accessibility names', 'qv.a11y'],
 ];
 export function renderCopyDoc(): string {
   const lines = ['# QuietVote web copy', '', 'Generated from `src/i18n/en.ts` by `test/copy.test.ts` (run `UPDATE_COPY=1 npm test -w @quietvote/web` to refresh). Edit the catalog, not this file.', '',
