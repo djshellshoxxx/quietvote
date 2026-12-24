@@ -32,7 +32,7 @@ test('the onion profile serves only on its socket, with an explicit mode and no 
   const f = fixture();
   const tcp = (): number => process.getActiveResourcesInfo().filter((r) => r === 'TCPServerWrap').length;
   const before = tcp();
-  const server = buildServer(f.options);
+  const server = buildServer({ ...f.options, metrics: { socketPath: join(f.dir, 'run', 'metrics.sock') } });
   try {
     const started = await server.start();
     assert.equal(tcp(), before, 'no TCP listener');
@@ -42,6 +42,7 @@ test('the onion profile serves only on its socket, with an explicit mode and no 
     assert.ok(st.isSocket());
     assert.equal(st.mode & 0o777, 0o660);
     assert.equal(st.gid, process.getgid!());
+    assert.equal((await get(f.socketPath, '/metrics')).status, 404, 'metrics are never on the onion socket (QV-31-REQ-006)');
     for (const path of ['/api/v1/instance', '/healthz', '/readyz', '/api/v1/elections/none', '/nope']) {
       const r = await get(f.socketPath, path);
       assert.equal(r.headers['onion-location'], undefined, path);

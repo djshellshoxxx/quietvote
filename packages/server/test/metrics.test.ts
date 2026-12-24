@@ -8,7 +8,7 @@ import { createServer as createHttpServer, request, type Server } from 'node:htt
 import { createServer, type Server as NetServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LOG_ALLOWLIST } from '../src/logger.ts';
+import { LOG_ALLOWLIST, LOG_FIELD_REVIEW } from '../src/logger.ts';
 import { resolveMetricsBind } from '../src/metrics-server.ts';
 import { listenOwnerOnly } from '../src/metrics-socket.ts';
 import { MAX_SERIES, METRIC_SCHEMA, MetricsRegistry } from '../src/metrics.ts';
@@ -26,33 +26,44 @@ function allowed(): { name: RegExp; labels: string[] }[] {
   });
 }
 
-function lint(schema: Record<string, { labels: readonly string[] }>): string[] {
+// Labels that would give one election, voter or client its own series (QV-31-REQ-007).
+const FORBIDDEN_LABEL = /(^|_)(election|org|voter|ballot|kid|key|id|ip|addr|address|user|agent|session|request)(_|$)/;
+
+function lint(schema: Record<string, { labels: readonly string[]; review?: string }>, fields: Record<string, string | undefined> = {}): string[] {
   const rows = allowed();
+  const doc = section('### 4.2', '### 4.3');
   const bad: string[] = [];
   for (const [name, d] of Object.entries(schema)) {
+    if (!d.review?.startsWith('QV-31 ')) bad.push(`${name} unreviewed`);
+    for (const l of d.labels) if (FORBIDDEN_LABEL.test(l)) bad.push(`${name}{${l}} forbidden`);
     // QV-31 §12 adds the telemetry self-monitoring counter outside the §4.1 table.
     if (name === 'qv_telemetry_dropped_fields_total' && DOC.includes(`\`${name}\``)) continue;
     const row = rows.find((r) => r.name.test(name));
     if (!row) bad.push(name);
     else for (const l of d.labels) if (!row.labels.includes(l)) bad.push(`${name}{${l}}`);
   }
+  for (const [field, review] of Object.entries(fields)) {
+    if (!review?.startsWith('QV-31 ')) bad.push(`log ${field} unreviewed`);
+    if (!doc.includes(`\`${field}\``)) bad.push(`log ${field}`);
+  }
   return bad;
 }
 
-test('lint: every metric, label and log field has an allowlist entry in QV-31', () => {
+test('lint: every metric, label and log field has an allowlist entry and a privacy-review label', () => {
   assert.ok(allowed().length > 10, 'the table was parsed');
-  assert.deepEqual(lint(METRIC_SCHEMA), []);
-  // the check itself fails for an unlisted metric or label
-  assert.deepEqual(lint({ qv_voters_total: { labels: [] }, qv_http_requests_total: { labels: ['election_id'] } }),
-    ['qv_voters_total', 'qv_http_requests_total{election_id}']);
-  for (const d of Object.values(METRIC_SCHEMA)) assert.match(d.review, /^QV-31 /);
+  assert.deepEqual([...LOG_ALLOWLIST], Object.keys(LOG_FIELD_REVIEW));
+  assert.deepEqual(lint(METRIC_SCHEMA, LOG_FIELD_REVIEW), []);
+  // the check itself fails for each way a change can be wrong
+  const review = 'QV-31 4.1';
+  assert.deepEqual(lint({ qv_voters_total: { labels: [], review }, qv_http_requests_total: { labels: ['election_id'], review }, qv_build_info: { labels: [] } },
+    { voter_kid: 'QV-31 4.2', msg: undefined }),
+    ['qv_voters_total', 'qv_http_requests_total{election_id} forbidden', 'qv_http_requests_total{election_id}', 'qv_build_info unreviewed',
+      'log voter_kid', 'log msg unreviewed']);
   // no metric name is spelled anywhere in the sources without a schema entry
   const src = new URL('../src/', import.meta.url);
   for (const f of readdirSync(src).filter((n) => n.endsWith('.ts'))) {
     for (const [, name] of readFileSync(new URL(f, src), 'utf8').matchAll(/['"`](qv_[a-z_]+)['"`]/g)) assert.ok(Object.hasOwn(METRIC_SCHEMA, name!), `${f}: ${name}`);
   }
-  const fields = section('### 4.2', '### 4.3');
-  for (const k of LOG_ALLOWLIST) assert.ok(fields.includes(`\`${k}\``), `log field ${k}`);
 });
 
 test('registry drops and counts unknown metrics, labels and values, and bounds series', () => {
