@@ -30,5 +30,6 @@ pub mod framed;
 pub mod merkle;
 mod nfc;
 pub mod qvjson;
+pub mod rules;
 
 pub use error::{CoreError, Unsupported};

@@ -99,9 +99,10 @@ fn every_operation_vector() {
         ("hash.sha256", 3),
         ("hash.sha512", 2),
         ("hash.tagged", 17),
+        ("rules.evaluate", 11),
     ]);
     assert_eq!(matched, want);
-    assert_eq!(unsupported, 258 - 44);
+    assert_eq!(unsupported, 258 - 55);
 }
 
 #[test]

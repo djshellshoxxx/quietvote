@@ -11,6 +11,7 @@ use serde_json::{json, Value as Out};
 use crate::encoding::{hex_decode, hex_encode};
 use crate::framed::{self, Kind};
 use crate::qvjson::{self, Value};
+use crate::rules;
 use crate::{CoreError, Unsupported};
 
 pub const MAX_REQUEST_BYTES: usize = 1 << 20;
@@ -41,6 +42,7 @@ fn dispatch_op(op: &str, input: &Object) -> Result<Out, CoreError> {
             let value = qvjson::parse(text(input, "text")?.as_bytes())?;
             Ok(json!({ "canonical": qvjson::canonicalize(&value)? }))
         }
+        "rules.evaluate" => Ok(json!({ "result": rules::evaluate_input(input)?.to_json() })),
         _ => Err(CoreError::Unsupported(Unsupported::Operation)),
     }
 }
