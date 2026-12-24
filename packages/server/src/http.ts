@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { randomBytes } from 'node:crypto';
 import { parseQvJson } from '@quietvote/crypto';
 import { authenticate, preflightAuth, type AuthInfo } from './auth.ts';
-import type { RateConfig } from './config.ts';
+import type { RateConfig, RateSpec } from './config.ts';
 import type { Env } from './env.ts';
 import { ApiError, problemBody } from './problem.ts';
 import { BucketKeyer, type Take } from './ratelimit.ts';
@@ -124,7 +124,13 @@ export interface HttpApp {
   close(): Promise<void>;
 }
 
-export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler): HttpApp {
+/** Observation and load shedding, keyed by route template ("METHOD /path", "(static)" or "-"), never by request data. */
+export interface HttpHooks {
+  rate(route: string, spec: RateSpec): RateSpec;
+  done(route: string, method: string, status: number, ms: number): void;
+}
+
+export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler, hooks?: HttpHooks): HttpApp {
   const cfg = env.cfg;
   const compiled = routes.map(compile);
   const keyer = new BucketKeyer(() => env.nowMs());
@@ -293,7 +299,7 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
           if (r) {
             status = r.status;
             routeTpl = '(static)';
-            const rl = env.limiter.take(`R:${bucket}`, cfg.rate.read);
+            const rl = env.limiter.take(`R:${bucket}`, hooks?.rate(routeTpl, cfg.rate.read) ?? cfg.rate.read);
             if (!rl.ok) throw new ApiError(429, 'RATE_LIMITED', 'too many requests', { retryAfter: rl.retryAfterSec });
             const h: Record<string, string> = { ...headers, 'Content-Type': r.contentType ?? 'application/octet-stream', 'Cache-Control': r.cache ?? 'no-cache', 'Content-Security-Policy': r.csp ?? STATIC_CSP };
             if (r.etag) h['ETag'] = r.etag;
@@ -330,7 +336,7 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
       const pre = route.cls === 'X' && route.scope === 'election'
         ? { key: `xpre:${route.auth === 'sig' ? 'M' : 'R'}:${bucket}`, spec: route.auth === 'sig' ? cfg.rate.manage : cfg.rate.read, cls: route.auth === 'sig' ? 'M' : 'R' }
         : { key: `${route.cls}:${bucket}`, spec: cfg.rate[CLASS_KEY[route.cls]], cls: route.cls };
-      const rl = env.limiter.take(pre.key, pre.spec);
+      const rl = env.limiter.take(pre.key, hooks?.rate(routeTpl, pre.spec) ?? pre.spec);
       setRateHeaders(headers, rl);
       if (!rl.ok) {
         env.logger.limitHit(pre.cls);
@@ -482,6 +488,7 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
       else res.destroy();
       if (closeAfter) res.once('finish', () => req.socket?.destroy()); // the peer may already be gone: socket is null then
     } finally {
+      hooks?.done(routeTpl, method, status, env.nowMs() - t0);
       env.logger.event('request', {
         request_id: requestId, route: routeTpl, method, status, outcome: status < 400 ? 'ok' : status < 500 ? 'rejected' : 'error',
         ...(errCode !== undefined ? { error_code: errCode } : {}), bytes_in: bytesIn, latency_ms: env.nowMs() - t0,
