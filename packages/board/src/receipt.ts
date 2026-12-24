@@ -45,6 +45,15 @@ export function verifyReceipt(r: Receipt, logPublicKey: Uint8Array): Result<{ tr
   try {
     if (r.checkpointDeadline !== r.sequencedAt + MAX_MERGE_DELAY_S) return err('QV_BOARD_BAD_RECEIPT', 'bad deadline');
     if (!verifyPromise(r, logPublicKey)) return err('QV_BOARD_BAD_RECEIPT', 'promise signature invalid');
+    return verifyReceiptInclusion(r, logPublicKey);
+  } catch {
+    return err('QV_BOARD_BAD_RECEIPT', 'malformed receipt');
+  }
+}
+
+/** The part of a receipt that the log key did not sign, apart from its tree head. */
+function verifyReceiptInclusion(r: Receipt, logPublicKey: Uint8Array): Result<{ treeSize: number | undefined }> {
+  try {
     if (!r.inclusion) return ok({ treeSize: undefined });
     const cp = parseCheckpoint(r.inclusion.checkpointNote);
     if (!cp.ok) return err('QV_BOARD_BAD_RECEIPT', 'bad checkpoint in receipt');
@@ -112,4 +121,29 @@ export function receiptFromJson(x: unknown): Result<Receipt> {
   } catch {
     return err('QV_BOARD_BAD_RECEIPT', 'malformed receipt');
   }
+}
+
+export interface JudgedReceipt {
+  /** The signed promise. It has `inclusion` only when that verified. */
+  receipt: Receipt;
+  inclusion: 'VERIFIED' | 'FAILED' | 'ABSENT';
+  /** The signed deadline is the one QV-18 §7.1 sets. A log that signed another one is still bound by its promise. */
+  deadline: boolean;
+}
+
+/**
+ * Judges receipt JSON in the order that lets nothing unsigned hide a promise: an error means that there is no promise
+ * signed by this key; everything else has its own result. Unknown members are ignored. Origin and leaf are the caller's
+ * to compare. Total.
+ */
+export function judgeReceipt(x: unknown, logPublicKey: Uint8Array): Result<JudgedReceipt> {
+  const promise = promiseFromJson(x);
+  if (!promise.ok) return promise;
+  const receipt = promise.value;
+  if (!verifyPromise(receipt, logPublicKey)) return err('QV_BOARD_BAD_RECEIPT', 'promise signature invalid');
+  const deadline = receipt.checkpointDeadline === receipt.sequencedAt + MAX_MERGE_DELAY_S;
+  if ((x as { inclusion?: unknown }).inclusion === undefined) return ok({ receipt, inclusion: 'ABSENT', deadline });
+  const full = receiptFromJson(x);
+  const good = full.ok && full.value.inclusion !== undefined && verifyReceiptInclusion(full.value, logPublicKey).ok;
+  return ok(good ? { receipt: full.value, inclusion: 'VERIFIED', deadline } : { receipt, inclusion: 'FAILED', deadline });
 }

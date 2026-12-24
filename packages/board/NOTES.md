@@ -29,6 +29,7 @@ Where QV-18 is ambiguous or depends on QV-16 (not yet written), the safest readi
 8. **Consistency from size 0** is an empty proof with the empty-tree root (QV-18 §7.3); equal sizes need an empty proof and equal roots.
    `verifyPromise`/`promiseFromJson` read only what the log key signed. Use them, not `verifyReceipt`, to look for a broken promise:
    `verifyReceipt` also judges the unsigned inclusion proof, and a caller that stops there lets a junk proof hide the evidence.
+   `judgeReceipt` gives the promise, the inclusion and the deadline separate results.
 9. **Receipts** are deterministic (Ed25519), so `BoardLog` recomputes them from `sequenced_at`; no receipt table is needed.
 10. **Bundle** is an in-memory object plus a JSON-object form (`bundleToJson`/`bundleFromJson`, strict). The deterministic
     tar container, `SHA256SUMS`, and `.ots` anchors belong to the CLI/server. Tree-head thinning policy is exporter-side.
@@ -146,7 +147,11 @@ latency, freshness or complete election assurance.
 `missing-ballot.ts` builds and checks `qv-missing-ballot/draft-1`: the saved receipt
 promise, one log-signed tree head and, when the head covers the index, the inclusion
 proof of a different leaf there. It is unsigned, not part of QV-18 and may change.
-The schema is closed; non-log signature lines are dropped. QV-JSON has no null, so
+The schema is closed; non-log signature lines and a saved inclusion that does not
+verify are dropped. The checker judges the signed promise, the signed head and the
+proof first. Anything else in a packet makes it refused (`ok: false`), but a broken
+promise that the signed parts prove is still returned in `proven`, because whoever
+passed the packet on can add such data without the log key (2026-12-24). QV-JSON has no null, so
 `failed_inclusion` is omitted when there is none. A head that does not cover the
 index never proves a broken promise, even after the deadline. The receipt
 identifies a log entry, so the report is not anonymous.
