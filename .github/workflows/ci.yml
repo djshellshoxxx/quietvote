@@ -291,6 +291,9 @@ jobs:
         run: node scripts/licence-snapshot.mjs --stdout
       - name: Verify recorded protocol differential cases and determinism
         run: sh protocol/differential/run.sh
+      # QV-08-REQ-013: builds deploy/Dockerfile and starts it read-only, without capabilities or a network.
+      - name: Container smoke test
+        run: sh deploy/smoke.sh
       # Intentionally last: unresolved errata can fail this strict report check
       # without suppressing the independent build/i18n/licence evidence above.
       - name: Compare verifiers within shared capabilities

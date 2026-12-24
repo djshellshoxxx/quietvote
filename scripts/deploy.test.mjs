@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // @verifies QV-08-REQ-014 (partial: the score is checked by the CI step this file requires)
+// @verifies QV-08-REQ-013 (partial: the base image has a shell; no image scan)
 // @verifies QV-07-REQ-065 (partial: the settings in the files; no container scan, and compose does not restrict egress)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,4 +46,11 @@ test('CI scores the unit and fails above the QV-08-REQ-014 limit', () => {
   const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
   // --threshold is in tenths: 25 is an exposure level of 2.5.
   assert.match(ci, /run: systemd-analyze security --offline=true --no-pager --threshold=25 deploy\/quietvote\.service$/m);
+});
+
+test('CI builds the image and runs the read-only smoke test', () => {
+  const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci, /run: sh deploy\/smoke\.sh$/m);
+  const smoke = lines('smoke.sh').join('\n');
+  for (const flag of ['--read-only', '--cap-drop=ALL', '--network none', 'no-new-privileges:true']) assert.ok(smoke.includes(flag), flag);
 });

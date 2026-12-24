@@ -165,8 +165,12 @@ Set container `host` to `0.0.0.0` while retaining the host-side loopback port bi
 set `dataDir` to `/var/lib/quietvote`. Make data writable by the image's `node`
 user (UID 1000) and config readable by that user. Place a separately configured
 TLS reverse proxy in front only when that deployment is authorized. Config and
-static assets should not be writable by the application user. No Docker build or
-Compose deployment is implied by the presence of these examples.
+static assets should not be writable by the application user. No Compose
+deployment is implied by the presence of these examples.
+
+`sh deploy/smoke.sh` builds the image and starts it with a read-only root and no
+capabilities, then checks the user, confinement, data-file modes, `/readyz` and a
+clean stop. CI runs it. The base image has a shell and no image scanner runs.
 
 For systemd, provision a dedicated `quietvote` account, place the checkout and its
 installed dependencies at `/opt/quietvote`, create `/etc/quietvote/server.json`,

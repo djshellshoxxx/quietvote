@@ -2232,13 +2232,16 @@
    "note": "deploy/Dockerfile builds an API-only image from source; no release job, single binary, multi-arch image or healthz smoke in CI. Needs an owner decision (release packaging and its tooling)."
   },
   "QV-08-REQ-013": {
-   "status": "not_implemented",
+   "status": "partial",
    "impl": [
     "deploy/Dockerfile",
-    "deploy/compose.example.yml"
+    "deploy/smoke.sh",
+    "deploy/umask.mjs"
    ],
-   "tests": [],
-   "note": "deploy/Dockerfile runs as node on a Debian slim base that has a shell; no read-only smoke test or image scan. Buildable now."
+   "tests": [
+    "scripts/deploy.test.mjs"
+   ],
+   "note": "CI builds the image and starts it read-only without capabilities (deploy/smoke.sh); run locally, not yet observed on a hosted runner. The unchanged Debian slim base still has a shell, and no image scan runs."
   },
   "QV-08-REQ-014": {
    "status": "implemented_tested",
