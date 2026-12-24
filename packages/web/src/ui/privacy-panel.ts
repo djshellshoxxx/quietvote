@@ -47,8 +47,9 @@ export function privacyLink(href: string, m: Manifest | undefined, tr: Translato
     if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
     e.preventDefault();
     close();
-    const done = h('button', { type: 'button', class: 'btn', onclick: close }, tr.t('qv.shell.done'));
-    dialog = h('dialog', { class: 'privacy-dialog', 'aria-label': tr.t('qv.nav.privacy') }, privacyPanel(m, tr), done) as HTMLDialogElement;
+    // First in the dialog and focused, so a long panel opens at its top with a visible way out.
+    const done = h('button', { type: 'button', class: 'btn', autofocus: true, onclick: close }, tr.t('qv.shell.done'));
+    dialog = h('dialog', { class: 'privacy-dialog', 'aria-label': tr.t('qv.nav.privacy') }, done, privacyPanel(m, tr)) as HTMLDialogElement;
     dialog.addEventListener('close', close);
     document.body.append(dialog);
     dialog.showModal();

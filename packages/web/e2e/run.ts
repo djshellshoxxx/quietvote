@@ -213,6 +213,8 @@ try {
   await step('overview: step indicator and Election ID check', async () => {
     await page.goto(`${base}#inv=AAAAAAAAAAAAAAAAAAAAAA`);
     await currentStep(1, 20000);
+    // QV-10-REQ-002: the first entry to an election shows the panel without any action.
+    await page.locator('.first-entry').getByRole('heading', { name: 'What this does not protect', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Yes, it matches' }).click();
     await page.getByText('Election ID confirmed on this device.').waitFor();
   });
@@ -249,6 +251,21 @@ try {
     await page.getByText('Your choices stay secret. Everyone can see that you voted.').waitFor();
     await page.getByLabel('YES', { exact: true }).check();
     await page.getByLabel('P', { exact: true }).check();
+    // QV-10-REQ-002: one action opens the guarantee panel in place; selections and focus survive it.
+    const privacy = page.getByRole('link', { name: 'Privacy and limits', exact: true });
+    await privacy.click();
+    const dialog = page.getByRole('dialog', { name: 'Privacy and limits' });
+    await dialog.getByRole('heading', { name: 'What this does not protect', exact: true }).waitFor();
+    if (!await dialog.getByRole('button', { name: 'Done', exact: true }).evaluate((el) => el === document.activeElement)) throw new Error('privacy dialog did not focus its close button');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    if (!await privacy.evaluate((el) => el === document.activeElement)) throw new Error('focus did not return to the privacy link');
+    if (!await page.getByLabel('YES', { exact: true }).isChecked()) throw new Error('privacy dialog lost a selection');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await privacy.click();
+    if (await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth > d.clientWidth + 1; })) throw new Error('privacy dialog does not reflow at 320 px');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole('button', { name: 'Review my choices' }).click();
     // An in-place re-render removes the clicked button; focus must land on the new content, not fall back to <body>.
     if (await page.evaluate(() => document.activeElement === document.body)) throw new Error('focus fell back to body after review render');
