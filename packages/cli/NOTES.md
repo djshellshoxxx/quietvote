@@ -339,3 +339,13 @@ is overwritten, acknowledged, noticed or purged. A finished directory is only
 re-hashed. Elections with nothing to export (drafts) give exit 3. Creating a
 recorded export is a server-side action subject to its limits and pruning.
 Import into a fresh instance with an identical PASS and purge are not covered.
+
+`test/org-export-import.test.ts` imports every exported archive into a fresh
+instance through the existing `POST /imports`; verdict and report hash are
+identical. A server-tallied election needs the server's public key as an
+independently obtained `--extra-author-key`, which the export does not vouch for.
+
+Purge is not built. It would need an organization removal/tombstone route (only
+per-election delete exists), a published reason code for operator removal, the
+ARCHIVED export-acknowledgement/notice conditions, and a decision on which hashes
+and pseudonymous keys are retained (QV-25).
