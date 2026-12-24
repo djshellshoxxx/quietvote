@@ -1002,3 +1002,14 @@ This supersedes the `rebuild-projections` entry under "Not implemented". Experim
 - **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
   `test/openapi.test.ts` fails on drift, and `test/openapi-docs.test.ts` compares it with the docs/09 endpoint tables against
   a reviewed list of differences. Body schemas are not covered (QV-09-REQ-002 partial).
+
+## Retention before the listener opens (2026-12-24)
+
+QV-06-REQ-005: `start()` runs one retention sweep after recovery and before it listens, also when
+`retentionSweepMs` is 0 (which now only disables the periodic sweeps). A single election that
+cannot be swept is counted in retention health and retried later; invite reads still purge it
+lazily. A sweep that cannot record its audit entry fails the start.
+
+QV-28 older-database detection (B2-07) is already covered by the control-database runtime anchor
+and startup peer anchors (`runtime-anchor.test.ts`). It does not detect a whole-disk rollback of a
+non-public election or of an instance without gossip peers.
