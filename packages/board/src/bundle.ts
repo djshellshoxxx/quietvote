@@ -172,9 +172,8 @@ export function verifyLog(bundle: LogBundle, opts: VerifyOptions = {}): Verdict 
     if (bundle.treeSize !== n || !bytesEqual(bundle.root, root)) fail('QV_BOARD_BAD_BUNDLE', 'bundle tree_size/root do not match entries');
 
     // Checkpoints.
-    const cps: Checkpoint[] = [];
     const bySize = new Map<number, Checkpoint>();
-    for (const note of bundle.checkpoints) {
+    for (const note of new Set(bundle.checkpoints)) {
       const p = parseCheckpoint(note);
       if (!p.ok) {
         fail(p.error.code, p.error.message);
@@ -197,16 +196,16 @@ export function verifyLog(bundle: LogBundle, opts: VerifyOptions = {}): Verdict 
         fail('QV_BOARD_FORK', `checkpoint at size ${cp.size} does not match recomputed root`);
         continue;
       }
-      const prev = bySize.get(cp.size);
-      if (prev && !bytesEqual(prev.root, cp.root)) fail('QV_BOARD_FORK', `two roots signed for size ${cp.size}`);
-      bySize.set(cp.size, cp);
-      cps.push(cp);
+      // Same size and root: one tree head, however its cosignatures are spread over notes and whatever their order.
+      const same = bySize.get(cp.size);
+      if (same === undefined) bySize.set(cp.size, cp);
+      else for (const l of cp.lines) same.lines.push(l);
     }
-    cps.sort((a, b) => a.size - b.size);
+    const cps = [...bySize.values()].sort((a, b) => a.size - b.size);
     if (n > 0 && !bySize.has(n)) fail('QV_BOARD_BAD_CHECKPOINT', `no signed checkpoint covers the full log (size ${n})`);
 
     // Witnesses: status per checkpoint. A witness whose times decrease as the tree grows is at fault itself (§9.6), so it is
-    // left out of the quorum and cannot fail the log on its own (protocol X-29).
+    // left out of the quorum (protocol X-29). With no spare witness in the policy, the log then misses its quorum.
     const status = new Map<number, ReturnType<typeof witnessStatus>>();
     const excluded = nonMonotoneWitnesses(cps, policy);
     if (excluded.length > 0) warnings.push(`witness ${excluded.join(', ')}: cosignature timestamps not monotone in tree size; not counted`);

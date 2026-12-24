@@ -158,6 +158,29 @@ test('cosignature checks: stripped cosigs break gating; forged cosigs are not co
   assert.equal(verifyLog(forged, vopts).integrity, 'FAILED');
 });
 
+test('cosignatures count for the tree head, whichever of its log-signed notes carries them', () => {
+  const { bundle } = makeBundle();
+  const bare = (n: string): string => `${n.split('\n').slice(0, 5).join('\n')}\n`;
+  const only = (n: string, name: string): string => bare(n) + n.split('\n').find((l) => l.startsWith(`\u2014 ${name} `))! + '\n';
+  const relays: Record<string, (n: string) => string[]> = {
+    'bare copy last': (n) => [n, bare(n)], 'bare copy first': (n) => [bare(n), n],
+    'one cosignature in each note': (n) => [only(n, 'w1'), only(n, 'w2')],
+  };
+  for (const [name, notes] of Object.entries(relays)) {
+    const v = verifyLog({ ...clone(bundle), checkpoints: bundle.checkpoints.flatMap(notes) }, vopts);
+    assert.deepEqual([v.integrity, v.witnessed, v.failures], ['VERIFIED', { have: 2, k: 2, latest: true }, []], name);
+  }
+  // Two roots for one size are still a fork, in either order, and the wrong one lends its cosignatures to nobody.
+  const last = bundle.checkpoints.at(-1)!;
+  const fork = signCheckpoint(ORIGIN, bundle.treeSize, new Uint8Array(32).fill(7), LOG.secretKey, LOG.publicKey);
+  const other = fork + cosign(fork, W1, 'w1') + cosign(fork, W2, 'w2');
+  for (const pair of [[bare(last), other], [other, bare(last)]]) {
+    const v = verifyLog({ ...clone(bundle), checkpoints: [...bundle.checkpoints.slice(0, -1), ...pair] }, vopts);
+    assert.ok(v.failures.some((f) => f.rule === 'QV_BOARD_FORK'));
+    assert.deepEqual(v.witnessed, { have: 0, k: 2, latest: false });
+  }
+});
+
 test('one witness with decreasing times is left out of the quorum and cannot fail the log alone (§9.6, X-29)', () => {
   const { bundle } = makeBundle();
   const three = { ...POLICY, witnesses: [...POLICY.witnesses.slice(0, 2), { name: 'w4', alg: 'ed25519' as const, publicKey: kp('w4').publicKey }] };

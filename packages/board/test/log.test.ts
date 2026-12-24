@@ -252,6 +252,46 @@ test('signed notes: key names follow C2SP, and unsigned lines cannot discard a l
   for (const n of ['', 'junk', '\n\n', note.replace('\n7\n', '\n8\n'), note.replace('\n\n', '\nx\n\n')]) assert.equal(logSignedHead(n, ORIGIN, LOG.publicKey), undefined);
 });
 
+/** Best of two runs, in ms. Compared only with another cost of the same machine, with room for noise. */
+const cost = (f: () => unknown): number => Math.min(...[0, 1].map(() => {
+  const start = performance.now();
+  f();
+  return performance.now() - start;
+}));
+
+test('signed notes: unsigned bytes and repeated lines add no curve work and no more than linear cost', () => {
+  const note = signCheckpoint(ORIGIN, 7, new Uint8Array(32).fill(1), LOG.secretKey, LOG.publicKey);
+  const signed = note.slice(note.indexOf('\n\n') + 2);
+  // Nobody needs a key for this: a long text, and lines that carry the name of the log.
+  const junk = (chars: number): string => `${'A'.repeat(chars)}\n\n${`\u2014 ${ORIGIN} A\n`.repeat(chars / 50)}`;
+  const once = cost(() => assert.equal(logSignedHead(junk(100_000), ORIGIN, LOG.publicKey), undefined));
+  assert.ok(cost(() => logSignedHead(junk(400_000), ORIGIN, LOG.publicKey)) < 8 * once + 250);
+  // The key id is public as well, so a line can look right up to its signature.
+  const forged = `${signed.slice(0, -9)}AAAAAAA=\n`;
+  const text = note.slice(0, note.indexOf('\n\n') + 2);
+  for (const find of [
+    (n: string): number | undefined => logSignedHead(n, ORIGIN, LOG.publicKey)?.size,
+    (n: string): number | undefined => { const p = parseCheckpoint(n); return p.ok && verifyLogSignature(p.value, LOG.publicKey) ? p.value.size : undefined; },
+  ]) {
+    const single = cost(() => assert.equal(find(text + forged + signed), 7));
+    assert.ok(cost(() => assert.equal(find(text + forged.repeat(2000) + signed), 7)) < 8 * single + 250);
+  }
+});
+
+test('witness times: a repeated cosignature is verified once, however many notes carry it', () => {
+  const note = signCheckpoint(ORIGIN, 7, new Uint8Array(32).fill(1), LOG.secretKey, LOG.publicKey);
+  const p = parseCheckpoint(note + cosign(note, W1, 'w1') + cosign(note, W2, 'w2'));
+  assert.ok(p.ok);
+  if (!p.ok) return;
+  const cp = p.value;
+  const single = cost(() => nonMonotoneWitnesses([cp], POLICY));
+  assert.ok(cost(() => nonMonotoneWitnesses(Array<Checkpoint>(2000).fill(cp), POLICY)) < 8 * single + 250);
+  const lines = { ...cp, lines: Array.from({ length: 2000 }, () => cp.lines).flat() };
+  assert.ok(cost(() => assert.deepEqual([...witnessStatus(lines, POLICY).valid.keys()], ['w1', 'w2'])) < 8 * single + 250);
+  // More copies than one call can take as arguments.
+  assert.deepEqual(nonMonotoneWitnesses(Array<Checkpoint>(130_000).fill(cp), POLICY), []);
+});
+
 test('witness times that decrease with tree size: order of notes and lines is irrelevant, equal sizes never conflict', () => {
   const head = (size: number, times: [w: typeof W1, name: string, ts: number][]): Checkpoint => {
     const note = signCheckpoint(ORIGIN, size, new Uint8Array(32).fill(size), LOG.secretKey, LOG.publicKey);

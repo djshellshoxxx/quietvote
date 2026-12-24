@@ -21,10 +21,12 @@ Where QV-18 is ambiguous or depends on QV-16 (not yet written), the safest readi
    become warnings. Unsupported cosignature algorithms (ML-DSA-44) never count toward quorum.
    Signed-note parsing follows C2SP (2026-12-24): key names use the Unicode White_Space property (U+0085 out, U+FEFF in), control
    characters below U+0020 and lone surrogates are refused. `logSignedHead` reads a head as evidence from the text and one log line.
+   Reading a note costs time linear in its size: text first, then only lines that can be a signature, each distinct one verified once.
 7. **Strict verification choices**: every bundle checkpoint must carry a valid log signature and match the recomputed
    prefix root (any failure is FAILED, not skipped); a checkpoint covering the full log must exist (no unauthenticated tail);
-   two signed roots for one size is a fork; a witness with decreasing cosignature times is
-   left out of the quorum with a warning, not a log failure (§9.6 witness fault, X-29; 2026-12-24); a body-less entry must be
+   two signed roots for one size is a fork; the cosignatures of all notes for one size and root count together, in any order; a witness
+   with decreasing cosignature times is left out of the quorum with a warning (§9.6 witness fault, X-29; 2026-12-24). If the policy
+   has no spare witness, the log then misses its quorum, which is a failure at a gate; a body-less entry must be
    listed in `redactions`; receipts not honoured by the log are `broken_promise` failures.
 8. **Consistency from size 0** is an empty proof with the empty-tree root (QV-18 §7.3); equal sizes need an empty proof and equal roots.
    `verifyPromise`/`promiseFromJson` read only what the log key signed. Use them, not `verifyReceipt`, to look for a broken promise:
