@@ -3,12 +3,14 @@
 // The log-layer group gives both verifiers the same QV-18 evidence for every log vector.
 // The hostile-log group adds input no vector covers; there the finding codes and their fatality must agree too.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync, readdirSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { verifyElection, type CheckId, type CheckStatus, type LogEvidence, type VerificationReport } from '@quietvote/protocol';
-import { hostileLogCases, undecidedLogCases, witnessListCases } from '../packages/protocol/test/helpers/hostile-log.ts';
+import { asParsed, hostileLogCases, undecidedLogCases, witnessListCases } from '../packages/protocol/test/helpers/hostile-log.ts';
 import { verifyBundle } from '../packages/verifier/src/verify.ts';
 import { compareReceiptChains } from './compare-verifiers-chain.ts';
 
@@ -108,7 +110,7 @@ const composedDifferences: Record<string, string> = {
 };
 for (const id of Object.keys(composedDifferences)) assert.ok(cases.some((c) => c.id === id && composed(c)), `unknown composed difference: ${id}`);
 
-const py = spawnSync(process.env.QV_PYTHON ?? 'python3', ['-I', '-B', '-c', String.raw`
+const PYTHON = String.raw`
 import json, sys
 sys.path.insert(0, sys.argv[1])
 from qv_verifier.election import verify_bundle
@@ -120,11 +122,25 @@ for case in json.load(sys.stdin):
     except Exception as exc:
         rows.append({"id": case["id"], "error": repr(exc)})
 json.dump(rows, sys.stdout)
-`, `${root}/verifier-py`], {
-  input: JSON.stringify(cases), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 600_000,
-});
-if (py.error || py.status !== 0) throw new Error(`Python verifier process failed: ${py.error?.message ?? py.stderr}`);
-const python = JSON.parse(py.stdout) as { id: string; report?: PythonReport; error?: string }[];
+`;
+type PythonRow = { id: string; report?: PythonReport; error?: string };
+/** The Python verifier's Ed25519 is pure Python and takes nearly all the time, so its cases are dealt out to one process per core. */
+async function runPython(part: readonly Case[]): Promise<PythonRow[]> {
+  const child = spawn(process.env.QV_PYTHON ?? 'python3', ['-I', '-B', '-c', PYTHON, `${root}/verifier-py`], { timeout: 600_000 });
+  const out: Buffer[] = [];
+  const err: Buffer[] = [];
+  child.stdout.on('data', (d: Buffer) => out.push(d));
+  child.stderr.on('data', (d: Buffer) => err.push(d));
+  child.stdin.on('error', () => {}); // a child that ended early is reported by its status
+  child.stdin.end(JSON.stringify(part));
+  const [status, signal] = await once(child, 'close') as [number | null, string | null];
+  if (status !== 0) throw new Error(`Python verifier process failed (${signal ?? status}): ${Buffer.concat(err).toString('utf8')}`);
+  return JSON.parse(Buffer.concat(out).toString('utf8')) as PythonRow[];
+}
+const PARTS = Math.max(1, Math.min(4, availableParallelism()));
+const parts = await Promise.all(Array.from({ length: PARTS }, (_, part) => runPython(cases.filter((_c, i) => i % PARTS === part))));
+for (const [part, rowsOfPart] of parts.entries()) assert.equal(rowsOfPart.length, cases.filter((_c, i) => i % PARTS === part).length, 'Python must return every case');
+const python = cases.map((_c, i) => parts[i % PARTS]![Math.floor(i / PARTS)]!);
 assert.equal(python.length, cases.length, 'Python must return every case');
 const registry = read<{ checks: CheckId[]; statuses: CheckStatus[] }>('../protocol/schemas/data/check-ids.json');
 const expectedCheckIds = [...registry.checks].sort();
@@ -138,7 +154,7 @@ for (let i = 0; i < cases.length; i++) {
   const c = cases[i]!;
   const p = python[i]!;
   assert.equal(p.id, c.id, 'Python must preserve case identity');
-  const ts = await verifyElection(c.bundle, c.log ? { log: c.log } : { allowNoLog: c.allowNoLog === true });
+  const ts = await verifyElection(asParsed(c.bundle), c.log ? { log: asParsed(c.log) } : { allowNoLog: c.allowNoLog === true });
   const differences: string[] = [];
   const compared: string[] = [];
   const skipped: string[] = [];
@@ -158,7 +174,8 @@ for (let i = 0; i < cases.length; i++) {
       const want = [...c.findings].sort();
       const seen = {
         TS: ts.findings.filter((f) => f.cls !== 'L').map((f) => `${f.code}${f.cls === 'F' ? '!' : ''}`),
-        Python: pr.findings.map((f) => `${f.code}${f.fatal ? '!' : ''}`),
+        // Python has no class L: a record it sets aside is a non-fatal E_SCHEMA, which TypeScript calls L.
+        Python: pr.findings.filter((f) => f.fatal || f.code !== 'E_SCHEMA').map((f) => `${f.code}${f.fatal ? '!' : ''}`),
       };
       for (const label of ['TS', 'Python'] as const) {
         const got = [...new Set(seen[label])].sort();
@@ -210,7 +227,7 @@ for (let i = 0; i < cases.length; i++) {
   }
   if (composed(c) && p.report) {
     const { board, observed, ...evidence } = c.log!;
-    const full = await verifyBundle({ ...(c.bundle as object), board }, { ...evidence, ...(observed && { observedCheckpoints: observed as string[] }) });
+    const full = await verifyBundle(asParsed({ ...(c.bundle as object), board }), asParsed({ ...evidence, ...(observed && { observedCheckpoints: observed as string[] }) }));
     const [a, b] = [outcome(full.verdict, full.chk), outcome(p.report.verdict, p.report.checks)];
     const known = composedDifferences[c.id];
     if (known === undefined) {
