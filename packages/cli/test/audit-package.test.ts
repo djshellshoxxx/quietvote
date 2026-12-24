@@ -1,21 +1,26 @@
 // QV-19-REQ-013: the browser's downloadable audit package (web/src/flow/audit.ts, `qv-audit/1`) audits offline.
+// The input is produced by the web package's own sealing and export functions, so a format change there is seen here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bytesToHex, ed25519Keypair, jcs, sha256, streamRng } from '@quietvote/crypto';
-import { NO_SUPERSEDES, buildBallot } from '@quietvote/protocol';
+import { bytesToHex, ed25519Keypair, sha256, streamRng } from '@quietvote/crypto';
+import { NO_SUPERSEDES } from '@quietvote/protocol';
+import { auditLink, auditText, buildAuditPackage } from '../../web/src/flow/audit.ts';
+import { requestFor, sealBallot } from '../../web/src/flow/seal.ts';
 import { electionContext } from '../src/common.ts';
 import { TINY, qv, tmp, utf8 } from './helpers.ts';
 
 async function webPackage() {
   const ec = await electionContext(TINY);
   const seed = sha256(utf8('vec-tiny/voter0'));
-  const built = buildBallot(ec.params, seed, ed25519Keypair(seed).publicKey, NO_SUPERSEDES, { budget: ['yes'] }, streamRng('audit-package'));
-  assert.ok(built.ok);
-  const b = built.value;
-  return { format: 'qv-audit/1', manifest_hash: bytesToHex(ec.params.mh), ctx: bytesToHex(ec.params.ctx), code: bytesToHex(b.code),
-    body: b.body, reveal: { xi: bytesToHex(b.xi), selections: b.selections } };
+  const selections = { budget: ['yes'] };
+  const response = sealBallot(requestFor(ec.params, {
+    voterPk: bytesToHex(ed25519Keypair(seed).publicKey), nonceKey: bytesToHex(sha256(utf8('test nonce key'))),
+    supersedes: NO_SUPERSEDES, selections, attempt: 0,
+  }), streamRng('audit-package'));
+  assert.ok(response.ok, response.ok ? '' : response.error);
+  return buildAuditPackage(ec.params, response.sealed, selections);
 }
 
 test('audit package: text and link forms verify; altered or mismatched packages fail; nothing is cast', async () => {
@@ -27,8 +32,8 @@ test('audit package: text and link forms verify; altered or mismatched packages 
       writeFileSync(file, content);
       return qv(['ballot', 'audit', '--election', TINY, '--ballot', file, ...extra]);
     };
-    const text = new TextDecoder().decode(jcs(pkg));
-    for (const form of [text, `qv-audit:${Buffer.from(jcs(pkg)).toString('base64url')}\n`]) {
+    const text = auditText(pkg);
+    for (const form of [text, `${auditLink(pkg)}\n`]) {
       const r = await run(form, ['--code', pkg.code]);
       assert.equal(r.code, 0, r.out + r.err);
       assert.match(r.out, /AUDIT PASSED/);
