@@ -30,6 +30,20 @@ test('launcher validates configuration without creating data or exposing tokens'
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
+test('launcher accepts loopback metrics and the load shedding switch', () => {
+  const f = fixture();
+  try {
+    const good: Record<string, unknown>[] = [{ metrics: { port: 9100 }, loadShedding: false }, { metrics: { port: 0, host: '::1' }, loadShedding: true }];
+    if (process.platform !== 'win32') good.push({ metrics: { socketPath: join(f.dir, 'm.sock') } });
+    for (const extra of good) {
+      f.write({ ...f.config, ...extra });
+      const result = run(['--config', f.path, '--check-config']);
+      assert.equal(result.status, 0, JSON.stringify(extra) + result.stderr);
+    }
+    assert.equal(existsSync(join(f.dir, 'm.sock')), false, 'checking a config binds nothing');
+  } finally { rmSync(f.dir, { recursive: true, force: true }); }
+});
+
 test('launcher rejects missing, duplicate and unknown arguments', () => {
   for (const args of [[], ['--config'], ['--config', 'a', '--config', 'b'], ['--wat'], ['--help', 'stray'], ['--check-config']]) {
     const result = run(args);
@@ -50,7 +64,11 @@ test('launcher rejects malformed and unsafe configuration before data creation',
       { ...f.config, maxBallotBytes: 999999999 }, { ...f.config, registrationTokens: [42] },
       { ...f.config, rate: { proof: { limit: 0, windowSec: 1 } } },
       { ...f.config, rate: { madeUp: { limit: 1, windowSec: 1 } } },
-      { ...f.config, witnesses: [{ name: 'bad', publicKey: 'bad' }] }];
+      { ...f.config, witnesses: [{ name: 'bad', publicKey: 'bad' }] },
+      { ...f.config, metrics: null }, { ...f.config, metrics: {} }, { ...f.config, metrics: { port: 9100, path: '/metrics' } },
+      { ...f.config, metrics: { port: '9100' } }, { ...f.config, metrics: { port: 9100.5 } }, { ...f.config, metrics: { port: 70000 } },
+      { ...f.config, metrics: { port: 9100, host: '0.0.0.0' } }, { ...f.config, metrics: { port: 9100, socketPath: '/run/qv.sock' } },
+      { ...f.config, metrics: { socketPath: 'relative.sock' } }, { ...f.config, loadShedding: 'false' }, { ...f.config, loadShedding: 0 }];
     for (const config of cases) {
       f.write(config);
       const result = run(['--config', f.path, '--check-config']);
