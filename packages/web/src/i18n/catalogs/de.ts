@@ -712,4 +712,5 @@ export const DE = {
   'qv.console.org.found': "{name}: {count} Wahlen",
   'qv.console.org.more': "Nur die ersten Wahlen werden angezeigt.",
   'qv.console.unknown': "Konnte nicht gelesen werden",
+  'qv.console.org.id': "ID der gesuchten Organisation",
 } as const satisfies Record<MessageKey, string>;

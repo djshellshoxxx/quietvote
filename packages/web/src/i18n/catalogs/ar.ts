@@ -713,4 +713,5 @@ export const AR = {
   'qv.console.org.found': "{name}: عدد الانتخابات {count}",
   'qv.console.org.more': "تعرض الانتخابات الأولى فقط.",
   'qv.console.unknown': "تعذرت القراءة",
+  'qv.console.org.id': "معرّف المنظمة المراد البحث عنها",
 } as const satisfies Record<MessageKey, string>;

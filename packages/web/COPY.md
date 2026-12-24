@@ -684,6 +684,7 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.console.org.found`: {name}: elections {count}
 - `qv.console.org.more`: Only the first elections are listed.
 - `qv.console.unknown`: Could not be read
+- `qv.console.org.id`: Organization ID to look up
 
 ## Help
 

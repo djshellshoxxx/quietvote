@@ -35,6 +35,6 @@ export function organizationLookup(d: {
     } finally { busy = false; button.removeAttribute('disabled'); element.setAttribute('aria-busy', 'false'); }
   } }, t('qv.console.org.check'));
   const element = h('section', { 'aria-labelledby': id }, h('h2', { id }, t('qv.console.org.title')), h('p', {}, t('qv.console.org.help')),
-    field('qv.org.orgId', orgId), field('qv.key.passphrase', pass), button, out);
+    field('qv.console.org.id', orgId), field('qv.key.passphrase', pass), button, out);
   return { element, lock: () => { pass.value = ''; } };
 }

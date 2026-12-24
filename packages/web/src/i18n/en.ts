@@ -733,6 +733,7 @@ export const EN = {
   'qv.console.org.found': n("{name}: elections {count}", 'Organizer console.'),
   'qv.console.org.more': n("Only the first elections are listed.", 'Organizer console.'),
   'qv.console.unknown': n("Could not be read", 'Organizer console.'),
+  'qv.console.org.id': n("Organization ID to look up", 'Organizer console.'),
 } as const satisfies Record<string, CatalogEntry>;
 
 export type MessageKey = keyof typeof EN;
