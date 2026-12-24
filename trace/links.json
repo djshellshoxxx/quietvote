@@ -1923,14 +1923,17 @@
    "note": "Server NOTES: TLS termination not implemented (reverse proxy); HSTS only when behind https; no Tor deployment test."
   },
   "QV-07-REQ-065": {
-   "status": "not_implemented",
+   "status": "partial",
    "impl": [
     "deploy/Dockerfile",
     "deploy/compose.example.yml",
-    "deploy/quietvote.service"
+    "deploy/quietvote.service",
+    "deploy/umask.mjs"
    ],
-   "tests": [],
-   "note": "deploy/ has a Dockerfile (non-root), a compose file (read-only root, caps dropped) and a systemd unit; no memory or CPU limits, and no test or scan of any of them. Buildable now."
+   "tests": [
+    "scripts/deploy.test.mjs"
+   ],
+   "note": "Compose and unit set non-root, read-only root, dropped capabilities, default or filtered seccomp, private temp, memory/CPU/task limits and 0600 files. No container scan (third-party tool); compose does not restrict egress."
   },
   "QV-07-REQ-066": {
    "status": "not_implemented",

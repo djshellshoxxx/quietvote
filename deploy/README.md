@@ -177,6 +177,31 @@ effects. Do not run two instances against the same data directory. See
 `packages/server/DATA-LOCK.md` for lock ownership and crash recovery; never
 remove a lock while another process may still use that data volume.
 
+## Limits and confinement
+
+Both examples cap memory at 768 MiB without swap and tasks at 256. The unit caps
+CPU at two cores. Compose defaults to one CPU because Docker refuses a value above
+the host's count; on two or more cores set `QV_CPUS=2`, and `QV_MEMORY` to change
+the memory cap.
+
+The memory figure comes from one scratch run, not a benchmark: the image under
+this cap with four verification workers, the test client in the same process,
+peaked at 404 MiB of resident memory with 1000 voters casting 50 at a time, and
+475 MiB with 500 voters while importing that 5 MB bundle into a second election.
+Imports up to the 64 MiB default `maxImportBytes`, or a larger `maxImportBytes`,
+were not measured and may need more. A 512 MiB host is below this cap.
+
+`server.json` should not set `verifyWorkers` higher without raising the cap. In that run Node
+counted the host's cores, not the CPU quota, when it picked the default.
+
+The unit allows loopback traffic only. A configured witness, gossip peer or
+webhook is unreachable until its address has an `IPAddressAllow=` line. Compose
+does **not** restrict outbound traffic (a published port needs a bridge network);
+restrict it at the host if it matters.
+
+The image and the unit create files readable by the server user only. Files that
+an earlier image created keep their old mode.
+
 ## Backup, recovery and upgrades
 
 Retain the existing backup/restore and upgrade requirements in

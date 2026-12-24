@@ -109,11 +109,11 @@
     "must_unassessed": 0,
     "statuses": {
      "process": 9,
-     "partial": 33,
+     "partial": 34,
      "implemented_tested": 25,
      "external": 4,
      "blocked_decision": 1,
-     "not_implemented": 4
+     "not_implemented": 3
     }
    },
    {
@@ -514,10 +514,10 @@
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 323,
+    "partial": 324,
     "implemented_tested": 209,
     "process": 36,
-    "not_implemented": 84,
+    "not_implemented": 83,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -3759,16 +3759,19 @@
    "file": "docs/07-threat-model-security.md",
    "line": 597,
    "priority": "Should",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "deploy/Dockerfile",
     "deploy/compose.example.yml",
-    "deploy/quietvote.service"
+    "deploy/quietvote.service",
+    "deploy/umask.mjs"
    ],
-   "tests": [],
-   "note": "deploy/ has a Dockerfile (non-root), a compose file (read-only root, caps dropped) and a systemd unit; no memory or CPU limits, and no test or scan of any of them. Buildable now."
+   "tests": [
+    "scripts/deploy.test.mjs"
+   ],
+   "note": "Compose and unit set non-root, read-only root, dropped capabilities, default or filtered seccomp, private temp, memory/CPU/task limits and 0600 files. No container scan (third-party tool); compose does not restrict egress."
   },
   {
    "id": "QV-07-REQ-066",
@@ -8362,7 +8365,8 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
-    "packages/server/test/consolidation.test.ts"
+    "packages/server/test/consolidation.test.ts",
+    "packages/server/test/witness-submit.test.ts"
    ],
    "note": "Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12)."
   },
@@ -8616,7 +8620,8 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/witness-submit.test.ts"
    ],
    "note": "Open gate and unwitnessed status exist; close/tally gating not enforced by server at append; no outage test."
   },
@@ -11974,7 +11979,7 @@
    "id": "QV-31-REQ-001",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 87,
+   "line": 89,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -11993,7 +11998,7 @@
    "id": "QV-31-REQ-002",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 88,
+   "line": 90,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -12008,7 +12013,7 @@
    "id": "QV-31-REQ-003",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 89,
+   "line": 91,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -12023,7 +12028,7 @@
    "id": "QV-31-REQ-004",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 90,
+   "line": 92,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -12039,7 +12044,7 @@
    "id": "QV-31-REQ-005",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 91,
+   "line": 93,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -12057,7 +12062,7 @@
    "id": "QV-31-REQ-006",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 92,
+   "line": 94,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -12075,7 +12080,7 @@
    "id": "QV-31-REQ-007",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 93,
+   "line": 95,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -12092,7 +12097,7 @@
    "id": "QV-31-REQ-008",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 94,
+   "line": 96,
    "priority": "Must",
    "status": "partial",
    "covered": false,
@@ -12109,7 +12114,7 @@
    "id": "QV-31-REQ-009",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 95,
+   "line": 97,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -12122,7 +12127,7 @@
    "id": "QV-31-REQ-010",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 96,
+   "line": 98,
    "priority": "Should",
    "status": "not_implemented",
    "covered": false,
@@ -12135,7 +12140,7 @@
    "id": "QV-31-REQ-011",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 97,
+   "line": 99,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,
@@ -12152,7 +12157,7 @@
    "id": "QV-31-REQ-012",
    "spec": "QV-31",
    "file": "docs/31-telemetry-observability.md",
-   "line": 98,
+   "line": 100,
    "priority": "Must",
    "status": "implemented_tested",
    "covered": true,

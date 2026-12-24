@@ -19,6 +19,19 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+# Loopback only, in and out. Add one IPAddressAllow= line per configured witness, gossip peer or webhook address.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# Sized for four verification workers: see deploy/README.md.
+MemoryMax=768M
+MemorySwapMax=0
+CPUQuota=200%
+TasksMax=256
 
 [Install]
 WantedBy=multi-user.target
