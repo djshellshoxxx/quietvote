@@ -81,7 +81,28 @@ test('secret files are recognised by shape and never reach the server or the sig
   assert.deepEqual([requests, unlocks], [0, 0]);
 });
 
-test('a server refusal releases the reviewed lifecycle packet; an unknown outcome does not', async () => {
+// server/src: 400 decode/limits, 403 author or roll, 404 unknown election, 409 other bytes or wrong phase, 413 size, 422 origin.
+// Identical bytes that landed are answered from the nonce lookup before any phase or author check (election.ts precheck).
+for (const [status, code, released] of [
+  [400, 'MALFORMED_ENTRY', true], [403, 'AUTHOR_NOT_AUTHORIZED', true], [404, 'NOT_FOUND', true], [409, 'WRONG_PHASE', true], [409, 'STATE_CONFLICT', true],
+  [413, 'ENTRY_TOO_LARGE', true], [422, 'ORIGIN_MISMATCH', true], [401, 'BAD_SIGNATURE', false], [429, 'RATE_LIMITED', false], [500, 'INTERNAL', false],
+  [503, 'QUARANTINED', false], [200, 'BAD_RESPONSE', false], [0, 'NETWORK', false],
+] as const) {
+  test(`lifecycle packet after ${status} ${code} ${released ? 'can' : 'cannot'} be discarded`, async () => {
+    const panel = adminPanel({ tr, say, apiId: sim.manifest.election_id, storage: new MemoryStorage(), keyDeps: defaultDeps, current: () => true, download: () => {}, error,
+      api: { exportJson: async () => election, tallyDraft: async () => undefined, postEntry: async () => { throw new ApiError({ status, code }); } },
+      unlock: () => createSigner(sim.coord[0]!.secretKey.slice()) });
+    const v = view(panel.element);
+    v.root.find((x) => x.attrs.get('maxlength') === '64')[0]!.value = bytesToHex(sim.mh);
+    v.root.find((x) => x.tag === 'select')[0]!.value = 'dkg-open';
+    v.button('qv.admin.prepare').click(); await v.idle();
+    v.button('qv.admin.submit').click(); await v.idle();
+    assert.equal(v.button('qv.key.cancel').attrs.has('disabled'), !released);
+    assert.equal(v.has('qv.admin.uncertain'), !released);
+  });
+}
+
+test('a released packet stays released while an unknown outcome stays held', async () => {
   let failure = new ApiError({ status: 0, code: 'NETWORK' });
   const panel = adminPanel({ tr, say, apiId: sim.manifest.election_id, storage: new MemoryStorage(), keyDeps: defaultDeps, current: () => true, download: () => {}, error,
     api: { exportJson: async () => election, tallyDraft: async () => undefined, postEntry: async () => { throw failure; } },
@@ -169,13 +190,12 @@ test('invitation panel revokes only after confirmation and reports closed regist
   assert.ok(v.has('qv.console.invite.closed'));
 });
 
-test('status shows the stage and says an unread trustee share count is unknown', async () => {
+test('status shows the stage and leaves an unread trustee share count unknown', async () => {
   const snapshot = adminSnapshot(election, bytesToHex(sim.mh), sim.manifest.election_id);
   const status = await organizerStatus(snapshot, { now: 0 });
   assert.equal(status.records.decryptionShares, undefined);
   const v = view(statusView(tr, status, ACTION_KEYS));
-  assert.ok(v.has('qv.console.stage.setup'));
+  assert.ok(v.has('qv.status.draft'));
   assert.ok(v.has('qv.console.pending'));
-  assert.ok(v.has('qv.console.unknown'));
   assert.equal(v.root.find((x) => x.attrs.get('aria-current') === 'step').length, 1);
 });

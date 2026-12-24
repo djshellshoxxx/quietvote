@@ -49,7 +49,7 @@ test('organizer adapter drives ceremony, roll, opening, closing and verified tal
         assert.equal(made.quorum, true);
         const result = await submitAdminPacket(api, w.electionId, made.packet, s);
         actions.push(action); w.tick();
-        return { result, made };
+        return { result, made, s };
       } finally { signer.lock(); }
     };
     // Only trustee cryptography uses the harness. Every coordinator lifecycle
@@ -86,7 +86,18 @@ test('organizer adapter drives ceremony, roll, opening, closing and verified tal
     };
     await assert.rejects(control('pause'), { code: 'reason' });
     await assert.rejects(control('resume'), { code: 'state' });
+    // Two controls signed from the same snapshot carry the same control_seq; only one can ever be recorded.
+    const rival = await (async () => {
+      const signer = await createSigner(w.coord[0]!.secretKey.slice());
+      try { return await prepareControl({ snapshot: await snapshot(), action: 'pause', reason: 'OTHER', signer, now: w.nowSec }); } finally { signer.lock(); }
+    })();
     const paused = await control('pause', 'AVAILABILITY');
+    const logSize = async () => (await api.entries(w.electionId)).entries.length;
+    const size = await logSize();
+    // 409 is always about different bytes: bytes that landed answer with their receipt even after the phase moved on.
+    await assert.rejects(submitAdminPacket(api, w.electionId, rival.packet, rival.snapshot), { status: 409 });
+    assert.equal((await submitAdminPacket(api, w.electionId, opened.made.packet, opened.s)).receipt.seq, opened.result.receipt.seq);
+    assert.equal(await logSize(), size);
     assert.equal(paused.record.body.control_seq, 1);
     assert.equal((await status()).stage, 'paused');
     // Byte-identical retry of an accepted control is harmless.
@@ -128,6 +139,9 @@ test('organizer adapter drives ceremony, roll, opening, closing and verified tal
     assert.deepEqual(restored.packet, opened.made.packet);
     const duplicate = await submitAdminPacket(api, w.electionId, restored.packet, final);
     assert.equal(duplicate.receipt.seq, opened.result.receipt.seq);
+    const voided = await control('invalidate', 'OTHER');
+    assert.equal((await status()).stage, 'invalidated');
+    assert.equal((await submitAdminPacket(api, w.electionId, voided.packet, voided.snapshot)).receipt.origin, logOrigin(w.manifest));
   } finally { await w.stop(); }
 });
 
@@ -176,4 +190,25 @@ test('organizer console adapters manage invitations, find the organization and c
     } finally { coordinator.lock(); }
     await assert.rejects(issueInvites(api, w.electionId, inviteRequest(1)), { code: 'REGISTRATION_CLOSED' });
   } finally { owner.lock(); await w.stop(); }
+});
+
+test('organizer console abandons an unfinished trustee ceremony over actual HTTP', { timeout: 60000 }, async () => {
+  const w = new World({ seed: 'web-organizer-abort', n: 3, t: 2, voters: 3 });
+  const build = w.buildManifest.bind(w);
+  w.buildManifest = () => { const m = build(); m.coordinator.m = 1; m.bb.log_id = expectedLogId(logOrigin(m)); return m; };
+  await w.start();
+  const coordinator = await createSigner(w.coord[0]!.secretKey.slice());
+  try {
+    await w.setupOrgAndElection(); assert.equal((await w.publishManifest()).status, 201);
+    const api = new ApiClient({ baseUrl: w.base });
+    const snapshot = async () => adminSnapshot(await api.exportJson(w.electionId), bytesToHex(w.mh), w.electionId);
+    await assert.rejects(prepareControl({ snapshot: await snapshot(), action: 'abort', reason: 'OTHER', signer: coordinator, now: w.nowSec }), { code: 'state' });
+    const first = await snapshot();
+    const opened = await prepareAdminAction({ snapshot: first, action: 'dkg-open', signer: coordinator, now: w.nowSec });
+    await submitAdminPacket(api, w.electionId, opened.packet, first); w.tick();
+    const made = await prepareControl({ snapshot: await snapshot(), action: 'abort', reason: 'OTHER', signer: coordinator, now: w.nowSec });
+    await submitAdminPacket(api, w.electionId, made.packet, made.snapshot); w.tick();
+    const after = await organizerStatus(await snapshot(), { now: w.nowSec });
+    assert.deepEqual([after.stage, after.next], ['aborted', undefined]);
+  } finally { coordinator.lock(); await w.stop(); }
 });
