@@ -34,7 +34,7 @@ test('all shipped executables complete one real-clock election with exact totals
   const json = (name: string, value: unknown) => { const p = path(name); writeFileSync(p, JSON.stringify(value)); return p; };
   const config = json('server.json', {
     dataDir: join(w.dir, 'server-data'), publicUrl: 'http://localhost', host: '127.0.0.1', port: 0,
-    registrationMode: 'open', minFreeBytes: 0, auditWindowSec: 0,
+    registrationMode: 'open', auditWindowSec: 0,
     keepAliveTimeoutMs: 30_000,
     rate: Object.fromEntries(['read', 'proof', 'writeKey', 'writePre', 'auth', 'manage', 'export', 'gossip', 'inviteFail']
       .map((key) => [key, { limit: 100000, windowSec: 60 }])),
