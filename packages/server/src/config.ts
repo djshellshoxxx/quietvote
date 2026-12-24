@@ -1,4 +1,5 @@
 import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
+import { resolveOnion, type OnionOptions } from './onion.ts';
 import { parseTargetUrl, TargetRejected, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
 // Server configuration with compiled-in hard bounds (QV-29 §5): a misconfiguration refuses start.
 
@@ -141,12 +142,15 @@ export interface ServerOptions {
   gossipTransport?: WebhookTransport;
   /** Metrics listener (QV-31): off when absent; loopback or Unix socket only, never the public listener. */
   metrics?: MetricsOptions;
+  /** Onion-only profile (QV-26-REQ-010): the public listener is a Unix socket and no TCP listener exists. */
+  onion?: OnionOptions;
   /** QV-29 §9 load levels: halve non-voter rate buckets at L1 and above. Default true. */
   loadShedding?: boolean;
 }
 
-export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'metrics'>> {
+export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
   metrics: MetricsOptions | undefined;
+  onion: OnionOptions | undefined;
   staticDir: string | undefined;
   releaseSeedHex: string | undefined;
   bucketHeader: string | undefined;
@@ -193,7 +197,7 @@ function bound(name: string, v: number, hi: number, lo = 1): number {
   return v;
 }
 
-export function resolveConfig(o: ServerOptions): ServerConfig {
+export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = process.platform): ServerConfig {
   const rate: RateConfig = { ...DEFAULT_RATE, ...(o.rate ?? {}) };
   for (const [k, r] of Object.entries(rate) as [string, RateSpec][]) {
     if (!Number.isFinite(r.limit) || r.limit < 1 || !Number.isFinite(r.windowSec) || r.windowSec < 1 ||
@@ -282,6 +286,7 @@ export function resolveConfig(o: ServerOptions): ServerConfig {
     gossipResolver: o.gossipResolver,
     gossipTransport: o.gossipTransport,
     metrics: resolveMetricsBind(o.metrics),
+    onion: resolveOnion(o.onion, o, platform),
     loadShedding: o.loadShedding ?? true,
   };
 }

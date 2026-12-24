@@ -110,6 +110,40 @@ After an unclean shutdown (killed process, host crash) the next successful start
 runs the full self-audit of every election once. A mismatch quarantines the
 election; nothing is repaired automatically.
 
+## Onion-only profile
+
+`server.onion.example.json` makes the public listener a Unix socket; the process
+opens no TCP listener (QV-26-REQ-010, application side only). Replace the
+placeholder address with your onion service address and `socketGid` with the
+numeric group of the tor user. The server user must be a member of that group.
+Use `"socketMode": "0600"` without `socketGid` only if the proxy runs as the same
+user. World access cannot be configured, and the socket directory must not be
+world-writable and must let the tor user traverse it. Point Tor at it with
+`HiddenServicePort 80 unix:/run/quietvote/http.sock` (see
+`docs/26-network-metadata-privacy.md` section 5). This project does not install,
+configure or supervise Tor, and no test here runs it.
+
+In this profile `host`, `port`, `bucketHeader`, a TCP metrics port, non-onion
+`allowedOrigins` and any `publicUrl` other than `http://<56 characters>.onion`
+are refused. It is POSIX only.
+
+Limits:
+
+- A Unix socket carries no client address, so every anonymous client shares one
+  rate-limit bucket. One client can exhaust the read limit, or the failed-invite
+  limit, for everyone. Size `rate` for total traffic; this is not solved here.
+- Only inbound traffic is covered. `gossipPeers` and organization webhooks make
+  ordinary outbound connections that reveal the host's address to those peers.
+  Restrict egress at the host if the address must stay private.
+- The server sends no `Onion-Location`. The dual-publish profile is not provided.
+- Process output, logs and the operating system are outside this setting.
+
+## Alerts
+
+`alerts.rules.yml` is a Prometheus rules file for the metrics listener. It covers
+only the low-disk alert; its header lists the required alerts that have no metric
+yet. Set the data volume size in the expression before using it.
+
 ## Local smoke test
 
 Use a temporary absolute data path, loopback host, a loopback public origin, port

@@ -1002,3 +1002,31 @@ This supersedes the `rebuild-projections` entry under "Not implemented". Experim
 - **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
   `test/openapi.test.ts` fails on drift, and `test/openapi-docs.test.ts` compares it with the docs/09 endpoint tables against
   a reviewed list of differences. Body schemas are not covered (QV-09-REQ-002 partial).
+
+## Retention before the listener opens (2026-12-24)
+
+QV-06-REQ-005: `start()` runs one retention sweep after recovery and before it listens.
+`retentionSweepMs: 0` still disables all sweeps for embedding and tests; the launcher now refuses it. A single election that
+cannot be swept is counted in retention health and retried later; invite reads still purge it
+lazily. A sweep that cannot record its audit entry fails the start.
+
+QV-28 older-database detection (B2-07) is already covered by the control-database runtime anchor
+and startup peer anchors (`runtime-anchor.test.ts`). It does not detect a whole-disk rollback of a
+non-public election or of an instance without gossip peers.
+
+## Onion-only listener (2026-12-24)
+
+`onion` (`src/onion.ts`) replaces the TCP listener with one Unix socket, mode 0600 or 0660 with a
+named group (`listenForGroup` in `metrics-socket.ts`). Settings that imply a clearnet path are
+refused; see `deploy/README.md` for limits. QV-26-REQ-010 is still partial: no dual-publish
+profile (`Onion-Location`) and no integration test with `tor`.
+
+## Alerts and telemetry lint (2026-12-24)
+
+`deploy/alerts.rules.yml` holds the one QV-12-REQ-011 alert expressible with emitted metrics
+(disk free) and lists five missing metrics; QV-12-REQ-011 stays partial. The telemetry lint now
+requires a privacy-review label for log fields as well as metrics, and refuses identifier labels.
+`MAX_SERIES` caps exposed series per metric: a histogram label set counts as seven (four buckets,
++Inf, sum, count), so at most 28 route/status combinations get a duration histogram. Which ones is
+first come, first served; later ones are dropped and counted in
+`qv_telemetry_dropped_fields_total{sink="metrics"}`.

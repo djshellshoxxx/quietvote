@@ -1,5 +1,6 @@
 // HTTP layer: routing, size/time limits, security headers, CORS, rate limits, problem+json. node:http only.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { listenForGroup } from './metrics-socket.ts';
 import { randomBytes } from 'node:crypto';
 import { parseQvJson } from '@quietvote/crypto';
 import { authenticate, preflightAuth, type AuthInfo } from './auth.ts';
@@ -120,7 +121,7 @@ export interface StaticHandler {
 export interface HttpApp {
   server: Server;
   routes: Route[];
-  listen(): Promise<{ port: number; host: string }>;
+  listen(): Promise<{ port: number; host: string; socketPath?: string }>;
   close(): Promise<void>;
 }
 
@@ -519,6 +520,11 @@ export function createHttpApp(env: Env, routes: Route[], statics?: StaticHandler
     listen: () =>
       new Promise((resolve, reject) => {
         if (closing) { reject(new Error('HTTP server has stopped')); return; }
+        if (cfg.onion) {
+          const { socketPath, socketGid } = cfg.onion;
+          listenForGroup(server, socketPath, socketGid).then(() => resolve({ port: 0, host: '', socketPath }), reject);
+          return;
+        }
         server.once('error', reject);
         server.listen(cfg.port, cfg.host, () => {
           const a = server.address();

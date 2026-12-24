@@ -52,7 +52,8 @@ export interface QuietVoteServer {
   jobs: JobRunner;
   gossip: GossipService;
   retention: RetentionSweeper;
-  start(): Promise<{ port: number; host: string; url: string }>;
+  /** With the onion profile: port 0, empty host and url, and the socket path. */
+  start(): Promise<{ port: number; host: string; url: string; socketPath?: string }>;
   stop(): Promise<void>;
 }
 
@@ -1102,13 +1103,16 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
           if (page.length < 100) break;
           after = page.at(-1)!.election_id;
         }
+        // QV-06-REQ-005: a restored database is purged before any request is accepted. Zero is the embedding/test
+        // seam that disables retention sweeps altogether; the launcher refuses it.
+        if (env.cfg.retentionSweepMs > 0) await retention.runOnce();
         const a = await http.listen();
         await telemetry?.listen();
         loadTimer = setInterval(() => load.tick(), 1000);
         loadTimer.unref();
         retention.start();
         selfAudit.start();
-        return { ...a, url: `http://${a.host}:${a.port}` };
+        return { ...a, url: a.socketPath === undefined ? `http://${a.host}:${a.port}` : '' };
       } catch (error) {
         await stop();
         throw error;
