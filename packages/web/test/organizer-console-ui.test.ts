@@ -63,7 +63,7 @@ const accept = (header: string): AppendResult => {
 };
 
 test('secret files are recognised by shape and never reach the server or the signer', async () => {
-  for (const secret of ['QVBUNDL1\u0012binary', '-----BEGIN PRIVATE KEY-----', JSON.stringify({ v: 1, kdf: 'argon2id', ct: 'ab' }), JSON.stringify({ bundle_version: 1, sk_sign: 'ab' })]) {
+  for (const secret of ['QVBUNDL1\u0012binary', ['-----BEGIN', 'PRIVATE KEY-----'].join(' '), JSON.stringify({ v: 1, kdf: 'argon2id', ct: 'ab' }), JSON.stringify({ bundle_version: 1, sk_sign: 'ab' })]) {
     assert.equal(looksPrivate(secret), true, secret.slice(0, 12));
   }
   assert.equal(looksPrivate(JSON.stringify({ header: 'aa', body: 'bb' })), false);

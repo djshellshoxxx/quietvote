@@ -1,6 +1,7 @@
 // QV-12-REQ-001: read-only operator checks. Reports stable check names and codes only: no ids, paths, keys or values.
 // A check that cannot be made from evidence on this host is `not_run`, never `pass`.
-import { existsSync, lstatSync, readFileSync, readdirSync, statSync, statfsSync } from 'node:fs';
+import { existsSync, lstatSync, statfsSync } from 'node:fs';
+import { latestBackup } from './backup-evidence.ts';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { ServerOptions } from './config.ts';
@@ -94,24 +95,9 @@ function databases(dataDir: string, evidence: Evidence): DoctorCheck {
  * sizes. Checksums, restorability and an off-host copy are not checked here (`qv-backup verify` covers the first two).
  */
 function backup(dataDir: string, nowMs: number, open: boolean): DoctorCheck {
-  const root = join(dataDir, 'backups');
-  let latest: { at: number; dir: string; files: { name: string; bytes: number }[] } | undefined;
-  for (const name of existsSync(root) ? readdirSync(root) : []) {
-    try {
-      const path = join(root, name, 'manifest.json');
-      if (statSync(path).size > 1_048_576) continue;
-      const m = JSON.parse(readFileSync(path, 'utf8')) as { format?: unknown; scope?: unknown; created_at?: unknown; files?: unknown };
-      const at = typeof m.created_at === 'string' ? Date.parse(m.created_at) : NaN;
-      if (m.format !== 'qv-backup/v1' || m.scope !== 'all' || !Number.isFinite(at) || !Array.isArray(m.files)) continue;
-      if (latest === undefined || at > latest.at) latest = { at, dir: join(root, name), files: m.files as { name: string; bytes: number }[] };
-    } catch { /* not a completed backup */ }
-  }
+  const latest = latestBackup(dataDir);
   if (latest === undefined) return fail('backup', 'BACKUP_NONE');
-  const complete = latest.files.length > 0 && latest.files.every((f) => {
-    if (typeof f?.name !== 'string' || !/^(control\.sqlite|elections-[0-9a-f]{32}\.sqlite)$/.test(f.name)) return false;
-    try { const st = lstatSync(join(latest.dir, f.name)); return st.isFile() && st.size === f.bytes; } catch { return false; }
-  });
-  if (!complete) return fail('backup', 'BACKUP_INCOMPLETE');
+  if (!latest.complete) return fail('backup', 'BACKUP_INCOMPLETE');
   return nowMs - latest.at > (open ? BACKUP_MAX_AGE_OPEN_MS : BACKUP_MAX_AGE_MS)
     ? fail('backup', 'BACKUP_STALE') : pass('backup', 'BACKUP_RECENT');
 }
