@@ -33,8 +33,8 @@ export interface ControlPanelDeps {
 export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; invalidate: () => void } {
   const t = (key: MessageKey): string => d.tr.t(key);
   const id = nextId('control');
-  const action = h('select', {}, ...WEB_CONTROLS.map((a) => h('option', { value: a }, t(KEYS[a].name)))) as HTMLSelectElement;
-  action.value = WEB_CONTROLS[0];
+  const action = h('select', { required: true }, h('option', { value: '' }), ...WEB_CONTROLS.map((a) => h('option', { value: a }, t(KEYS[a].name)))) as HTMLSelectElement;
+  action.value = '';
   const reason = h('select', {}, h('option', { value: '' }, t('qv.console.noReason')), ...CONTROL_REASONS.map((code) => h('option', { value: code }, code))) as HTMLSelectElement;
   reason.value = '';
   const pass = passwordInput();
@@ -77,6 +77,7 @@ export function controlPanel(d: ControlPanelDeps): { element: HTMLElement; inval
   };
   const review = button(t('qv.console.reviewControl'), () => { void run(async (current) => {
     if (pending) return;
+    if (action.value === '') return void action.reportValidity?.();
     const phrase = pass.value; pass.value = '';
     const chosen = action.value as WebControl;
     const code = reason.value === '' ? undefined : reason.value as ControlReason;

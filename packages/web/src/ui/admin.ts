@@ -31,12 +31,12 @@ export interface AdminViewDeps {
   unlock?: (passphrase: string) => Promise<Signer>;
 }
 
-export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate: () => void; pin: () => string; suggest: (a: AdminAction) => void } {
+export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate: () => void; pin: () => string } {
   const t = (key: MessageKey): string => d.tr.t(key);
   const root = h('section', {}), result = h('div', {}), preview = h('pre', { tabindex: 0, dir: 'ltr', class: 'admin-packet' });
   const pin = h('input', { type: 'text', spellcheck: false, autocomplete: 'off', maxlength: 64, dir: 'ltr' }) as HTMLInputElement;
   const pass = passwordInput();
-  const action = h('select', {}, ...ADMIN_ACTIONS.map((a) => h('option', { value: a }, t(ACTION_KEYS[a])))) as HTMLSelectElement;
+  const action = h('select', { required: true }, h('option', { value: '' }), ...ADMIN_ACTIONS.map((a) => h('option', { value: a }, t(ACTION_KEYS[a])))) as HTMLSelectElement;
   const file = h('input', { type: 'file', accept: '.json,application/json' }) as HTMLInputElement;
   const field = (key: MessageKey, input: HTMLElement): HTMLElement => labelled(t(key), input);
   let revision = 0, busy = false, packet: AdminPacket | undefined, snapshot: AdminSnapshot | undefined, attempted = false, quorum = false;
@@ -90,6 +90,7 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
   }); });
   const prepare = button(t('qv.admin.prepare'), () => { void run(async (current) => {
     if (packet) return;
+    if (action.value === '') return void action.reportValidity?.();
     const phrase = pass.value; pass.value = '';
     const s = await load(); if (!current()) return; snapshot = s;
     const a = action.value as AdminAction;
@@ -154,5 +155,5 @@ export function adminPanel(d: AdminViewDeps): { element: HTMLElement; invalidate
     field('qv.admin.pin', pin), refresh, field('qv.admin.action', action), field('qv.key.passphrase', pass), prepare,
     field('qv.admin.file', file), relay, cosign, restore, preview, h('div', { class: 'row' }, save, send, discard), result]);
   update();
-  return { element: root, invalidate, pin: pinned, suggest: (a) => { if (!busy && !packet) action.value = a; } };
+  return { element: root, invalidate, pin: pinned };
 }

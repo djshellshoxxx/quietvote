@@ -89,7 +89,7 @@ test('production voter key controls guard duplicate work and recover after cost 
       await page.goto(organizer ? `${origin}/new` : `${origin}/e/${board.apiId}/key`); await page.getByRole('button', { name: 'Create key', exact: true }).waitFor();
       return page;
     };
-    const page = await newPage(); await page.getByLabel('Passphrase', { exact: true }).fill(password);
+    const page = await newPage(); await page.getByRole('radio', { name: 'Create a new voting key on this device', exact: true }).check(); await page.getByLabel('Passphrase', { exact: true }).fill(password);
     const create = page.getByRole('button', { name: 'Create key', exact: true }); await create.dblclick(); await held(page);
     await create.evaluate((button) => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     await page.getByRole('button', { name: 'Generate 7 words for me', exact: true }).evaluate((button) => (button as HTMLButtonElement).click());

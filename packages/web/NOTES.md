@@ -593,3 +593,10 @@ would cost about 12 kB of the app's script budget.
 `displayOrder` sorts by the viewer's locale the lists that carry no authored order: an
 organization's elections, the winners sentence and the language menu. Ballot options, contests,
 trustees and result tables keep the manifest's order; anything signed or hashed stays byte order.
+
+## No choice made in advance (QV-10-REQ-024)
+
+Forms start with nothing chosen: how to set up a key, the organizer and election action, and the
+voting method are `required` and use the browser's own prompt if left unset.
+`test/no-preselection.test.ts` scans for new cases. One exception stays for the owner: the test
+ballot is posted by default (QV-ADR-P10-3) although REQ-024 bans pre-checked options.

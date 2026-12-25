@@ -775,7 +775,7 @@ export function startApp(env: AppEnv): void {
     const file = h('input', { type: 'file', accept: '.qvkey,application/json' }) as HTMLInputElement;
     const backupFile = h('input', { type: 'file', accept: '.qvkey,application/json' }) as HTMLInputElement;
     const backupPass = h('input', { type: 'password', autocomplete: 'current-password', spellcheck: false, autocapitalize: 'off', autocorrect: 'off' }) as HTMLInputElement;
-    const mode = { v: 'create' };
+    const mode = { v: '' };
     keyLock = () => { work++; pass.value = ''; recovery.value = ''; file.value = ''; backupFile.value = ''; backupPass.value = ''; clearBackups(); clear(out); clear(status); status.append(h('p', {}, t('qv.key.locked'))); };
     const showErr = (e: unknown): void => {
       if (!here()) return;
@@ -920,13 +920,15 @@ export function startApp(env: AppEnv): void {
         return;
       }
       const gen = control(btn(t('qv.key.generate'), () => { if (busy || !here()) return; pass.value = generatePassphrase(systemRng); show.checked = true; pass.type = 'text'; status.textContent = t('qv.key.generated', { words: pass.value }); }));
+      // QV-10-REQ-024: no way of setting up is chosen for the voter.
+      const createChoice = h('input', { type: 'radio', name: 'm', required: true, onchange: () => { if (!busy) mode.v = 'create'; } }) as HTMLInputElement;
       add(act, [h('fieldset', {}, h('legend', {}, t('qv.key.title')),
-        h('label', {}, control(h('input', { type: 'radio', name: 'm', checked: true, onchange: () => { if (!busy) mode.v = 'create'; } })), ' ', t('qv.key.optCreate')), h('br'),
+        h('label', {}, control(createChoice), ' ', t('qv.key.optCreate')), h('br'),
         h('label', {}, control(h('input', { type: 'radio', name: 'm', onchange: () => { if (!busy) mode.v = 'import'; } })), ' ', t('qv.key.optImport')), h('br'),
         h('label', {}, control(h('input', { type: 'radio', name: 'm', onchange: () => { if (!busy) mode.v = 'recovery'; } })), ' ', t('qv.key.recoveryImport')), field(t('qv.key.recoveryImport'), recovery), h('br'),
         h('label', {}, control(h('input', { type: 'radio', name: 'm', onchange: () => { if (!busy) { mode.v = 'cli'; status.textContent = t('qv.key.cliHelp'); } } })), ' ', t('qv.key.optCli'))),
         field(t('qv.key.chooseFile'), file), field(t('qv.key.passphrase'), pass, t('qv.key.passphraseHint')), h('label', {}, show, ' ', t('qv.key.show')), gen,
-        control(btn(t('qv.key.create'), () => run(async (current) => {
+        control(btn(t('qv.key.create'), () => mode.v === '' ? void createChoice.reportValidity?.() : run(async (current) => {
             const selectedMode = mode.v, password = pass.value;
             if (selectedMode === 'cli') return;
             if (selectedMode === 'recovery') {
@@ -1511,7 +1513,7 @@ export function startApp(env: AppEnv): void {
   async function createView(epoch: number): Promise<void> {
     const out = h('div', {});
     const title = h('input', { type: 'text' }) as HTMLInputElement;
-    const tpl = h('select', {}, ...TEMPLATES.map((x) => h('option', { value: x }, t(`qv.org.tpl.${x}` as MessageKey)))) as HTMLSelectElement;
+    const tpl = h('select', { required: true }, h('option', { value: '' }), ...TEMPLATES.map((x) => h('option', { value: x }, t(`qv.org.tpl.${x}` as MessageKey)))) as HTMLSelectElement;
     const q = h('input', { type: 'text' }) as HTMLInputElement;
     const opts = h('textarea', { rows: 4 }) as HTMLTextAreaElement;
     const rollT = h('textarea', { rows: 6, spellcheck: false }) as HTMLTextAreaElement;
@@ -1626,6 +1628,7 @@ export function startApp(env: AppEnv): void {
         prepared = undefined;
         pubState = undefined;
         if (organizerPk === undefined) return void add(out, [h('p', {}, t('qv.org.unlockFirst'))]);
+        if (tpl.value === '') return void tpl.reportValidity?.();
         const roll = parseRoll(rollT.value);
         if (roll.errors.length) return void add(out, [h('ul', {}, ...roll.errors.map((e) => h('li', {}, t('qv.org.rollRow', { row: e.row, problem: t(e.problem === 'dup' ? 'qv.org.rollDup' : e.problem === 'badHex' ? 'qv.org.rollBadHex' : 'qv.org.rollBadKey') }))))]);
         const tl = trustees.value.split(/\r?\n/).filter(Boolean).map((l) => { const [n, k] = l.split(','); return { name: (n ?? '').trim(), signPkHex: (k ?? '').trim().toLowerCase() }; });

@@ -69,6 +69,7 @@ test('production browser requires restored backups or explicit local waivers bef
     try {
       const checked = await checkedContext.newPage(); checked.setDefaultTimeout(30_000); watch(checked); await checked.clock.install({ time: w.clock });
       await checked.goto(`${w.base}/e/${w.electionId}#inv=${codes[1]}`);
+      await checked.getByRole('radio', { name: 'Create a new voting key on this device', exact: true }).check();
       await checked.getByLabel('Passphrase', { exact: true }).fill(passphrase);
       await checked.getByRole('button', { name: 'Create key', exact: true }).click();
       await checked.getByText('Check a saved key file or accept the risk before enrolling.', { exact: true }).waitFor();
@@ -103,6 +104,7 @@ test('production browser requires restored backups or explicit local waivers bef
       const session = await sessionContext.newPage(); session.setDefaultTimeout(30_000); watch(session); await session.clock.install({ time: w.clock });
       await session.goto(`${w.base}/e/${w.electionId}#inv=${codes[2]}`);
       await session.getByRole('button', { name: 'Use this page only', exact: true }).click();
+      await session.getByRole('radio', { name: 'Create a new voting key on this device', exact: true }).check();
       await session.getByLabel('Passphrase', { exact: true }).fill(passphrase);
       await session.getByRole('button', { name: 'Create key', exact: true }).click();
       await session.getByText('Check a saved key file or accept the risk before enrolling.', { exact: true }).waitFor();
