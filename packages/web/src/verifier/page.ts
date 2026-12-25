@@ -153,12 +153,7 @@ async function selfTest(button: HTMLButtonElement, out: HTMLElement): Promise<vo
   button.disabled = false;
 }
 
-const selfTestButton = el('button', t('qv.verify.selfTest')) as HTMLButtonElement;
-selfTestButton.type = 'button';
-const selfTestOut = el('div', '');
-selfTestOut.id = 'self-test-out';
-selfTestButton.addEventListener('click', () => void selfTest(selfTestButton, selfTestOut));
-$('live').before(selfTestButton, selfTestOut);
+$('self-test').addEventListener('click', () => void selfTest($('self-test') as HTMLButtonElement, $('self-test-out')));
 
 $('run').addEventListener('click', () => void run());
 $('cancel').addEventListener('click', () => { stop('Verification cancelled. No report was produced.'); $('run').focus(); });

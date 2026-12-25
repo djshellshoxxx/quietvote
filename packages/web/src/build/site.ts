@@ -131,7 +131,7 @@ export async function verifierHtml(): Promise<{ html: string; scriptHash: string
 <label for="file">Election bundle file (JSON)</label><input id="file" type="file" accept="application/json">
 <label for="anchor">Election ID you were told (from your organizer, not from this page)</label><input id="anchor" type="text" autocomplete="off" spellcheck="false">
 <label for="author-keys">Additional public signing keys (optional)</label><p id="author-keys-help">Use keys obtained separately from a trusted source. Enter up to 32 keys, one per line, each with 64 lower-case hexadecimal digits.</p><textarea id="author-keys" rows="3" maxlength="2080" autocomplete="off" spellcheck="false" aria-describedby="author-keys-help"></textarea>
-<p><button id="run" type="button">Run checks</button> <button id="cancel" type="button" disabled>Cancel verification</button></p><progress id="progress" aria-label="Verification work in current stage" max="1" value="0" hidden></progress><p id="progress-detail"></p><div id="out" aria-busy="false"></div><div id="live" class="sr" role="status" aria-live="polite"></div></main>
+<p><button id="run" type="button">Run checks</button> <button id="cancel" type="button" disabled>Cancel verification</button></p><progress id="progress" aria-label="Verification work in current stage" max="1" value="0" hidden></progress><p id="progress-detail"></p><div id="out" aria-busy="false"></div><p><button id="self-test" type="button">${esc(EN['qv.verify.selfTest'].message)}</button></p><div id="self-test-out"></div><div id="live" class="sr" role="status" aria-live="polite"></div></main>
 <script>${js}</script></body></html>
 `;
   return { html, scriptHash: sh, styleHash: st, policy };

@@ -24,7 +24,7 @@ class Element {
   focus(): void { focused = this; }
 }
 let focused: Element | undefined;
-const nodes = new Map(['file', 'anchor', 'author-keys', 'run', 'cancel', 'progress', 'progress-detail', 'out', 'live'].map((id) => [id, new Element()]));
+const nodes = new Map(['file', 'anchor', 'author-keys', 'run', 'cancel', 'progress', 'progress-detail', 'out', 'self-test', 'self-test-out', 'live'].map((id) => [id, new Element()]));
 const node = (id: string): Element => nodes.get(id)!;
 const windowEvents = new Element();
 Object.defineProperty(globalThis, 'document', { configurable: true, value: { getElementById: node, createElement: () => new Element() } });
@@ -139,4 +139,21 @@ test('offline public keys require an explicit run and edits discard pending work
   node('author-keys').value = 'bad'; node('author-keys').dispatch('input');
   node('run').dispatch('click'); await until(finished); assert.equal(fail(), true);
   node('author-keys').value = ''; node('author-keys').dispatch('input');
+});
+
+// @verifies QV-10-REQ-014
+test('the self-test passes on the known-bad sample and fails when the sample is accepted', async () => {
+  const sample = JSON.parse(readFileSync(new URL('../../verifier/canary/corpus.json', import.meta.url), 'utf8')).canaries.find((c: { id: string }) => c.id === 'canary-election');
+  const press = async (bundle: unknown): Promise<string> => {
+    Object.assign(globalThis, { QV_CANARY: { bundle, failed: [...sample.expect.failed_checks].sort() } });
+    node('self-test').disabled = false;
+    node('self-test').dispatch('click');
+    await until(() => !node('self-test').disabled);
+    return node('self-test-out').textContent;
+  };
+  const out = node('out').textContent;
+  assert.match(await press(sample.bundle), /known-bad sample was rejected as expected/);
+  // A good election standing in for the sample is what a verifier that accepts everything would see.
+  assert.match(await press(JSON.parse(good)), /Self-test FAILED/);
+  assert.equal(node('out').textContent, out, 'the reader\'s own result is untouched');
 });
