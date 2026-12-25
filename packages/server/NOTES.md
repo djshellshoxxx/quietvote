@@ -343,7 +343,10 @@ A sweep covers at most 256 elections.
 **Witness submission (QV-18-REQ-021, `witness-submit.ts`).** The same `url` is the submission prefix (`<url>/add-checkpoint`) and the monitoring prefix; a
 witness with two different prefixes cannot be configured. One queue per witness holds election ids, so only the newest checkpoint is sent; 2 requests in flight
 per witness, `gossipTimeoutMs` each, backoff 1..60 s (whole queue when the witness does not serve, one election when it refuses that election). Queue state is
-in memory: start-up looks at every election again, and a forgotten size costs one 409. Nothing is sent while the election may not sign or is quarantined.
+in memory: start-up looks at every election's stored checkpoint, one per turn of the event loop, and opens only those that lack a cosignature of a
+configured witness; a forgotten size costs one 409.
+The gossip sweep still opens every election except archived and imported ones (with more than `maxOpenElections` this evicts idle live runtimes), and
+never gets past its first 256 rows. Nothing is sent while the election may not sign or is quarantined.
 `422` quarantines (§9.2, §14) on the witness's unsigned word; a 409 with a larger size does not. A policy witness without a configured `url` is left to
 `POST log/cosignatures`. Not done: manifest submission URL (REQ-020, signed encoding), ML-DSA-44, interop against a third-party reference witness.
 
@@ -1082,6 +1085,14 @@ Limits:
   directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
   DEK and deleted with the election.
 - QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
+
+## Unhandled errors end the server process (QV-30-REQ-032)
+
+`bin/qv-server.ts` handles `uncaughtException` and `unhandledRejection` by writing one fixed line (`qv-server: fatal <code>; stopping`) and exiting 1.
+Node's default also exits 1 but prints the message, stack and attached properties of the error, which can carry ids or tokens. No cleanup runs:
+the next start sees an unclean stop (QV-28-REQ-020), and `.qv-server.lock` stays, so a restart needs the operator to remove it after checking that
+no process uses the volume (`data-lock.ts`). A supervisor that restarts automatically will therefore fail until then. `qv-backup` and
+`qv-migrate-archive` are one-shot tools and are not covered.
 
 ## Secret types and the reference benchmark
 

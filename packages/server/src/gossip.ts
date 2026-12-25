@@ -302,10 +302,12 @@ export class GossipService {
             return this.stats;
           }
           const mirrored = this.peers.length > 0 && r.access === 'public' && r.state !== 'DRAFT';
-          if (!mirrored && !witnesses) continue;
+          // An archived election holds no signing key, so witnesses have nothing to protect there; imports never sign.
+          const guarded = witnesses && r.state !== 'ARCHIVED';
+          if (r.imported === 1 || (!mirrored && !guarded)) continue;
           const rt = await this.pool.get(r.election_id);
           if (!rt || rt.imported) continue;
-          let confirmed = witnesses && await askWitnesses(this.env, rt, ownSignedNote, witnessJudge(this.env), slow);
+          let confirmed = guarded && await askWitnesses(this.env, rt, ownSignedNote, witnessJudge(this.env), slow);
           const note = mirrored ? rt.edb.store.latestCheckpoint()?.note : undefined;
           if (note !== undefined) {
             for (const peer of this.peers) {
@@ -313,7 +315,7 @@ export class GossipService {
               if (await this.exchangeOne(rt, peer, note)) confirmed = true;
             }
           }
-          if (rt.log.size > 0 && (witnesses || note !== undefined)) noteConfirmation(this.env, rt.id, confirmed && rt.quarantineReason() === undefined);
+          if (rt.log.size > 0 && (guarded || note !== undefined)) noteConfirmation(this.env, rt.id, confirmed && rt.quarantineReason() === undefined);
         }
       }
       this.health('scheduler', null);

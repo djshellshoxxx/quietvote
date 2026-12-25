@@ -217,6 +217,13 @@ export class ElectionPool {
     } finally { db?.close(); }
   }
 
+  /** The latest stored checkpoint note, read without opening a runtime; undefined when there is none or it cannot be read. */
+  storedCheckpoint(reg: RegistryRow): string | undefined {
+    let note: string | undefined;
+    this.stored(reg, (db) => { note = db.store.latestCheckpoint()?.note; });
+    return note;
+  }
+
   /** Startup bridges committed responses, then replays elections with pending append or anchor recovery. */
   async recoverStored(reg: RegistryRow): Promise<void> {
     let pending = false;

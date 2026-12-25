@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cosignLine, parseCheckpoint, verifyConsistency, verifyLogSignature } from '@quietvote/board';
 import { bytesToHex, ed25519Keypair, hexToBytes, sha256, utf8, type Ed25519Keypair } from '@quietvote/crypto';
-import { backoffMs } from '../src/witness-submit.ts';
+import { backoffMs, WitnessSubmitter } from '../src/witness-submit.ts';
 import type { WebhookRequest, WebhookResponse } from '../src/ssrf.ts';
 import { World } from './helpers/world.ts';
 
@@ -210,6 +210,28 @@ test('a hanging witness holds up neither voting nor stop, and only the newest ch
     const started = Date.now();
     await w.server.witnessSubmit.stop();
     assert.ok(Date.now() - started < 5_000, 'stop waits at most one timeout');
+  } finally { await w.stop(); }
+});
+
+test('after a restart only an election that lacks a cosignature is opened', { timeout: 180_000 }, async () => {
+  const { w } = await rig('submit-scan', { quorum: 0 });
+  try {
+    await publish(w);
+    await until(() => covered(w), 'cosigned');
+    const reg = w.server.env.control.election(w.electionId)!;
+    const done = w.server.pool.storedCheckpoint(reg)!;
+    const unsigned = done.split('\n').filter((line) => !line.startsWith('\u2014 w1 ')).join('\n');
+    for (const [note, expected] of [[done, 0], [unsigned, 1]] as const) {
+      const opened: string[] = [];
+      const scan = new WitnessSubmitter({
+        env: w.server.env, elections: () => [reg], latestNote: () => note, attached: () => undefined,
+        get: async (id) => { opened.push(id); return undefined; }, ownNote: () => undefined, judge: () => ({ evidence: false }),
+      });
+      scan.startup();
+      await scan.idle();
+      assert.equal(opened.length, expected);
+      await scan.stop();
+    }
   } finally { await w.stop(); }
 });
 

@@ -14,7 +14,7 @@ export interface ProblemExtra {
 const TITLES: Record<string, string> = {
   BAD_REQUEST: 'Bad request', MALFORMED_ENTRY: 'Malformed entry', UNKNOWN_FIELD: 'Unknown field', INVALID_CURSOR: 'Invalid cursor',
   UNAUTHENTICATED: 'Authentication required', SESSION_EXPIRED: 'Session expired', CHALLENGE_EXPIRED: 'Challenge expired', BAD_SIGNATURE: 'Bad signature',
-  FORBIDDEN: 'Forbidden', AUTHOR_NOT_AUTHORIZED: 'Author not authorized', READ_KEY_REQUIRED: 'Read key required', REGISTRATION_CLOSED: 'Registration closed',
+  FORBIDDEN: 'Forbidden', AUTHOR_NOT_AUTHORIZED: 'Author not authorized', READ_KEY_REQUIRED: 'Read key required', REGISTRATION_CLOSED: 'Registration closed', REGISTRATION_UNAVAILABLE: 'Registration unavailable',
   NOT_FOUND: 'Not found', METHOD_NOT_ALLOWED: 'Method not allowed',
   WRONG_PHASE: 'Wrong phase', NONCE_REUSE: 'Nonce reuse', INVITE_USED: 'Invite already used', STATE_CONFLICT: 'State conflict',
   WITNESS_QUORUM_REQUIRED: 'Witness quorum required', IDEMPOTENCY_IN_PROGRESS: 'Idempotent request in progress',

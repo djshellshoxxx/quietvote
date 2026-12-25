@@ -10,6 +10,7 @@ import { b64, parseCheckpoint, witnessStatus, type Checkpoint } from '@quietvote
 import { hexToBytes, utf8 } from '@quietvote/crypto';
 import type { ElectionRuntime } from './election.ts';
 import type { Env } from './env.ts';
+import type { RegistryRow } from './controldb.ts';
 import { askWitnesses, guardedWitnesses, type Judge, type OwnNote } from './witness-watch.ts';
 import { httpsTransport, systemResolver, validateTarget, TargetRejected } from './ssrf.ts';
 
@@ -27,7 +28,10 @@ type Outcome = 'done' | 'drop' | 'retry' | 'down';
 export interface SubmitterDeps {
   env: Env;
   get(id: string): Promise<ElectionRuntime | undefined>;
-  ids(): Iterable<string>;
+  /** Every election that may sign, live ones first. */
+  elections(): RegistryRow[];
+  /** Read from the stored database, without opening a runtime. */
+  latestNote(reg: RegistryRow): string | undefined;
   ownNote: OwnNote;
   judge: Judge;
   /** New cosignatures are stored for this election. */
@@ -41,6 +45,7 @@ export class WitnessSubmitter {
   private readonly waiting: (() => void)[] = [];
   private running = 0;
   private stopped = false;
+  private scanning = false;
 
   constructor(d: SubmitterDeps) {
     this.d = d;
@@ -59,15 +64,39 @@ export class WitnessSubmitter {
     }
   }
 
-  /** After a restart nothing is queued: look at every election once. */
+  /**
+   * After a restart nothing is queued. Every election is looked at once, one per turn of the event loop, from its stored
+   * checkpoint: only one that lacks a cosignature of a configured witness is queued, so finished elections are not opened.
+   */
   startup(): void {
-    if (this.lanes.length === 0) return;
-    for (const id of this.d.ids()) this.kick(id);
+    if (this.lanes.length === 0 || this.scanning) return;
+    this.scanning = true;
+    void (async () => {
+      for (const reg of this.d.elections()) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        if (this.stopped) break;
+        const note = this.d.latestNote(reg);
+        if (note !== undefined && this.lacksCosignature(note)) this.kick(reg.election_id);
+      }
+    })().catch(() => this.log('WITNESS_SUBMIT_FAILED')).finally(() => {
+      this.scanning = false;
+      this.wake();
+    });
+  }
+
+  private lacksCosignature(note: string): boolean {
+    const p = parseCheckpoint(note);
+    if (!p.ok) return false;
+    return this.lanes.some((lane) => {
+      const publicKey = hexToBytes(lane.publicKey, 32);
+      // The policy name lives in the manifest; the pinned key decides, under whatever name the stored line carries.
+      return !p.value.lines.some((l) => witnessStatus(p.value, { witnesses: [{ name: l.name, alg: 'ed25519', publicKey }], quorum: 1, noneAcknowledged: false }).valid.has(l.name));
+    });
   }
 
   /** Resolves when nothing is in flight or ready; delayed retries do not count. */
   idle(): Promise<void> {
-    if (this.running === 0 && this.lanes.every((l) => l.ready.size === 0 || l.paused !== undefined)) return Promise.resolve();
+    if (this.settledNow()) return Promise.resolve();
     return new Promise((resolve) => this.waiting.push(resolve));
   }
 
@@ -123,7 +152,15 @@ export class WitnessSubmitter {
       } else if (again) lane.ready.add(id);
       this.pump(lane);
     }
-    if (this.running === 0 && this.lanes.every((l) => l.ready.size === 0 || l.paused !== undefined)) for (const resolve of this.waiting.splice(0)) resolve();
+    this.wake();
+  }
+
+  private settledNow(): boolean {
+    return !this.scanning && this.running === 0 && this.lanes.every((l) => l.ready.size === 0 || l.paused !== undefined);
+  }
+
+  private wake(): void {
+    if (this.settledNow()) for (const resolve of this.waiting.splice(0)) resolve();
   }
 
   private log(code: string): void {
