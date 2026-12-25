@@ -14,6 +14,7 @@ import { ApiError, conflict, notFound } from './problem.ts';
 import type { RegistryRow } from './controldb.ts';
 import { bridgeOperationReceipt } from './operation-receipts.ts';
 import { assertArchiveExportReady, recoverPublicExportJobs } from './public-exports.ts';
+import { Secret } from './secret.ts';
 
 export interface CreatedElection { id: string; origin: string; logPk: Uint8Array; readKey?: string }
 
@@ -164,7 +165,7 @@ export class ElectionPool {
     const origin = originOf(id);
     const rel = join('elections', id.slice(0, 2), `${id}.sqlite`);
     mkdirSync(dirname(join(cfg.dataDir, rel)), { recursive: true, mode: 0o700 });
-    const dek = new Uint8Array(randomBytes(32));
+    const dek = new Secret(new Uint8Array(randomBytes(32)));
     const logKp = ed25519Keypair();
     const srvKp = ed25519Keypair();
     let readKey: string | undefined;
@@ -173,7 +174,7 @@ export class ElectionPool {
       readKey = randomBytes(16).toString('base64url');
       readKeyHash = sha256(new TextEncoder().encode(`QV-READKEY-v1\0${readKey}`));
     }
-    control.insertElection({ election_id: id, org_id: orgId, db_path: rel, access, title, dek_wrapped: seal(kek, dek, `dek:${id}`) });
+    control.insertElection({ election_id: id, org_id: orgId, db_path: rel, access, title, dek_wrapped: seal(kek.unsafeExport(), dek.unsafeExport(), `dek:${id}`) });
     const result: CreatedElection = { id, origin, logPk: logKp.publicKey, ...(readKey === undefined ? {} : { readKey }) };
     let edb: ElectionDb | undefined;
     try {
@@ -181,8 +182,8 @@ export class ElectionPool {
       const db = edb;
       db.tx(() => {
         db.init({
-          election_id: id, origin, state: 'DRAFT', log_pk: logKp.publicKey, log_sk_enc: seal(dek, logKp.secretKey, 'log_sk'),
-          srv_pk: srvKp.publicKey, srv_sk_enc: seal(dek, srvKp.secretKey, 'srv_sk'), access, read_key_hash: readKeyHash, title, org_id: orgId,
+          election_id: id, origin, state: 'DRAFT', log_pk: logKp.publicKey, log_sk_enc: seal(dek.unsafeExport(), logKp.secretKey, 'log_sk'),
+          srv_pk: srvKp.publicKey, srv_sk_enc: seal(dek.unsafeExport(), srvKp.secretKey, 'srv_sk'), access, read_key_hash: readKeyHash, title, org_id: orgId,
           created_at: this.env.nowMs(),
         });
         db.db.prepare("UPDATE election SET registration_scheme='hashed-pop-v1'").run();

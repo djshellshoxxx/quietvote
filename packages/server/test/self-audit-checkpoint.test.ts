@@ -65,7 +65,7 @@ test('self-audit quarantines a signed checkpoint-root mismatch and keeps the ref
     const rt = (await w.server.pool.get(w.electionId))!;
     const cp = rt.edb.store.latestCheckpoint()!;
     const row = w.server.env.control.election(w.electionId)!;
-    const dek = unseal(w.server.env.kek, row.dek_wrapped!, `dek:${w.electionId}`);
+    const dek = unseal(w.server.env.kek.unsafeExport(), row.dek_wrapped!, `dek:${w.electionId}`);
     const logKey = unseal(dek, rt.edb.row().log_sk_enc!, 'log_sk');
     let conflictingNote: string;
     try {

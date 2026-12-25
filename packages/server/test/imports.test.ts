@@ -39,7 +39,7 @@ before(async () => {
   // transition erases it; used only to construct the authentic legacy fixture below.
   const runtime = (await A.server.pool.get(A.electionId))!;
   const row = A.server.env.control.election(A.electionId)!;
-  const dek = unseal(A.server.env.kek, row.dek_wrapped!, `dek:${A.electionId}`);
+  const dek = unseal(A.server.env.kek.unsafeExport(), row.dek_wrapped!, `dek:${A.electionId}`);
   fixtureLogSecret = unseal(dek, runtime.edb.row().log_sk_enc!, 'log_sk');
   assert.equal((await A.post('audit_close', A.coord[0]!, A.control('audit-close'))).status, 201);
   tar = await exportQvb(A);
@@ -164,7 +164,7 @@ test('happy path: verified, then exposed as a read-only IMPORTED mirror identica
   const rtB = (await B.server.pool.get(id))!;
   const regA = A.server.env.control.election(id)!;
   const rtA = (await A.server.pool.get(id))!;
-  const dek = unseal(A.server.env.kek, regA.dek_wrapped!, `dek:${id}`);
+  const dek = unseal(A.server.env.kek.unsafeExport(), regA.dek_wrapped!, `dek:${id}`);
   void dek;
   // log key of A is not stored on B: a forged fork cannot even be produced there, but A's own archived notes are fine
   assert.equal(rtA.logPk.length, 32);

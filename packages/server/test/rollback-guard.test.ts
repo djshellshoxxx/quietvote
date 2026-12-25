@@ -66,7 +66,7 @@ async function restart(w: World, swap?: () => void): Promise<void> {
 async function signedByLog(w: World, size: number, fill: number): Promise<string> {
   const rt = (await w.server.pool.get(w.electionId))!;
   const env = w.server.env, reg = env.control.election(w.electionId)!;
-  const sk = unseal(unseal(env.kek, reg.dek_wrapped!, `dek:${w.electionId}`), rt.edb.row().log_sk_enc!, 'log_sk');
+  const sk = unseal(unseal(env.kek.unsafeExport(), reg.dek_wrapped!, `dek:${w.electionId}`), rt.edb.row().log_sk_enc!, 'log_sk');
   return signCheckpoint(rt.origin, size, new Uint8Array(32).fill(fill), sk, rt.logPk);
 }
 const status = (w: World): Promise<string> => w.get('/status').then((r) => r.json.rollback_guard);

@@ -28,7 +28,7 @@ async function logKey(w: World): Promise<{ sk: Uint8Array; pk: Uint8Array }> {
   const env = w.server.env;
   const reg = env.control.election(w.electionId)!;
   const rt = (await w.server.pool.get(w.electionId))!;
-  const dek = unseal(env.kek, reg.dek_wrapped!, `dek:${w.electionId}`);
+  const dek = unseal(env.kek.unsafeExport(), reg.dek_wrapped!, `dek:${w.electionId}`);
   return { sk: unseal(dek, rt.edb.row().log_sk_enc!, 'log_sk'), pk: rt.logPk };
 }
 const forge = async (w: World, size: number, fill: number): Promise<string> => {

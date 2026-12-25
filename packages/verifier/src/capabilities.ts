@@ -13,7 +13,6 @@ export interface VerifierCapabilities {
 
 /** `refusal` is what a caller observes; "none" means no such operation exists. */
 const UNSUPPORTED: readonly (readonly [string, string, string])[] = [
-  ['board export without a copy of the witness policy', 'FAIL', 'a witnessed manifest needs the witness keys in board.policy; the board layer reads them from the export'],
   ['control effects (QV-05 V13)', 'not_run', 'authenticated notices are reported, never applied'],
   ['ML-DSA-44 witness cosignatures', 'none', 'such signatures never count towards a quorum'],
   ['compressed .qvb transport wrappers', 'E_SCHEMA', 'only the uncompressed tar is read'],

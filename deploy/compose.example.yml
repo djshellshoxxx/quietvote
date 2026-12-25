@@ -14,6 +14,11 @@ services:
     tmpfs:
       - /tmp:size=64m,mode=1777
     stop_grace_period: 30s
+    # See deploy/README.md. Docker refuses to start a container that asks for more CPUs than the host has.
+    mem_limit: ${QV_MEMORY:-768m}
+    memswap_limit: ${QV_MEMORY:-768m}
+    cpus: ${QV_CPUS:-1.0}
+    pids_limit: 256
     security_opt:
       - no-new-privileges:true
     cap_drop:

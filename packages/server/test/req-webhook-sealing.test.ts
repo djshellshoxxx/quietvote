@@ -18,11 +18,11 @@ const server = {
 
 const row = (w: World, id: string): Row | undefined => w.server.env.control.webhook(id) as Row | undefined;
 const kekOpens = (w: World, r: Row, field: 'url' | 'secret'): boolean => {
-  try { unseal(w.server.env.kek, r[`${field}_enc`], `webhook:${r.webhook_id}:${field}`); return true; }
+  try { unseal(w.server.env.kek.unsafeExport(), r[`${field}_enc`], `webhook:${r.webhook_id}:${field}`); return true; }
   catch { return false; }
 };
 const dekOf = (w: World): Uint8Array =>
-  unseal(w.server.env.kek, w.server.env.control.election(w.electionId)!.dek_wrapped!, `dek:${w.electionId}`);
+  unseal(w.server.env.kek.unsafeExport(), w.server.env.control.election(w.electionId)!.dek_wrapped!, `dek:${w.electionId}`);
 
 async function world(seed: string): Promise<World> {
   const w = new World({ seed, n: 3, t: 2, voters: 3, witnessQuorum: 0, server });
@@ -40,7 +40,7 @@ test('election webhooks use the DEK, organization-wide webhooks the KEK, and bot
       assert.equal(kekOpens(w, row(w, bound.row.webhook_id)!, field), false);
       assert.equal(kekOpens(w, row(w, wide.row.webhook_id)!, field), true);
     }
-    assert.equal(new TextDecoder().decode(unseal(dekOf(w), row(w, bound.row.webhook_id)!.secret_enc, `webhook:${bound.row.webhook_id}:secret`)), bound.secret);
+    assert.equal(new TextDecoder().decode(unseal(dekOf(w), row(w, bound.row.webhook_id)!.secret_enc, `webhook:${bound.row.webhook_id}:secret`)), bound.secret.unsafeExport());
     assert.equal(w.server.webhooks.view(row(w, bound.row.webhook_id) as never).url, URL_);
     sent.length = 0;
     await w.publishManifest();
@@ -48,7 +48,7 @@ test('election webhooks use the DEK, organization-wide webhooks the KEK, and bot
     for (const made of [bound, wide]) {
       const req = sent.find((r) => r.headers['QV-Webhook-Id']!.startsWith(made.row.webhook_id));
       assert.ok(req, 'delivered');
-      assert.equal(req.headers['QV-Webhook-Signature'], signDelivery(made.secret, Number(req.headers['QV-Webhook-Timestamp']),
+      assert.equal(req.headers['QV-Webhook-Signature'], signDelivery(made.secret.unsafeExport(), Number(req.headers['QV-Webhook-Timestamp']),
         req.headers['QV-Webhook-Id']!, Buffer.from(req.body).toString()), 'signed with the secret issued at registration');
     }
   } finally { await w.stop(); }
@@ -58,8 +58,8 @@ test('rows sealed under the KEK open after restart and are resealed under the DE
   const w = await world('hook-legacy');
   try {
     w.server.env.control.insertWebhook({ webhook_id: 'legacy', org_id: w.orgId, election_id: w.electionId, events: '["entry"]',
-      url_enc: seal(w.server.env.kek, utf8(URL_), 'webhook:legacy:url'),
-      secret_enc: seal(w.server.env.kek, utf8('whsec_legacy'), 'webhook:legacy:secret') });
+      url_enc: seal(w.server.env.kek.unsafeExport(), utf8(URL_), 'webhook:legacy:url'),
+      secret_enc: seal(w.server.env.kek.unsafeExport(), utf8('whsec_legacy'), 'webhook:legacy:secret') });
     await w.server.stop();
     await w.start();
     const after = row(w, 'legacy')!;

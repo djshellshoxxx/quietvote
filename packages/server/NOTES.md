@@ -1093,3 +1093,11 @@ Node's default also exits 1 but prints the message, stack and attached propertie
 the next start sees an unclean stop (QV-28-REQ-020), and `.qv-server.lock` stays, so a restart needs the operator to remove it after checking that
 no process uses the volume (`data-lock.ts`). A supervisor that restarts automatically will therefore fail until then. `qv-backup` and
 `qv-migrate-archive` are one-shot tools and are not covered.
+
+## Secret types and the reference benchmark
+
+- QV-30-REQ-005 (server only): the KEK, DEKs, server signing seed, webhook secrets, registration tokens and release seed
+  are `Secret` values (`src/secret.ts`). Not covered: the log signing key once handed to `BoardLog` (`@quietvote/board`
+  keeps it in an ordinary field, so inspecting `rt.log` shows it), other packages, and a lint rule for `unsafeExport`.
+- QV-08-REQ-020: `bench/reference-10k.ts` (off unless `QV_BENCH=1`) reports the M-tier rows one process can measure. No
+  reference hardware, baseline or release gate is defined, so the requirement is open.

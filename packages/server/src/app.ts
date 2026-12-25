@@ -26,7 +26,7 @@ import { RetentionSweeper } from './retention.ts';
 import { SelfAuditScheduler } from './self-audit.ts';
 import { JobRunner } from './jobs.ts';
 import { createHttpApp, type Ctx, type HttpApp, type Reply, type Route } from './http.ts';
-import { loadOrCreateKek, seal, open as unsealBytes } from './kek.ts';
+import { loadOrCreateKek, seal, open as unsealBytes, openSecret } from './kek.ts';
 import { Logger } from './logger.ts';
 import { ElectionPool } from './pool.ts';
 import type { OperationJournal } from './operation-receipts.ts';
@@ -41,6 +41,7 @@ import { WEBHOOK_EVENTS, WebhookService } from './webhooks.ts';
 import { ctEq, fArr, fBool, fEnum, fInt, fObj, fStr, opt, originOf as _o, req, toIso } from './util.ts';
 import { effectiveMinCounted } from '@quietvote/protocol';
 import { VerifyPool } from './verify-pool.ts';
+import { Secret } from './secret.ts';
 void _M; void _o;
 
 export interface QuietVoteServer {
@@ -98,7 +99,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const nowMs = cfg.now;
   const witnesses = cfg.witnesses.map((w) => ({ name: w.name, alg: 'ed25519' as const, publicKey: hexToBytes(w.publicKey, 32) }));
   const env: Env = {
-    cfg, control, kek: loadOrCreateKek(cfg.dataDir), limiter: new RateLimiter(nowMs), exportLimiter: new RateLimiter(nowMs, 100_000), failures: new FailureCounter(nowMs),
+    cfg, control, kek: new Secret(loadOrCreateKek(cfg.dataDir)), limiter: new RateLimiter(nowMs), exportLimiter: new RateLimiter(nowMs, 100_000), failures: new FailureCounter(nowMs),
     logger: new Logger(cfg.logSink, nowMs), stats: { proofVerifications: 0, requests: 0, appended: 0, importVerifications: 0 }, inflight: { n: 0 },
     nowMs, nowSec: () => Math.floor(nowMs() / 1000),
     witnessPolicy: (quorum): WitnessPolicy => ({ witnesses, quorum, noneAcknowledged: quorum === 0 }),
@@ -108,7 +109,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   for (const k of cfg.adminKeys) control.seedAdmin(keyIdOf(hexToBytes(k, 32)), hexToBytes(k, 32));
   control.revokeRemovedAdmins(new Set(cfg.adminKeys.map((k) => keyIdOf(hexToBytes(k, 32)))));
   const statics = cfg.staticDir ? new StaticAssets(cfg.staticDir) : undefined;
-  const releaseKey = cfg.releaseSeedHex ? ed25519Keypair(hexToBytes(cfg.releaseSeedHex, 32)) : undefined;
+  const releaseKey = cfg.releaseSeedHex ? ed25519Keypair(hexToBytes(cfg.releaseSeedHex.unsafeExport(), 32)) : undefined;
   const pool = new ElectionPool(env);
   const sse = new SseHub(env);
   const webhooks = new WebhookService(env);
@@ -324,7 +325,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         name: req(fStr({ min: 1, max: 120 })), owner_key: req(fObj({ pk: req(fStr({ min: 40, max: 50, re: b64uRe })), alg: req(fEnum('ed25519')) })),
         registration_token: opt(fStr({ max: 200 })),
       }));
-      if (cfg.registrationMode === 'token' && !(b.registration_token !== undefined && cfg.registrationTokens.some((t) => ctEq(utf8(t), utf8(b.registration_token!))))) {
+      if (cfg.registrationMode === 'token' && !(b.registration_token !== undefined && cfg.registrationTokens.some((t) => ctEq(utf8(t.unsafeExport()), utf8(b.registration_token!))))) {
         throw forbidden('a valid registration token is required', 'REGISTRATION_CLOSED');
       }
       const pk = unb64u(b.owner_key.pk);
@@ -593,9 +594,9 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   });
 
   // ---- invites, registration, roll
-  const unlockDek = (rt: ElectionRuntime): Uint8Array => {
+  const unlockDek = (rt: ElectionRuntime): Secret<Uint8Array> => {
     if (!rt.registry.dek_wrapped) throw conflict('this election holds no operator data (imported mirror)');
-    return unsealBytes(env.kek, new Uint8Array(rt.registry.dek_wrapped ?? new Uint8Array()), `dek:${rt.id}`);
+    return openSecret(env.kek.unsafeExport(), new Uint8Array(rt.registry.dek_wrapped ?? new Uint8Array()), `dek:${rt.id}`);
   };
   add({
     method: 'POST', path: '/api/v1/elections/:id/invites', cls: 'M', auth: 'sig', body: 'json', maxBody: 262144,
@@ -628,8 +629,8 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
           const id = b64u(randomBytes(16)).slice(0, 26).toLowerCase().replace(/[^a-z2-7]/g, 'a').padEnd(26, 'a');
           const it = b.items?.[i];
           rows.push({
-            invite_id: id, code_hash: rt.edb.row().registration_scheme === 'hashed-pop-v1' ? storedInviteHash(sha256(unb64u(code)!)) : sha256(utf8(`QV-INVITE-v1\0${code}`)), label_enc: it?.label ? seal(dek, utf8(it.label), 'label') : null,
-            contact_enc: it?.contact ? seal(dek, utf8(it.contact), 'contact') : null, state: 'issued' as const, created_at: nowMs(), expires_at: exp,
+            invite_id: id, code_hash: rt.edb.row().registration_scheme === 'hashed-pop-v1' ? storedInviteHash(sha256(unb64u(code)!)) : sha256(utf8(`QV-INVITE-v1\0${code}`)), label_enc: it?.label ? seal(dek.unsafeExport(), utf8(it.label), 'label') : null,
+            contact_enc: it?.contact ? seal(dek.unsafeExport(), utf8(it.contact), 'contact') : null, state: 'issued' as const, created_at: nowMs(), expires_at: exp,
           });
           out.push({ invite_id: id, code, ...(it?.label ? { label: it.label } : {}) });
         }
@@ -650,7 +651,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       const dek = c.query.get('include_label') === 'true' ? unlockDek(rt) : undefined;
       const items = rows.slice(0, limit).map((r) => ({
         invite_id: r.invite_id, state: r.state, created_at: toIso(r.created_at / 1000), expires_at: r.expires_at ? toIso(r.expires_at / 1000) : null,
-        ...(dek && r.label_enc ? { label: Buffer.from(unsealBytes(dek, new Uint8Array(r.label_enc), 'label')).toString() } : {}),
+        ...(dek && r.label_enc ? { label: Buffer.from(unsealBytes(dek.unsafeExport(), new Uint8Array(r.label_enc), 'label')).toString() } : {}),
       }));
       return { status: 200, json: { items, next_cursor: more ? items.at(-1)!.invite_id : null } };
     },
@@ -983,13 +984,13 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         try {
           made = await webhooks.create(org, b.url, b.events, b.election_id, (created) => {
             control.audit(c.auth!.keyId, 'webhook.create', created.row.webhook_id);
-            save({ status: 201, json: { ...webhooks.view(created.row), secret: created.secret } });
+            save({ status: 201, json: { ...webhooks.view(created.row), secret: created.secret.unsafeExport() } });
           });
         } catch (e) {
           if (e instanceof TargetRejected) throw new ApiError(422, 'VALIDATION_FAILED', e.message, { reason: e.code });
           throw e;
         }
-        return { status: 201, json: { ...webhooks.view(made.row), secret: made.secret } };
+        return { status: 201, json: { ...webhooks.view(made.row), secret: made.secret.unsafeExport() } };
       }, (r) => {
         const j = { ...(r.json as Record<string, unknown>) };
         delete j['secret']; // shown once, never replayed from the idempotency cache

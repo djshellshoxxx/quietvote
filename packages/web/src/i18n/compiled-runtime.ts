@@ -39,11 +39,21 @@ export const plain = (source: string): CompactNode[] =>
 
 const fromSource = (source: string): CompiledFormatter => (args, options) => compactFormatter(plain(source))(args, options);
 
-const spell = (c: readonly CompactNode[]): string => c.map((n) => {
+/** The source text of a compact AST. The build ships an AST alone only where this equals the message exactly, so a form
+ *  it does not reproduce (offset, ordinal, apostrophe quoting) is shipped with its text instead. */
+export const spell = (c: readonly CompactNode[]): string => c.map((n) => {
   if (typeof n === 'string') return n;
-  if (n[0] === 0) return `{${n[1] as string}}`;
-  if (n[0] === 4) return '#';
-  return `{${n[1] as string}, plural, ${Object.entries(n[4] as Record<string, CompactNode[]>).map(([k, v]) => `${k} {${spell(v)}}`).join(' ')}}`;
+  const [tag, name, a, , e] = n as readonly [number, string, unknown, unknown, unknown];
+  const cases = (o: unknown): string => Object.entries(o as Record<string, CompactNode[]>).map(([k, v]) => `${k} {${spell(v)}}`).join(' ');
+  switch (tag) {
+    case 0: return `{${name}}`;
+    case 1: return `{${name}, number${a ? `, ${a as string}` : ''}}`;
+    case 2: return `{${name}, ${a as string}${n[3] ? `, ${n[3] as string}` : ''}}`;
+    case 3: return `{${name}, list}`;
+    case 4: return '#';
+    case 5: return `{${name}, plural, ${cases(e)}}`;
+    default: return `{${name}, select, ${cases(a)}}`;
+  }
 }).join('');
 
 /** Registers the formatter for a source that the AST spells out, and returns that source. */

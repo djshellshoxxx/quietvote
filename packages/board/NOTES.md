@@ -19,11 +19,19 @@ Where QV-18 is ambiguous or depends on QV-16 (not yet written), the safest readi
    `tally_result` unwitnessed is a warning ("NOT WITNESSED"). Quorum 0 without `noneAcknowledged` is a failure.
    Waivers are recognised only through the caller-supplied `isWitnessWaiver` predicate (body is QV-16 encoded); waived gates
    become warnings. Unsupported cosignature algorithms (ML-DSA-44) never count toward quorum.
+   Signed-note parsing follows C2SP (2026-12-24): key names use the Unicode White_Space property (U+0085 out, U+FEFF in), control
+   characters below U+0020 and lone surrogates are refused. `logSignedHead` reads a head as evidence from the text and one log line.
+   Reading a note costs time linear in its size: text first, then only lines that can be a signature, each distinct one verified once.
 7. **Strict verification choices**: every bundle checkpoint must carry a valid log signature and match the recomputed
    prefix root (any failure is FAILED, not skipped); a checkpoint covering the full log must exist (no unauthenticated tail);
-   two signed roots for one size is a fork; per-witness cosignature timestamps must be monotone; a body-less entry must be
+   two signed roots for one size is a fork; the cosignatures of all notes for one size and root count together, in any order; a witness
+   with decreasing cosignature times is left out of the quorum with a warning (§9.6 witness fault, X-29; 2026-12-24). If the policy
+   has no spare witness, the log then misses its quorum, which is a failure at a gate; a body-less entry must be
    listed in `redactions`; receipts not honoured by the log are `broken_promise` failures.
 8. **Consistency from size 0** is an empty proof with the empty-tree root (QV-18 §7.3); equal sizes need an empty proof and equal roots.
+   `verifyPromise`/`promiseFromJson` read only what the log key signed. Use them, not `verifyReceipt`, to look for a broken promise:
+   `verifyReceipt` also judges the unsigned inclusion proof, and a caller that stops there lets a junk proof hide the evidence.
+   `judgeReceipt` gives the promise, the inclusion and the deadline separate results.
 9. **Receipts** are deterministic (Ed25519), so `BoardLog` recomputes them from `sequenced_at`; no receipt table is needed.
 10. **Bundle** is an in-memory object plus a JSON-object form (`bundleToJson`/`bundleFromJson`, strict). The deterministic
     tar container, `SHA256SUMS`, and `.ots` anchors belong to the CLI/server. Tree-head thinning policy is exporter-side.
@@ -141,7 +149,11 @@ latency, freshness or complete election assurance.
 `missing-ballot.ts` builds and checks `qv-missing-ballot/draft-1`: the saved receipt
 promise, one log-signed tree head and, when the head covers the index, the inclusion
 proof of a different leaf there. It is unsigned, not part of QV-18 and may change.
-The schema is closed; non-log signature lines are dropped. QV-JSON has no null, so
+The schema is closed; non-log signature lines and a saved inclusion that does not
+verify are dropped. The checker judges the signed promise, the signed head and the
+proof first. Anything else in a packet makes it refused (`ok: false`), but a broken
+promise that the signed parts prove is still returned in `proven`, because whoever
+passed the packet on can add such data without the log key (2026-12-24). QV-JSON has no null, so
 `failed_inclusion` is omitted when there is none. A head that does not cover the
 index never proves a broken promise, even after the deadline. The receipt
 identifies a log entry, so the report is not anonymous.

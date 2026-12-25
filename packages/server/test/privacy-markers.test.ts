@@ -75,7 +75,7 @@ async function storedSurfaces(w: World): Promise<Surface[]> {
     assert.ok(surfaces.some((s) => s.name === `file/${path}${suffix}`), `scan includes live SQLite ${suffix || 'database'} file`);
   }
   assert.ok(surfaces.some((s) => s.name === 'file/kek/kek.bin'), 'the intentionally persisted server KEK file is scanned too');
-  assert.ok(readFileSync(join(w.dir, 'kek', 'kek.bin')).equals(Buffer.from(w.server.env.kek)), 'KEK is an intentional server secret, not a forbidden client marker');
+  assert.ok(readFileSync(join(w.dir, 'kek', 'kek.bin')).equals(Buffer.from(w.server.env.kek.unsafeExport())), 'KEK is an intentional server secret, not a forbidden client marker');
   surfaces.push({ name: 'logs', bytes: utf8(w.logs.join('\n')) });
   // Also inspect logical response fields: raw-file substring scans alone can miss values split across SQLite pages.
   for (const [name, db, table] of [['control-response', w.server.env.control.db, 'idempotency'],

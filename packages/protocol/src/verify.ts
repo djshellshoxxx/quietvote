@@ -128,21 +128,22 @@ export async function verifyTallyDraft(input: unknown, body: unknown, opts: Veri
 }
 
 async function guardedRun(input: unknown, opts: VerifyElectionOptions, draft?: { body: unknown }): Promise<VerificationReport> {
+  const R = blank();
   try {
-    const report = await run(input, opts, draft);
+    const report = await run(R, input, opts, draft);
     if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'complete', completed: 1, total: 1 });
     return report;
   } catch (e) {
     if (opts.cooperative && e instanceof VerificationSchedulingError) throw e;
     const r = blank();
+    r.findings = R.findings; // what was proven before stays proven
     r.findings.push({ code: 'E_SCHEMA', cls: 'F', detail: `verifier internal rejection: ${e instanceof Error ? e.message : 'unknown'}` });
     if (opts.cooperative) await checkpoint(opts.cooperative, { stage: 'complete', completed: 1, total: 1 });
     return r;
   }
 }
 
-async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: unknown }): Promise<VerificationReport> {
-  const R = blank();
+async function run(R: VerificationReport, input: unknown, opts: VerifyElectionOptions, draft?: { body: unknown }): Promise<VerificationReport> {
   // C3 log layer state, completed in done() so that it runs on every exit path once the structure was checked.
   let logLayer: { m: Manifest; ls: LogStructure; ev: LogEvidence } | undefined;
   let phaseSeqs: PhaseSeqs | undefined;
@@ -156,16 +157,40 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
     }
     R.caveats.push('Supplied log evidence could not be fully checked; verification is INCOMPLETE unless another check fails');
   };
+  // Below, `concat` and loops append what the input sizes: a call spread throws at about 130,000 elements.
+  /** One step of the log layer. What it proved is kept in any case; a step that breaks off can only add INCOMPLETE to that. */
+  const logStep = (check: CheckId, step: (found: Finding[]) => void): void => {
+    const found: Finding[] = [];
+    try {
+      step(found);
+    } catch {
+      unavailableLog();
+      if (found.some((f) => f.cls === 'F')) R.checks[check] = 'fail';
+    }
+    // Anyone can provoke class I findings without a key: equal ones are listed once, with their number.
+    const junk = new Map<string, { f: Finding; n: number }>();
+    for (const f of found) {
+      const id = f.cls + f.seq + f.detail;
+      const same = junk.get(id);
+      if (same) same.n++;
+      else {
+        R.findings.push(f);
+        if (f.cls === 'I') junk.set(id, { f, n: 1 });
+      }
+    }
+    for (const { f, n } of junk.values()) if (n > 1) f.detail += ` (${n} times)`;
+  };
   const finishLog = (): void => {
     if (logLayer === undefined) return;
     const { m, ls, ev } = logLayer;
     logLayer = undefined;
-    const w = verifyWitnessing(m, ls, ev, phaseSeqs, { requireClosedSnapshot: draft !== undefined });
-    R.findings.push(...w.findings);
-    R.caveats.push(...w.caveats);
-    R.checks['chk.board.witness'] = w.status;
-    if (w.windowFailed) R.checks['chk.time.window'] = 'fail';
-    if (w.timesWitnessed) R.caveats = R.caveats.filter((c) => !c.startsWith('election times are unwitnessed'));
+    logStep('chk.board.witness', (found) => {
+      const w = verifyWitnessing(m, ls, ev, phaseSeqs, { requireClosedSnapshot: draft !== undefined }, found);
+      R.caveats = R.caveats.concat(w.caveats);
+      R.checks['chk.board.witness'] = w.status;
+      if (w.windowFailed) R.checks['chk.time.window'] = 'fail';
+      if (w.timesWitnessed) R.caveats = R.caveats.filter((c) => !c.startsWith('election times are unwitnessed'));
+    });
     const codeAt = (seq: number): string | undefined => {
       const e = ls.records.get(seq) as { body?: unknown } | undefined;
       if (ctxBytes === undefined || e === undefined) return undefined;
@@ -175,16 +200,16 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
         return undefined;
       }
     };
-    const rr = verifyReceiptClaims(ls, ev.receipts ?? [], codeAt);
-    R.findings.push(...rr.findings);
-    R.checks['chk.receipts.sample'] = rr.status;
+    logStep('chk.receipts.sample', (found) => {
+      R.checks['chk.receipts.sample'] = verifyReceiptClaims(ls, Array.isArray(ev.receipts) ? ev.receipts : [], codeAt, found).status;
+    });
   };
   const F = (code: ErrorCode, detail: string, seq?: number, cls: FindingClass = 'F'): void => {
     R.findings.push(seq === undefined ? { code, cls, detail } : { code, cls, seq, detail });
   };
   const fatal = (): boolean => R.findings.some((f) => f.cls === 'F');
   const done = (): VerificationReport => {
-    try { finishLog(); } catch { unavailableLog(); }
+    finishLog();
     for (const f of R.findings) if (f.cls === 'L' || f.cls === 'ALARM') R.counts.ignored[f.code] = (R.counts.ignored[f.code] ?? 0) + 1;
     const incompleteLog = R.checks['chk.board.append_only'] !== 'pass' || R.checks['chk.board.witness'] !== 'pass';
     const contentOnly = !logUnavailable && opts.allowNoLog === true && (opts.log === undefined ||
@@ -227,7 +252,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   }
   const m = mv.value.manifest;
   zeroWitnessPolicy = m.bb.witness_quorum === 0;
-  R.warnings.push(...mv.value.warnings);
+  R.warnings = R.warnings.concat(mv.value.warnings);
   const mhb = manifestHash(m);
   if (H(mhb) !== b.manifest_hash) {
     R.checks['chk.manifest.hash'] = 'fail';
@@ -273,14 +298,14 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
 
   // ---- C3 (QV-18 log layer): entries <-> records, tree, tree heads, observed views. Witnessing/receipts finish in done().
   if (opts.log !== undefined) {
-    try {
-      const ls = verifyLogStructure(m, mrec, rollHex, log, opts.log);
-      R.findings.push(...ls.findings);
-      R.warnings.push(...ls.warnings.map((w) => `log: ${w}`));
+    const ev = opts.log;
+    logStep('chk.board.append_only', (found) => {
+      const ls = verifyLogStructure(m, mrec, rollHex, log, ev, found);
+      R.warnings = R.warnings.concat(ls.warnings.map((w) => `log: ${w}`));
       R.checks['chk.board.append_only'] = ls.ok ? 'pass' : 'fail';
       R.caveats = R.caveats.filter((c) => !c.startsWith('log integrity'));
-      logLayer = { m, ls, ev: opts.log };
-    } catch { unavailableLog(); }
+      logLayer = { m, ls, ev };
+    });
   }
 
   const trusteeKey = (idx: number): string | undefined => m.trustees[idx - 1]?.sign_pk;
@@ -567,7 +592,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   }
   R.caveats.push('election times are unwitnessed (no witness cosignatures checked)');
   phaseSeqs = {
-    setupEnd: Math.max(mk['dkg-final'], ...rollCommits.map((c) => c.seq)), open: open.seq, close: close.seq,
+    setupEnd: rollCommits.reduce((end, c) => Math.max(end, c.seq), mk['dkg-final']), open: open.seq, close: close.seq,
     ...(tallies[0] === undefined ? {} : { tally: tallies[0].seq }),
   };
 
@@ -576,7 +601,7 @@ async function run(input: unknown, opts: VerifyElectionOptions, draft?: { body: 
   const an = opts.cooperative
     ? await analyzeBallotLogCooperatively(p, rollSet, voterEntries, open.seq, close.seq, opts.cooperative)
     : analyzeBallotLog(p, rollSet, voterEntries, open.seq, close.seq);
-  R.findings.push(...an.findings);
+  R.findings = R.findings.concat(an.findings);
   R.counts.cast = an.castSeen;
   R.counts.spoiled = an.spoilSeen;
   R.counts.counted = an.counted.length;

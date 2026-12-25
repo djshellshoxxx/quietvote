@@ -41,6 +41,7 @@ const CASES = {
     'engineering/completion-matrix.mjs': [['--bogus'], /./],
     'lint-release-notes.mjs': [['--bogus'], /invalid_arguments/],
     'release-dossier.mjs': [['--bogus'], /invalid_arguments/],
+    'reference.mjs': [['--bogus'], /Usage/],
     'sbom.mjs': [['--bogus'], /usage/],
     'secret-scan.mjs': [['--bogus'], /USAGE/],
     'trace.mjs': [['--bogus'], /./],

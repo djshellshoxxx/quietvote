@@ -167,7 +167,7 @@ export class LiveElection {
     const updatedRecords = [...t.records, ...fresh];
     const r = await deriveElectionContext(updatedRecords);
     if (this.closed) return;
-    t.records.push(...fresh);
+    for (const r of fresh) t.records.push(r);
     if (r.ok) {
       t.ctx = r.value;
       t.ctxError = undefined;

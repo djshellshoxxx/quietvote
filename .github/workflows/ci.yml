@@ -95,6 +95,9 @@ jobs:
         run: npm run deps:check
       - name: Check workflow actions are pinned to full commit SHAs
         run: node .github/scripts/check-action-pins.mjs
+      # QV-08-REQ-014. Reads the unit file only; nothing is installed or started.
+      - name: Score the reference systemd unit
+        run: systemd-analyze security --offline=true --no-pager --threshold=25 deploy/quietvote.service
       # Supply-chain gates (docs/30-engineering-standards.md, R-02).
       - name: Lint package-lock.json sources and integrity
         run: npm run lockfile:lint
@@ -288,6 +291,9 @@ jobs:
         run: node scripts/licence-snapshot.mjs --stdout
       - name: Verify recorded protocol differential cases and determinism
         run: sh protocol/differential/run.sh
+      # QV-08-REQ-013: builds deploy/Dockerfile and starts it read-only, without capabilities or a network.
+      - name: Container smoke test
+        run: sh deploy/smoke.sh
       # Intentionally last: unresolved errata can fail this strict report check
       # without suppressing the independent build/i18n/licence evidence above.
       - name: Compare verifiers within shared capabilities

@@ -15,9 +15,8 @@ const fixture = new URL('../../../test-vectors/v1/elections/log-layer-4v/', impo
 const read = (name: string): any => JSON.parse(readFileSync(new URL(name, fixture), 'utf8'));
 const complete = (): any => {
   const input = { ...read('bundle.json'), board: read('board.json') };
-  // The protocol-only corpus intentionally leaves its self-attested policy copy
-  // empty. Supply matching transport metadata for the wrapper's second layer;
-  // signatures, trusted manifest policy and checkpoint bytes remain unchanged.
+  // The corpus leaves the export's own policy copy empty. The verifier does not read it (the witnesses come from
+  // the signed manifest), so a matching copy must change nothing; the tests below replace it with hostile ones.
   const bb = input.manifest.body.bb;
   input.board.policy.witness_policy = { quorum: bb.witness_quorum, none_acknowledged: false,
     witnesses: bb.witnesses.map((w: { name: string; pk: string }) =>

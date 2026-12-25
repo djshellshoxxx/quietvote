@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseCheckpoint, verifyLogSignature } from '@quietvote/board';
+import { cosignLine, parseCheckpoint, verifyLogSignature } from '@quietvote/board';
+import { kp } from '../../protocol/test/helpers/sim.ts';
 import { boardCanaries, boardCanaryControl, type BoardCanaryBundle } from '../scripts/board-canaries.ts';
 import { buildCorpus } from '../scripts/build-corpus.ts';
 import { CORPUS_URL, loadCorpus, runSelfTest, type Corpus, type CorpusCase } from '../src/canary.ts';
@@ -55,6 +56,75 @@ test('board positive control preserves signed fixture bytes and supplies the sam
   assert.equal(report.checks.V4.status, 'pass');
   assert.deepEqual(report.findings, []);
   for (const [id, status] of Object.entries(report.chk)) assert.equal(status, id === 'chk.receipts.sample' ? 'not_run' : 'pass', id);
+});
+
+const published = (): BoardCanaryBundle => ({ ...read<BoardCanaryBundle>('elections/log-layer-4v/bundle.json'), board: read<BoardCanaryBundle['board']>('elections/log-layer-4v/board.json') });
+const failedOf = (r: { chk: Record<string, string> }): string[] => Object.entries(r.chk).filter(([, s]) => s === 'fail').map(([id]) => id).sort();
+/** Every head again with only the log line and cosignatures of `names`, each at its original time plus `shift`. */
+function cosignedBy(notes: string[], names: string[], shift = (_name: string, _i: number): number => 0): string[] {
+  return notes.map((note, i) => {
+    const text = note.slice(0, note.indexOf('\n\n') + 1);
+    const lines = note.split('\n').slice(4, -1);
+    const ts = Number(Buffer.from(lines[1]!.split(' ')[2]!, 'base64').readBigUInt64BE(4));
+    return `${text}\n${lines[0]}\n${names.map((n) => { const w = kp('vec-log-layer', n); return cosignLine(n, w.secretKey, w.publicKey, text, ts + shift(n, i)); }).join('')}`;
+  });
+}
+
+test('the witness policy comes from the signed manifest, never from the export (QV-18 REQ-020)', async () => {
+  // the published files as they are: the export copy lists no witnesses
+  const input = published();
+  assert.deepEqual(input.board.policy.witness_policy.witnesses, []);
+  const report = await verifyBundle(input);
+  assert.equal(report.verdict, 'PASS', JSON.stringify(report.findings));
+  assert.deepEqual(failedOf(report), []);
+  assert.equal(report.chk['chk.board.witness'], 'pass');
+  assert.deepEqual([report.board?.witnessed.k, report.board?.witnessed.latest], [2, true]);
+
+  // an export that brings its own witnesses and heads cosigned only by them gains nothing, whatever quorum it states
+  for (const quorum of [0, 1, 2]) {
+    const own = published();
+    own.board.policy.witness_policy = { quorum, none_acknowledged: quorum === 0, witnesses: ['x1', 'x2'].map((name) => (
+      { name, alg: 'ed25519', pk_b64: Buffer.from(kp('vec-log-layer', name).publicKey).toString('base64') })) };
+    own.board.checkpoints = cosignedBy(own.board.checkpoints, ['x1', 'x2']);
+    const r = await verifyBundle(own);
+    assert.equal(r.verdict, 'FAIL');
+    assert.ok(r.findings.some((f) => f.code === 'E_LOG_WITNESS' && f.cls === 'F'));
+    assert.deepEqual([r.board?.witnessed.have, r.board?.witnessed.k, r.chk['chk.board.witness']], [0, 2, 'fail']);
+  }
+  // nor can the unsigned copy make an honest log fail
+  const strict = published();
+  strict.board.policy.witness_policy = { quorum: 9, none_acknowledged: false, witnesses: [] };
+  assert.equal((await verifyBundle(strict)).verdict, 'PASS');
+});
+
+test('a missing witness quorum fails chk.board.witness only, as the frozen vectors expect', async () => {
+  const input = published();
+  const vectors = read<{ vectors: { id: string; input: { board: { replace?: object } }; expect: { failed_checks?: string[] } }[] }>('elections/log-layer-4v/vectors.json').vectors;
+  for (const id of ['witness-below-quorum-setup', 'witness-impostor-key', 'witness-cosig-tampered', 'witness-close-to-tally-unwitnessed']) {
+    const v = vectors.find((x) => x.id === id)!;
+    const r = await verifyBundle({ ...input, board: { ...input.board, ...v.input.board.replace } });
+    assert.equal(r.verdict, 'FAIL', id);
+    assert.deepEqual(failedOf(r), v.expect.failed_checks, id);
+    assert.equal(r.checks.V4.status, 'fail', id);
+  }
+  // a redacted body stays unchecked when the quorum is missing as well
+  const redacted = { ...input, board: { ...structuredClone(input.board), checkpoints: cosignedBy(input.board.checkpoints, ['w1']), redactions: [{ seq: 17, redacted_at: 1, reason: 'x' }] } };
+  redacted.board.entries[17]!.body_b64u = null;
+  const r = await verifyBundle(redacted);
+  assert.deepEqual([r.verdict, r.chk['chk.board.append_only'], r.chk['chk.board.witness']], ['FAIL', 'not_run', 'fail']);
+});
+
+test('one witness with decreasing times cannot fail a log that two others still cosign (X-29)', async () => {
+  const input = published();
+  const backwards = (name: string, i: number): number => (name === 'w1' && i === 1 ? 10_000_000 : 0);
+  input.board.checkpoints = cosignedBy(input.board.checkpoints, ['w1', 'w2', 'w3'], backwards);
+  const r = await verifyBundle(input);
+  assert.equal(r.verdict, 'PASS', JSON.stringify(r.findings));
+  assert.ok(r.findings.some((f) => f.code === 'E_LOG_WITNESS' && f.cls === 'ALARM'));
+  assert.ok(r.board?.warnings.some((w) => w.includes('w1')));
+  // the excluded witness does not help reach the quorum either
+  input.board.checkpoints = cosignedBy(input.board.checkpoints, ['w1', 'w2'], backwards);
+  assert.equal((await verifyBundle(input)).verdict, 'FAIL');
 });
 
 test('the three mutations leave records and signatures intact and the fork is genuinely log-signed', () => {

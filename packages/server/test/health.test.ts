@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { statfsSync } from 'node:fs';
 import { readyFailure } from '../src/health.ts';
 import { World } from './helpers/world.ts';
+import { Secret } from '../src/secret.ts';
 
 let w: World;
 before(async () => {
@@ -46,7 +47,7 @@ test('readiness: each failing check flips to 503 with only a coarse reason', asy
   await expect('disk');
   env.cfg.minFreeBytes = minFreeBytes;
   const kek = env.kek;
-  env.kek = Buffer.alloc(0);
+  env.kek = new Secret(Buffer.alloc(0));
   await expect('key');
   env.kek = kek;
   assert.equal(readyFailure(env), undefined);

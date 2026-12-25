@@ -13,18 +13,18 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | Spec | File | Reqs | Must | Must in scope | Must covered | Covered / in scope | Out of scope | Unassessed |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 2 | 33% | 0 | 0 |
-| QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 20 | 40% | 0 | 0 |
-| QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 3 | 23% | 0 | 0 |
-| QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 6 | 40% | 0 | 0 |
+| QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 22 | 44% | 0 | 0 |
+| QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 4 | 30% | 0 | 0 |
+| QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 7 | 46% | 0 | 0 |
 | QV-05 | `docs/05-ballot-protocol.md` | 16 | 15 | 13 | 6 | 46% | 2 | 0 |
 | QV-06 | `docs/06-privacy-data-lifecycle.md` | 17 | 13 | 12 | 5 | 41% | 1 | 0 |
 | QV-07 | `docs/07-threat-model-security.md` | 76 | 63 | 51 | 23 | 45% | 12 | 0 |
-| QV-08 | `docs/08-architecture-deployment.md` | 35 | 26 | 25 | 10 | 40% | 1 | 0 |
+| QV-08 | `docs/08-architecture-deployment.md` | 35 | 26 | 25 | 11 | 44% | 1 | 0 |
 | QV-09 | `docs/09-api-data-contracts.md` | 20 | 17 | 17 | 11 | 64% | 0 | 0 |
 | QV-10 | `docs/10-user-experience.md` | 27 | 23 | 21 | 6 | 28% | 2 | 0 |
 | QV-11 | `docs/11-testing-assurance.md` | 17 | 16 | 14 | 0 | 0% | 2 | 0 |
-| QV-12 | `docs/12-operations-administration.md` | 12 | 9 | 9 | 1 | 11% | 0 | 0 |
-| QV-13 | `docs/13-accessibility-localization.md` | 61 | 51 | 44 | 11 | 25% | 7 | 0 |
+| QV-12 | `docs/12-operations-administration.md` | 12 | 9 | 9 | 2 | 22% | 0 | 0 |
+| QV-13 | `docs/13-accessibility-localization.md` | 61 | 51 | 44 | 12 | 27% | 7 | 0 |
 | QV-14 | `docs/14-business-sustainability.md` | 9 | 5 | 2 | 0 | 0% | 3 | 0 |
 | QV-16 | `docs/16-crypto-protocol.md` | 25 | 23 | 23 | 20 | 86% | 0 | 0 |
 | QV-17 | `docs/17-key-ceremony-trustees.md` | 27 | 20 | 20 | 8 | 40% | 0 | 0 |
@@ -43,17 +43,17 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 3 | 33% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 193 | 36% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 200 | 37% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 316 |
-| `implemented_tested` | 207 |
-| `not_implemented` | 93 |
+| `partial` | 317 |
+| `implemented_tested` | 216 |
+| `not_implemented` | 82 |
 | `process` | 36 |
 | `external` | 34 |
 | `deferred_out_of_v1` | 24 |
 | `blocked_decision` | 15 |
-| `implemented_untested` | 5 |
+| `implemented_untested` | 6 |
