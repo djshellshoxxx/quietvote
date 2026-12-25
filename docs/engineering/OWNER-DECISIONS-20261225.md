@@ -53,6 +53,7 @@ Reply with numbers and letters, for example `1a 2b 3a`. Ordered by what matters 
 | 43 | Ask a lawyer about export notification, data category and trademark? | a | Lawyer |
 | 44 | Amend the specs to match the code on these small points? | a | - |
 | 45 | Review the older unconfirmed defaults in a separate sitting? | a | - |
+| 46 | Keep "post the test ballot" ticked in advance? | b | - |
 
 ## 1. Extra field in a result file
 
@@ -478,9 +479,9 @@ Unblocks: QV-25-REQ-001/002, 30-REQ-023, D-74. Size M. Also needs: lawyer.
 
 ## 42. Old commits without sign-off
 
-Sign one statement covering old commits and require sign-off from now? Many commits lack the contributor sign-off line. History is not rewritten.
+Sign one statement covering old commits and require sign-off from now? Many commits lack the contributor sign-off line. History is not rewritten. You signed off 98 commits on 2026-12-24 (`docs/provenance/owner-signoff-20261224.md`); the check does not know that record, so it stays red for them too.
 
-- a) You attest once; a check enforces it from a recorded commit. Only you can sign.
+- a) You attest once; the check accepts exactly the recorded ranges and enforces sign-off after them. Only you can sign.
 - b) Leave it unenforced.
 
 **Recommend a**: closes the gap without inventing sign-offs.  
@@ -515,3 +516,14 @@ Review the older unconfirmed defaults in a separate sitting? `docs/plan/OPEN-DEC
 
 **Recommend a**: they should not be accepted unread.  
 Unblocks: ADR-001 to 013, D-01 to D-83. Size varies.
+
+## 46. Test ballot posted by default
+
+Keep "post the test ballot" ticked in advance? A voter can turn a sealed ballot into a test. QV-ADR-P10-3 posts tests by default with an opt-out; QV-10-REQ-024 forbids any option that is ticked in advance.
+
+- a) Keep it ticked (today) and add an exception to the requirement.
+- b) Post by default, but show an unticked "Do not post the test ballot" box. New text needs your approval.
+- c) Unticked "post" box. Fewer tests become public, so auditors see less.
+
+**Recommend b**: it keeps the public test record and nothing is chosen for the voter in advance.  
+Unblocks: QV-10-REQ-024, OD-A8-1. Size S.

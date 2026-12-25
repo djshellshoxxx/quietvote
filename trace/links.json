@@ -2621,7 +2621,7 @@
    "tests": [
     "packages/cli/test/verify-pin.test.ts"
    ],
-   "note": "Missing: the CLI does not persist the latest tree head per election; the browser does. Buildable now.",
+   "note": "Missing: the CLI does not persist the latest tree head per election; the browser does. Needs an owner decision (DR-REQ-026-custody).",
    "reviewedHash": "37cfba96cc2501b8"
   },
   "QV-08-REQ-027": {
@@ -3245,7 +3245,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Missing: no design review record, and the \"post the test record\" checkbox is pre-checked. Buildable now.",
+   "note": "The \"post the test ballot\" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other).",
    "reviewedHash": "4b7163599202505a"
   },
   "QV-10-REQ-025": {
@@ -5141,7 +5141,7 @@
     "packages/web/test/audit2.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Buildable now.",
+   "note": "Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03).",
    "reviewedHash": "4a2c7c3b15fd2895"
   },
   "QV-18-REQ-027": {

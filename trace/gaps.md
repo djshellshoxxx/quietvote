@@ -108,7 +108,7 @@
 | QV-08-REQ-020 | `not_implemented` | Only an import-verification bench exists; no bench/reference-10k, no CI gate. |
 | QV-08-REQ-021 | `partial` | Missing: the default ballot cap is 128 KiB not 64 KiB and there is no load test; verification now runs in bounded workers. Needs an owner decision (ballot size cap). |
 | QV-08-REQ-023 | `partial` | Missing: the server quarantines (reads continue, appends refused) instead of refusing with E_BOARD_INTEGRITY. Needs an owner decision (serve reads or refuse on integrity failure). |
-| QV-08-REQ-026 | `partial` | Missing: the CLI does not persist the latest tree head per election; the browser does. Buildable now. |
+| QV-08-REQ-026 | `partial` | Missing: the CLI does not persist the latest tree head per election; the browser does. Needs an owner decision (DR-REQ-026-custody). |
 | QV-08-REQ-030 | `partial` | Missing: restore takes a minimum backup, not an expected tree head, and has no --accept-rollback or rollback notice. Buildable now. |
 | QV-09-REQ-001 | `partial` | Missing: request and response bodies are not validated against section 11 schemas, there are no schema-generated contract tests and routes beyond sections 6-10 exist. Buildable now. |
 | QV-09-REQ-002 | `partial` | Missing: OpenAPI is generated from the route table, not from schemas in packages/protocol/schemas (none exist), and bodies are not described. Buildable now. |
@@ -129,7 +129,7 @@
 | QV-10-REQ-018 | `partial` | Missing: no test that the no-partial-tally statement is shown or that the trustee tool shows the freeze entry as prerequisite. Buildable now. |
 | QV-10-REQ-019 | `partial` | Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone). |
 | QV-10-REQ-021 | `partial` | Missing: the passphrase warning copy of section 7.3 is only partly present. Buildable now. |
-| QV-10-REQ-024 | `partial` | Missing: no design review record, and the "post the test record" checkbox is pre-checked. Buildable now. |
+| QV-10-REQ-024 | `partial` | The "post the test ballot" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other). |
 | QV-10-REQ-026 | `not_implemented` | No display-name policy; the manifest has no field for it. Needs a protocol change. |
 | QV-11-REQ-001 | `partial` | Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now. |
 | QV-11-REQ-002 | `partial` | Missing: many Must requirements still have no test and the traceability gate does not require zero. Buildable now. |
@@ -206,7 +206,7 @@
 | QV-18-REQ-020 | `partial` | Missing: the manifest carries only a quorum, so the verifier takes witness keys from the bundle. Needs a protocol change. |
 | QV-18-REQ-021 | `partial` | Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12). |
 | QV-18-REQ-023 | `partial` | Missing: no none_acknowledged flag and only the open gate is enforced. Needs a protocol change. |
-| QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Buildable now. |
+| QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03). |
 | QV-18-REQ-027 | `partial` | Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now. |
 | QV-18-REQ-030 | `partial` | Missing: no load test and no database and log scan for IP addresses. Buildable now. |
 | QV-18-REQ-031 | `partial` | Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now. |
