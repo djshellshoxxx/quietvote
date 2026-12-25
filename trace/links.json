@@ -2562,7 +2562,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: default ballot cap is 128 KiB, verification is not bounded by CPU count and there is no load test. Needs an owner decision (ballot size cap 64 KiB or 128 KiB).",
+   "note": "Missing: the default ballot cap is 128 KiB not 64 KiB and there is no load test; verification now runs in bounded workers. Needs an owner decision (ballot size cap).",
    "reviewedHash": "c276c4fc91d40de1"
   },
   "QV-08-REQ-022": {
@@ -6226,7 +6226,7 @@
     "docs/RELEASE-KEYS.md"
    ],
    "tests": [],
-   "note": "GOVERNANCE, MAINTAINERS, CODE_OF_CONDUCT, SECURITY and docs/RELEASE-KEYS.md exist; DEPRECATIONS.md is missing; no check for required files.",
+   "note": "Missing: no check that the required files are present and cross-linked (the files now exist, DEPRECATIONS.md included). Buildable now.",
    "reviewedHash": "27aa7aab6787a481"
   },
   "QV-27-REQ-002": {
@@ -6252,7 +6252,7 @@
     "docs/decision-log.md"
    ],
    "tests": [],
-   "note": "Decision log and spec-change template exist; no CI blocking protocol/dependency PRs without ADR reference.",
+   "note": "Missing: no CI block on protocol or dependency changes without an ADR reference. Buildable now.",
    "reviewedHash": "6df435b1dc1cabb6"
   },
   "QV-27-REQ-005": {
@@ -6273,7 +6273,7 @@
     "packages/cli/test/cli.test.ts",
     "packages/web/test/audit3-ui.test.ts"
    ],
-   "note": "Web, README, qv --version and qv-verify --version carry the experimental banner; no server banner; release channels are not enforced by code.",
+   "note": "Missing: no server banner and release channels are not enforced. Buildable now.",
    "reviewedHash": "c9c7450efd5b2ef9"
   },
   "QV-27-REQ-007": {
@@ -6284,7 +6284,7 @@
    "tests": [
     "scripts/release-dossier.test.mjs"
    ],
-   "note": "Report-only release dossier refuses 'stable' without an audit artifact (test 'stable requires an actual G9 artifact ...'); no release workflow enforces it.",
+   "note": "Missing: no release workflow enforces the stable-label gate; the dossier report refuses it. Buildable now.",
    "reviewedHash": "63be483229827c7f"
   },
   "QV-27-REQ-008": {
@@ -6302,7 +6302,7 @@
    "tests": [
     "scripts/release-dossier.test.mjs"
    ],
-   "note": "Release dossier lists the gates and hashes evidence; it grants no pass, and nothing attaches it to a release.",
+   "note": "Missing: gate evidence is not attached to any release and the dossier grants no pass. Needs an external party (an actual release).",
    "reviewedHash": "fc64f1a4bbb8083b"
   },
   "QV-27-REQ-010": {
@@ -6327,7 +6327,7 @@
     "SECURITY.md"
    ],
    "tests": [],
-   "note": "Policy text exists but contact, PVR and keys are placeholders; no quarterly report.",
+   "note": "Missing: contact, private reporting and keys are placeholders and there is no timeline report. Needs an external party (real contact, private reporting and keys).",
    "reviewedHash": "c30fa3b3d4bf4374"
   },
   "QV-27-REQ-013": {
@@ -6339,7 +6339,7 @@
    "tests": [
     "scripts/check-advisories.test.mjs"
    ],
-   "note": "Advisory template and validator check mandatory fields; no advisory or post-mortem exists, and the 30-day duty is a process.",
+   "note": "Missing: no advisory or post-mortem exists; the template fields are checked. Needs an external party (an actual advisory or incident).",
    "reviewedHash": "296edf8aa5f069a1"
   },
   "QV-27-REQ-014": {
@@ -6358,7 +6358,7 @@
    "tests": [
     "scripts/deprecations.test.mjs"
    ],
-   "note": "DEPRECATIONS.md is generated and drift-checked; announcement, warnings, migration path and notice period are not checked.",
+   "note": "Missing: announcement, warnings, migration path and notice period are not checked. Buildable now.",
    "reviewedHash": "484a2980810d0622"
   },
   "QV-27-REQ-016": {
@@ -6391,7 +6391,7 @@
     "CODE_OF_CONDUCT.md"
    ],
    "tests": [],
-   "note": "Short initial text; no neutrality clause, panel, graduated enforcement or roster; panel needs people.",
+   "note": "Missing: no neutrality clause, panel, graduated enforcement or roster. Needs an external party (people for the three-person panel).",
    "reviewedHash": "743336f35064ec5e"
   },
   "QV-27-REQ-020": {
@@ -6423,7 +6423,7 @@
    "tests": [
     "packages/server/test/req-egress-default.test.ts"
    ],
-   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run.",
+   "note": "Missing: the trustee CLI is not run under the egress test and no site audit exists. Buildable now.",
    "reviewedHash": "93b989eac1fb13ba"
   },
   "QV-27-REQ-024": {
@@ -6466,7 +6466,7 @@
    "tests": [
     "packages/server/test/req-storage.test.ts"
    ],
-   "note": "No unreviewed dynamic SQL, no ORM, every table STRICT. Not checked: that schema SQL lives only in migrations and that all queries are prepared statements.",
+   "note": "Missing: no check that schema SQL lives only in migrations and every query is a prepared statement. Buildable now.",
    "reviewedHash": "61a41411d68c8898"
   },
   "QV-28-REQ-002": {
@@ -6492,7 +6492,7 @@
     "packages/server/test/db-pragmas.test.ts",
     "packages/server/test/db-open.test.ts"
    ],
-   "note": "openDb checks all operational settings it configures before database claim/migration and retains final foreign-key/trusted-schema checks. File writers require WAL, requested FULL/NORMAL and secure_delete=ON; readers check only their connection protections, and exact :memory: schema helpers retain MEMORY. Both production election/control callers request FULL. Fault regressions cover refusal, closed handles and archive compatibility. Auxiliary native DatabaseSync handles are outside this gate; the literal every-connection requirement and native durability qualification remain incomplete.",
+   "note": "Missing: auxiliary DatabaseSync handles are outside the pragma gate, and native durability is unqualified. Buildable now.",
    "reviewedHash": "c41f3719fedbc772"
   },
   "QV-28-REQ-004": {
@@ -6514,7 +6514,7 @@
    "tests": [
     "packages/server/test/audit.test.ts"
    ],
-   "note": "Append, projection, entry+checkpoint events atomic; phase/alert rows written in later tx; no merkle_node table; no crash-injection test.",
+   "note": "Missing: phase and alert rows are written in a later transaction and there is no crash-injection test. Buildable now.",
    "reviewedHash": "b10bd1826ef9af3b"
   },
   "QV-28-REQ-006": {
@@ -6528,7 +6528,7 @@
     "packages/server/test/privacy-markers.test.ts",
     "packages/server/test/req-never-stored.test.ts"
    ],
-   "note": "Canary identifiers and client secrets are not persisted or logged; there is no audit-schema command.",
+   "note": "Missing: no audit-schema command. Buildable now.",
    "reviewedHash": "66f1c2623db86937"
   },
   "QV-28-REQ-007": {
@@ -6568,7 +6568,7 @@
     "packages/server/test/delete-runtime-lifecycle.test.ts",
     "packages/server/test/req-crypto-erase.test.ts"
    ],
-   "note": "Deleting an election removes its wrapped key and retained keys cannot open sealed data; webhook secrets use the instance key, and that key file sits beside the databases.",
+   "note": "Missing: webhook secrets use the instance key and the key file sits beside the databases. Needs an owner decision (per-election DEK wrapping design).",
    "reviewedHash": "2e178b73a5d5218d"
   },
   "QV-28-REQ-010": {
@@ -6588,7 +6588,7 @@
     "packages/server/test/migration-crash.test.ts",
     "packages/server/test/archive-migration.test.ts"
    ],
-   "note": "Established upgrades validate identity and checksummed lineage, retain a verified SQLite online backup, and run pending SQL transactionally with before/after protected-row and recomputed tree/checkpoint-root checks. Tests cover backup refusal, rollback/crash boundaries and every shipped control/election migration prefix; explicit archive-copy migration also preserves stored data. Fixtures reconstruct embedded historical prefixes rather than run historical release binaries. Storage preservation is not a full signature/freshness audit or native power-loss qualification.",
+   "note": "Missing: fixtures rebuild historical prefixes rather than run released binaries, and power-loss durability is unqualified. Needs hardware or a measurement.",
    "reviewedHash": "9cc397cc75dd7312"
   },
   "QV-28-REQ-011": {
@@ -6600,7 +6600,7 @@
    "tests": [
     "packages/server/test/admin.test.ts"
    ],
-   "note": "Offline verify and restore with regression floors are tested; RPO/RTO, independent mirrors and a qv-verify gate are not.",
+   "note": "Missing: no RPO/RTO drill, independent mirrors or verify gate before serving. Needs hardware or a measurement.",
    "reviewedHash": "e7ad8c9fbc4487ca"
   },
   "QV-28-REQ-012": {
@@ -6620,7 +6620,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Invite purge and state-gated delete done; export-ack/30-day grace, 12-month backup retention, event-prune test missing.",
+   "note": "Missing: export-acknowledgement and 30-day grace, 12-month backup retention and an event-prune test. Buildable now.",
    "reviewedHash": "ac27148eaaa082db"
   },
   "QV-28-REQ-014": {
@@ -6633,7 +6633,7 @@
     "packages/server/test/e2e.test.ts",
     "packages/server/test/range.test.ts"
    ],
-   "note": "Anonymous public export only; no operator bundle; built on main thread, no p99 append-latency test.",
+   "note": "Missing: no organizer operator bundle and no p99 append latency test during export. Buildable now.",
    "reviewedHash": "72b297bef7e6744b"
   },
   "QV-28-REQ-015": {
@@ -6678,7 +6678,7 @@
    "tests": [
     "packages/server/test/rebuild.test.ts"
    ],
-   "note": "qv-server rebuild-projections rebuilds from the log and compares the listed projection tables (tamper detected); check only, no repair, and the command name differs from the spec.",
+   "note": "Missing: the command is qv-server rebuild-projections and only compares, it does not repair. Needs an owner decision (command name and repair behaviour).",
    "reviewedHash": "15ecd9dc0a6ccd93"
   },
   "QV-28-REQ-018": {
@@ -6701,7 +6701,7 @@
    "tests": [
     "packages/server/test/webhooks-persist.test.ts"
    ],
-   "note": "webhook_outbox.body keeps public P0 payload and idempotency cache stores responses; flagged deviation awaiting owner choice.",
+   "note": "Missing: webhook outbox and idempotency cache keep election content in the control DB. Needs an owner decision (webhook payload and idempotency storage in the control DB).",
    "reviewedHash": "edfaa32681291660"
   },
   "QV-28-REQ-020": {
@@ -6729,7 +6729,7 @@
    "tests": [
     "packages/server/test/req-runtime.test.ts"
    ],
-   "note": "Start refuses SQLite older than 3.37 (tested); CI runs Node 22 and 24. engines is >=22.18 (D-86), not the >=22.16 the text states; refusal of an old Node.js is not tested.",
+   "note": "Missing: engines is >=22.18, not >=22.16, and refusal of an old Node.js is not tested. Needs an owner decision (D-86 spec amendment).",
    "reviewedHash": "b15ad1dd4d2ede32"
   },
   "QV-29-REQ-001": {
@@ -6777,7 +6777,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Bucket limits implemented with different defaults (auth 10/min); no PoW challenges.",
+   "note": "Missing: no proof-of-work challenges and the bucket defaults differ. Buildable now.",
    "reviewedHash": "3d364e1e6a2d0aa0"
   },
   "QV-29-REQ-005": {
@@ -6795,7 +6795,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Enforced before proofs but answers 429 RATE_LIMITED/REVOTE_LIMIT not E_QUOTA; REVOTE_LIMIT overrun untested.",
+   "note": "Missing: the refusal is 429 RATE_LIMITED or REVOTE_LIMIT, not E_QUOTA, and the REVOTE_LIMIT overrun is untested. Needs an owner decision (error-code names).",
    "reviewedHash": "07f1249b0ab94a86"
   },
   "QV-29-REQ-007": {
@@ -6814,7 +6814,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "128-bit codes, optional expiry without 30-day cap, distinct USED/EXPIRED codes (B2-10), no 100-parallel redemption test.",
+   "note": "Missing: codes are 128-bit not 160-bit and there is no 100-parallel redemption test. Needs an owner decision (invite-token width).",
    "reviewedHash": "6d6fcd1f2ac8c055"
   },
   "QV-29-REQ-009": {
@@ -6861,7 +6861,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "No notifications; optional contact stored sealed for up to retention (7 d) not 24 h hash; deliver:true refused.",
+   "note": "Missing: no notifications, and contact is kept sealed up to 7 days rather than a 24-hour hash. Buildable now.",
    "reviewedHash": "a5bcf0343ebd1138"
   },
   "QV-29-REQ-014": {
@@ -6880,7 +6880,7 @@
     "packages/server/test/admin.test.ts",
     "packages/server/test/req-route-inventory.test.ts"
    ],
-   "note": "Route inventory and per-caller authorization, no IP or device data in steward reads or logs; export download contents are not searched and the organizer UI is not covered by this test.",
+   "note": "Missing: export download contents are not searched and the organizer UI is not covered. Buildable now.",
    "reviewedHash": "307835ff7331bf74"
   },
   "QV-29-REQ-016": {
@@ -6892,7 +6892,7 @@
    "tests": [
     "packages/server/test/load-level.test.ts"
    ],
-   "note": "Load levels, triggers, hysteresis, /status and priority order tested; §9 actions proof of work, emergency token, precomputed board and auto pause/extend are absent.",
+   "note": "Missing: proof of work, emergency token, precomputed board and automatic pause or extend actions are absent. Buildable now.",
    "reviewedHash": "16ef841c7a9bae2f"
   },
   "QV-29-REQ-017": {
@@ -6908,7 +6908,7 @@
     "packages/server/src/election.ts"
    ],
    "tests": [],
-   "note": "Absolute free-bytes and per-election byte caps exist (507); no 5% rule, operator alert or fault-injection test.",
+   "note": "Missing: no 5% free-disk rule and no disk-full fault-injection test. Buildable now.",
    "reviewedHash": "4e573e61e42145ae"
   },
   "QV-29-REQ-019": {
@@ -6920,7 +6920,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Queue bound 1000 with 503 BUSY; ballot proofs verify on main thread (workers only for imports); no L2 lag test.",
+   "note": "Missing: ballot verification now runs in bounded workers with BUSY refusal, but there is no event-loop lag measurement under L2. Needs hardware or a measurement.",
    "reviewedHash": "f0ab3951964a7c09"
   },
   "QV-29-REQ-020": {
@@ -6947,7 +6947,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Sampled limit log lines done; no aggregate counters/metrics sink.",
+   "note": "Missing: no aggregate counter sink; sampled limit log lines exist. Buildable now.",
    "reviewedHash": "a8e21a423752c25e"
   },
   "QV-29-REQ-023": {
