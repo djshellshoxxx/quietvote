@@ -800,8 +800,8 @@ Classes: **R** = refuse at admission (server SHOULD not append; verifier does no
 
 | Code | Class | Meaning |
 |---|---|---|
-| `E_PARSE` | R/L | Not valid UTF-8/JSON or violates QV-JSON profile (duplicate key, float, null, non-NFC, bad hex) |
-| `E_SCHEMA` | R/L | Missing/unknown field, wrong type/width/length |
+| `E_PARSE` | R/L | Not valid UTF-8/JSON or violates QV-JSON profile (duplicate key, float, null, non-NFC) |
+| `E_SCHEMA` | R/L | Missing/unknown field, wrong type/width/length, including a hex field that is not lower-case hex of the exact width (QV-ADR-027 N-17, QV-ERR-PY-001) |
 | `E_VERSION` | R/L/F | Unknown `proto` or `type` |
 | `E_CTX` | R/L | `ctx` does not match this election (cross-election replay) |
 | `E_VOTER_NOT_ELIGIBLE` | R/L | Voter key not in roll, or invalid key |
@@ -827,6 +827,14 @@ Classes: **R** = refuse at admission (server SHOULD not append; verifier does no
 | `E_RESULT` | F | Published results differ from exact evaluation |
 | `E_LOG_*` | F | Log inconsistency (QV-18) |
 | `E_BELOW_FLOOR` | F | Result published with fewer counted voters than manifest `min_counted_ballots` (QV-ADR-021) |
+
+**Codes used by the v1 vectors (QV-ADR-027 N-17 option A, QV-ERR-PY-002).** These are not in the table above; the vector behaviour is adopted. No class is assigned here, and their mapping to the QV-34 §9.2 `ERR_*` registry is not settled.
+
+- `E_ROLL`: the voter roll is refused (for example unsorted, duplicated, a small-order key, missing, or in conflict with the manifest or `roll_commit`).
+- `E_MANIFEST`: `manifest.validate_hash` refuses the manifest.
+- `E_MANIFEST_HASH`: the manifest does not match the expected manifest hash (`mutations/manifest-field-flip`).
+- `E_MANIFEST_SIG`: the manifest lacks the required valid coordinator signatures (`mutations/manifest-signature-removed`).
+- `E_AGG_MISMATCH`: a published aggregate differs from the recomputed one (`mutations/aggregate-altered`, `mutations/counted-ballot-dropped`).
 
 In Phase 1 the roll is public, so returning precise codes to submitters leaks nothing; Phase 2/3 specifications must revisit whether eligibility errors may be distinguished from proof errors.
 

@@ -33,31 +33,22 @@ Crypto encodings (QV-16); UI (QV-10); identity proofing beyond invite codes (QV-
 | Voter | invite code once (registration); thereafter **entry signature** by voter key | `POST registrations`, `POST log/entries (ballot)`, proofs |
 | Trustee | invite code once (redeem); thereafter **entry signature** | `POST …/redeem`, `POST log/entries (dkg_*, decryption_share…)` |
 | Organizer | **session bearer** (Ed25519 challenge–response) for management; **entry signature** for log entries | org/election CRUD, invites, exports |
-| Instance admin | session bearer, `instance_admin` role | `/admin/*` |
+| Instance admin | signed request (`QV-Sig`, §3.2), `instance_admin` role | `/admin/*` |
 | Witness | none for `add-checkpoint` (it is the *server* calling witness); `POST log/cosignatures` is signature-verified | cosignature push |
 
 ## 3. Authentication and authorization
 
 ### 3.1 Principles
-- **No cookies, no ambient credentials.** All credentials travel in `Authorization: Bearer …` or inside signed objects. CORS: public `GET`s allow `Access-Control-Allow-Origin: *` without credentials; authenticated endpoints allow only configured origins (the instance's own client origin).
+- **No cookies, no ambient credentials.** Credentials travel in the `Authorization` header (`QV-Sig` for organizers and admins, §3.2) or inside signed objects. CORS: public `GET`s allow `Access-Control-Allow-Origin: *` without credentials; authenticated endpoints allow only configured origins (the instance's own client origin).
 - **Key-based identity.** Organizer, admin, voter and trustee identities are public keys (QV-16 signature suites, Ed25519 default). Key identifier `key_id = KeyId(pk)`.
 - **No mandatory identity.** Account creation needs a key and (depending on instance policy) a registration token; no email, phone or name.
 
-### 3.2 Organizer / admin session (challenge–response)
+### 3.2 Organizer / admin authentication (signed requests)
 
-```mermaid
-sequenceDiagram
-  participant C as Client (holds sk)
-  participant S as Server
-  C->>S: POST /api/v1/auth/challenge {key_id}
-  S-->>C: {challenge_id, nonce, audience, expires_at}
-  C->>C: sig = Sign(sk, AUTH-domain || audience || nonce || key_id || scope)   (QV-16)
-  C->>S: POST /api/v1/auth/session {challenge_id, key_id, signature}
-  S-->>C: {token: "qvs_…", expires_at, role, org_id}
-  C->>S: Authorization: Bearer qvs_…
-```
-- `audience` = instance id + origin (prevents relay between instances). Challenge TTL 120 s, single use. Token: 256-bit random, TTL 12 h, stored only as SHA-256 (QV-28). `DELETE /auth/session` revokes. Failed attempts rate-limited per `key_id` and bucket.
-- Registration of a new organization key uses the same flow with `purpose: "register"` and the public key supplied inline (proof of possession).
+Signed requests (`Authorization: QV-Sig keyid=…,ts=…,nonce=…,sig=…`, QV-08 §7) are the only organizer and admin authentication (D-84, N-20; approved by QV-ADR-027). There is no challenge, session or bearer token for these roles.
+
+- Each request is signed with the account's Ed25519 key. The instance audience is part of the signed message, so a signature for one instance is refused by another.
+- The timestamp window is ±120 s, and a nonce cannot be replayed inside it (QV-08 §7).
 
 ### 3.3 Voter
 - **Registration** (`POST /elections/{id}/registrations`, QV-ADR-028): fresh elections advertise `registration_scheme: "hashed-pop-v1"`. The organizer issues a canonical unpadded base64url code for 16 random bytes `T`; redemption sends `invite_code = b64u(SHA-256(T))` (43 characters), `pk = b64u(P)` (32-byte strict Ed25519 key), `alg: "ed25519"`, and the 64-byte Ed25519 `pop`. Exact signed bytes are `UTF8("QV-REG-v1") || 0x00 || UTF8(api_election_id) || 0x00 || SHA-256(T) || P`: 107 bytes for the 32-character lowercase-hex API ID. The raw token is omitted from redemption; its hash is still a usable bearer. The server stores a separately domain-separated digest, detailed in the [implementation addendum](reports/registration-implementation-20261116.md). Schema upgrades retain old elections as `legacy-raw-v1`; a request is checked against exactly its persisted scheme, without signature fallback. Modern web/CLI enrollment refuses absent, unknown and legacy schemes before transmitting the bearer. New invites default to 14 days; explicit stored expiries remain authoritative. Unknown, revoked and used-with-new-key invitations return `409 INVITE_USED`; expired invitations return `422 INVITE_EXPIRED`.
@@ -74,7 +65,7 @@ sequenceDiagram
 
 ### 3.6 Authorization matrix
 
-| Endpoint class | anon | read key | voter (entry sig) | trustee (entry sig) | organizer (bearer) | org owner | admin |
+| Endpoint class | anon | read key | voter (entry sig) | trustee (entry sig) | organizer (`QV-Sig`) | org owner | admin |
 |---|---|---|---|---|---|---|---|
 | Instance info, release manifest | ✔ | | | | | | |
 | Election public reads (`GET /elections/{id}/…`) | public: ✔ | link: ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
@@ -84,7 +75,7 @@ sequenceDiagram
 | Delete election, manage org keys | | | | | | ✔ | ✔ |
 | `/admin/*` | | | | | | | ✔ |
 
-Cross-org access is impossible: the session’s `org_id` must equal the election’s `org_id` (QV-28 registry).
+Cross-org access is impossible: the signing key’s `org_id` must equal the election’s `org_id` (QV-28 registry).
 
 ## 4. Conventions
 
@@ -191,7 +182,7 @@ Responses carry `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and 
 | QV-09-REQ-003 | All errors shall be RFC 9457 `application/problem+json` with stable `code`, `retryable`, `request_id`; no stack traces. | Must | Fuzz: every error path returns the shape. | T |
 | QV-09-REQ-004 | No endpoint shall set cookies, require third-party resources, or log client IP/User-Agent by default. | Must | Header scan; log scan with canary headers. | T |
 | QV-09-REQ-005 | Log appends shall be self-authenticating; the server shall verify entry signatures and authorization (QV-18 §5.3) independent of any bearer token, and shall ignore bearer tokens on `POST log/entries`. | Must | Test: valid bearer + invalid entry sig → rejected; no bearer + valid sig → accepted. | T |
-| QV-09-REQ-006 | Organizer/admin sessions shall use the challenge–response flow with audience binding, single-use 120 s challenges, 12 h tokens stored hashed. | Must | Replay and cross-instance tests fail. | T |
+| QV-09-REQ-006 | Organizer and admin requests shall be authenticated only by signed requests (`Authorization: QV-Sig`, §3.2, QV-08 §7) with audience binding, a ±120 s window and single-use nonces; there shall be no challenge or session route and no bearer token for these roles (D-84, N-20, QV-ADR-027). | Must | Replay and cross-instance tests fail. | T |
 | QV-09-REQ-007 | Invite codes, session tokens and read keys shall be ≥ 128-bit random, compared in constant time, and never logged. | Must | Code review; log scan. | T/R |
 | QV-09-REQ-008 | Idempotency semantics of §4.4 shall hold, including crash-retry of the same entry bytes returning the original receipt. | Must | Chaos test. | T |
 | QV-09-REQ-009 | Public read endpoints shall be CORS-enabled (`*`, no credentials) so third-party verifiers and mirrors can fetch from browsers. | Must | Browser fetch test from foreign origin. | T |
@@ -209,7 +200,7 @@ Responses carry `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and 
 
 ## 6. Instance, auth, organization, election management
 
-Endpoint notation: Auth = `anon` / `read` (public or read key) / `org` (organizer bearer, same org) / `owner` / `admin` / `sig` (self-authenticating). Class = rate class §4.7. Idem = `Idempotency-Key` required (R) / honored (h) / n.a.
+Endpoint notation: Auth = `anon` / `read` (public or read key) / `org` (organizer signed request, same org) / `owner` / `admin` / `sig` (self-authenticating). Class = rate class §4.7. Idem = `Idempotency-Key` required (R) / honored (h) / n.a.
 
 ### 6.1 Instance and health
 
@@ -223,11 +214,13 @@ Endpoint notation: Auth = `anon` / `read` (public or read key) / `org` (organize
 
 ### 6.2 Auth
 
+The three routes below are retired and are not served (D-84, N-20; §3.2). They stay listed as a record. The `Challenge` and `Session` schemas in §11 and the challenge fields and calls in later examples belong to the retired flow and have not been rewritten.
+
 | Method & path | Auth | Class | Request | Response | Errors |
 |---|---|---|---|---|---|
-| `POST /api/v1/auth/challenge` | anon | A | `{key_id}` or `{pk, alg, purpose:"register"}` | `201 Challenge` | 404 unknown key (uniform delay to avoid key enumeration—see note) |
-| `POST /api/v1/auth/session` | anon | A | `{challenge_id, key_id, signature}` | `201 Session` | 401 `BAD_SIGNATURE`, `CHALLENGE_EXPIRED` |
-| `DELETE /api/v1/auth/session` | org/admin | M | — | `204` | |
+| `POST /api/v1/auth/challenge` (retired) | anon | A | `{key_id}` or `{pk, alg, purpose:"register"}` | `201 Challenge` | 404 unknown key (uniform delay to avoid key enumeration—see note) |
+| `POST /api/v1/auth/session` (retired) | anon | A | `{challenge_id, key_id, signature}` | `201 Session` | 401 `BAD_SIGNATURE`, `CHALLENGE_EXPIRED` |
+| `DELETE /api/v1/auth/session` (retired) | org/admin | M | — | `204` | |
 
 Note: unknown `key_id` returns a normal-looking challenge (the failure appears at `session`), preventing account enumeration.
 

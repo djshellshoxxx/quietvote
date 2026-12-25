@@ -177,3 +177,16 @@ Proposed wording, **not approved**: in the `inconsistent` row, replace "yes — 
 proof is unsigned, so its failure does not show who made it. Conclusive only when the verifier recomputes both roots from one
 full set of leaves and one of them differs". Delete the second alternative of `broken_promise`, or qualify it the same way.
 A signed proof response would make the kind attributable, but that is a new signed encoding and needs its own decision.
+
+## Rulings on QV-ERR-PY-001 and -002, written into QV-16 on 2026-12-25
+
+QV-ADR-027 (2026-11-04) approved N-17 option A of
+[the decision register](../plan/DECISIONS-2026-11-04.md): adopt the vector-implied behaviour.
+
+- **QV-ERR-PY-001:** QV-16 §5.20 now assigns upper-case or wrong-width hex to `E_SCHEMA`, not `E_PARSE`. The missing
+  upper-case case in the canonical-JSON vector set (QV-16 §11 item 3) is still missing.
+- **QV-ERR-PY-002:** QV-16 §5.20 now names `E_ROLL`, `E_MANIFEST`, `E_MANIFEST_HASH`, `E_MANIFEST_SIG` and
+  `E_AGG_MISMATCH`. Still open: their classes, their `ERR_*` mapping (QV-34 §6.3) and the shape of
+  `test-vectors/schema/error-codes.json`.
+
+No vector, schema or code changed.

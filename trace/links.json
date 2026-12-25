@@ -2794,13 +2794,17 @@
    "reviewedHash": "fb7abfe146af2b0f"
   },
   "QV-09-REQ-006": {
-   "status": "not_implemented",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/auth.ts"
    ],
-   "tests": [],
-   "note": "Superseded by approval: QV-ADR-027 (D-84, N-20) makes QV-Sig the sole organizer/admin auth; no /auth/* routes. The QV-09 text amendment is not written.",
-   "reviewedHash": "8ac23526282de312"
+   "tests": [
+    "packages/server/test/audit.test.ts",
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/openapi-docs.test.ts"
+   ],
+   "note": "Signed requests only (QV-09 3.2, D-84/N-20, QV-ADR-027): replay and stale in negative.test.ts, foreign audience in audit.test.ts, unserved auth routes in openapi-docs.test.ts.",
+   "reviewedHash": "ed1ec89f536faa1c"
   },
   "QV-09-REQ-007": {
    "status": "implemented_tested",
@@ -4745,16 +4749,17 @@
    "reviewedHash": "b4c5bd830a6d41a8"
   },
   "QV-17-REQ-021": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/crypto/src/bundle-cipher.ts"
    ],
    "tests": [
+    "packages/crypto/test/bundle-cipher.test.ts",
     "packages/trustee/test/audit.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Missing: age-style format only, no age interoperability, X25519 or hardware recipients. QV-ADR-027 N-28 option C keeps it and defers real age; the REQ-021 wording amendment is not written (no owner item).",
-   "reviewedHash": "4de165554da1b15d"
+   "note": "Amended to the age-style passphrase container (QV-ADR-027 N-28 option C); age interoperability and other recipients are deferred.",
+   "reviewedHash": "7aa85286c476e27f"
   },
   "QV-17-REQ-022": {
    "status": "implemented_tested",
@@ -7972,8 +7977,8 @@
    "tests": [
     "verifier-py/tests/test_vectors_cli.py"
    ],
-   "note": "QV-ERR-PY-001/002 ruled by QV-ADR-027 (N-17 option A, vector behaviour); the QV-16 text amendment and errata closure are not written.",
-   "reviewedHash": "dd7d5b7678deb880"
+   "note": "QV-ERR-PY-001/002 ruled by QV-ADR-027 (N-17 option A); QV-16 5.20 and the errata log record it. Code classes and ERR_* mapping are not settled.",
+   "reviewedHash": "25bd32fd9640d701"
   },
   "QV-35-REQ-009": {
    "status": "implemented_tested",
