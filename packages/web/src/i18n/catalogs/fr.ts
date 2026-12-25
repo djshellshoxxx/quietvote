@@ -662,6 +662,7 @@ export const FR = {
   'qv.trust.tier': 'Niveau de témoins : {value}.',
   'qv.trust.single': 'Point de défaillance unique',
   'qv.trust.soloTrustee': 'L’organisateur peut lire les bulletins individuels',
+  'qv.risk.twoKeys': 'Rien dans le protocole ne peut prouver que deux clés n’appartiennent pas à la même personne.',
   "qv.rules.title": "Les règles en bref",
   "qv.rules.eligibility": "Qui peut voter : les clés de la liste. Un bulletin compte par clé.",
   "qv.rules.ballots": "Bulletins que chaque votant peut envoyer : {max}.",

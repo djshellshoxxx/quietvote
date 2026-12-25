@@ -16,6 +16,11 @@ export function whoCanSee(item: 'choice' | 'recorded', tr: Translator): HTMLElem
   return h('p', { class: 'hint who-can-see' }, item === 'choice' ? tr.t('qv.vis.choice') : tr.t('qv.vis.who', { who: [tr.t('qv.vis.public')] }));
 }
 
+/** QV-04-REQ-014, QV-19-REQ-038: said in the open before enrolling and before casting, never inside a disclosure. */
+export function residualRisks(tr: Translator): HTMLElement {
+  return h('div', { class: 'residual-risks' }, ...(['qv.risk.twoKeys', 'qv.key.residual', 'qv.privacy.nc3'] as const).map((key) => h('p', {}, tr.t(key))));
+}
+
 /** Without verified rules (before an election is set up) the trustee-specific lines are omitted, never guessed. */
 export function privacyPanel(m: Manifest | undefined, tr: Translator): HTMLElement {
   const id = nextId('privacy');

@@ -662,6 +662,7 @@ export const PT_BR = {
   'qv.trust.tier': 'Nível de testemunhas: {value}.',
   'qv.trust.single': 'Ponto único de falha',
   'qv.trust.soloTrustee': 'O organizador pode ler cédulas individuais',
+  'qv.risk.twoKeys': 'Nada no protocolo pode provar que duas chaves não pertencem à mesma pessoa.',
   "qv.rules.title": "Regras em resumo",
   "qv.rules.eligibility": "Quem vota: chaves da lista. Conta uma cédula por chave.",
   "qv.rules.ballots": "Cédulas que cada eleitor pode enviar: {max}.",

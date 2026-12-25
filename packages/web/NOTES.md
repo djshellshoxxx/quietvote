@@ -614,3 +614,9 @@ Overview and rules pages state trustees, witness policy, revoting and eligibilit
 manifest. Manifest v1 has no field for overlap or witness independence: both read "not stated".
 The coordinator keys are read as the stewards; a single key shows "Single point of failure" in
 every election page header and in the organizer preview. New wording is marked in COPY.md.
+
+## Residual risks in the open (QV-04-REQ-014, QV-19-REQ-038)
+
+The key and vote pages show, outside any disclosure: two keys may be one person (QV-04 §3.4),
+the delivered software or device may be hostile (`qv.key.residual`), and coercion is not
+prevented (`qv.privacy.nc3`). The vote page drops the block once a ballot is cast or tested.

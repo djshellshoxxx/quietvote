@@ -684,6 +684,7 @@ export const EN = {
   'qv.trust.tier': n('Witness tier: {value}.', 'Trust declaration line.'),
   'qv.trust.single': n('Single point of failure', 'Warning when one key holds the organizer role (QV-02-REQ-004).'),
   'qv.trust.soloTrustee': n('Organizer can read individual ballots', 'Warning for a single trustee (QV-07-REQ-004).'),
+  'qv.risk.twoKeys': g('Nothing in the protocol can prove that two keys do not belong to the same person.', 'Residual risk (QV-04 section 3.4).'),
   'qv.rules.title': n('Rules at a glance', 'Heading of the manifest-derived rules summary.'),
   'qv.rules.eligibility': n('Who can vote: keys on the voter list. One ballot counts for each key.', 'Eligibility basis.'),
   'qv.rules.ballots': n('Ballots each voter may send: {max}.', 'Revoting limit.'),

@@ -38,7 +38,7 @@ const SCREENS: [string, string][] = [
   ['Vote screen', 'qv.vote'], ['Double-check step (optional)', 'qv.audit'], ['Receipt', 'qv.receipt'], ['Results', 'qv.results'], ['Live updates', 'qv.live'], ['Errors', 'qv.err'],
   ['Anti-phishing', 'qv.phish'], ['Glossary', 'qv.glossary'], ['Step indicator', 'qv.step'], ['Device', 'qv.device'], ['Status chips', 'qv.status'],
   ['Verify an election', 'qv.verify'], ['Organizer', 'qv.org'], ['Organizer console', 'qv.console'], ['Help', 'qv.help'], ['Navigation', 'qv.nav'], ['Accessibility names', 'qv.a11y'],
-  ['Who can see what', 'qv.vis'], ['Rules at a glance', 'qv.rules'], ['Trust declaration', 'qv.trust'], ['Diagnostics', 'qv.diag'],
+  ['Who can see what', 'qv.vis'], ['Rules at a glance', 'qv.rules'], ['Trust declaration', 'qv.trust'], ['Residual risks', 'qv.risk'], ['Diagnostics', 'qv.diag'],
 ];
 /** New voter-facing wording that the owner has not approved yet. Spec wording is listed too where the spec gave only a term. */
 export const AWAITING_APPROVAL: ReadonlySet<string> = new Set([

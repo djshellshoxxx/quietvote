@@ -662,6 +662,7 @@ export const ES = {
   'qv.trust.tier': 'Nivel de testigos: {value}.',
   'qv.trust.single': 'Punto único de fallo',
   'qv.trust.soloTrustee': 'El organizador puede leer papeletas individuales',
+  'qv.risk.twoKeys': 'Nada en el protocolo puede demostrar que dos claves no pertenecen a la misma persona.',
   "qv.rules.title": "Reglas de un vistazo",
   "qv.rules.eligibility": "Quién puede votar: claves de la lista. Cuenta una papeleta por clave.",
   "qv.rules.ballots": "Papeletas que cada votante puede enviar: {max}.",

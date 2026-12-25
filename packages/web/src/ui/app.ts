@@ -53,7 +53,7 @@ import { organizationLookup } from './org-lookup.ts';
 import { withOrganizerClient } from '../flow/signed-client.ts';
 import { manifestWarnings } from './manifest-warnings.ts';
 import { optionDisclosure, smallRollDisclosure } from './result-disclosures.ts';
-import { privacyLink, privacyPanel, whoCanSee } from './privacy-panel.ts';
+import { privacyLink, privacyPanel, residualRisks, whoCanSee } from './privacy-panel.ts';
 import { rulesGlance } from './rules-glance.ts';
 import { singlePoint, trustDeclaration } from './trust.ts';
 import { userList, userText } from './user-text.ts';
@@ -968,7 +968,7 @@ export function startApp(env: AppEnv): void {
             await finish(u.signer, current);
         }), { primary: true }))]);
     };
-    render(t('qv.key.title'), ...head, stepper(2), heading(t('qv.key.title')), h('p', {}, t('qv.vote.keyWhat')), h('p', {}, t('qv.key.backup')), more(h('p', {}, t('qv.key.local')), h('p', {}, t('qv.key.residual')), h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.device.shared'))),
+    render(t('qv.key.title'), ...head, stepper(2), heading(t('qv.key.title')), h('p', {}, t('qv.vote.keyWhat')), h('p', {}, t('qv.key.backup')), residualRisks(tr), more(h('p', {}, t('qv.key.local')), h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.device.shared'))),
       token ? null : h('p', { class: 'hint' }, t('qv.key.noInvite')), act, status, backups, out,
       btn(t(storage.isSession ? 'qv.storage.clear' : 'qv.key.forget'), () => { void clearDevice(); }));
     void renderForm();
@@ -1212,7 +1212,7 @@ export function startApp(env: AppEnv): void {
           rep?.receipt ? btn(t('qv.receipt.save'), () => download(`qv-receipt-${L.apiId.slice(0, 6)}.json`, JSON.stringify(rep.receipt, null, 2))) : null,
           s.retryCast ? btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true }) : canNewSeal(s) ? btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }) : null]);
       }
-      render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), s.kind === 'selecting' || s.kind === 'reviewing' ? whoCanSee('choice', tr) : null, area, more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), privacyPanel(ctx.manifest, tr)));
+      render(t('qv.nav.vote'), ...head, stepper(s.kind === 'selecting' || s.kind === 'reviewing' || s.kind === 'sealing' ? 3 : 4), heading(t('qv.ballot.title')), h('p', {}, t('qv.vote.privacyNote')), s.kind === 'selecting' || s.kind === 'reviewing' ? whoCanSee('choice', tr) : null, area, s.kind === 'cast' || s.kind === 'audited' ? null : residualRisks(tr), more(h('p', {}, t(ctx.manifest.ballots.max_per_voter === 1 ? 'qv.ballot.oneBallot' : 'qv.ballot.revoteNote')), privacyPanel(ctx.manifest, tr)));
       const nh = editTarget ?? area.querySelector<HTMLElement>('.step-heading');
       nh?.focus();
     };

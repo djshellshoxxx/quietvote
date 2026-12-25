@@ -662,6 +662,7 @@ export const DE = {
   'qv.trust.tier': 'Zeugenstufe: {value}.',
   'qv.trust.single': 'Einzelne Schwachstelle',
   'qv.trust.soloTrustee': 'Der Veranstalter kann einzelne Stimmzettel lesen',
+  'qv.risk.twoKeys': 'Nichts im Protokoll kann beweisen, dass zwei Schlüssel nicht derselben Person gehören.',
   "qv.rules.title": "Regeln im Überblick",
   "qv.rules.eligibility": "Wahlberechtigt: Schlüssel auf der Wählerliste. Je Schlüssel zählt ein Stimmzettel.",
   "qv.rules.ballots": "Stimmzettel pro wählender Person: {max}.",

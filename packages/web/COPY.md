@@ -689,6 +689,10 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.trust.single`: Single point of failure
 - `qv.trust.soloTrustee`: Organizer can read individual ballots
 
+## Residual risks
+
+- `qv.risk.twoKeys` **[normative]**: Nothing in the protocol can prove that two keys do not belong to the same person.
+
 ## Diagnostics
 
 - `qv.diag.copy`: Copy diagnostic info
