@@ -1166,7 +1166,9 @@ export function startApp(env: AppEnv): void {
         const showReminder = !confirmedHere && reminderFor === disp;
         const castB = btn(t('qv.ballot.cast'), async () => { const p = ctl.cast(); draw(); await p; draw(); }, { primary: true, disabled: !canCast(s), id: 'cast-btn' });
         const testB = btn(t('qv.ballot.test'), async () => { const p = ctl.audit({ post: (document.getElementById('post-chk') as HTMLInputElement | null)?.checked ?? true, publishReveal: (document.getElementById('rev-chk') as HTMLInputElement | null)?.checked ?? false }); draw(); await p; draw(); }, { primary: true, disabled: !canAudit(s), id: 'test-btn' });
-        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, h('p', {}, t('qv.ballot.code'), ': ', codeEl(disp), ' ', copyBtn(disp)), whoCanSee('recorded', tr), saveCode(L, ctl.codeHex ?? ''),
+        // QV-13-REQ-022: focus lands on the code itself, so the next action is after it rather than instead of it.
+        const codeHead = h('h2', { tabindex: -1 }, t('qv.ballot.code'), ': ', codeEl(disp));
+        add(area, [h('p', {}, t(storage.isSession ? 'qv.storage.loss' : 'qv.ballot.recoveryStorage')), h('p', {}, t('qv.ballot.codeHelp')), showReminder ? h('p', {}, t('qv.ballot.unconfirmedReminder')) : null, codeHead, h('p', {}, copyBtn(disp)), whoCanSee('recorded', tr), saveCode(L, ctl.codeHex ?? ''),
           h('details', {}, h('summary', {}, t('qv.ballot.readSlowly')), h('p', {}, spokenForm(disp))),
           h('h2', {}, t('qv.ballot.choose')), h('p', {}, t('qv.vote.codeWhat')),
           h('div', { class: 'row equal' }, h('div', {}, castB, h('p', { class: 'hint' }, t('qv.ballot.castHelp'))), h('div', {}, testB, h('p', { class: 'hint' }, t('qv.ballot.testHelp')))),
@@ -1175,7 +1177,7 @@ export function startApp(env: AppEnv): void {
           h('label', {}, h('input', { type: 'checkbox', id: 'post-chk', checked: true }), ' ', t('qv.audit.postOpt')), h('br'),
           h('label', {}, h('input', { type: 'checkbox', id: 'rev-chk' }), ' ', t('qv.audit.publishReveal'))]);
         // The code is in the DOM now; only then do the buttons become usable (REQ-011).
-        queueMicrotask(() => { if (!currentRoute(epoch)) return; ctl.codeRendered(); (castB as HTMLButtonElement).disabled = !canCast(ctl.state); (testB as HTMLButtonElement).disabled = !canAudit(ctl.state); say.say(t('qv.ballot.sealedAnnounce')); (castB as HTMLElement).focus(); });
+        queueMicrotask(() => { if (!currentRoute(epoch)) return; ctl.codeRendered(); (castB as HTMLButtonElement).disabled = !canCast(ctl.state); (testB as HTMLButtonElement).disabled = !canAudit(ctl.state); say.say(t('qv.ballot.sealedAnnounce')); codeHead.focus(); });
       } else if (s.kind === 'casting' || s.kind === 'auditing') add(area, [h('p', {}, s.kind === 'casting' ? t('qv.ballot.casting') : t('qv.ballot.testing')), h('progress', { 'aria-label': t('qv.a11y.working') })]);
       else if (s.kind === 'audited') {
         const a = ctl.lastAudit;
