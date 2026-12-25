@@ -5,6 +5,7 @@
 // @verifies QV-13-REQ-032
 // @verifies QV-13-REQ-035
 // @verifies QV-13-REQ-069
+// @verifies QV-13-REQ-093
 // Browser e2e against a stub API (FakeBoard: real protocol simulation, Merkle log, signed checkpoints).
 // Uses pinned Playwright and Chromium; QV_CHROMIUM overrides the binary.
 // QV_REQUIRE_BROWSER=1 fails if browser tooling is unavailable. Run: npm run e2e -w @quietvote/web
@@ -24,6 +25,10 @@ const dist = mkdtempSync(join(tmpdir(), 'qv-e2e-'));
 await buildSite(dist);
 const sim = await sharedSim();
 const board = new FakeBoard(sim);
+// Receipts carry the board's time; keep it with the browser's clock except where a step skews it (QV-13-REQ-093).
+let boardSkew = 0;
+board.sequencedAt = () => Math.floor(Date.now() / 1000) + boardSkew;
+const clockNotice = (p: import('playwright').Page) => p.getByText(/^Your device clock is [\d,\u066c.\u00a0\u2068\u2069]+ seconds off\.$/);
 const policy = csp().header;
 const MIME: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
 const external: string[] = [];
@@ -453,6 +458,7 @@ try {
     if (board.entries.length <= before) throw new Error('log did not grow');
     await assertNoSelections(page, 'receipt');
     await checkControls(page, 'receipt');
+    if (await clockNotice(page).count()) throw new Error('a clock warning was shown for a device in step with the board');
     firstReceipt = await shape(page);
     await page.getByRole('button', { name: EN['qv.receipt.save'].message, exact: true }).click();
   });
@@ -476,6 +482,18 @@ try {
     const after = casts();
     if (after.length !== before.length + 1) throw new Error('revote did not append exactly one cast');
     if (after.at(-1)!.body.supersedes !== bytesToHex(ballotCode(sim.params!.ctx, previous.body))) throw new Error('revote did not supersede the first recorded ballot');
+    // QV-13-REQ-093: the board's signed receipt time is an hour behind this device. The voter is told, and the vote counts.
+    boardSkew = -3600;
+    try {
+      await page.getByRole('link', { name: 'Vote', exact: true }).first().click();
+      await page.getByLabel('YES', { exact: true }).check();
+      await page.getByRole('button', { name: 'Review my choices' }).click();
+      await page.getByRole('button', { name: 'Seal my ballot' }).click();
+      await page.getByRole('button', { name: 'Send my vote' }).click();
+      await clockNotice(page).waitFor({ timeout: 30000 });
+      await page.getByText('Your vote was recorded. Here is your receipt.').waitFor();
+      if (casts().length !== after.length + 1) throw new Error('the skewed device could not cast');
+    } finally { boardSkew = 0; }
   });
   await step('Clear this device Cancel preserves the stored key and it still unlocks', async () => {
     await page.getByRole('button', { name: 'Clear this device', exact: true }).click();

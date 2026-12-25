@@ -124,11 +124,13 @@ export function startApp(env: AppEnv): void {
   let closingTimers: ReturnType<typeof setTimeout>[] = [];
   /** Closing notices already given in this page session, keyed by election and threshold: each threshold fires at most once. */
   const closingGiven = new Set<string>();
+  /** QV-13-REQ-093: correction from the last verified receipt. Moves the advisory closing notices only, never eligibility. */
+  let boardOffsetMs = 0;
   const clearClosingNotices = (): void => { for (const timer of closingTimers) clearTimeout(timer); closingTimers = []; };
   /**
    * QV-13-REQ-094 closing notices (polite 60 s before the close, assertive 10 s before it).
    * CLIENT-CLOCK ADVISORY ONLY: board time decides eligibility (QV-13-REQ-093; the log close bound is voting_close +/- clock_skew_s,
-   * docs/16:238, logcheck.ts:476). On a fast clock the notice can come early; on a slow clock it comes late or never; the
+   * docs/16:238, logcheck.ts:476). Until a receipt shows a skew, a fast clock gives the notice early and a slow one late; the
    * "won't count" text is not checked against board time. Past thresholds are not scheduled. An unparseable close time is a
    * silent no-op (the board's answer is still authoritative). Notices stop when the ballot is locked, when a submission starts,
    * and when the route changes.
@@ -136,14 +138,15 @@ export function startApp(env: AppEnv): void {
   const scheduleClosingNotices = (key: string, closesAt: number): void => {
     clearClosingNotices();
     if (!Number.isFinite(closesAt)) return;
-    const now = Date.now();
+    const boardNow = (): number => Date.now() + boardOffsetMs;
+    const now = boardNow();
     if (now >= closesAt) return;
     for (const [secondsBefore, urgent] of [[60, false], [10, true]] as const) {
       const id = `${key}:${secondsBefore}`, at = closesAt - secondsBefore * 1000;
       if (closingGiven.has(id) || at <= now) continue;
       closingTimers.push(setTimeout(() => {
         // The client's own reading of the close time has passed: say nothing more.
-        if (Date.now() >= closesAt) return;
+        if (boardNow() >= closesAt) return;
         closingGiven.add(id);
         say.say(t('qv.ballot.closingSoon'), urgent);
       }, at - now));
@@ -1173,9 +1176,11 @@ export function startApp(env: AppEnv): void {
           btn(t('qv.ballot.newSeal'), () => { ctl.newSeal(); draw(); }, { primary: true }), h('p', { class: 'hint' }, t('qv.ballot.newCodeDifferent'))]);
       } else if (s.kind === 'cast') {
         const rep = ctl.lastCast;
+        if (rep?.sequencedAt !== undefined) boardOffsetMs = (rep.clockOffBy ?? 0) * 1000;
         const loggedAt = formatReceiptTime(rep?.sequencedAt, tr);
         const titleKey = receiptTitle(s.outcome);
         add(area, [h('h2', { tabindex: -1, class: 'step-heading' }, t(titleKey)), rep?.codeDisplay ? h('p', {}, t('qv.ballot.code'), ': ', codeEl(rep.codeDisplay)) : null,
+          rep?.clockOffBy === undefined ? null : h('p', {}, t('qv.help.clockOff', { delta: Math.abs(rep.clockOffBy) })),
           rep?.seq !== undefined && loggedAt !== undefined && s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.logged', { time: loggedAt, seq: rep.seq })) : null,
           s.outcome === 'ACCEPTED_RECORDED' ? h('p', {}, t('qv.receipt.proves')) : s.outcome === 'PENDING_UNCONFIRMED' ? h('p', {}, t('qv.receipt.pendingBody')) : null, h('p', {}, t('qv.receipt.doesnt')), h('p', {}, t('qv.receipt.shared')), whoCanSee('recorded', tr),
           rep?.error ? errorFor(undefined, { opens: ctx.manifest.voting_open, closes: ctx.manifest.voting_close }, rep.error.ux, rep.error.requestId) : null,

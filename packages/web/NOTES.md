@@ -572,3 +572,11 @@ The actual-server Node test covers those gaps, retained cursor replay, real outb
 The voter key view now admits one Create, Unlock, recovery display or encrypted-backup continuation at a time. Related controls disable and their regions expose `aria-busy` until the work finishes. Mode, password and file selection are captured before asynchronous use. Failure and cancelled cost confirmation restore the controls; existing generation and storage checks still reject stale results after navigation or confirmed clearing. Recovery display preserves the unlocked signer, and Hide also suppresses a pending redisplay. The organizer panel's existing busy state now disables and guards Freeze election during key work.
 
 This completes inventory web task 2 without changing KDF floors, encrypted files, installation or signer contracts, copy or locale review. Seventeen actual-UI cases and a five-step built-browser journey cover duplicate work, input changes, retry, clearing/navigation and the previously unlocked organizer. The runner retains all 16 earlier journeys and adds `key-single-flight`. Run with `QV_REQUIRE_BROWSER=1 node packages/web/e2e/key-single-flight.ts`; `QV_CHROMIUM` selects an installed executable. See [implementation, source bindings and acceptance](../../docs/reports/web-key-single-flight-20261127.md).
+
+## Device clock notice (QV-13-REQ-093)
+
+The only signed time the client uses is `sequenced_at` in a receipt that verified, bounded by
+when this device signed the ballot and when the answer arrived (`clockOffBy`). Checkpoints
+carry no time, and a witness cosignature time or an older record only bounds the present from
+below, so a quiet board is never read as a wrong clock. The offset moves the advisory closing
+notices; open or closed still comes from the log. A device that has not cast has no offset.

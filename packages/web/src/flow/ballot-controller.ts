@@ -13,8 +13,8 @@ import { auditLink, auditText, buildAuditPackage, checkAuditPackage, makeSpoilEn
 import { initialBallotState, reduce, type BallotEvent, type BallotState, type Selections, type SubmissionOutcome } from './ballot-machine.ts';
 import { prepareEntry, type PreparedEntry } from './entries.ts';
 import type { ElectionContext } from './election.ts';
-import { BoardIntegrityError, checkHeadAgainstPin, receiptFileText, verifyAppendResult, type ReceiptFile } from './receipt.ts';
-import { parseCheckpoint, unb64 } from '@quietvote/board';
+import { BoardIntegrityError, checkHeadAgainstPin, receiptFileText, clockOffBy, verifyAppendResult, type ReceiptFile } from './receipt.ts';
+import { parseCheckpoint, unb64, decodeHeader } from '@quietvote/board';
 
 import { requestFor, type SealedBallot, type Sealer } from './seal.ts';
 
@@ -41,6 +41,8 @@ export interface CastReport {
   codeDisplay: string;
   receipt?: ReceiptFile;
   sequencedAt?: number;
+  /** See `clockOffBy`: set only from a receipt that verified. */
+  clockOffBy?: number | undefined;
   storageFailed?: boolean;
   error?: { ux: UxCode | 'E-KEY-STORAGE' | 'E-BOARD-INCL-FAIL' | 'E-BOARD-FORK' | 'E-BOARD-ROLLBACK'; requestId?: string | undefined };
 }
@@ -161,9 +163,11 @@ export class BallotController {
       const res = await api.postEntry(apiElectionId, this.pending.headerB64u, this.pending.bodyB64u);
       posted = res; // the board has the ballot from here on, whatever verification says
       const info = verifyAppendResult(res, { origin, leafHash: this.pending.leafHash, logPk });
+      const header = decodeHeader(this.pending.headerBytes);
+      const off = header.ok ? clockOffBy(header.value.createdAt, res.receipt.promise.sequenced_at, this.now()) : undefined;
       // W2: the head in the receipt must extend the pinned one (rollback / fork alarms) before it replaces the pin.
       if (info.checkpointNote !== undefined && info.treeSize !== undefined) await this.checkAgainstPin(info.checkpointNote);
-      const report: CastReport = { outcome: info.outcome, seq: info.seq, codeHex, codeDisplay, sequencedAt: res.receipt.promise.sequenced_at };
+      const report: CastReport = { outcome: info.outcome, seq: info.seq, codeHex, codeDisplay, sequencedAt: res.receipt.promise.sequenced_at, clockOffBy: off };
       {
         const file = this.receiptFor(res, codeHex, info.seq);
         report.receipt = file;
