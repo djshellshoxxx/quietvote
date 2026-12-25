@@ -8,7 +8,6 @@
 |---|---|---|
 | QV-01-REQ-001 | `partial` | Missing: nothing checks the QV-01 module edges M1-M11; check-deps enforces the QV-08 package layers only, with two D-97 deviations. Buildable now. |
 | QV-01-REQ-002 | `partial` | Missing: one listed deviation (protocol bench imports @noble outside crypto), so "only importer" does not hold. Buildable now. |
-| QV-01-REQ-004 | `partial` | Missing: no test dumps the database and searches for marker plaintext, share bytes and IP addresses. Buildable now. |
 | QV-01-REQ-005 | `partial` | Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy). |
 | QV-02-REQ-001 | `partial` | Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1). |
 | QV-02-REQ-002 | `partial` | Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1). |
@@ -95,7 +94,6 @@
 | QV-07-REQ-082 | `partial` | Missing: trustee-initiated pause and the operator hold are not implemented. Needs a protocol change. |
 | QV-07-REQ-083 | `partial` | Missing: reason is free text with no evidence link or trustee delegation, and the verifier does not render INVALIDATED. Needs a protocol change. |
 | QV-07-REQ-093 | `partial` | Missing: no nightly long run and no coverage or mutation-score measurement. Needs hardware or a measurement. |
-| QV-07-REQ-094 | `partial` | Missing: no single canary suite run per release that covers logs, database, exports, error pages, headers and board entries together. Buildable now. |
 | QV-08-REQ-001 | `partial` | Missing: the eight packages exist, but check-deps passes only with pinned deviations, so the section 5 layering does not fully hold. Needs an owner decision (D-97). |
 | QV-08-REQ-002 | `partial` | Missing: rule D8 (secret types) is not checked and D1-D7 carry listed deviations. Buildable now. |
 | QV-08-REQ-003 | `partial` | Missing: only what the vector corpus exercises is run in a headless browser, not the whole crypto test suite. Buildable now. |
@@ -141,7 +139,6 @@
 | QV-11-REQ-008 | `partial` | Missing: Firefox and WebKit are not run; not every journey or no-JS path is covered. Buildable now. |
 | QV-11-REQ-009 | `not_implemented` | No CH-01..CH-31 suite or recorded results. Buildable now. |
 | QV-11-REQ-010 | `partial` | Missing: no load test or target gate on reference hardware. Needs hardware or a measurement. |
-| QV-11-REQ-011 | `partial` | Missing: no systematic canary scan of logs, metrics and backups. Buildable now. |
 | QV-11-REQ-012 | `not_implemented` | No two-environment repro check; artifact signing needs release keys and a ceremony. Needs an external party (release signing keys). |
 | QV-11-REQ-013 | `partial` | Missing: no assurance-banner check for release notes; the claims lint does not block. Buildable now. |
 | QV-11-REQ-016 | `partial` | Missing: crypto entry points still export deterministic generators and a weak-KDF option, so release builds are not free of hooks. Buildable now. |
@@ -208,11 +205,11 @@
 | QV-18-REQ-023 | `partial` | Missing: no none_acknowledged flag and only the open gate is enforced. Needs a protocol change. |
 | QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03). |
 | QV-18-REQ-027 | `partial` | Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now. |
-| QV-18-REQ-030 | `partial` | Missing: no load test and no database and log scan for IP addresses. Buildable now. |
+| QV-18-REQ-030 | `partial` | Missing: no load test shows the limits holding; the database and log search for addresses is in the canary scan. Needs hardware or a measurement. |
 | QV-18-REQ-031 | `partial` | Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now. |
 | QV-18-REQ-032 | `partial` | Missing: qv-verify on a .qvb is tested with an in-process network guard, not in an air-gapped container. Buildable now. |
-| QV-18-REQ-050 | `partial` | Missing: no fault-injection test that a signing failure stops appends with LOG_UNAVAILABLE. Buildable now. |
-| QV-18-REQ-051 | `partial` | Missing: the server does not gate close and tally appends on witness quorum and there is no outage test. Buildable now. |
+| QV-18-REQ-050 | `partial` | Missing: when signing throws during an append the server answers 500 INTERNAL, not 503 LOG_UNAVAILABLE (election.ts processLocked). A missing log key is tested. Buildable now. |
+| QV-18-REQ-051 | `partial` | Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver). |
 | QV-18-REQ-053 | `partial` | Gossip interval default 0 (off), no start-up query, no 60 s default. |
 | QV-19-REQ-008 | `partial` | Missing: no test of checksum validation and restore round trip in a browser before first ballot; enrollment now waits for a restore check or waiver. Buildable now. |
 | QV-19-REQ-009 | `partial` | Missing: no runtime canary search of the DOM and all storage in a browser; lint and storage canary exist. Buildable now. |
@@ -247,10 +244,9 @@
 | QV-26-REQ-001 | `partial` | Missing: no scan of a reference deployment; TLS termination is the reverse proxy and the server header lacks includeSubDomains. Needs hardware or a measurement. |
 | QV-26-REQ-010 | `partial` | Missing: no integration test with tor and no dual-publish profile. Needs hardware or a measurement. |
 | QV-26-REQ-011 | `partial` | Missing: voting needs IndexedDB, and there is no Tor-like browser run. Buildable now. |
-| QV-26-REQ-020 | `partial` | Missing: reverse-proxy and OS log layers are not tested. Buildable now. |
+| QV-26-REQ-020 | `partial` | Missing: the reverse-proxy and OS log layers are not exercised; the application layer is searched over a whole election. Needs hardware or a measurement. |
 | QV-26-REQ-030 | `partial` | Missing: no denylist of fingerprinting APIs in the static check. Buildable now. |
 | QV-26-REQ-040 | `not_implemented` | The manifest has no submission_privacy field. Needs a protocol change. |
-| QV-26-REQ-043 | `partial` | Missing: no crash-recovery test showing no accepted but unlogged ballot. Buildable now. |
 | QV-26-REQ-060 | `partial` | Missing: rolls below 3 are not rejected and the result page shows no small-group notice. Needs an owner decision (tightening which manifests are accepted). |
 | QV-27-REQ-001 | `partial` | Missing: no check that the required files are present and cross-linked (the files now exist, DEPRECATIONS.md included). Buildable now. |
 | QV-27-REQ-004 | `partial` | Missing: no CI block on protocol or dependency changes without an ADR reference. Buildable now. |
@@ -265,7 +261,7 @@
 | QV-27-REQ-023 | `partial` | Missing: the trustee CLI is not run under the egress test and no site audit exists. Buildable now. |
 | QV-28-REQ-001 | `partial` | Missing: no check that schema SQL lives only in migrations and every query is a prepared statement. Buildable now. |
 | QV-28-REQ-003 | `partial` | Missing: auxiliary DatabaseSync handles are outside the pragma gate, and native durability is unqualified. Buildable now. |
-| QV-28-REQ-005 | `partial` | Missing: phase and alert rows are written in a later transaction and there is no crash-injection test. Buildable now. |
+| QV-28-REQ-005 | `partial` | Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording). |
 | QV-28-REQ-006 | `partial` | audit-schema checks column names and classes, not contents. Missing: one content scan over every forbidden class, trustee secrets included. Buildable now. |
 | QV-28-REQ-009 | `partial` | Missing: webhook secrets use the instance key and the key file sits beside the databases. Needs an owner decision (per-election DEK wrapping design). |
 | QV-28-REQ-010 | `partial` | Missing: fixtures rebuild historical prefixes rather than run released binaries, and power-loss durability is unqualified. Needs hardware or a measurement. |
