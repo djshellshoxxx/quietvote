@@ -49,7 +49,8 @@ chosen registration mode before switching to closed. `adminKeys` seeds existing
 strict Ed25519 public keys as instance administrators, not private signing keys.
 The launcher does not generate operator identities or bootstrap organizations.
 
-Optional fields: `host`, `port`, `staticDir`, `adminKeys`, `registrationTokens`,
+Optional fields: `host`, `port`, `staticDir`, `sourceUrl` (https address of the source
+of this deployment, published for AGPL section 13), `adminKeys`, `registrationTokens`,
 `allowedOrigins`, `witnesses` (`name`, `publicKey`), `gossipPeers`, `rate`,
 `metrics`, `loadShedding`, and the
 integer operational limits listed in

@@ -27,7 +27,10 @@ function assertHidden(name: string, secret: Secret<Uint8Array | string>, holder:
     inspect(secret), inspect(secret, { showHidden: true, depth: 8 }), inspect(secret, { customInspect: false, showHidden: true }),
     inspect(holder, { depth: 8, breakLength: Infinity, maxArrayLength: Infinity, maxStringLength: Infinity }),
   ].join('\n');
-  for (const form of forms(secret.unsafeExport())) assert.equal(rendered.includes(form), false, `${name} leaked`);
+  // inspect wraps and groups long byte arrays, so compare with all white space removed.
+  const squeeze = (s: string): string => s.replace(/\s+/g, '');
+  const text = squeeze(rendered);
+  for (const form of forms(secret.unsafeExport())) assert.equal(text.includes(squeeze(form)), false, `${name} leaked`);
 }
 
 test('a Secret redacts inspection and has no default serialisation', () => {
@@ -70,5 +73,11 @@ test('election keys and webhook secrets are held as secrets', { timeout: 60_000 
     const server = (rt as unknown as { srvKeys: { secretKey: Secret<Uint8Array> } }).srvKeys;
     assertHidden('server signing seed', server.secretKey, server);
     assert.ok(server.secretKey instanceof Secret);
+
+    // The log signing key, once handed to BoardLog, shows neither from the log nor from the runtime that holds it.
+    const row = rt.edb.row();
+    const logSk = openSecret(dek.unsafeExport(), row.log_sk_enc!, 'log_sk');
+    assertHidden('log signing key', logSk, rt.log);
+    assertHidden('log signing key', logSk, rt);
   } finally { await w.stop(); }
 });

@@ -64,8 +64,7 @@ export function authenticate(env: Env, method: string, target: string, header: s
   const p = parseAuthHeader(header);
   const nowSec = env.nowSec();
   if (Math.abs(nowSec - p.ts) > WINDOW_SEC) throw new ApiError(401, 'UNAUTHENTICATED', 'request timestamp outside the +-120 s window', { reason: 'STALE_TIMESTAMP' });
-  const nonce = unb64u(p.nonce);
-  if (!nonce || nonce.length < 12) throw new ApiError(401, 'UNAUTHENTICATED', 'bad nonce');
+  const nonce = checkNonce(p.nonce);
   const key = selfPk === undefined ? env.control.keyById(p.keyid) : undefined;
   const pk = selfPk ?? (key ? new Uint8Array(key.pk) : undefined);
   const msg = requestMessage(method, target, audienceOf(env), p.ts, nonce, body);
@@ -83,12 +82,21 @@ export function authenticate(env: Env, method: string, target: string, header: s
   return { keyId: key!.key_id, pk, role: key!.role, orgId: key!.org_id } as AuthInfo;
 }
 
+/** Before any key lookup, in both checks below: a malformed nonce must not answer differently for a known key. */
+function checkNonce(text: string): Uint8Array {
+  const nonce = unb64u(text);
+  if (!nonce || nonce.length < 12) throw new ApiError(401, 'UNAUTHENTICATED', 'bad nonce');
+  return nonce;
+}
+
 /**
  * Cheap checks that run BEFORE a large upload body is read (the full signature covers a hash of the body, so it can only be
- * verified afterwards): header shape, timestamp window and that the key is known and not revoked. Same errors as `authenticate`.
+ * verified afterwards): header shape, timestamp window, nonce and that the key is known and not revoked. Same errors as
+ * `authenticate`.
  */
 export function preflightAuth(env: Env, header: string | undefined): void {
   const p = parseAuthHeader(header);
   if (Math.abs(env.nowSec() - p.ts) > WINDOW_SEC) throw new ApiError(401, 'UNAUTHENTICATED', 'request timestamp outside the +-120 s window', { reason: 'STALE_TIMESTAMP' });
+  checkNonce(p.nonce);
   if (env.control.keyById(p.keyid) === undefined) throw new ApiError(401, 'BAD_SIGNATURE', 'request signature invalid or key unknown');
 }

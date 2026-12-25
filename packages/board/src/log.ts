@@ -49,10 +49,14 @@ export class BoardLog {
   private grammar: GrammarState = newGrammar();
   private state: LogState = 'ok';
   private reason = '';
-  private readonly o: BoardLogOptions;
+  private readonly o: Omit<BoardLogOptions, 'secretKey'>;
+  /** QV-30-REQ-005: #private, so inspection and serialisation of a log never reach the signing key. */
+  readonly #secretKey: Uint8Array | undefined;
 
   constructor(o: BoardLogOptions) {
-    this.o = o;
+    const { secretKey, ...rest } = o;
+    this.o = rest;
+    this.#secretKey = secretKey;
     this.origin = o.origin;
     this.store = o.store;
     // Never trust stored leaf hashes / digests: recompute from header bytes (REQ-054) and quarantine on any mismatch.
@@ -114,7 +118,7 @@ export class BoardLog {
     if (this.state !== 'ok') return err('QV_BOARD_QUARANTINE', 'log is quarantined');
     if (this.o.canSign?.() === false) return err('QV_BOARD_READ_ONLY', 'signing recovery is pending');
     if (this.store.isReadOnly()) return err('QV_BOARD_READ_ONLY', 'log is read-only');
-    const secretKey = this.o.secretKey;
+    const secretKey = this.#secretKey;
     if (secretKey === undefined) return err('QV_BOARD_READ_ONLY', 'log has no signing key');
     const seq = this.tree.size;
     const resolve = this.o.resolveAuthorKey;
@@ -162,7 +166,7 @@ export class BoardLog {
   getReceipt(seq: number): Result<Receipt> {
     if (this.state !== 'ok') return err('QV_BOARD_QUARANTINE', 'log is quarantined');
     if (this.o.canSign?.() === false) return err('QV_BOARD_READ_ONLY', 'signing recovery is pending');
-    const secretKey = this.o.secretKey;
+    const secretKey = this.#secretKey;
     if (secretKey === undefined) return err('QV_BOARD_READ_ONLY', 'log has no signing key');
     const e = this.store.getEntry(seq);
     return e ? ok(this.receiptFor(e, secretKey)) : err('QV_BOARD_NOT_FOUND', 'no such entry');
@@ -173,7 +177,7 @@ export class BoardLog {
     if (this.state !== 'ok') return err('QV_BOARD_QUARANTINE', 'log is quarantined');
     if (this.o.canSign?.() === false) return err('QV_BOARD_READ_ONLY', 'signing recovery is pending');
     if (this.store.isReadOnly()) return err('QV_BOARD_READ_ONLY', 'log is read-only');
-    const secretKey = this.o.secretKey;
+    const secretKey = this.#secretKey;
     if (secretKey === undefined) return err('QV_BOARD_READ_ONLY', 'log has no signing key');
     const size = this.tree.size;
     const root = this.tree.root();

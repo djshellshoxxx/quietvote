@@ -109,6 +109,7 @@ the file reader requires them whatever default the library has.
 | `host` | `string` | `'127.0.0.1'` |  |  |  |
 | `registrationMode` | `'open' \| 'token' \| 'closed'` | `'open'` |  |  |  |
 | `staticDir` | `string` |  |  |  |  |
+| `sourceUrl` | `string` |  |  |  | Where the source of this deployment can be obtained (AGPL section 13); https only. Published as `source_url`. |
 | `registrationTokens` | `string[]` | `[]` |  |  |  |
 | `adminKeys` | `string[]` | `[]` |  |  | Hex Ed25519 public keys seeded as instance admins. |
 | `allowedOrigins` | `string[]` | `[]` |  |  | Origins allowed for credentialed (non-public) CORS. |

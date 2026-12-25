@@ -1097,8 +1097,8 @@ no process uses the volume (`data-lock.ts`). A supervisor that restarts automati
 ## Secret types and the reference benchmark
 
 - QV-30-REQ-005 (server only): the KEK, DEKs, server signing seed, webhook secrets, registration tokens and release seed
-  are `Secret` values (`src/secret.ts`). Not covered: the log signing key once handed to `BoardLog` (`@quietvote/board`
-  keeps it in an ordinary field, so inspecting `rt.log` shows it), other packages, and a lint rule for `unsafeExport`.
+  are `Secret` values (`src/secret.ts`), and `BoardLog` keeps the log signing key in a #private field. Not covered:
+  other packages' own secrets and a lint rule for `unsafeExport`.
 - QV-08-REQ-020: `bench/reference-10k.ts` (off unless `QV_BENCH=1`) reports the M-tier rows one process can measure. No
   reference hardware, baseline or release gate is defined, so the requirement is open.
 
@@ -1114,3 +1114,19 @@ no process uses the volume (`data-lock.ts`). A supervisor that restarts automati
   rollback guard reads `GET <url>/<hex SHA-256 of the origin>/checkpoint` (checkpoint, log signature, own cosignature; 404
   before the first cosignature). No auto-enrolment.
 - `qv-server audit-schema --data-dir DIR` reads column names only; exit 1 on a finding.
+
+## Log policy and source URL
+
+- QV-26-REQ-050: `GET /.well-known/quietvote/privacy` is built from the running configuration (`src/privacy.ts`). It covers
+  only this process; a proxy or host in front may log more, and says so. Retention is `null`: the server does not set it.
+- QV-25-REQ-004: config `sourceUrl` (https, no credentials) is published as `source_url` in `/api/v1/instance`; `null`
+  when not configured. No default is invented.
+- QV-17-REQ-003: the server refuses a new manifest with more than 15 trustees. The manifest schema, verifiers, imports
+  and existing elections keep the limit of 32.
+
+## Uniform failures (QV-26-REQ-032)
+
+Unknown, revoked and known keys with a bad signature or nonce answer alike. Unknown, revoked and used invitations answer
+alike. Distinct codes that docs/09 promises stay. Known gap on `POST /imports`: an unknown key is refused before the
+header checks and before the body is read, so a length or content-type error, and the response time, tell whether a key
+is registered. Test: `test/req-auth-uniformity.test.ts`; its timing bound is wide and does not demonstrate the 20 % class.

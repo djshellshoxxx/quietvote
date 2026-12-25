@@ -258,10 +258,10 @@
     "must_unassessed": 0,
     "statuses": {
      "partial": 13,
-     "not_implemented": 2,
-     "implemented_tested": 9,
+     "implemented_tested": 10,
      "deferred_out_of_v1": 2,
-     "implemented_untested": 1
+     "implemented_untested": 1,
+     "not_implemented": 1
     }
    },
    {
@@ -340,8 +340,8 @@
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "not_implemented": 3,
-     "partial": 4,
+     "not_implemented": 2,
+     "partial": 5,
      "external": 1,
      "blocked_decision": 1
     }
@@ -356,10 +356,10 @@
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 7,
+     "partial": 8,
      "process": 1,
-     "implemented_tested": 1,
-     "not_implemented": 6
+     "implemented_tested": 2,
+     "not_implemented": 4
     }
    },
    {
@@ -516,10 +516,10 @@
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 319,
-    "implemented_tested": 218,
+    "partial": 321,
+    "implemented_tested": 220,
     "process": 36,
-    "not_implemented": 78,
+    "not_implemented": 74,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -7711,14 +7711,16 @@
    "file": "docs/17-key-ceremony-trustees.md",
    "line": 78,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
-    "packages/protocol/src/schema.ts"
+    "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Manifest schema accepts up to 32 trustees and nothing refuses n > 15 at creation. A create-time check is possible without changing what verifies. Buildable now."
+   "tests": [
+    "packages/server/test/req-trustee-limit.test.ts"
+   ],
+   "note": "Refused when a new manifest is submitted. The schema, verifiers, imports and existing logs keep 32."
   },
   {
    "id": "QV-17-REQ-010",
@@ -9918,12 +9920,17 @@
    "file": "docs/25-legal-compliance-licensing.md",
    "line": 128,
    "priority": "Should",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "The instance descriptor (/api/v1/instance) has no source_url. Buildable now."
+   "impl": [
+    "packages/server/src/app.ts",
+    "packages/server/src/config.ts"
+   ],
+   "tests": [
+    "packages/server/test/req-privacy-endpoint.test.ts"
+   ],
+   "note": "The field exists. Missing: it is null until the operator sets sourceUrl, and nothing warns about that. Buildable now."
   },
   {
    "id": "QV-25-REQ-005",
@@ -10119,12 +10126,16 @@
    "file": "docs/26-network-metadata-privacy.md",
    "line": 94,
    "priority": "Should",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No differential timing test of authentication and roll refusals. Buildable now."
+   "impl": [
+    "packages/server/src/auth.ts"
+   ],
+   "tests": [
+    "packages/server/test/req-auth-uniformity.test.ts"
+   ],
+   "note": "Missing: the 20 % latency class is not demonstrated; POST /imports and ballot entry still tell a registered key from an unknown one. Needs an owner decision (response codes promised by docs/09)."
   },
   {
    "id": "QV-26-REQ-040",
@@ -10201,12 +10212,16 @@
    "file": "docs/26-network-metadata-privacy.md",
    "line": 153,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No /.well-known/quietvote/privacy endpoint. Buildable now."
+   "impl": [
+    "packages/server/src/privacy.ts"
+   ],
+   "tests": [
+    "packages/server/test/req-privacy-endpoint.test.ts"
+   ],
+   "note": "Covers this process only; says that a proxy, Tor, the operating system or the host may log more."
   },
   {
    "id": "QV-26-REQ-060",

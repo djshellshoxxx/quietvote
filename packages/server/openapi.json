@@ -5,6 +5,21 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/.well-known/quietvote/privacy": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/backups": {
       "post": {
         "requestBody": {

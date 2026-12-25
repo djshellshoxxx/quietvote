@@ -4637,12 +4637,14 @@
    "reviewedHash": "67b401bd79389f8f"
   },
   "QV-17-REQ-003": {
-   "status": "not_implemented",
+   "status": "implemented_tested",
    "impl": [
-    "packages/protocol/src/schema.ts"
+    "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Manifest schema accepts up to 32 trustees and nothing refuses n > 15 at creation. A create-time check is possible without changing what verifies. Buildable now.",
+   "tests": [
+    "packages/server/test/req-trustee-limit.test.ts"
+   ],
+   "note": "Refused when a new manifest is submitted. The schema, verifiers, imports and existing logs keep 32.",
    "reviewedHash": "461293da7c4bebc2"
   },
   "QV-17-REQ-010": {
@@ -6056,10 +6058,15 @@
    "reviewedHash": "245c6cc55cd82d11"
   },
   "QV-25-REQ-004": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "The instance descriptor (/api/v1/instance) has no source_url. Buildable now.",
+   "status": "partial",
+   "impl": [
+    "packages/server/src/app.ts",
+    "packages/server/src/config.ts"
+   ],
+   "tests": [
+    "packages/server/test/req-privacy-endpoint.test.ts"
+   ],
+   "note": "The field exists. Missing: it is null until the operator sets sourceUrl, and nothing warns about that. Buildable now.",
    "reviewedHash": "66ac67669175f9e2"
   },
   "QV-25-REQ-005": {
@@ -6174,10 +6181,14 @@
    "reviewedHash": "83d0a71524cbfdfb"
   },
   "QV-26-REQ-032": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No differential timing test of authentication and roll refusals. Buildable now.",
+   "status": "partial",
+   "impl": [
+    "packages/server/src/auth.ts"
+   ],
+   "tests": [
+    "packages/server/test/req-auth-uniformity.test.ts"
+   ],
+   "note": "Missing: the 20 % latency class is not demonstrated; POST /imports and ballot entry still tell a registered key from an unknown one. Needs an owner decision (response codes promised by docs/09).",
    "reviewedHash": "14b6d99a1b55f2cb"
   },
   "QV-26-REQ-040": {
@@ -6220,10 +6231,14 @@
    "reviewedHash": "9cea4f8f204a34d8"
   },
   "QV-26-REQ-050": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No /.well-known/quietvote/privacy endpoint. Buildable now.",
+   "status": "implemented_tested",
+   "impl": [
+    "packages/server/src/privacy.ts"
+   ],
+   "tests": [
+    "packages/server/test/req-privacy-endpoint.test.ts"
+   ],
+   "note": "Covers this process only; says that a proxy, Tor, the operating system or the host may log more.",
    "reviewedHash": "7201003e9f9013c0"
   },
   "QV-26-REQ-060": {

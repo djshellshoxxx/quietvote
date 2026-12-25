@@ -34,6 +34,8 @@ export interface ServerOptions {
   forceMigrateOpen?: boolean;
   /** Audience bound into signed requests, e.g. "https://vote.example". */
   publicUrl?: string;
+  /** Where the source of this deployment can be obtained (AGPL section 13); https only. Published as `source_url`. */
+  sourceUrl?: string;
   host?: string;
   port?: number;
   /** Milliseconds since epoch. Injectable for tests. */
@@ -154,10 +156,11 @@ export interface ServerOptions {
   loadShedding?: boolean;
 }
 
-export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'registrationTokens' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
+export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'sourceUrl' | 'releaseSeedHex' | 'registrationTokens' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
   metrics: MetricsOptions | undefined;
   onion: OnionOptions | undefined;
   staticDir: string | undefined;
+  sourceUrl: string | undefined;
   releaseSeedHex: Secret<string> | undefined;
   registrationTokens: Secret<string>[];
   bucketHeader: string | undefined;
@@ -199,6 +202,12 @@ export const HARD = {
   maxImportBytes: 1024 ** 3,
 } as const;
 
+function httpsUrl(name: string, value: string): string {
+  const u = URL.parse(value);
+  if (u?.protocol !== 'https:' || u.username !== '' || u.password !== '') throw new Error(`config ${name} must be an https URL without credentials`);
+  return value;
+}
+
 function bound(name: string, v: number, hi: number, lo = 1): number {
   if (!Number.isFinite(v) || v < lo || v > hi) throw new Error(`config ${name}=${v} outside hard bound ${lo}..${hi}`);
   return v;
@@ -238,6 +247,7 @@ export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = proc
     adminKeys: o.adminKeys ?? [],
     allowedOrigins: o.allowedOrigins ?? [],
     staticDir: o.staticDir,
+    sourceUrl: o.sourceUrl === undefined ? undefined : httpsUrl('sourceUrl', o.sourceUrl),
     releaseSeedHex: o.releaseSeedHex === undefined ? undefined : new Secret(o.releaseSeedHex),
     logSink: o.logSink ?? ((l) => void process.stderr.write(l + '\n')),
     bucketHeader: o.bucketHeader,

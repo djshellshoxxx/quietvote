@@ -57,6 +57,7 @@ const SERVED_ONLY: Record<string, string> = {
   'GET /api/v1/elections/{}/spoil-shares': 'trustee spoil shares (QV-ADR-020), undocumented in docs/09',
   'POST /api/v1/elections/{}/spoil-shares': 'trustee spoil shares (QV-ADR-020), undocumented in docs/09',
   'GET /api/v1/elections/{}/tally/draft': 'undocumented in docs/09',
+  'GET /.well-known/quietvote/privacy': 'log policy (QV-26-REQ-050), described in docs/26 section 6',
   'GET /health/live': 'QV-31 §5',
   'GET /health/ready': 'QV-31 §5',
   'GET /health/integrity': 'QV-31 §5',

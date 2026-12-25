@@ -5,7 +5,7 @@ import { ed25519IsStrictPoint, hexToBytes, parseQvJson } from '@quietvote/crypto
 import { resolveConfig, type ServerOptions } from './config.ts';
 import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
 
-const STRINGS = ['dataDir', 'publicUrl', 'host', 'registrationMode', 'staticDir'] as const;
+const STRINGS = ['dataDir', 'publicUrl', 'host', 'registrationMode', 'staticDir', 'sourceUrl'] as const;
 const ARRAYS = ['registrationTokens', 'adminKeys', 'allowedOrigins', 'gossipPeers'] as const;
 const NUMBERS = [
   'port', 'maxBallotBytes', 'maxControlEntryBytes', 'maxRequestBytes', 'maxJsonBytes', 'maxHeaderBytes',
