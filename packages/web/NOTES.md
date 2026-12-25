@@ -593,3 +593,46 @@ would cost about 12 kB of the app's script budget.
 `displayOrder` sorts by the viewer's locale the lists that carry no authored order: an
 organization's elections, the winners sentence and the language menu. Ballot options, contests,
 trustees and result tables keep the manifest's order; anything signed or hashed stays byte order.
+
+## No choice made in advance (QV-10-REQ-024)
+
+Forms start with nothing chosen: how to set up a key, the organizer and election action, and the
+voting method are `required` and use the browser's own prompt if left unset.
+`test/no-preselection.test.ts` scans for new cases. One exception stays for the owner: the test
+ballot is posted by default (QV-ADR-P10-3) although REQ-024 bans pre-checked options.
+
+## Closing notices (QV-13-REQ-094)
+
+At most two announcements per election in a page session: polite in the last minute, assertive in
+the last 10 s. A ballot opened inside that window gets the one that then applies. The same
+sentence is shown on screen until the close. Delays past a browser's 32-bit timer are re-armed.
+Only the board decides `E-VOT-CLOSED`.
+
+## Trust declaration (QV-07-REQ-004, QV-02-REQ-004)
+
+Overview and rules pages state trustees, witness policy, revoting and eligibility from the signed
+manifest. Manifest v1 has no field for overlap or witness independence: both read "not stated".
+The coordinator keys are read as the stewards; a single key shows "Single point of failure" in
+every election page header and in the organizer preview. New wording is marked in COPY.md.
+
+## Residual risks in the open (QV-04-REQ-014, QV-19-REQ-038)
+
+The key and vote pages show, outside any disclosure: two keys may be one person (QV-04 §3.4),
+the delivered software or device may be hostile (`qv.key.residual`), and coercion is not
+prevented (`qv.privacy.nc3`). The vote page drops the block once a ballot is cast or tested.
+
+## The sealing worker has no integrity check (QV-19-REQ-020, open)
+
+Measured in Chromium 159 with a server that swaps the bytes: the worker still ran tampered code
+with a wrong `WorkerOptions.integrity`, a `modulepreload` (`as=worker` or plain) carrying the
+right hash, an import map `integrity` entry, and `require-sri-for`. A preload is a separate
+request (`Sec-Fetch-Dest: script`, the worker's is `worker`), so gating on it would not bind the
+bytes that run. A hash source in `worker-src` blocks the untouched worker too, and `blob:` is
+refused under `worker-src 'self'`. Nothing was changed; the choice is the owner's:
+
+- A: allow `blob:` in `worker-src` and the Trusted Types policy, fetch a self-contained worker,
+  check its SHA-384, start it from the blob. Holds; widens the CSP, and the self-contained worker
+  is 20 kB gzipped (the split entry is 135 B), far over the script budget's remaining 2 kB.
+- B: seal on the main thread from the pinned modules. Holds; the page freezes while sealing.
+- C: keep the gap, with hashed same-origin names, the release manifest and split origin
+  (a hostile operator is outside what SRI can stop either way).

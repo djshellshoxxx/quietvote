@@ -30,7 +30,6 @@ export function organizerConsole(d: ConsoleDeps): { element: HTMLElement; invali
     const status = await organizerStatus(s, { decryptionRecords });
     if (!d.current() || at !== shown) return;
     clear(board); board.append(statusView(d.tr, status, ACTION_KEYS));
-    if (status.next) admin.suggest(status.next);
   };
   const failed = (e: unknown): void => { if (d.current()) { clear(board); board.append(d.error(e)); } };
   const admin = adminPanel({ ...d, unlock, onSnapshot: (s) => { void show(s).catch(failed); } });

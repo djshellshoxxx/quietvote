@@ -91,6 +91,11 @@ const field = (name: string): Element => {
   return label.attrs.has('for') ? get((element) => element.id === label.attrs.get('for')) : label.children.find((element) => element.tag === 'input')!;
 };
 const main = (): Element => get((element) => element.tag === 'main');
+/** Nothing is chosen for the voter (QV-10-REQ-024), so creating a key starts with choosing to. */
+async function chooseCreate(): Promise<void> {
+  const radio = root.find((element) => element.attrs.get('type') === 'radio')[0]!;
+  radio.checked = true; await radio.dispatch('change');
+}
 const live = (kind: 'polite' | 'urgent'): string => get((element) => element.id === `live-${kind}`).textContent;
 const visibleCodes = (): string[] => root.find((element) => element.tag === 'bdi' && element.attrs.get('class') === 'code')
   .map((element) => element.find((child) => child.attrs.get('aria-hidden') === 'true').map((child) => child.textContent).join(''));
@@ -147,6 +152,8 @@ function selectBackup(text = serializeContainer(wrapped.container), password = p
 test('backup enrollment: create and download alone do not enroll; only an explicit unchecked-by-default waiver permits the request', async () => {
   const storage = await boot(undefined, false, true); field('Passphrase').value = passphrase;
   await button('Create key').click(); await drain();
+  assert.equal(storage.attempts, 0, 'no way of setting up is chosen for the voter');
+  await chooseCreate(); await button('Create key').click(); await drain();
   assert.deepEqual(root.find((element) => ['status', 'alert'].includes(element.attrs.get('role') ?? '')).map((element) => element.id), ['live-polite', 'live-urgent']);
   assert.equal(registrations().length, 0); assert.deepEqual(await acknowledgementMethods(storage), []);
   await button('Download key file').click();
@@ -259,7 +266,7 @@ for (const recovery of [false, true]) test(`backup enrollment: actual ${recovery
 });
 
 test('voter key: duplicate Create does only one wrap/unlock pair and one installation', async (t) => {
-  const storage = await boot(), gate = aesGate(t); field('Passphrase').value = passphrase;
+  const storage = await boot(), gate = aesGate(t); await chooseCreate(); field('Passphrase').value = passphrase;
   const first = button('Create key').click(), second = button('Create key').click();
   try { await until(() => gate.completed() > 0); }
   finally { gate.release(); await Promise.all([first, second]); }
@@ -348,7 +355,7 @@ test('voter key: a failed file read releases controls without installation and c
 });
 
 for (const confirmed of [false, true]) test(`voter key: ${confirmed ? 'confirmed' : 'cancelled'} clear during creation preserves lifecycle and releases controls`, async (t) => {
-  const storage = await boot(), gate = aesGate(t); field('Passphrase').value = passphrase;
+  const storage = await boot(), gate = aesGate(t); await chooseCreate(); field('Passphrase').value = passphrase;
   const action = button('Create key').click();
   try {
     await until(() => gate.completed() === 1); assertBusy(true);

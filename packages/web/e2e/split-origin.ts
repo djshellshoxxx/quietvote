@@ -201,6 +201,7 @@ test('split-origin configuration routes enrollment, live recovery, ballot, recei
     await page.getByRole('button', { name: 'Import organizer key', exact: true }).click();
     await page.getByText('Organizer public key (hex)', { exact: true }).waitFor();
     await page.getByLabel('Name of decision', { exact: true }).fill('Split-origin publication');
+    await page.getByLabel('Voting method', { exact: true }).selectOption('yes-no');
     await page.getByLabel('Question', { exact: true }).fill('Adopt the plan?');
     await page.getByLabel('Voting opens', { exact: true }).fill('2027-03-01T08:00');
     await page.getByLabel('Voting closes', { exact: true }).fill('2027-03-14T17:00');
