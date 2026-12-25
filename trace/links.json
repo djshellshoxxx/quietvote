@@ -3458,7 +3458,7 @@
     "packages/server/test/doctor.test.ts"
    ],
    "note": "Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure).",
-   "reviewedHash": "abb412be9cd805da"
+   "reviewedHash": "798fb4122dca8a72"
   },
   "QV-12-REQ-002": {
    "status": "partial",
@@ -5095,10 +5095,15 @@
    "reviewedHash": "e65777f8220b2f7b"
   },
   "QV-18-REQ-024": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "No witness server command in packages/cli or elsewhere.",
+   "status": "implemented_tested",
+   "impl": [
+    "packages/cli/src/cmd-witness.ts",
+    "packages/server/src/witness.ts"
+   ],
+   "tests": [
+    "packages/server/test/witness.test.ts"
+   ],
+   "note": "POSIX only; plain HTTP behind a TLS proxy; no auto-enrolment; a rolled-back state directory is not detectable.",
    "reviewedHash": "ec3794d5786bbf61"
   },
   "QV-18-REQ-025": {
@@ -5643,10 +5648,14 @@
    "reviewedHash": "f8917c5a0b3e1167"
   },
   "QV-19-REQ-033": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "Not done (NOTES: /verify-client not done); asset-manifest.json exists as input.",
+   "status": "partial",
+   "impl": [
+    "packages/cli/src/cmd-verify-client.ts"
+   ],
+   "tests": [
+    "packages/cli/test/verify-client.test.ts"
+   ],
+   "note": "Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys).",
    "reviewedHash": "340dc14b8763db99"
   },
   "QV-19-REQ-034": {
@@ -6522,15 +6531,17 @@
    "status": "partial",
    "impl": [
     "packages/server/src/app.ts",
+    "packages/server/src/audit-schema.ts",
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
+    "packages/server/test/audit-schema.test.ts",
     "packages/server/test/negative.test.ts",
     "packages/server/test/privacy-markers.test.ts",
     "packages/server/test/req-never-stored.test.ts"
    ],
-   "note": "Missing: no audit-schema command. Buildable now.",
-   "reviewedHash": "66f1c2623db86937"
+   "note": "audit-schema checks column names and classes, not contents. Missing: one content scan over every forbidden class, trustee secrets included. Buildable now.",
+   "reviewedHash": "37e5875730056e24"
   },
   "QV-28-REQ-007": {
    "status": "implemented_tested",
@@ -6679,8 +6690,8 @@
    "tests": [
     "packages/server/test/rebuild.test.ts"
    ],
-   "note": "Missing: the command is qv-server rebuild-projections and only compares, it does not repair. Needs an owner decision (command name and repair behaviour).",
-   "reviewedHash": "15ecd9dc0a6ccd93"
+   "note": "Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour).",
+   "reviewedHash": "457d7134f84c1727"
   },
   "QV-28-REQ-018": {
    "status": "implemented_tested",
