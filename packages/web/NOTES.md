@@ -587,3 +587,9 @@ notices; open or closed still comes from the log. A device that has not cast has
 "Run verifier self-test" passes only if exactly the sample's named checks fail, and lists them in
 its own region with no verdict heading. The app's `/verify` view does not offer it: the sample
 would cost about 12 kB of the app's script budget.
+
+## Display collation (QV-13-REQ-072)
+
+`displayOrder` sorts by the viewer's locale the lists that carry no authored order: an
+organization's elections, the winners sentence and the language menu. Ballot options, contests,
+trustees and result tables keep the manifest's order; anything signed or hashed stays byte order.

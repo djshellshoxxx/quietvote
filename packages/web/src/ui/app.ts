@@ -40,6 +40,7 @@ import { canShowResults, parseAuthorKeyInput, verificationSummary, verifyLoadedE
 import { LockTimer } from '../key/lock.ts';
 import { ballotCodeDisplay, electionIdOf, sameElectionId, spokenForm } from '../util/crockford.ts';
 import { b64uDecode, b64uEncode } from '../util/hex.ts';
+import { displayOrder } from './display-order.ts';
 import { Announcer, add, clear, h, nextId, type Child } from './dom.ts';
 import { inviteRows } from './invites.ts';
 import { buildHeader } from './shell.ts';
@@ -1382,7 +1383,7 @@ export function startApp(env: AppEnv): void {
                 h('tbody', {}, ...opts.map((o) => h('tr', {}, h('th', { scope: 'row' }, userText(label(o.id))), h('td', {}, String(o.T), optionDisclosure(o.T, report.counts.counted, tr)))))),
               h('p', {}, t('qv.results.summary', { text })), h('p', {}, t('qv.results.participation', { count: res.participation })),
               h('p', {}, t('qv.results.quorum', { met: String(res.quorum_met) })),
-              h('p', {}, res.outcome.kind === 'winners' ? t('qv.results.outcome.winners', { names: winners.map(label) }) : t(`qv.results.outcome.${res.outcome.kind}` as MessageKey)));
+              h('p', {}, res.outcome.kind === 'winners' ? t('qv.results.outcome.winners', { names: displayOrder(winners.map(label), (name) => name, tr.locale) }) : t(`qv.results.outcome.${res.outcome.kind}` as MessageKey)));
           });
         };
         add(out, [...reportContent(report), smallRollDisclosure(ctx.rollSize, tr), ...sections(), h('details', {}, h('summary', {}, t('qv.results.how')), h('p', {}, t('qv.results.howBody')), link('/verify', t('qv.nav.verify')))]);
@@ -1660,7 +1661,7 @@ export function startApp(env: AppEnv): void {
     }
   };
   const languageSelect = h('select', { onchange: (e: Event) => { void changeLanguage(e.currentTarget as HTMLSelectElement); } },
-    ...availableLocales.map((l) => h('option', { value: l.tag }, l.autonym)));
+    ...displayOrder(availableLocales, (l) => l.autonym, locale).map((l) => h('option', { value: l.tag }, l.autonym)));
   (languageSelect as HTMLSelectElement).value = locale;
   const languagePicker = availableLocales.length > 1 ? h('p', { class: 'language-picker' }, h('label', {}, t('qv.shell.language'), ' ', languageSelect)) : null;
   const header = buildHeader([t('qv.banner.experimental'), t('qv.banner.demo')], h('p', { class: 'brand' }, t('qv.app.name')), nav, languagePicker);
