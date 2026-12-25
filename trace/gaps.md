@@ -110,7 +110,6 @@
 | QV-08-REQ-030 | `partial` | Missing: restore takes a minimum backup, not an expected tree head, and has no --accept-rollback or rollback notice. Buildable now. |
 | QV-09-REQ-001 | `partial` | Missing: request and response bodies are not validated against section 11 schemas, there are no schema-generated contract tests and routes beyond sections 6-10 exist. Buildable now. |
 | QV-09-REQ-002 | `partial` | Missing: OpenAPI is generated from the route table, not from schemas in packages/protocol/schemas (none exist), and bodies are not described. Buildable now. |
-| QV-09-REQ-006 | `not_implemented` | Superseded by approval: QV-ADR-027 (D-84, N-20) makes QV-Sig the sole organizer/admin auth; no /auth/* routes. The QV-09 text amendment is not written. |
 | QV-09-REQ-012 | `partial` | Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket). Owner item 27. |
 | QV-09-REQ-015 | `partial` | Missing: the approved export-acknowledged and 30-day grace preconditions are not enforced (N-32b). Buildable now. |
 | QV-09-REQ-017 | `partial` | Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay). Owner item 44. |
@@ -191,7 +190,6 @@
 | QV-17-REQ-012 | `partial` | Missing: no dice-entropy mixing and no test that extra input only adds. Buildable now. |
 | QV-17-REQ-015 | `partial` | Missing: the server needs only t key confirmations, not all qualified trustees, and the word comparison is optional. Buildable now. |
 | QV-17-REQ-016 | `partial` | Missing: keycheck is trustee-local, not a log entry, so neither server nor verifier enforces t valid keychecks. Needs a protocol change. |
-| QV-17-REQ-021 | `partial` | Missing: age-style format only, no age interoperability, X25519 or hardware recipients. QV-ADR-027 N-28 option C keeps it and defers real age; the REQ-021 wording amendment is not written (no owner item). |
 | QV-17-REQ-051 | `partial` | Missing: the server rejects trustee_compromise_report entries, the verifier ignores them and nothing displays them. Needs a protocol change. |
 | QV-17-REQ-052 | `partial` | Missing: ceremony_abort is terminal on the server, so no restart under a new ceremony_id. Needs a protocol change. |
 | QV-17-REQ-060 | `partial` | Missing: no human-readable summary and no scribe or witness signing command. Buildable now. |
