@@ -54,6 +54,8 @@ Reply with numbers and letters, for example `1a 2b 3a`. Ordered by what matters 
 | 44 | Amend the specs to match the code on these small points? | a | - |
 | 45 | Review the older unconfirmed defaults in a separate sitting? | a | - |
 | 46 | Keep "post the test ballot" ticked in advance? | b | - |
+| 47 | After a crash, may the server start again without a person? | a | - |
+| 48 | May an invalidated election ever be deleted? | b | - |
 
 ## 1. Extra field in a result file
 
@@ -527,3 +529,24 @@ Keep "post the test ballot" ticked in advance? A voter can turn a sealed ballot 
 
 **Recommend b**: it keeps the public test record and nothing is chosen for the voter in advance.  
 Unblocks: QV-10-REQ-024, OD-A8-1. Size S.
+
+## 47. Restart after a crash
+
+Let the server start again on its own after a crash? It never takes over a leftover data lock, so an automatic restart fails until a person removes the lock. Two servers on one data folder could sign two histories of one election. Options and limits are in [LOCK-AFTER-CRASH-OPTIONS.md](LOCK-AFTER-CRASH-OPTIONS.md).
+
+- a) Keep refusing, and add a start flag that names the one leftover lock to remove.
+- b) Add automatic takeover as a setting for one machine with a local disk, off by default.
+- c) Leave it as it is.
+
+**Recommend a**: a person confirms that no other server runs, and nothing is taken over by mistake.  
+Unblocks: unattended restart (option b only). Size S for a, M for b.
+
+## 48. Deleting an invalidated election
+
+May an invalidated election be deleted? QV-28 section 11.2 allows deletion of archived, cancelled, aborted and imported elections after an export. It does not name invalidated ones, so the server keeps them forever.
+
+- a) Keep them forever.
+- b) Same rule as the others: a recorded export, then an acknowledgement or 30 days after notice.
+
+**Recommend b**: the public record is exported first, and personal data is not kept without end.  
+Unblocks: QV-28-REQ-013 for that state. Size S.
