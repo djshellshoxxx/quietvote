@@ -228,7 +228,8 @@
      "deferred_out_of_v1": 3,
      "process": 1,
      "external": 3,
-     "partial": 2
+     "not_implemented": 1,
+     "partial": 1
     }
    },
    {
@@ -322,8 +323,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 8,
+     "partial": 7,
      "blocked_decision": 1,
+     "not_implemented": 1,
      "implemented_tested": 2,
      "process": 1
     }
@@ -514,10 +516,10 @@
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 319,
+    "partial": 317,
     "implemented_tested": 216,
     "process": 36,
-    "not_implemented": 80,
+    "not_implemented": 82,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -721,10 +723,11 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
+    "packages/protocol/src/group-policy-draft.ts",
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [],
-   "note": "Missing: no single-steward (single coordinator key) warning on the organizer or election pages. Buildable now."
+   "note": "Missing: no persistent warning on steward or election pages; only the offline group-policy draft validator warns (W-SINGLE-STEWARD). Buildable now."
   },
   {
    "id": "QV-02-REQ-005",
@@ -7157,14 +7160,14 @@
    "file": "docs/14-business-sustainability.md",
    "line": 115,
    "priority": "Must",
-   "status": "partial",
+   "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     ".github/PULL_REQUEST_TEMPLATE.md"
    ],
    "tests": [],
-   "note": "Missing: the PR template has no telemetry or data-collection item and nothing checks it. Buildable now."
+   "note": "The PR template has no telemetry or data-collection item and nothing checks for an ADR or privacy review. Buildable now."
   },
   {
    "id": "QV-14-REQ-008",
@@ -9746,14 +9749,14 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 455,
    "priority": "Must",
-   "status": "partial",
+   "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "scripts/lint-claims.mjs"
    ],
    "tests": [],
-   "note": "Missing: the claims lint takes no property status and does not block. Buildable now."
+   "note": "No property status is computed and the claims lint takes none; the existing phrase lint is a different rule and does not block. Buildable now."
   },
   {
    "id": "QV-24-REQ-008",

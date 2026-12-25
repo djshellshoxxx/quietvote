@@ -129,10 +129,11 @@
   "QV-02-REQ-004": {
    "status": "partial",
    "impl": [
-    "packages/protocol/src/manifest.ts"
+    "packages/protocol/src/manifest.ts",
+    "packages/protocol/src/group-policy-draft.ts"
    ],
    "tests": [],
-   "note": "Missing: no single-steward (single coordinator key) warning on the organizer or election pages. Buildable now.",
+   "note": "Missing: no persistent warning on steward or election pages; only the offline group-policy draft validator warns (W-SINGLE-STEWARD). Buildable now.",
    "reviewedHash": "31fdf51b78d22570"
   },
   "QV-02-REQ-005": {
@@ -4271,12 +4272,12 @@
    "reviewedHash": "f1d04f2101aac72c"
   },
   "QV-14-REQ-007": {
-   "status": "partial",
+   "status": "not_implemented",
    "impl": [
     ".github/PULL_REQUEST_TEMPLATE.md"
    ],
    "tests": [],
-   "note": "Missing: the PR template has no telemetry or data-collection item and nothing checks it. Buildable now.",
+   "note": "The PR template has no telemetry or data-collection item and nothing checks for an ADR or privacy review. Buildable now.",
    "reviewedHash": "919885075ef2ea94"
   },
   "QV-14-REQ-008": {
@@ -5942,12 +5943,12 @@
    "reviewedHash": "e23ce03bc3d8772f"
   },
   "QV-24-REQ-007": {
-   "status": "partial",
+   "status": "not_implemented",
    "impl": [
     "scripts/lint-claims.mjs"
    ],
    "tests": [],
-   "note": "Missing: the claims lint takes no property status and does not block. Buildable now.",
+   "note": "No property status is computed and the claims lint takes none; the existing phrase lint is a different rule and does not block. Buildable now.",
    "reviewedHash": "fa8f81cefc15235b"
   },
   "QV-24-REQ-008": {

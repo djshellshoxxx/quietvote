@@ -12,7 +12,7 @@
 | QV-01-REQ-005 | `partial` | Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy). |
 | QV-02-REQ-001 | `partial` | Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1). |
 | QV-02-REQ-002 | `partial` | Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1). |
-| QV-02-REQ-004 | `partial` | Missing: no single-steward (single coordinator key) warning on the organizer or election pages. Buildable now. |
+| QV-02-REQ-004 | `partial` | Missing: no persistent warning on steward or election pages; only the offline group-policy draft validator warns (W-SINGLE-STEWARD). Buildable now. |
 | QV-02-REQ-005 | `not_implemented` | Signed rule versions exist offline, but no election manifest is bound to them. Needs an owner decision (Governance v1). |
 | QV-02-REQ-012 | `partial` | Missing: no steward-approval setting (auto only) and registrations are not log entries, so enrollment state changes are not logged with actor and time. Needs a protocol change. |
 | QV-02-REQ-013 | `partial` | Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1). |
@@ -184,7 +184,7 @@
 | QV-13-REQ-093 | `not_implemented` | Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now. |
 | QV-13-REQ-094 | `partial` | Missing: no final-minute polite and 10-second assertive announcement. Buildable now. |
 | QV-13-REQ-097 | `partial` | Missing: the ISO date is not always shown as secondary text and there is no snapshot test. Buildable now. |
-| QV-14-REQ-007 | `partial` | Missing: the PR template has no telemetry or data-collection item and nothing checks it. Buildable now. |
+| QV-14-REQ-007 | `not_implemented` | The PR template has no telemetry or data-collection item and nothing checks for an ADR or privacy review. Buildable now. |
 | QV-14-REQ-009 | `partial` | Missing: funding terms cannot be shown by a test; code and contracts are scanned. Needs an external party (maintainer review of funding terms). |
 | QV-16-REQ-020 | `partial` | Missing: not every Appendix C check has a failing artifact with its code, V13 is absent and Python parity is open. Needs an owner decision (D-92..D-96). |
 | QV-16-REQ-021 | `partial` | Missing: no lint forbids other crypto imports across all packages (server uses node:crypto). Buildable now. |
@@ -236,7 +236,7 @@
 | QV-24-REQ-004 | `partial` | Missing: no check rejects a new test without a requirement reference. Needs an owner decision (annotation form @verifies or @covers). |
 | QV-24-REQ-005 | `blocked_decision` | No release script; N-23c (report-only vs blocking Must gate) undecided or unrecorded as approved. |
 | QV-24-REQ-006 | `partial` | Missing: approver authenticity is not checked and no release evidence or release-note listing exists. Buildable now. |
-| QV-24-REQ-007 | `partial` | Missing: the claims lint takes no property status and does not block. Buildable now. |
+| QV-24-REQ-007 | `not_implemented` | No property status is computed and the claims lint takes none; the existing phrase lint is a different rule and does not block. Buildable now. |
 | QV-24-REQ-009 | `partial` | Missing: docs/24 has no generated regions; trace output and matrix are deterministic. Buildable now. |
 | QV-24-REQ-010 | `partial` | Missing: no bundle is produced or pinned. Needs an external party (a release candidate and release manifest). |
 | QV-25-REQ-001 | `not_implemented` | Most files under packages/*/src lack SPDX headers and there is no REUSE lint. Needs an owner decision (licensing). |
