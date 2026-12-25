@@ -112,7 +112,12 @@ export async function verifierHtml(): Promise<{ html: string; scriptHash: string
       b.onResolve({ filter: /catalogs\/(es|fr|de|pt-BR|ar)\.ts$/ }, () => ({ path: resolve('src/i18n/catalogs/verifier-stub.ts') }));
     },
   };
-  const r = await esbuild({ ...common, format: 'iife', entryPoints: ['src/verifier/page.ts'], outdir: 'out', plugins: [stubCatalogs] });
+  // QV-10-REQ-014: the verifier package's known-bad election, carried inside the offline page.
+  const corpus = JSON.parse(readFileSync(join(PKG, '..', 'verifier', 'canary', 'corpus.json'), 'utf8')) as { canaries: { id: string; bundle: unknown; expect: { failed_checks: string[] } }[] };
+  const sample = corpus.canaries.find((c) => c.id === 'canary-election');
+  if (!sample) throw new Error('the verifier canary corpus has no canary-election sample');
+  const define = { ...common.define, QV_CANARY: JSON.stringify({ bundle: sample.bundle, failed: [...sample.expect.failed_checks].sort() }) };
+  const r = await esbuild({ ...common, define, format: 'iife', entryPoints: ['src/verifier/page.ts'], outdir: 'out', plugins: [stubCatalogs] });
   const js = new TextDecoder().decode(r.outputFiles![0]!.contents).replace(/<\/script/gi, '<\\/script').replace(/<script/gi, (m) => `<\\x73${m.slice(2)}`).replace(/<!--/g, '<\\x21--');
   const css = 'body{font:1.1rem/1.6 system-ui,sans-serif;max-inline-size:44rem;margin:1rem auto;padding-inline:16px;background:#fff;color:#14213d}@media(prefers-color-scheme:dark){body{background:#10151f;color:#eef2f8}}label{display:block;font-weight:600;margin-block-start:1rem}input,textarea,button{font:inherit;min-block-size:44px}:focus-visible{outline:3px solid #b45309;outline-offset:2px}.sr{position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px}';
   const sh = `sha256-${hashOf('sha256', js, 'base64')}`;
@@ -126,7 +131,7 @@ export async function verifierHtml(): Promise<{ html: string; scriptHash: string
 <label for="file">Election bundle file (JSON)</label><input id="file" type="file" accept="application/json">
 <label for="anchor">Election ID you were told (from your organizer, not from this page)</label><input id="anchor" type="text" autocomplete="off" spellcheck="false">
 <label for="author-keys">Additional public signing keys (optional)</label><p id="author-keys-help">Use keys obtained separately from a trusted source. Enter up to 32 keys, one per line, each with 64 lower-case hexadecimal digits.</p><textarea id="author-keys" rows="3" maxlength="2080" autocomplete="off" spellcheck="false" aria-describedby="author-keys-help"></textarea>
-<p><button id="run" type="button">Run checks</button> <button id="cancel" type="button" disabled>Cancel verification</button></p><progress id="progress" aria-label="Verification work in current stage" max="1" value="0" hidden></progress><p id="progress-detail"></p><div id="out" aria-busy="false"></div><div id="live" class="sr" role="status" aria-live="polite"></div></main>
+<p><button id="run" type="button">Run checks</button> <button id="cancel" type="button" disabled>Cancel verification</button></p><progress id="progress" aria-label="Verification work in current stage" max="1" value="0" hidden></progress><p id="progress-detail"></p><div id="out" aria-busy="false"></div><p><button id="self-test" type="button">${esc(EN['qv.verify.selfTest'].message)}</button></p><div id="self-test-out"></div><div id="live" class="sr" role="status" aria-live="polite"></div></main>
 <script>${js}</script></body></html>
 `;
   return { html, scriptHash: sh, styleHash: st, policy };

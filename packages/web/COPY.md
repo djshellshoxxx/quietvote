@@ -121,7 +121,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.pp.tooShort`: Use at least 12 characters, or 6 words from the word list.
 - `qv.key.pp.commonPattern`: That is easy to guess. Add more characters or use generated words.
 - `qv.key.pp.repetitive`: That repeats too much. Use more different characters or words.
-- `qv.key.pp.strength`: Estimated strength: about {bits} bits.
 - `qv.key.create`: Create key
 - `qv.key.unlock`: Unlock key
 - `qv.key.working`: Working. Your passphrase is being turned into a lock. This can take a few seconds.
@@ -454,7 +453,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.verify.status.pass`: passed
 - `qv.verify.status.fail`: failed
 - `qv.verify.status.not_run`: not run
-- `qv.verify.checks`: Checks
 - `qv.verify.findings`: Details
 - `qv.verify.jumpFail`: Jump to first failure
 - `qv.verify.download`: Download report (JSON)
@@ -532,8 +530,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.announce`: Election ID {id}. Send it to voters through a different channel from the invitation link.
 - `qv.org.open`: Open voting
 - `qv.org.close`: Close voting
-- `qv.org.opened`: Voting is open.
-- `qv.org.closed`: Voting is closed.
 - `qv.org.invites`: Create invitation links
 - `qv.org.inviteCount`: How many invitations
 - `qv.org.inviteCopy`: Copy invitation link {n}
@@ -541,8 +537,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.dashboard`: Dashboard
 - `qv.org.ballotsReceived`: Valid ballots received: {count}
 - `qv.org.boardAge`: Last signed record update: {when}
-- `qv.org.noPeekButton`: There is no way to view ballots here.
-- `qv.org.draftSaved`: Draft saved on this device only.
 - `qv.org.dstGap`: That local time does not exist in {zone}. Try {suggestion}.
 - `qv.org.dstFold`: That local time happens twice in {zone}. Choose the offset: {offsets, list}.
 - `qv.org.instant`: This is {utc} in UTC.
@@ -558,7 +552,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.published`: Election published. Its ID is {id}.
 - `qv.org.publishInvites`: Invitation links are shown once. Save them before you leave this page.
 - `qv.org.trusteeFormat`: name, signing key hex
-- `qv.org.logPublicKeyLabel`: Log public key (hex)
 - `qv.org.invalidDate`: invalid date
 - `qv.org.organizationName`: Organization name
 - `qv.org.keyFile`: Organizer key file
@@ -645,7 +638,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.help.howVerifierBody`: Use at least two independent verifiers, download them from a source other than the election server, and compare their hashes with the signed release manifest.
 - `qv.help.about`: About this client
 - `qv.help.aboutBody` **[normative]**: The checks that protect this page (integrity hashes and a strict content policy) defend against partial compromise such as a damaged cache or mirror. They do not protect against a server that sends both the page and its hashes. Hosting the page on a different server from the election, and checking releases yourself, are the real defences.
-- `qv.help.versionSkew`: This election uses protocol {protocol}, which this client does not support.
 - `qv.help.translating`: Your browser appears to be translating this page. Translation tools may send what you see here to another company. Turn translation off for this page or use {language} in the language menu.
 - `qv.help.clockOff`: Your device clock is {delta, plural, one {# second} other {# seconds}} off.
 

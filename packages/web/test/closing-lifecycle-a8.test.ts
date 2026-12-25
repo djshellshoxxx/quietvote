@@ -79,3 +79,19 @@ test('no closing notice is scheduled on a locked vote view', async () => {
   await moveTo(close - 9_000);
   assert.equal(writesOf('polite') + writesOf('urgent'), 0);
 });
+
+// @verifies QV-13-REQ-093
+test('a verified receipt an hour ahead of the device warns the voter and moves the closing notices to board time', async () => {
+  const ballot = await startVoterBallot('a8-closing-skew', undefined, { startBeforeCloseMs: minutes(120) });
+  const close = Date.parse(ballot.sim.manifest.voting_close);
+  ballot.board.sequencedAt = () => Math.floor(dom.now / 1000) + 3600;
+  button('Review my choices').click(); button('Seal my ballot').click();
+  await until(() => root.find((element) => element.id === 'cast-btn' && !element.disabled).length === 1, 'sealed ballot');
+  button('Send my vote').click();
+  await until(() => root.textContent.includes('Your device clock is'), 'clock warning');
+  await navigate(`/e/${ballot.apiId}/rules`); await navigate(`/e/${ballot.apiId}/vote`);
+  await until(() => hasButton('Review my choices'), 'ballot again');
+  const before = writesOf('polite');
+  await moveTo(close - 3_600_000 - 59_000);
+  assert.equal(writesOf('polite'), before + 1, '60 seconds before the close by the board, an hour earlier by the device');
+});

@@ -59,6 +59,17 @@ export function verifyAppendResult(res: AppendResult, expect: { origin: string; 
   return { outcome: 'ACCEPTED_RECORDED', seq: r.value.seq, treeSize: v.value.treeSize, ...(r.value.inclusion ? { checkpointNote: r.value.inclusion.checkpointNote } : {}) };
 }
 
+/**
+ * Seconds to add to the device clock where it is certainly wrong (positive: device behind), or undefined within 60 s (QV-13-REQ-093). `sequencedAt` is the
+ * board's time from a receipt whose signature has been checked. The board sequenced the entry after the device signed it
+ * (`signedAt`) and before the answer arrived (`receivedAt`), so it bounds the offset from both sides; an older signed time,
+ * such as a quiet board's last record, would not. For display only: the client never decides from it whether voting is open.
+ */
+export function clockOffBy(signedAt: number, sequencedAt: number, receivedAt: number): number | undefined {
+  if (sequencedAt - receivedAt > 60) return sequencedAt - receivedAt;
+  return signedAt - sequencedAt > 60 ? sequencedAt - signedAt : undefined;
+}
+
 /** Compares a fresh head to the pinned one: rollback and fork are distinct alarms. Pure given the consistency proof. */
 export function checkHeadAgainstPin(cp: Checkpoint, pinned: Checkpoint | undefined, proof: readonly Uint8Array[] | undefined): void {
   if (pinned === undefined) return;

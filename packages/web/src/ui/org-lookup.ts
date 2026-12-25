@@ -2,6 +2,7 @@
 import type { ApiClient } from '../api/client.ts';
 import { inspectOrganization } from '../flow/org.ts';
 import type { MessageKey, Translator } from '../i18n/index.ts';
+import { displayOrder } from './display-order.ts';
 import { add, clear, h, nextId, type Announcer } from './dom.ts';
 import { button, labelled, passwordInput } from './form.ts';
 
@@ -27,7 +28,7 @@ export function organizationLookup(d: {
       const found = `${org.name} (${org.elections.length})`;
       clear(out);
       add(out, [h('p', {}, found),
-        h('ul', {}, ...org.elections.map((e) => h('li', {}, d.electionLink(e.election_id, e.title), ' ', h('code', {}, e.state)))),
+        h('ul', {}, ...displayOrder(org.elections, (e) => e.title, d.tr.locale).map((e) => h('li', {}, d.electionLink(e.election_id, e.title), ' ', h('code', {}, e.state)))),
         org.more ? h('p', { class: 'hint' }, t('qv.console.org.more')) : null]);
       d.say.say(found);
     } catch (e) {
