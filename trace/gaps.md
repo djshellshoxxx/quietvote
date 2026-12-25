@@ -116,7 +116,7 @@
 | QV-09-REQ-012 | `partial` | Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket). |
 | QV-09-REQ-015 | `partial` | Missing: the approved export-acknowledged and 30-day grace preconditions are not enforced (N-32b). Buildable now. |
 | QV-09-REQ-017 | `partial` | Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay). |
-| QV-10-REQ-001 | `partial` | Missing: no single screen lists all fields with a test-id assertion, and the election zone is not passed to the time formatter. Buildable now. |
+| QV-10-REQ-001 | `partial` | Missing: no single screen lists all fields with a test-id assertion, and the election zone cannot be shown (no manifest field). Needs an owner decision (B3-27 display zone). |
 | QV-10-REQ-002 | `partial` | Missing: no test drives first entry or one-action reach from every voter screen. Buildable now. |
 | QV-10-REQ-003 | `partial` | Missing: no test that every shown data item says who can see it; comprehension study needs people. Buildable now. |
 | QV-10-REQ-004 | `partial` | Missing: no corrected-copy action and no e2e asserting edit controls are absent after the ceremony. Buildable now. |
@@ -127,7 +127,7 @@
 | QV-10-REQ-011 | `partial` | Missing: no persistent shared-device toggle; clear-device is tested. Buildable now. |
 | QV-10-REQ-017 | `partial` | Missing: invitation and list views and the after-tally state are not checked for ballot-to-voter mapping. Buildable now. |
 | QV-10-REQ-018 | `partial` | Missing: no test that the no-partial-tally statement is shown or that the trustee tool shows the freeze entry as prerequisite. Buildable now. |
-| QV-10-REQ-019 | `partial` | Missing: the app passes no election zone (dual zone not shown) and there is no closing-race announcement. Buildable now. |
+| QV-10-REQ-019 | `partial` | Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone). |
 | QV-10-REQ-021 | `partial` | Missing: the passphrase warning copy of section 7.3 is only partly present. Buildable now. |
 | QV-10-REQ-024 | `partial` | Missing: no design review record, and the "post the test record" checkbox is pre-checked. Buildable now. |
 | QV-10-REQ-026 | `not_implemented` | No display-name policy; the manifest has no field for it. Needs a protocol change. |
@@ -152,39 +152,38 @@
 | QV-12-REQ-005 | `partial` | Missing: backups are not encrypted to an operator-held offline key. Buildable now. |
 | QV-12-REQ-006 | `partial` | Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy). |
 | QV-12-REQ-011 | `partial` | Missing: no ballot-reject spike, certificate expiry or clock offset metric or alert. Buildable now. |
-| QV-13-REQ-002 | `partial` | Landmarks/heading checks on 3 pages only; SPA needs JS for every page; only a noscript notice exists. |
-| QV-13-REQ-004 | `partial` | Chart verified; status/pass-fail/error icons+text not audited across election views; no browser check. |
-| QV-13-REQ-006 | `partial` | Dark/forced-colors/high-contrast checked on ordinary pages; reduced-motion and prefers-contrast not asserted; no visual regression. |
-| QV-13-REQ-008 | `partial` | Static scan of client and server sources for challenges; timed tests and the abuse-control methods are not checked. |
-| QV-13-REQ-009 | `partial` | html lang set; election-authored text not marked with own lang (manifest has no language maps). |
-| QV-13-REQ-010 | `partial` | Options are text-only; explicit per-option required-text validation message not verified. |
-| QV-13-REQ-022 | `partial` | Progress and sealedAnnounce exist; focus goes to Cast button not code heading; progress indeterminate. |
-| QV-13-REQ-023 | `partial` | Ballot code is spelled by group in the accessibility tree and Copy is announced; the organizer public key is not spelled by group, and no real screen reader was used. |
-| QV-13-REQ-030 | `partial` | Covered for Home/Help only; election views and dialogs not checked; focus-not-obscured and 2px size not asserted. |
-| QV-13-REQ-031 | `partial` | No single printable key changes the checked screen; other screens are not covered. |
-| QV-13-REQ-032 | `partial` | Label-in-name, no draggable control and no down-event trigger on the journey screens only. |
-| QV-13-REQ-033 | `partial` | Ordinary pages checked; 320px only on spoil-shares journey; text-spacing override (1.4.12) not tested. |
-| QV-13-REQ-034 | `partial` | Computed contrast checked on ordinary pages; non-text contrast of borders not covered; election pages excluded. |
-| QV-13-REQ-035 | `partial` | Both orientations and passphrase autocomplete checked on the journey screens only; other identity fields are not. |
+| QV-13-REQ-002 | `partial` | Missing: read-only pages need JavaScript and accessibility-tree checks cover three pages only. Buildable now. |
+| QV-13-REQ-004 | `partial` | Missing: no audit that every state, pass/fail and error carries text and an icon, not colour alone. Buildable now. |
+| QV-13-REQ-006 | `partial` | Missing: reduced motion and prefers-contrast are not asserted and there is no visual regression across modes. Buildable now. |
+| QV-13-REQ-008 | `partial` | Missing: timed tests and abuse-control methods are not covered by the static scan. Buildable now. |
+| QV-13-REQ-009 | `partial` | Missing: election-authored text carries no language (the manifest has no language maps). Needs a protocol change. |
+| QV-13-REQ-010 | `partial` | Missing: no test of an explicit required-text message for each option. Buildable now. |
+| QV-13-REQ-022 | `partial` | Missing: focus goes to the Cast button, not the code heading, after sealing. Buildable now. |
+| QV-13-REQ-023 | `partial` | Missing: the organizer key is not spelled by group and no real screen reader was used. Needs hardware or a measurement. |
+| QV-13-REQ-030 | `partial` | Missing: election views and dialogs are not checked; focus-not-obscured and 2 px indicator are not asserted. Buildable now. |
+| QV-13-REQ-031 | `partial` | Missing: screens other than the checked one are not covered. Buildable now. |
+| QV-13-REQ-032 | `partial` | Missing: only journey screens are checked. Buildable now. |
+| QV-13-REQ-033 | `partial` | Missing: the text-spacing override is not tested and 320 px covers one journey. Buildable now. |
+| QV-13-REQ-034 | `partial` | Missing: non-text contrast and election pages are not checked. Buildable now. |
+| QV-13-REQ-035 | `partial` | Missing: identity fields beyond the passphrase are not checked for autocomplete tokens. Buildable now. |
 | QV-13-REQ-038 | `implemented_untested` | No video shipped; nothing to test. |
-| QV-13-REQ-040 | `partial` | Only a noscript notice; read-only pages (results, receipts) need JS; no no-JS e2e. |
-| QV-13-REQ-041 | `partial` | JS gzip budgets tested (190.9 KiB); total transfer and per-catalog 20 kB not asserted from network trace. |
-| QV-13-REQ-044 | `partial` | An independent ES2015 bootstrap checks required capabilities before activating the integrity-pinned application module; refusal retains E-GEN-UNSUPPORTED and CLI guidance. Production scripts fit the ES2020 syntax floor. Capability and emitted-script tests cover these paths; the supported browser/version/device matrix and release-by-release Tor qualification remain outstanding. |
-| QV-13-REQ-047 | `partial` | CLI and verifier emit no colour or escape sequences (tested); no --no-color flag and no LANG localisation. |
-| QV-13-REQ-063 | `partial` | Client side tested; server-rendered Accept-Language path not implemented. Only en offered. |
+| QV-13-REQ-040 | `partial` | Missing: read-only pages do not work without JavaScript and there is no such test. Buildable now. |
+| QV-13-REQ-041 | `partial` | Missing: total first-visit transfer and the 20 kB per-catalog limit are not asserted; JS budget is tested. Buildable now. |
+| QV-13-REQ-044 | `partial` | Missing: the supported browser, version and device matrix and Tor Browser runs are not done. Needs hardware or a measurement. |
+| QV-13-REQ-047 | `partial` | Missing: no --no-color flag and no LANG localisation; output is already colour-free. Buildable now. |
+| QV-13-REQ-063 | `partial` | Missing: no server-rendered Accept-Language path; client precedence is tested. Buildable now. |
 | QV-13-REQ-066 | `not_implemented` | Manifest titles and options are single strings with no language maps. Needs a protocol change. |
-| QV-13-REQ-067 | `partial` | Catalog entries and translations are scanned against one fixture election text; runtime insertion of election data is not proven. |
-| QV-13-REQ-069 | `partial` | Exported files match across locales; the receipt holds the dash that the checkpoint note format requires, so it is not pure ASCII. |
-| QV-13-REQ-071 | `partial` | Home/Help only; election/vote layouts untested under expansion. |
+| QV-13-REQ-067 | `partial` | Missing: the runtime insertion of election data only as arguments is not proven. Buildable now. |
+| QV-13-REQ-069 | `partial` | Missing: the receipt contains the checkpoint note dash, so the export is not pure ASCII. Needs a protocol change. |
+| QV-13-REQ-071 | `partial` | Missing: election and vote layouts are not tested under text expansion. Buildable now. |
 | QV-13-REQ-073 | `not_implemented` | Roll import is hex keys only; there are no name fields to normalize. Needs an owner decision (whether names or labels are added). |
-| QV-13-REQ-081 | `partial` | Chart mirrored; no directional icons elsewhere verified; no visual test. |
-| QV-13-REQ-082 | `partial` | Authored text is isolated in bdi with bidi controls stripped, linted for selected element types in four UI files; no mixed-direction corpus across all screens. |
-| QV-13-REQ-090 | `partial` | Instants exist; no display_time_zone field in protocol manifest (grep); protocol change needs owner. |
-| QV-13-REQ-091 | `partial` | Helper correct and tested; overview passes viewer zone as election zone so zones are never distinct. |
-| QV-13-REQ-092 | `partial` | zonedLocalToUtc exists but create view uses datetime-local plus isoUtc in browser zone; gap/fold not surfaced. |
+| QV-13-REQ-081 | `partial` | Missing: no visual test and directional icons beyond the chart are unverified. Buildable now. |
+| QV-13-REQ-082 | `partial` | Missing: no mixed-direction corpus across all screens. Buildable now. |
+| QV-13-REQ-090 | `partial` | Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone). |
+| QV-13-REQ-091 | `partial` | Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone). |
 | QV-13-REQ-093 | `not_implemented` | Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now. |
-| QV-13-REQ-094 | `partial` | AFTER_CLOSE handled and tested; no final-minute polite announcement. |
-| QV-13-REQ-097 | `partial` | Intl used; ISO secondary date not always shown; no test. |
+| QV-13-REQ-094 | `partial` | Missing: no final-minute polite and 10-second assertive announcement. Buildable now. |
+| QV-13-REQ-097 | `partial` | Missing: the ISO date is not always shown as secondary text and there is no snapshot test. Buildable now. |
 | QV-14-REQ-007 | `partial` | PR template has no telemetry/data-collection item; no CI check. |
 | QV-14-REQ-009 | `partial` | Dependencies and contract files are scanned; funding terms are not something a test can show. |
 | QV-16-REQ-020 | `partial` | 22 mutants from 3-voter election; not one failing artifact per every C1 step; Python parity open (D-92..D-96); V13 absent. |

@@ -24,7 +24,7 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-10 | `docs/10-user-experience.md` | 27 | 23 | 21 | 6 | 28% | 2 | 0 |
 | QV-11 | `docs/11-testing-assurance.md` | 17 | 16 | 14 | 0 | 0% | 2 | 0 |
 | QV-12 | `docs/12-operations-administration.md` | 12 | 9 | 9 | 2 | 22% | 0 | 0 |
-| QV-13 | `docs/13-accessibility-localization.md` | 61 | 51 | 44 | 11 | 25% | 7 | 0 |
+| QV-13 | `docs/13-accessibility-localization.md` | 61 | 51 | 44 | 12 | 27% | 7 | 0 |
 | QV-14 | `docs/14-business-sustainability.md` | 9 | 5 | 2 | 0 | 0% | 3 | 0 |
 | QV-16 | `docs/16-crypto-protocol.md` | 25 | 23 | 23 | 20 | 86% | 0 | 0 |
 | QV-17 | `docs/17-key-ceremony-trustees.md` | 27 | 20 | 20 | 8 | 40% | 0 | 0 |
@@ -43,14 +43,14 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 3 | 33% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 199 | 37% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 200 | 37% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 321 |
-| `implemented_tested` | 215 |
+| `partial` | 320 |
+| `implemented_tested` | 216 |
 | `not_implemented` | 80 |
 | `process` | 36 |
 | `external` | 34 |

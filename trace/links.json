@@ -2973,7 +2973,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Missing: no single screen lists all fields with a test-id assertion, and the election zone is not passed to the time formatter. Buildable now.",
+   "note": "Missing: no single screen lists all fields with a test-id assertion, and the election zone cannot be shown (no manifest field). Needs an owner decision (B3-27 display zone).",
    "reviewedHash": "dda46e63dce5cf36"
   },
   "QV-10-REQ-002": {
@@ -3195,7 +3195,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Missing: the app passes no election zone (dual zone not shown) and there is no closing-race announcement. Buildable now.",
+   "note": "Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone).",
    "reviewedHash": "349f5ebe1c18da54"
   },
   "QV-10-REQ-020": {
@@ -3599,7 +3599,7 @@
    "tests": [
     "packages/web/e2e/a11y.ts"
    ],
-   "note": "Landmarks/heading checks on 3 pages only; SPA needs JS for every page; only a noscript notice exists.",
+   "note": "Missing: read-only pages need JavaScript and accessibility-tree checks cover three pages only. Buildable now.",
    "reviewedHash": "0c8bd5b256e33118"
   },
   "QV-13-REQ-003": {
@@ -3621,7 +3621,7 @@
    "tests": [
     "packages/web/test/charts.test.ts"
    ],
-   "note": "Chart verified; status/pass-fail/error icons+text not audited across election views; no browser check.",
+   "note": "Missing: no audit that every state, pass/fail and error carries text and an icon, not colour alone. Buildable now.",
    "reviewedHash": "a602e37292b63e43"
   },
   "QV-13-REQ-005": {
@@ -3645,7 +3645,7 @@
     "packages/web/e2e/a11y.ts",
     "packages/web/e2e/help.ts"
    ],
-   "note": "Dark/forced-colors/high-contrast checked on ordinary pages; reduced-motion and prefers-contrast not asserted; no visual regression.",
+   "note": "Missing: reduced motion and prefers-contrast are not asserted and there is no visual regression across modes. Buildable now.",
    "reviewedHash": "b6a01551c20f6998"
   },
   "QV-13-REQ-007": {
@@ -3667,7 +3667,7 @@
    "tests": [
     "packages/web/test/content-policy.test.ts"
    ],
-   "note": "Static scan of client and server sources for challenges; timed tests and the abuse-control methods are not checked.",
+   "note": "Missing: timed tests and abuse-control methods are not covered by the static scan. Buildable now.",
    "reviewedHash": "0d355a615ec700f0"
   },
   "QV-13-REQ-009": {
@@ -3678,7 +3678,7 @@
    "tests": [
     "packages/web/e2e/a11y.ts"
    ],
-   "note": "html lang set; election-authored text not marked with own lang (manifest has no language maps).",
+   "note": "Missing: election-authored text carries no language (the manifest has no language maps). Needs a protocol change.",
    "reviewedHash": "85a86007bfcc0988"
   },
   "QV-13-REQ-010": {
@@ -3689,7 +3689,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Options are text-only; explicit per-option required-text validation message not verified.",
+   "note": "Missing: no test of an explicit required-text message for each option. Buildable now.",
    "reviewedHash": "5bbb4d331b8e6b38"
   },
   "QV-13-REQ-020": {
@@ -3719,7 +3719,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Progress and sealedAnnounce exist; focus goes to Cast button not code heading; progress indeterminate.",
+   "note": "Missing: focus goes to the Cast button, not the code heading, after sealing. Buildable now.",
    "reviewedHash": "d60b2241a9b07bd2"
   },
   "QV-13-REQ-023": {
@@ -3730,7 +3730,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Ballot code is spelled by group in the accessibility tree and Copy is announced; the organizer public key is not spelled by group, and no real screen reader was used.",
+   "note": "Missing: the organizer key is not spelled by group and no real screen reader was used. Needs hardware or a measurement.",
    "reviewedHash": "254645625fdf953b"
   },
   "QV-13-REQ-024": {
@@ -3753,7 +3753,7 @@
    "tests": [
     "packages/web/e2e/a11y.ts"
    ],
-   "note": "Covered for Home/Help only; election views and dialogs not checked; focus-not-obscured and 2px size not asserted.",
+   "note": "Missing: election views and dialogs are not checked; focus-not-obscured and 2 px indicator are not asserted. Buildable now.",
    "reviewedHash": "e8348640de0c59b3"
   },
   "QV-13-REQ-031": {
@@ -3762,7 +3762,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "No single printable key changes the checked screen; other screens are not covered.",
+   "note": "Missing: screens other than the checked one are not covered. Buildable now.",
    "reviewedHash": "a20d7e24a0feba8b"
   },
   "QV-13-REQ-032": {
@@ -3773,7 +3773,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Label-in-name, no draggable control and no down-event trigger on the journey screens only.",
+   "note": "Missing: only journey screens are checked. Buildable now.",
    "reviewedHash": "45914e92fd6c1007"
   },
   "QV-13-REQ-033": {
@@ -3786,7 +3786,7 @@
     "packages/web/e2e/run.ts",
     "packages/web/e2e/spoil-shares.ts"
    ],
-   "note": "Ordinary pages checked; 320px only on spoil-shares journey; text-spacing override (1.4.12) not tested.",
+   "note": "Missing: the text-spacing override is not tested and 320 px covers one journey. Buildable now.",
    "reviewedHash": "28c95e3c1913d326"
   },
   "QV-13-REQ-034": {
@@ -3797,7 +3797,7 @@
    "tests": [
     "packages/web/e2e/a11y.ts"
    ],
-   "note": "Computed contrast checked on ordinary pages; non-text contrast of borders not covered; election pages excluded.",
+   "note": "Missing: non-text contrast and election pages are not checked. Buildable now.",
    "reviewedHash": "24c03e85701c5444"
   },
   "QV-13-REQ-035": {
@@ -3808,7 +3808,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Both orientations and passphrase autocomplete checked on the journey screens only; other identity fields are not.",
+   "note": "Missing: identity fields beyond the passphrase are not checked for autocomplete tokens. Buildable now.",
    "reviewedHash": "f56596ed0dfb5083"
   },
   "QV-13-REQ-036": {
@@ -3842,7 +3842,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Only a noscript notice; read-only pages (results, receipts) need JS; no no-JS e2e.",
+   "note": "Missing: read-only pages do not work without JavaScript and there is no such test. Buildable now.",
    "reviewedHash": "446a3415051b63db"
   },
   "QV-13-REQ-041": {
@@ -3854,7 +3854,7 @@
     "packages/web/test/app-precompile.test.ts",
     "packages/web/test/lazy.test.ts"
    ],
-   "note": "JS gzip budgets tested (190.9 KiB); total transfer and per-catalog 20 kB not asserted from network trace.",
+   "note": "Missing: total first-visit transfer and the 20 kB per-catalog limit are not asserted; JS budget is tested. Buildable now.",
    "reviewedHash": "f7a6ad627353a117"
   },
   "QV-13-REQ-042": {
@@ -3889,7 +3889,7 @@
     "packages/web/test/build.test.ts",
     "packages/web/e2e/browser-capabilities.ts"
    ],
-   "note": "An independent ES2015 bootstrap checks required capabilities before activating the integrity-pinned application module; refusal retains E-GEN-UNSUPPORTED and CLI guidance. Production scripts fit the ES2020 syntax floor. Capability and emitted-script tests cover these paths; the supported browser/version/device matrix and release-by-release Tor qualification remain outstanding.",
+   "note": "Missing: the supported browser, version and device matrix and Tor Browser runs are not done. Needs hardware or a measurement.",
    "reviewedHash": "1c2fc888ab90d566"
   },
   "QV-13-REQ-045": {
@@ -3914,7 +3914,7 @@
    "tests": [
     "packages/cli/test/plain-output.test.ts"
    ],
-   "note": "CLI and verifier emit no colour or escape sequences (tested); no --no-color flag and no LANG localisation.",
+   "note": "Missing: no --no-color flag and no LANG localisation; output is already colour-free. Buildable now.",
    "reviewedHash": "0fbe8d4f4441c7b4"
   },
   "QV-13-REQ-048": {
@@ -3986,7 +3986,7 @@
    "tests": [
     "packages/web/test/locale-preference.test.ts"
    ],
-   "note": "Client side tested; server-rendered Accept-Language path not implemented. Only en offered.",
+   "note": "Missing: no server-rendered Accept-Language path; client precedence is tested. Buildable now.",
    "reviewedHash": "6cf7d1ff554bdbb6"
   },
   "QV-13-REQ-064": {
@@ -4029,7 +4029,7 @@
     "packages/web/test/content-policy.test.ts",
     "packages/web/test/i18n-lint.test.ts"
    ],
-   "note": "Catalog entries and translations are scanned against one fixture election text; runtime insertion of election data is not proven.",
+   "note": "Missing: the runtime insertion of election data only as arguments is not proven. Buildable now.",
    "reviewedHash": "76b168d8072a971e"
   },
   "QV-13-REQ-068": {
@@ -4053,7 +4053,7 @@
     "packages/web/e2e/run.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Exported files match across locales; the receipt holds the dash that the checkpoint note format requires, so it is not pure ASCII.",
+   "note": "Missing: the receipt contains the checkpoint note dash, so the export is not pure ASCII. Needs a protocol change.",
    "reviewedHash": "0b861e94a8e615f5"
   },
   "QV-13-REQ-070": {
@@ -4074,7 +4074,7 @@
     "packages/web/e2e/a11y.ts",
     "packages/web/e2e/pseudo-locale-visual-ci.mjs"
    ],
-   "note": "Home/Help only; election/vote layouts untested under expansion.",
+   "note": "Missing: election and vote layouts are not tested under text expansion. Buildable now.",
    "reviewedHash": "69ad8d2585246a21"
   },
   "QV-13-REQ-072": {
@@ -4111,7 +4111,7 @@
    "tests": [
     "packages/web/test/charts.test.ts"
    ],
-   "note": "Chart mirrored; no directional icons elsewhere verified; no visual test.",
+   "note": "Missing: no visual test and directional icons beyond the chart are unverified. Buildable now.",
    "reviewedHash": "1b9b09a5f3f17c96"
   },
   "QV-13-REQ-082": {
@@ -4124,7 +4124,7 @@
     "packages/web/test/ui-logic.test.ts",
     "packages/web/test/user-text.test.ts"
    ],
-   "note": "Authored text is isolated in bdi with bidi controls stripped, linted for selected element types in four UI files; no mixed-direction corpus across all screens.",
+   "note": "Missing: no mixed-direction corpus across all screens. Buildable now.",
    "reviewedHash": "6feebddc88d20b2f"
   },
   "QV-13-REQ-083": {
@@ -4156,7 +4156,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Instants exist; no display_time_zone field in protocol manifest (grep); protocol change needs owner.",
+   "note": "Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone).",
    "reviewedHash": "b2f0b6a3e3ef117c"
   },
   "QV-13-REQ-091": {
@@ -4168,19 +4168,21 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Helper correct and tested; overview passes viewer zone as election zone so zones are never distinct.",
+   "note": "Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone).",
    "reviewedHash": "105c07826f33d066"
   },
   "QV-13-REQ-092": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/src/i18n/datetime.ts",
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/test/ui-logic.test.ts"
+    "packages/web/test/ui-logic.test.ts",
+    "packages/web/test/organizer-timezone.test.ts",
+    "packages/web/test/organizer-timezone-ui.test.ts"
    ],
-   "note": "zonedLocalToUtc exists but create view uses datetime-local plus isoUtc in browser zone; gap/fold not surfaced.",
+   "note": "Organizer local time is resolved in the chosen zone, gaps are refused with alternatives, folds need an explicit offset and the UTC instant is previewed, with 2027 transitions.",
    "reviewedHash": "44ede63a574200e0"
   },
   "QV-13-REQ-093": {
@@ -4200,7 +4202,7 @@
    "tests": [
     "packages/web/test/flow.test.ts"
    ],
-   "note": "AFTER_CLOSE handled and tested; no final-minute polite announcement.",
+   "note": "Missing: no final-minute polite and 10-second assertive announcement. Buildable now.",
    "reviewedHash": "d68860cba8769922"
   },
   "QV-13-REQ-095": {
@@ -4223,7 +4225,7 @@
     "packages/web/src/i18n/datetime.ts"
    ],
    "tests": [],
-   "note": "Intl used; ISO secondary date not always shown; no test.",
+   "note": "Missing: the ISO date is not always shown as secondary text and there is no snapshot test. Buildable now.",
    "reviewedHash": "0a398d9eada8b8dc"
   },
   "QV-14-REQ-001": {
