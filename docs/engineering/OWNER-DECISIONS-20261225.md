@@ -56,6 +56,9 @@ Reply with numbers and letters, for example `1a 2b 3a`. Ordered by what matters 
 | 46 | Keep "post the test ballot" ticked in advance? | b | - |
 | 47 | After a crash, may the server start again without a person? | a | - |
 | 48 | May an invalidated election ever be deleted? | b | - |
+| 49 | Remember receipts on the device unless the voter says no? | b | - |
+| 50 | How should the page check the code that seals a ballot? | c | Security reviewer |
+| 51 | Approve five short texts about who a voter must trust? | a | - |
 
 ## 1. Extra field in a result file
 
@@ -550,3 +553,40 @@ May an invalidated election be deleted? QV-28 section 11.2 allows deletion of ar
 
 **Recommend b**: the public record is exported first, and personal data is not kept without end.  
 Unblocks: QV-28-REQ-013 for that state. Size S.
+
+## 49. Remembering receipts
+
+Start with "Remember receipts on this device" turned on? QV-10 says on, except in shared-device mode. QV-10-REQ-024 forbids any option that is ticked in advance. A saved receipt shows that somebody voted on that device, but not how.
+
+- a) Keep it on (today) and add an exception to the requirement.
+- b) Start with it off, and remind the voter to save the receipt file.
+
+**Recommend b**: nothing is stored on a device without a choice.  
+Unblocks: QV-10-REQ-024 (with item 46). Size S.
+
+## 50. Checking the ballot sealing code
+
+The browser checks a hash of every script except the worker that seals the ballot. Six ways to add that check were tried in Chromium: five did not stop changed code, and one also blocked the right code. A dishonest server could change the page itself, so this check mainly helps against a partly altered copy. Measurements are in `packages/web/NOTES.md`.
+
+- a) Load the worker as checked bytes. The security policy must then allow `blob:` workers, and the script limit must grow by about 20 kB.
+- b) Seal on the main page from checked scripts. The page freezes while sealing.
+- c) Keep the gap, state it, and rely on hashed names and the release comparison (`qv verify-client`).
+
+**Recommend c** for now: a) weakens the policy for a small gain, b) makes voting feel broken.  
+Unblocks: QV-19-REQ-020. Size none for c, M for a or b.
+
+## 51. New texts about trust
+
+Approve these texts on the election and rules pages? The software shows only what the signed election file says.
+
+- "Trust declaration"
+- "not stated"
+- "Overlap between operator, stewards and trustees: {value}."
+- "Witnesses needed to sign the record: {k} of {w}."
+- "Witness tier: {value}."
+
+- a) Approve them.
+- b) Send your own wording.
+
+**Recommend a**: they state facts and claim no protection.  
+Unblocks: QV-07-REQ-004 copy. Size S.
