@@ -184,35 +184,35 @@
 | QV-13-REQ-093 | `not_implemented` | Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now. |
 | QV-13-REQ-094 | `partial` | Missing: no final-minute polite and 10-second assertive announcement. Buildable now. |
 | QV-13-REQ-097 | `partial` | Missing: the ISO date is not always shown as secondary text and there is no snapshot test. Buildable now. |
-| QV-14-REQ-007 | `partial` | PR template has no telemetry/data-collection item; no CI check. |
-| QV-14-REQ-009 | `partial` | Dependencies and contract files are scanned; funding terms are not something a test can show. |
-| QV-16-REQ-020 | `partial` | 22 mutants from 3-voter election; not one failing artifact per every C1 step; Python parity open (D-92..D-96); V13 absent. |
-| QV-16-REQ-021 | `partial` | noble in crypto package; no lint forbidding other crypto imports; server uses node:crypto hashes/HMAC; noble not vendored (X-ADR-024). |
-| QV-16-REQ-022 | `partial` | Trustee destroy/tombstone and encrypted bundles exist; no dedicated log-scrub test located; ceremony checklist is process; scalars are plain bigint. |
-| QV-17-REQ-001 | `partial` | Manifest has n, t, trustee keys only; no ceremony_mode or audit_window_days field; no ceremony_start field-presence gate (D-35, D-36 proposals only). |
-| QV-17-REQ-002 | `partial` | Violations only produce warnings (W-NO-THRESHOLD, W-SECRECY); nothing is rejected; no risk-acknowledgement flag; t=n not flagged. |
-| QV-17-REQ-012 | `partial` | CSPRNG used; dice-entropy HKDF mixing not built (N-28 says no decision needed); no test that dice input only adds. |
-| QV-17-REQ-015 | `partial` | Server needs only >=t key confirmations before dkg-final, not all qualified; --words is optional so SAS match is self-attested. |
-| QV-17-REQ-016 | `partial` | Trustee drill works; keycheck is trustee-local, not a log entry; no server or verifier enforcement of >=t valid keychecks. |
-| QV-17-REQ-021 | `partial` | Age-STYLE format only (scrypt+AES-GCM); no age CLI interop, X25519 or hardware recipients; N-28 option C approved: amend spec now, vendor age later. |
-| QV-17-REQ-051 | `partial` | Signed record produced; server rejects trustee_compromise_report entries; verifier ignores; no election-page display or organizer countersign. |
-| QV-17-REQ-052 | `partial` | Client restart gives fresh key; server lifecycle makes ceremony_abort terminal (ABORTED); no second ceremony_start with new id. |
-| QV-17-REQ-060 | `partial` | Machine-verifiable only; no human-readable summary; CLI is qv-trustee verify-transcript, not qv ceremony verify; scribe/witness signing has no CLI. |
-| QV-17-REQ-070 | `partial` | Destroy and attestation work; key_destruction not published (server rejects type); reminders only printed; expects own audit-close format, not log entry. |
-| QV-17-REQ-080 | `partial` | No localhost UI; no kill-at-every-transition chaos test (T-134); hard kill leaves .lock needing manual removal. |
-| QV-17-REQ-082 | `partial` | Check words exist for non-visual comparison; no UI to audit; QV-13 audit not performed; word list is placeholder. |
-| QV-18-REQ-011 | `partial` | Only "checkpoint before included" is shown. The 50 per second and p99 assertions run only with QV_LOAD=1 and were not met (about 14 per second on a shared machine). |
-| QV-18-REQ-012 | `partial` | Restart and self-audit authenticate stored checkpoint notes and bind their size/root to the recomputed tree. The server persists checkpoints and an independent control-DB anchor before publishing signed outcomes; tests cover corrupt notes, election-only rollback, restore floors and configured-peer startup recovery. Whole-disk rollback still requires newer external evidence; native crash-durability qualification remains outstanding. |
-| QV-18-REQ-020 | `partial` | Manifest carries only quorum; witness list field undefined in QV-16 (PY-014); verifier takes witness keys from bundle (self-attested). |
+| QV-14-REQ-007 | `partial` | Missing: the PR template has no telemetry or data-collection item and nothing checks it. Buildable now. |
+| QV-14-REQ-009 | `partial` | Missing: funding terms cannot be shown by a test; code and contracts are scanned. Needs an external party (maintainer review of funding terms). |
+| QV-16-REQ-020 | `partial` | Missing: not every Appendix C check has a failing artifact with its code, V13 is absent and Python parity is open. Needs an owner decision (D-92..D-96). |
+| QV-16-REQ-021 | `partial` | Missing: no lint forbids other crypto imports across all packages (server uses node:crypto). Buildable now. |
+| QV-16-REQ-022 | `partial` | Missing: no log-scrub test for DKG secrets. Buildable now. |
+| QV-17-REQ-001 | `partial` | Missing: no ceremony_mode or audit_window_days fields and no ceremony_start field gate. Needs a protocol change. |
+| QV-17-REQ-002 | `partial` | Missing: weak thresholds only warn, nothing is rejected and there is no risk-acknowledgement flag. Needs an owner decision (tightening which manifests are accepted). |
+| QV-17-REQ-012 | `partial` | Missing: no dice-entropy mixing and no test that extra input only adds. Buildable now. |
+| QV-17-REQ-015 | `partial` | Missing: the server needs only t key confirmations, not all qualified trustees, and the word comparison is optional. Buildable now. |
+| QV-17-REQ-016 | `partial` | Missing: keycheck is trustee-local, not a log entry, so neither server nor verifier enforces t valid keychecks. Needs a protocol change. |
+| QV-17-REQ-021 | `partial` | Missing: age-style format only, no age interoperability, X25519 or hardware recipients. Needs an owner decision (N-28 spec amendment). |
+| QV-17-REQ-051 | `partial` | Missing: the server rejects trustee_compromise_report entries, the verifier ignores them and nothing displays them. Needs a protocol change. |
+| QV-17-REQ-052 | `partial` | Missing: ceremony_abort is terminal on the server, so no restart under a new ceremony_id. Needs a protocol change. |
+| QV-17-REQ-060 | `partial` | Missing: no human-readable summary and no scribe or witness signing command. Buildable now. |
+| QV-17-REQ-070 | `partial` | Missing: key_destruction entries are rejected by the server, so no published attestation, status display or reminders. Needs a protocol change. |
+| QV-17-REQ-080 | `partial` | Missing: no localhost UI, no kill-at-every-transition chaos test, and a hard kill leaves a lock needing manual removal. Buildable now. |
+| QV-17-REQ-082 | `partial` | Missing: the QV-13 audit has not been performed and the word list is a placeholder. Needs an external party (accessibility audit). |
+| QV-18-REQ-011 | `partial` | Missing: the 50 appends per second and p99 assertions run only with QV_LOAD=1 and were not met. Needs hardware or a measurement. |
+| QV-18-REQ-012 | `partial` | Missing: whole-disk rollback needs newer external evidence and native crash durability is unqualified. Needs hardware or a measurement. |
+| QV-18-REQ-020 | `partial` | Missing: the manifest carries only a quorum, so the verifier takes witness keys from the bundle. Needs a protocol change. |
 | QV-18-REQ-021 | `partial` | Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12). |
-| QV-18-REQ-023 | `partial` | Manifest has no none_acknowledged flag; server sets it from quorum===0. Server enforces open gate only. |
-| QV-18-REQ-026 | `partial` | Browser pins and checks; CLI compares only a head the caller supplies. Error names differ from EQUIVOCATION_SUSPECTED. |
-| QV-18-REQ-027 | `partial` | Portable equivocation evidence now verifies offline (qv CLI); clients do not cross-check a witness or mirror on their own. |
-| QV-18-REQ-030 | `partial` | Rate limiting tested; no-IP logging asserted only by config flag; no load test or DB/log IP scan. |
-| QV-18-REQ-031 | `partial` | Deletion limited to terminal states; no check of export acknowledgement or 30-day grace. |
-| QV-18-REQ-032 | `partial` | Server writes .qvb tar; qv-verify reads JSON only, not the tar (cli NOTES). No air-gapped container test. |
-| QV-18-REQ-050 | `partial` | Append inside transaction rolls back on throw; no explicit signing-failure mapping or fault-injection test. |
-| QV-18-REQ-051 | `partial` | Open gate and unwitnessed status exist; close/tally gating not enforced by server at append; no outage test. |
+| QV-18-REQ-023 | `partial` | Missing: no none_acknowledged flag and only the open gate is enforced. Needs a protocol change. |
+| QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Buildable now. |
+| QV-18-REQ-027 | `partial` | Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now. |
+| QV-18-REQ-030 | `partial` | Missing: no load test and no database and log scan for IP addresses. Buildable now. |
+| QV-18-REQ-031 | `partial` | Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now. |
+| QV-18-REQ-032 | `partial` | Missing: qv-verify on a .qvb is tested with an in-process network guard, not in an air-gapped container. Buildable now. |
+| QV-18-REQ-050 | `partial` | Missing: no fault-injection test that a signing failure stops appends with LOG_UNAVAILABLE. Buildable now. |
+| QV-18-REQ-051 | `partial` | Missing: the server does not gate close and tally appends on witness quorum and there is no outage test. Buildable now. |
 | QV-18-REQ-053 | `partial` | Gossip interval default 0 (off), no start-up query, no 60 s default. |
 | QV-19-REQ-008 | `partial` | Export/recovery offered but not gated before voting; no restore-check; full backup browser journey missing (NOTES). |
 | QV-19-REQ-009 | `partial` | Lint and storage canary exist; no runtime DOM canary e2e; recovery display and generated passphrase appear in DOM by design. |

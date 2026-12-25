@@ -7163,7 +7163,7 @@
     ".github/PULL_REQUEST_TEMPLATE.md"
    ],
    "tests": [],
-   "note": "PR template has no telemetry/data-collection item; no CI check."
+   "note": "Missing: the PR template has no telemetry or data-collection item and nothing checks it. Buildable now."
   },
   {
    "id": "QV-14-REQ-008",
@@ -7194,7 +7194,7 @@
    "tests": [
     "scripts/check-no-chain.test.mjs"
    ],
-   "note": "Dependencies and contract files are scanned; funding terms are not something a test can show."
+   "note": "Missing: funding terms cannot be shown by a test; code and contracts are scanned. Needs an external party (maintainer review of funding terms)."
   },
   {
    "id": "QV-16-REQ-001",
@@ -7567,7 +7567,7 @@
     "packages/protocol/test/vectors.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "22 mutants from 3-voter election; not one failing artifact per every C1 step; Python parity open (D-92..D-96); V13 absent."
+   "note": "Missing: not every Appendix C check has a failing artifact with its code, V13 is absent and Python parity is open. Needs an owner decision (D-92..D-96)."
   },
   {
    "id": "QV-16-REQ-021",
@@ -7583,7 +7583,7 @@
     "packages/crypto/src/ristretto.ts"
    ],
    "tests": [],
-   "note": "noble in crypto package; no lint forbidding other crypto imports; server uses node:crypto hashes/HMAC; noble not vendored (X-ADR-024)."
+   "note": "Missing: no lint forbids other crypto imports across all packages (server uses node:crypto). Buildable now."
   },
   {
    "id": "QV-16-REQ-022",
@@ -7602,7 +7602,7 @@
     "packages/trustee/test/custody.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Trustee destroy/tombstone and encrypted bundles exist; no dedicated log-scrub test located; ceremony checklist is process; scalars are plain bigint."
+   "note": "Missing: no log-scrub test for DKG secrets. Buildable now."
   },
   {
    "id": "QV-16-REQ-023",
@@ -7670,7 +7670,7 @@
    "tests": [
     "packages/protocol/test/manifest-rules.test.ts"
    ],
-   "note": "Manifest has n, t, trustee keys only; no ceremony_mode or audit_window_days field; no ceremony_start field-presence gate (D-35, D-36 proposals only)."
+   "note": "Missing: no ceremony_mode or audit_window_days fields and no ceremony_start field gate. Needs a protocol change."
   },
   {
    "id": "QV-17-REQ-002",
@@ -7687,7 +7687,7 @@
    "tests": [
     "packages/protocol/test/manifest-rules.test.ts"
    ],
-   "note": "Violations only produce warnings (W-NO-THRESHOLD, W-SECRECY); nothing is rejected; no risk-acknowledgement flag; t=n not flagged."
+   "note": "Missing: weak thresholds only warn, nothing is rejected and there is no risk-acknowledgement flag. Needs an owner decision (tightening which manifests are accepted)."
   },
   {
    "id": "QV-17-REQ-003",
@@ -7753,7 +7753,7 @@
     "packages/crypto/test/additional-entropy.test.ts",
     "packages/trustee/test/entropy.test.ts"
    ],
-   "note": "CSPRNG used; dice-entropy HKDF mixing not built (N-28 says no decision needed); no test that dice input only adds."
+   "note": "Missing: no dice-entropy mixing and no test that extra input only adds. Buildable now."
   },
   {
    "id": "QV-17-REQ-013",
@@ -7809,7 +7809,7 @@
    "tests": [
     "packages/trustee/test/ceremony.test.ts"
    ],
-   "note": "Server needs only >=t key confirmations before dkg-final, not all qualified; --words is optional so SAS match is self-attested."
+   "note": "Missing: the server needs only t key confirmations, not all qualified trustees, and the word comparison is optional. Buildable now."
   },
   {
    "id": "QV-17-REQ-016",
@@ -7828,7 +7828,7 @@
     "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/tally.test.ts"
    ],
-   "note": "Trustee drill works; keycheck is trustee-local, not a log entry; no server or verifier enforcement of >=t valid keychecks."
+   "note": "Missing: keycheck is trustee-local, not a log entry, so neither server nor verifier enforces t valid keychecks. Needs a protocol change."
   },
   {
    "id": "QV-17-REQ-020",
@@ -7863,7 +7863,7 @@
     "packages/trustee/test/audit.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Age-STYLE format only (scrypt+AES-GCM); no age CLI interop, X25519 or hardware recipients; N-28 option C approved: amend spec now, vendor age later."
+   "note": "Missing: age-style format only, no age interoperability, X25519 or hardware recipients. Needs an owner decision (N-28 spec amendment)."
   },
   {
    "id": "QV-17-REQ-022",
@@ -8023,7 +8023,7 @@
     "packages/trustee/test/hardening.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Signed record produced; server rejects trustee_compromise_report entries; verifier ignores; no election-page display or organizer countersign."
+   "note": "Missing: the server rejects trustee_compromise_report entries, the verifier ignores them and nothing displays them. Needs a protocol change."
   },
   {
    "id": "QV-17-REQ-052",
@@ -8042,7 +8042,7 @@
     "packages/trustee/test/ceremony.test.ts",
     "packages/trustee/test/hardening.test.ts"
    ],
-   "note": "Client restart gives fresh key; server lifecycle makes ceremony_abort terminal (ABORTED); no second ceremony_start with new id."
+   "note": "Missing: ceremony_abort is terminal on the server, so no restart under a new ceremony_id. Needs a protocol change."
   },
   {
    "id": "QV-17-REQ-060",
@@ -8061,7 +8061,7 @@
     "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Machine-verifiable only; no human-readable summary; CLI is qv-trustee verify-transcript, not qv ceremony verify; scribe/witness signing has no CLI."
+   "note": "Missing: no human-readable summary and no scribe or witness signing command. Buildable now."
   },
   {
    "id": "QV-17-REQ-070",
@@ -8081,7 +8081,7 @@
     "packages/trustee/test/hardening.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Destroy and attestation work; key_destruction not published (server rejects type); reminders only printed; expects own audit-close format, not log entry."
+   "note": "Missing: key_destruction entries are rejected by the server, so no published attestation, status display or reminders. Needs a protocol change."
   },
   {
    "id": "QV-17-REQ-080",
@@ -8105,7 +8105,7 @@
     "packages/trustee/test/cli-lifecycle.test.ts",
     "packages/trustee/test/machine.test.ts"
    ],
-   "note": "No localhost UI; no kill-at-every-transition chaos test (T-134); hard kill leaves .lock needing manual removal."
+   "note": "Missing: no localhost UI, no kill-at-every-transition chaos test, and a hard kill leaves a lock needing manual removal. Buildable now."
   },
   {
    "id": "QV-17-REQ-081",
@@ -8135,7 +8135,7 @@
    "tests": [
     "packages/trustee/test/ceremony.test.ts"
    ],
-   "note": "Check words exist for non-visual comparison; no UI to audit; QV-13 audit not performed; word list is placeholder."
+   "note": "Missing: the QV-13 audit has not been performed and the word list is a placeholder. Needs an external party (accessibility audit)."
   },
   {
    "id": "QV-18-REQ-001",
@@ -8281,7 +8281,7 @@
     "packages/server/test/req-checkpoint-latency.test.ts",
     "packages/server/test/req-verify-pool.test.ts"
    ],
-   "note": "Only \"checkpoint before included\" is shown. The 50 per second and p99 assertions run only with QV_LOAD=1 and were not met (about 14 per second on a shared machine)."
+   "note": "Missing: the 50 appends per second and p99 assertions run only with QV_LOAD=1 and were not met. Needs hardware or a measurement."
   },
   {
    "id": "QV-18-REQ-012",
@@ -8305,7 +8305,7 @@
     "packages/server/test/offline-backup.test.ts",
     "packages/server/test/runtime-anchor.test.ts"
    ],
-   "note": "Restart and self-audit authenticate stored checkpoint notes and bind their size/root to the recomputed tree. The server persists checkpoints and an independent control-DB anchor before publishing signed outcomes; tests cover corrupt notes, election-only rollback, restore floors and configured-peer startup recovery. Whole-disk rollback still requires newer external evidence; native crash-durability qualification remains outstanding."
+   "note": "Missing: whole-disk rollback needs newer external evidence and native crash durability is unqualified. Needs hardware or a measurement."
   },
   {
    "id": "QV-18-REQ-013",
@@ -8361,7 +8361,7 @@
     "packages/board/test/bundle.test.ts",
     "packages/protocol/test/loglayer.test.ts"
    ],
-   "note": "Manifest carries only quorum; witness list field undefined in QV-16 (PY-014); verifier takes witness keys from bundle (self-attested)."
+   "note": "Missing: the manifest carries only a quorum, so the verifier takes witness keys from the bundle. Needs a protocol change."
   },
   {
    "id": "QV-18-REQ-021",
@@ -8416,7 +8416,7 @@
     "packages/board/test/bundle.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Manifest has no none_acknowledged flag; server sets it from quorum===0. Server enforces open gate only."
+   "note": "Missing: no none_acknowledged flag and only the open gate is enforced. Needs a protocol change."
   },
   {
    "id": "QV-18-REQ-024",
@@ -8468,7 +8468,7 @@
     "packages/web/test/audit2.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Browser pins and checks; CLI compares only a head the caller supplies. Error names differ from EQUIVOCATION_SUSPECTED."
+   "note": "Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Buildable now."
   },
   {
    "id": "QV-18-REQ-027",
@@ -8488,7 +8488,7 @@
     "packages/cli/test/equivocation.test.ts",
     "packages/server/test/gossip.test.ts"
    ],
-   "note": "Portable equivocation evidence now verifies offline (qv CLI); clients do not cross-check a witness or mirror on their own."
+   "note": "Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now."
   },
   {
    "id": "QV-18-REQ-030",
@@ -8508,7 +8508,7 @@
     "packages/server/test/events.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "Rate limiting tested; no-IP logging asserted only by config flag; no load test or DB/log IP scan."
+   "note": "Missing: no load test and no database and log scan for IP addresses. Buildable now."
   },
   {
    "id": "QV-18-REQ-031",
@@ -8525,7 +8525,7 @@
    "tests": [
     "packages/server/test/admin.test.ts"
    ],
-   "note": "Deletion limited to terminal states; no check of export acknowledgement or 30-day grace."
+   "note": "Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now."
   },
   {
    "id": "QV-18-REQ-032",
@@ -8547,7 +8547,7 @@
     "packages/verifier/test/archive.test.ts",
     "packages/verifier/test/verifier.test.ts"
    ],
-   "note": "Server writes .qvb tar; qv-verify reads JSON only, not the tar (cli NOTES). No air-gapped container test."
+   "note": "Missing: qv-verify on a .qvb is tested with an in-process network guard, not in an air-gapped container. Buildable now."
   },
   {
    "id": "QV-18-REQ-033",
@@ -8616,7 +8616,7 @@
     "packages/server/src/election.ts"
    ],
    "tests": [],
-   "note": "Append inside transaction rolls back on throw; no explicit signing-failure mapping or fault-injection test."
+   "note": "Missing: no fault-injection test that a signing failure stops appends with LOG_UNAVAILABLE. Buildable now."
   },
   {
    "id": "QV-18-REQ-051",
@@ -8635,7 +8635,7 @@
     "packages/server/test/negative.test.ts",
     "packages/server/test/witness-submit.test.ts"
    ],
-   "note": "Open gate and unwitnessed status exist; close/tally gating not enforced by server at append; no outage test."
+   "note": "Missing: the server does not gate close and tally appends on witness quorum and there is no outage test. Buildable now."
   },
   {
    "id": "QV-18-REQ-052",
