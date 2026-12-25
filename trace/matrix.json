@@ -323,9 +323,8 @@
     "statuses": {
      "partial": 8,
      "blocked_decision": 1,
-     "not_implemented": 1,
-     "process": 1,
-     "implemented_tested": 1
+     "implemented_tested": 2,
+     "process": 1
     }
    },
    {
@@ -515,9 +514,9 @@
    "must_unassessed": 0,
    "statuses": {
     "partial": 325,
-    "implemented_tested": 210,
+    "implemented_tested": 211,
     "process": 36,
-    "not_implemented": 81,
+    "not_implemented": 80,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -9753,12 +9752,16 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 456,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No links.yaml or reviewedHash mechanism; trace/links.json does not record requirement text hashes. Buildable now."
+   "impl": [
+    "scripts/trace.mjs"
+   ],
+   "tests": [
+    "scripts/trace.test.mjs"
+   ],
+   "note": "trace/links.json records a hash of each requirement's text; trace --check (blocking, also on docs-only changes) fails when a requirement with tests no longer matches. The first hashes are a baseline of the current text, not a re-reading of the tests."
   },
   {
    "id": "QV-24-REQ-009",
