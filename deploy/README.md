@@ -83,6 +83,14 @@ does not create the data directory or keys, check disk permissions/free space,
 load static assets, test DNS, probe a port, verify a backup, or replace the
 `qv-server doctor` checks below.
 
+## File modes
+
+`qv-server` sets its umask to `0077` when it starts, so the database, `-wal`, `-shm` and backup files it creates are
+readable by its own user only (POSIX). Files that already exist keep their mode, and `doctor` checks the data and key
+directories and the key file, not every file. After running an earlier version without the systemd unit or the container
+image, run `chmod -R go-rwx` on the data directory once with the server stopped. `qv-backup` and `qv-migrate-archive`
+take the umask of the shell that runs them.
+
 ## Operator checks
 
 ```sh

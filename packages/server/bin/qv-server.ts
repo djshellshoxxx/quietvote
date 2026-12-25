@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 import { writeSync } from 'node:fs';
+import { isMainThread } from 'node:worker_threads';
 import type { QuietVoteServer } from '../src/app.ts';
 import { readLauncherConfig } from '../src/launcher-config.ts';
 
 const USAGE = 'Usage: qv-server --config FILE [--check-config] [--force-migrate-open]\n       qv-server doctor --config FILE [--json]\n' +
   '       qv-server rebuild-projections --config FILE\n       qv-server --help\n';
+// QV-07-REQ-065: everything this process creates is owner-only (SQLite makes -wal and -shm with the mode of the database).
+// Without this the modes come from the caller's umask. Workers inherit the mask and may not set it.
+if (isMainThread) process.umask(0o077);
 // QV-30-REQ-032: nothing is known about the state after an unhandled error, so end at once: no cleanup (the next start must
 // see an unclean stop, and the data lock stays for the operator) and no error text, which can carry ids or secrets.
 function fatal(code: 'UNCAUGHT_EXCEPTION' | 'UNHANDLED_REJECTION'): never {
