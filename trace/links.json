@@ -2314,7 +2314,7 @@
     "scripts/check-deps.test.mjs",
     "scripts/package-layout.test.mjs"
    ],
-   "note": "Exactly the eight packages exist (tested); check-deps passes only with pinned deviations, including protocol depending on board (D-97).",
+   "note": "Missing: the eight packages exist, but check-deps passes only with pinned deviations, so the section 5 layering does not fully hold. Needs an owner decision (D-97).",
    "reviewedHash": "f247277be910a3f3"
   },
   "QV-08-REQ-002": {
@@ -2327,7 +2327,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked.",
+   "note": "Missing: rule D8 (secret types) is not checked and D1-D7 carry listed deviations. Buildable now.",
    "reviewedHash": "2bb53917b7d7e9f9"
   },
   "QV-08-REQ-003": {
@@ -2340,7 +2340,7 @@
     "packages/web/e2e/browser-capabilities.ts",
     "scripts/check-deps.test.mjs"
    ],
-   "note": "Runtime dependencies are allowlisted and the vector corpus gives the known answers in a browser; only what the vectors exercise is shown to run.",
+   "note": "Missing: only what the vector corpus exercises is run in a headless browser, not the whole crypto test suite. Buildable now.",
    "reviewedHash": "8bd34417df0d0286"
   },
   "QV-08-REQ-004": {
@@ -2353,7 +2353,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps rejects clock, randomness, process and node: reads in protocol, board and crypto src in CI ('purity: ... rejects ...' tests). The acceptance also asks a property test for byte-identical outputs, not shown here.",
+   "note": "Missing: no property test that the same inputs and injected randomness give byte-identical outputs; the lint half is enforced. Buildable now.",
    "reviewedHash": "2d8b804566376a05"
   },
   "QV-08-REQ-005": {
@@ -2487,7 +2487,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Default bind 127.0.0.1, no IP logging; no Unix socket, no packet-capture test; all onion clients share one bucket.",
+   "note": "Missing: no Unix-socket binding and no packet-capture test; loopback default and no IP logging only. Needs hardware or a measurement.",
    "reviewedHash": "a852a37b41920e2a"
   },
   "QV-08-REQ-016": {
@@ -2515,7 +2515,7 @@
     "packages/server/test/negative.test.ts",
     "packages/server/test/startup-guards.test.ts"
    ],
-   "note": "Appends are refused while the clock is more than 1 s behind the last entry; no external time source or skew measurement.",
+   "note": "Missing: no external time source or skew report; the verifier does not list time claims as a separate class. Buildable now.",
    "reviewedHash": "2360bec17aa7633d"
   },
   "QV-08-REQ-018": {
@@ -2527,7 +2527,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Per-election DB files but all orgs share control.sqlite; no path-traversal/ID-guess test beyond cross-org 404.",
+   "note": "Missing: organizations share control.sqlite and there is no path-traversal or ID-guessing test beyond cross-org 404. Needs a protocol change.",
    "reviewedHash": "2b669f49481876bc"
   },
   "QV-08-REQ-019": {
@@ -2562,7 +2562,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "413 enforced, but default ballot cap 128 KiB not 64 KiB and verification runs on event loop under per-election mutex.",
+   "note": "Missing: default ballot cap is 128 KiB, verification is not bounded by CPU count and there is no load test. Needs an owner decision (ballot size cap 64 KiB or 128 KiB).",
    "reviewedHash": "c276c4fc91d40de1"
   },
   "QV-08-REQ-022": {
@@ -2585,7 +2585,7 @@
    "tests": [
     "packages/server/test/admin.test.ts"
    ],
-   "note": "Open recomputes tree and quarantines (reads continue, appends 503); no refuse-to-serve and no E_BOARD_INTEGRITY code.",
+   "note": "Missing: the server quarantines (reads continue, appends refused) instead of refusing with E_BOARD_INTEGRITY. Needs an owner decision (serve reads or refuse on integrity failure).",
    "reviewedHash": "23eede2f55f93621"
   },
   "QV-08-REQ-024": {
@@ -2620,7 +2620,7 @@
    "tests": [
     "packages/cli/test/verify-pin.test.ts"
    ],
-   "note": "qv verify takes a tree head the caller saved and reports rollback (nothing persisted by the CLI); browser pins heads. CLI per-election persistence absent.",
+   "note": "Missing: the CLI does not persist the latest tree head per election; the browser does. Buildable now.",
    "reviewedHash": "37cfba96cc2501b8"
   },
   "QV-08-REQ-027": {
@@ -2671,16 +2671,21 @@
     "packages/server/test/admin.test.ts",
     "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "Online backup and offline restore refusing older history are tested ('restore refuses older history, ...'); restore has no expected-STH or --accept-rollback option.",
+   "note": "Missing: restore takes a minimum backup, not an expected tree head, and has no --accept-rollback or rollback notice. Buildable now.",
    "reviewedHash": "377ebcdd83e918f5"
   },
   "QV-08-REQ-031": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/src/db.ts"
    ],
-   "tests": [],
-   "note": "Transactional, checksummed, recorded in schema_migration; no automatic pre-migration backup and no migration test from prior schemas.",
+   "tests": [
+    "packages/server/test/migrations.test.ts",
+    "packages/server/test/migration-backup.test.ts",
+    "packages/server/test/migration-crash.test.ts",
+    "packages/server/test/offline-backup.test.ts"
+   ],
+   "note": "Forward-only (future schema refused), transactional, verified pre-migration backup, recorded in schema_migration, tested from every prior version.",
    "reviewedHash": "5431bacaa093a707"
   },
   "QV-08-REQ-032": {
@@ -2731,7 +2736,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Handwritten validators not generated schemas; no contract tests; extra routes exist (gossip, imports, admin); unknown route 404 tested.",
+   "note": "Missing: request and response bodies are not validated against section 11 schemas, there are no schema-generated contract tests and routes beyond sections 6-10 exist. Buildable now.",
    "reviewedHash": "c92d9c221e508218"
   },
   "QV-09-REQ-002": {
@@ -2743,7 +2748,7 @@
     "packages/server/test/openapi-docs.test.ts",
     "packages/server/test/openapi.test.ts"
    ],
-   "note": "openapi.json is generated from the server route table with drift and reviewed docs/09 endpoint comparison in CI; not generated from packages/protocol/schemas (none) and bodies are not described.",
+   "note": "Missing: OpenAPI is generated from the route table, not from schemas in packages/protocol/schemas (none exist), and bodies are not described. Buildable now.",
    "reviewedHash": "694e83a329bde36d"
   },
   "QV-09-REQ-003": {
@@ -2867,7 +2872,7 @@
     "packages/server/test/config-rate-finite.test.ts",
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Canonical IPv6 /56 and IPv4/mapped /24 prefixes feed daily-rotating, memory-only HMAC/token buckets. API class admission precedes body work; RateLimit-* headers and 429 Retry-After are emitted, with additional per-key, failure and SSE gates. Grouping, throttling/header, backward-clock accounting and IP/UA canary regressions exist. Literal section 4.7 gaps remain: export limits are per network bucket rather than per election, and logging.ip=off does not force a single unauthenticated bucket. Execution results remain bound to their recorded source and environment.",
+   "note": "Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket).",
    "reviewedHash": "dff13c5b34b7600d"
   },
   "QV-09-REQ-013": {
@@ -2902,7 +2907,7 @@
    "tests": [
     "packages/server/test/admin.test.ts"
    ],
-   "note": "State preconditions enforced; export-acknowledged and 30-day grace rule not enforced (N-32b approved, not built).",
+   "note": "Missing: the approved export-acknowledged and 30-day grace preconditions are not enforced (N-32b). Buildable now.",
    "reviewedHash": "81e2e92e8093a2c0"
   },
   "QV-09-REQ-016": {
@@ -2926,7 +2931,7 @@
    "tests": [
     "packages/server/test/req-roll-check-and-client-clock.test.ts"
    ],
-   "note": "A skewed voter clock does not change open, close or revote order; two specified time bounds do depend on client time.",
+   "note": "Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay).",
    "reviewedHash": "931bcd6c153cefc3"
   },
   "QV-09-REQ-018": {
@@ -2968,7 +2973,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Info is spread over overview/rules/review; election-zone time not shown (viewer zone passed twice, app.ts:395); no unit test.",
+   "note": "Missing: no single screen lists all fields with a test-id assertion, and the election zone is not passed to the time formatter. Buildable now.",
    "reviewedHash": "dda46e63dce5cf36"
   },
   "QV-10-REQ-002": {
@@ -2980,7 +2985,7 @@
    "tests": [
     "packages/web/test/privacy-panel.test.ts"
    ],
-   "note": "Panel has claims and non-claims in one markup shape (tested), is shown on first entry and linked from the election header; no test drives first entry or the one-action reach on every voter screen.",
+   "note": "Missing: no test drives first entry or one-action reach from every voter screen. Buildable now.",
    "reviewedHash": "ec10d09168159ac5"
   },
   "QV-10-REQ-003": {
@@ -2992,7 +2997,7 @@
    "tests": [
     "packages/web/test/privacy-panel.test.ts"
    ],
-   "note": "Four-class legend tested; \"who can see it\" lines sit on the ballot, recorded and receipt screens; no test that every shown data item carries one.",
+   "note": "Missing: no test that every shown data item says who can see it; comprehension study needs people. Buildable now.",
    "reviewedHash": "bd6647de23775af7"
   },
   "QV-10-REQ-004": {
@@ -3001,7 +3006,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Admin view is a stub with no edit controls; no corrected-copy action; no e2e asserting controls absent.",
+   "note": "Missing: no corrected-copy action and no e2e asserting edit controls are absent after the ceremony. Buildable now.",
    "reviewedHash": "663aed78b218327c"
   },
   "QV-10-REQ-005": {
@@ -3027,7 +3032,7 @@
     "packages/web/test/flow.test.ts",
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Six outcomes defined; tests found for accepted/pending/after-close/rejected; SUPERSEDED reachability by fault injection not confirmed.",
+   "note": "Missing: no fault-injection coverage showing all six outcomes, superseded included. Buildable now.",
    "reviewedHash": "13ca89a64b830783"
   },
   "QV-10-REQ-007": {
@@ -3053,7 +3058,7 @@
    "tests": [
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Plaintext record and downloadable file exist; no QR, no link, in-page checker labelling only partly; no browser test of audit screen.",
+   "note": "Missing: no QR or link to a second device, in-page checker only partly labelled, no browser test of the audit screen. Buildable now.",
    "reviewedHash": "0917b031304e2aa6"
   },
   "QV-10-REQ-009": {
@@ -3066,7 +3071,7 @@
     "packages/web/test/flow.test.ts",
     "packages/web/test/live.test.ts"
    ],
-   "note": "Receipt file has proof data; displayed code shortened unless full requested; supersede status is derived live not a receipt field.",
+   "note": "Missing: supersede status is not a receipt field and the displayed code is shortened unless the full one is requested. Buildable now.",
    "reviewedHash": "ef2d199dfc21abad"
   },
   "QV-10-REQ-010": {
@@ -3079,7 +3084,7 @@
     "packages/web/test/audit2.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Works for stored receipts and uploaded receipt file; lookup by typed code alone absent; NotFound state not shown separately; fake-board e2e only.",
+   "note": "Missing: no lookup by typed ballot code and no distinct NotFound state. Buildable now.",
    "reviewedHash": "8e72d6463fe858fc"
   },
   "QV-10-REQ-011": {
@@ -3090,7 +3095,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Clear this device works (dialog-confirmed); no persistent shared-device toggle; drafts not persisted; confirmation screen offers it.",
+   "note": "Missing: no persistent shared-device toggle; clear-device is tested. Buildable now.",
    "reviewedHash": "3ad887cd95e32396"
   },
   "QV-10-REQ-012": {
@@ -3167,7 +3172,7 @@
    "tests": [
     "packages/web/e2e/live-server.ts"
    ],
-   "note": "The admin view lists no ballot mark or voter key with the election open; invitation and list views and the state after tally are not checked.",
+   "note": "Missing: invitation and list views and the after-tally state are not checked for ballot-to-voter mapping. Buildable now.",
    "reviewedHash": "56b11b65c275e8f3"
   },
   "QV-10-REQ-018": {
@@ -3178,7 +3183,7 @@
    "tests": [
     "packages/web/test/audit2.test.ts"
    ],
-   "note": "Results show not-yet until signed tally; no trustee UI in web (CLI-only, ADR-024); stated-no-partial copy not verified.",
+   "note": "Missing: no test that the no-partial-tally statement is shown or that the trustee tool shows the freeze entry as prerequisite. Buildable now.",
    "reviewedHash": "980d9bc9ae2cff5d"
   },
   "QV-10-REQ-019": {
@@ -3190,7 +3195,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "datetime helpers tested but app passes viewer zone as election zone; no closing-race announcement; no countdown.",
+   "note": "Missing: the app passes no election zone (dual zone not shown) and there is no closing-race announcement. Buildable now.",
    "reviewedHash": "349f5ebe1c18da54"
   },
   "QV-10-REQ-020": {
@@ -3214,7 +3219,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Download key file and recovery code offered; copy/passphrase-warning per section 7.3 partly; full backup browser journey missing (NOTES).",
+   "note": "Missing: the passphrase warning copy of section 7.3 is only partly present. Buildable now.",
    "reviewedHash": "7f1d13747332496e"
   },
   "QV-10-REQ-022": {
@@ -3237,7 +3242,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Design review item; audit-post checkbox is pre-checked by default (app.ts:565) which may conflict; no checklist artifact.",
+   "note": "Missing: no design review record, and the \"post the test record\" checkbox is pre-checked. Buildable now.",
    "reviewedHash": "4b7163599202505a"
   },
   "QV-10-REQ-025": {
