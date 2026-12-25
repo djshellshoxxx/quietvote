@@ -1090,3 +1090,10 @@ Limits:
   other packages' own secrets and a lint rule for `unsafeExport`.
 - QV-08-REQ-020: `bench/reference-10k.ts` (off unless `QV_BENCH=1`) reports the M-tier rows one process can measure. No
   reference hardware, baseline or release gate is defined, so the requirement is open.
+
+## Log policy and source URL
+
+- QV-26-REQ-050: `GET /.well-known/quietvote/privacy` is built from the running configuration (`src/privacy.ts`). It covers
+  only this process; a proxy or host in front may log more, and says so. Retention is `null`: the server does not set it.
+- QV-25-REQ-004: config `sourceUrl` (https, no credentials) is published as `source_url` in `/api/v1/instance`; `null`
+  when not configured. No default is invented.

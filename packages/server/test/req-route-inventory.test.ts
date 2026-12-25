@@ -15,7 +15,7 @@ type Class = 'public' | 'self' | 'read' | 'write' | 'owner' | 'ownerOrAdmin' | '
 const E = '/api/v1/elections/:id', O = '/api/v1/orgs/:org';
 const INVENTORY: Record<Class, string[]> = {
   public: [
-    'GET /api/v1/instance', 'GET /api/v1/instance/release', 'GET /api/v1/openapi.json', 'GET /healthz', 'GET /readyz', 'GET /status',
+    'GET /.well-known/quietvote/privacy', 'GET /api/v1/instance', 'GET /api/v1/instance/release', 'GET /api/v1/openapi.json', 'GET /healthz', 'GET /readyz', 'GET /status',
     'GET /health/live', 'GET /health/ready', 'GET /health/integrity', 'POST /api/v1/gossip/checkpoints',
     `GET ${E}`, `GET ${E}/ceremony`, `GET ${E}/ceremony/inbox/:j`, `GET ${E}/events`, `GET ${E}/export.json`, `GET ${E}/export.qvb`,
     `GET ${E}/log/checkpoint`, `GET ${E}/log/checkpoints`, `POST ${E}/log/cosignatures`, `GET ${E}/log/entries`, `POST ${E}/log/entries`,

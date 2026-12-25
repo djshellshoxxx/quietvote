@@ -41,6 +41,7 @@ import { ctEq, fArr, fBool, fEnum, fInt, fObj, fStr, opt, originOf as _o, req, t
 import { effectiveMinCounted } from '@quietvote/protocol';
 import { VerifyPool } from './verify-pool.ts';
 import { Secret } from './secret.ts';
+import { privacyPolicy } from './privacy.ts';
 void _M; void _o;
 
 export interface QuietVoteServer {
@@ -297,12 +298,13 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       status: 200,
       json: {
         instance_id: control.instanceId(), api_versions: ['1.0'], server_version: SERVER_VERSION, protocol_suites: [PROTO_ID], entry_types: [...ENTRY_TYPES],
-        registration_mode: cfg.registrationMode, logging: { ip: false, user_agent: false },
+        registration_mode: cfg.registrationMode, logging: { ip: false, user_agent: false }, source_url: cfg.sourceUrl ?? null,
         limits: { max_entry_bytes: 1 << 20, max_ballot_bytes: cfg.maxBallotBytes, max_import_bytes: cfg.maxImportBytes, max_revotes: 20, max_log_bytes: cfg.maxLogBytes },
         features: ['signed-requests', 'link-access', 'qvb-export', 'witness-cosign', 'gossip', 'imports', 'range-export', 'admin'], witnesses_supported: cfg.witnesses.map((w) => w.name),
       },
     }),
   });
+  add({ method: 'GET', path: '/.well-known/quietvote/privacy', cls: 'R', auth: 'none', handler: () => ({ status: 200, json: privacyPolicy(cfg) }) });
   add({
     method: 'GET', path: '/api/v1/instance/release', cls: 'R', auth: 'none',
     handler: () => {
