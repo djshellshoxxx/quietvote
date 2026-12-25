@@ -84,7 +84,7 @@ A coalition of `t` trustees can decrypt any ciphertext. In Phase 1 ballots are l
 | QV-17-REQ-015 | Each trustee shall confirm the `joint_pk` fingerprint (`key_confirm`) after comparing it out-of-band with ≥1 other trustee (§8.3 SAS). The election cannot open without `key_confirm` from **all** qualified trustees. | Must | `election_open` rejected if any missing. | T |
 | QV-17-REQ-016 | Before `election_open`, a **fire drill** (`keycheck`) shall prove ≥ t trustees can produce valid decryption shares for a public test ciphertext encrypted to `joint_pk`. | Must | Server/verifier enforce: ≥ t valid `keycheck` entries; each trustee individually shown pass/fail. | T |
 | QV-17-REQ-020 | The trustee client shall store secrets only inside an **encrypted trustee bundle** (§6); plaintext `sk_*` shall exist only in process memory, zeroed best-effort after use. | Must | Static review; test greps disk for key bytes after run. | T/R |
-| QV-17-REQ-021 | The bundle shall be encrypted with `age` (C2SP age v1) using exactly one of: passphrase (scrypt recipient), hardware-token plugin recipient, or X25519 recipient (file-based identity held on another device). Passphrase work factor ≥ 2^18 (log2 = 18, age default) and client-generated passphrases ≥ 100 bits of entropy. | Must | Round-trip tests with `age` CLI; entropy check. | T |
+| QV-17-REQ-021 | The bundle shall be encrypted in the age-style passphrase container `QVBUNDL1`, which is not age-compatible (scrypt, AES-256-GCM; `packages/crypto/src/bundle-cipher.ts`). Passphrase work factor ≥ 2^18 (log2 = 18) and client-generated passphrases ≥ 100 bits of entropy. Age v1 interoperability, with hardware-token and X25519 recipients, is deferred (N-28 option C, QV-ADR-027). | Must | Round-trip and tamper tests; work-factor and entropy checks. | T |
 | QV-17-REQ-022 | The client shall refuse user-chosen passphrases with estimated entropy < 60 bits unless a hardware recipient is also used; recommended default is a generated 8-word passphrase (§8.2). | Should | Unit tests of strength check. | T |
 | QV-17-REQ-023 | Share backups shall be opt-in per trustee, listed in the transcript as `backup_made: true/false` (count only; no locations), and never uploaded to the server or any network. | Must | Network capture shows no bundle bytes leave the device. | T |
 | QV-17-REQ-024 | The client shall support Shamir splitting of the trustee's **own bundle decryption key** (not the election share) via SLIP-0039 mnemonic shares, default 2-of-3, for personal custody backup. | Could | Split/combine round-trip with reference vectors. | T |
@@ -137,6 +137,8 @@ Guidance (shown in the wizard):
 | bundle passphrase / hardware token | trustee choice | unlocks bundle | trustee-managed | memory / token / paper |
 
 ### 6.2 Trustee bundle (`*.qvtb`)
+
+**Status (N-28 option C, QV-ADR-027).** The implemented bundle is the passphrase-only `QVBUNDL1` container of QV-17-REQ-021. The age format and the recipient options below are the deferred target, not current behaviour; so are the other references to age bundles in this document.
 
 An **age**-encrypted file (age v1, ChaCha20-Poly1305 STREAM, per age spec) whose plaintext is the QV-16 canonical encoding of `{bundle_version, election_id, trustee_id, ceremony_id, sk_sign_i, sk_i?, sk_xport_i?, own public data, transcript_hash, created_at, backup_epoch}`.
 
