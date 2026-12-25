@@ -1463,7 +1463,7 @@
    "tests": [
     "scripts/lint-release-notes.test.mjs"
    ],
-   "note": "Claims lint (README/docs) is non-blocking; release-notes wording lint is blocking in CI; UI catalogs are not scanned.",
+   "note": "Missing: the claims lint does not scan UI string catalogs and its step is non-blocking; only the release-notes wording lint blocks. Buildable now.",
    "reviewedHash": "59d310f223790320"
   },
   "QV-07-REQ-003": {
@@ -1473,7 +1473,7 @@
     "packages/web/src/i18n/en.ts"
    ],
    "tests": [],
-   "note": "Hard-coded Experimental banner; /instance/release exists but no label derived from evidence; privacy.review line expects release manifest data.",
+   "note": "Missing: the Experimental label is hard-coded, not derived from the release manifest; no Reviewed/Audited evidence path. Needs an external party (an independent review report to label against).",
    "reviewedHash": "185895348ae1c8c7"
   },
   "QV-07-REQ-004": {
@@ -1483,7 +1483,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Guarantee panel shows t of n trustee names; operator/steward overlap, witness count and tier, revoting and eligibility phase not declared.",
+   "note": "Missing: the election page does not declare operator/steward overlap, witness count and tier, revoting or eligibility phase, and no rendering test over manifest permutations. Buildable now.",
    "reviewedHash": "895f2a1f95503e50"
   },
   "QV-07-REQ-005": {
@@ -1631,7 +1631,7 @@
     "packages/crypto/test/ristretto.test.ts",
     "scripts/check-deps.test.mjs"
    ],
-   "note": "No Math.random in package src (check-deps fails on it); web getRandomValues uses are listed deviations; node:crypto use in server/cli is not checked.",
+   "note": "Missing: nothing lints node:crypto or entropy failure in server and CLI; web getRandomValues uses are listed deviations. Buildable now.",
    "reviewedHash": "4d759d9b7a5c658f"
   },
   "QV-07-REQ-019": {
@@ -1705,7 +1705,7 @@
    "tests": [
     "packages/protocol/test/ballot.test.ts"
    ],
-   "note": "Uses a supersedes hash chain bound to ctx instead of numeric sequence numbers; replay, tamper and non-chaining rejection tested.",
+   "note": "Missing: replay protection is a supersedes hash chain, not a numeric per-voter sequence number. Needs a protocol change.",
    "reviewedHash": "2266205fb471a8a7"
   },
   "QV-07-REQ-025": {
@@ -1760,7 +1760,7 @@
     "packages/verifier/test/verifier.test.ts",
     "packages/web/test/offline-verifier.test.ts"
    ],
-   "note": "No release-hash check; V13 control entries always not_run; roll inclusion proofs per ballot via roll set rather than Merkle proofs.",
+   "note": "Missing: no release-hash check; V13 control entries are always not_run; per-ballot roll proofs are a roll-set check. Needs a protocol change.",
    "reviewedHash": "7fab3a1efe246418"
   },
   "QV-07-REQ-029": {
@@ -1786,7 +1786,7 @@
     "packages/protocol/test/verify.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Late ballots excluded; close is a manually posted election_close needing now>=voting_close; auto close is D-91.",
+   "note": "Missing: close is posted by a steward, not automatic at the deadline, and late entries are not flagged against witness time. Needs an owner decision (D-91).",
    "reviewedHash": "5e4e4be2f5c9a55d"
   },
   "QV-07-REQ-031": {
@@ -1812,7 +1812,7 @@
    "tests": [
     "packages/server/test/req-roll-check-and-client-clock.test.ts"
    ],
-   "note": "Before OPEN the whole roll, its size and a key check work; the roll-check screen is not exercised and steward publication of the count is a process.",
+   "note": "Missing: the roll-check screen itself is not exercised by a test. Buildable now.",
    "reviewedHash": "afb3ae462345d6b0"
   },
   "QV-07-REQ-033": {
@@ -1823,7 +1823,7 @@
    "tests": [
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "Report counts cast/spoiled/counted/ignored-by-reason and per-contest participation; roll size and superseded not reported; no explicit counted>roll flag.",
+   "note": "Missing: the report omits roll size and superseded count and has no explicit counted-exceeds-roll flag. Buildable now.",
    "reviewedHash": "69e6d0529f0d6167"
   },
   "QV-07-REQ-034": {
@@ -1874,7 +1874,7 @@
    "tests": [
     "packages/board/test/log.test.ts"
    ],
-   "note": "Checkpoint signed after every append (covers MMD for ballots); no periodic heads when idle, no 5-minute tally cadence, no time simulation test.",
+   "note": "Missing: no periodic heads while idle, no 5-minute tally cadence and no time simulation. Buildable now.",
    "reviewedHash": "bc9472cf9f542615"
   },
   "QV-07-REQ-042": {
@@ -1928,7 +1928,7 @@
     "packages/server/test/gossip.test.ts",
     "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "Offline restore refuses older history against a supplied minimum backup; without that, a witness, mirror or gossip peer, a lone older-DB restore is undetected (B2-07).",
+   "note": "Missing: restoring a lone older database is undetected without a supplied minimum backup, witness or mirror (B2-07). Needs an external party (witness or mirror service).",
    "reviewedHash": "6a9382a8236e53d5"
   },
   "QV-07-REQ-046": {
@@ -1965,7 +1965,7 @@
    "tests": [
     "packages/web/test/build.test.ts"
    ],
-   "note": "Web bundle only; no server/CLI/verifier artifacts, no second-builder CI job, no published hashes.",
+   "note": "Missing: only the web bundle is rebuilt; no server, CLI or verifier reproduction, CI two-builder job or published hashes. Needs an external party (second builder and external rebuild).",
    "reviewedHash": "01a2b9163ed4eab0"
   },
   "QV-07-REQ-051": {
@@ -1987,7 +1987,7 @@
     "packages/server/test/negative.test.ts",
     "packages/web/test/build.test.ts"
    ],
-   "note": "Server static CSP (STATIC_CSP) is default-src self without require-trusted-types; trusted-types appears only in the page meta and _headers file.",
+   "note": "Missing: the server static CSP is default-src 'self' without require-trusted-types-for. Buildable now.",
    "reviewedHash": "5d6b1c5ae67874a1"
   },
   "QV-07-REQ-053": {
@@ -2041,7 +2041,7 @@
    "tests": [
     "scripts/sbom.test.mjs"
    ],
-   "note": "CI emits a deterministic CycloneDX SBOM from the lockfile; no release, provenance attestation or release manifest.",
+   "note": "Missing: SBOM only; no provenance attestation or release manifest. Needs an external party (release signing keys).",
    "reviewedHash": "a17f8e22b9ce0d39"
   },
   "QV-07-REQ-058": {
@@ -2067,7 +2067,7 @@
    "tests": [
     "scripts/secret-scan.test.mjs"
    ],
-   "note": "Secret-scan workflow runs on every PR and pushes to main (tests in scripts/secret-scan.test.mjs). Whether a finding blocks merge depends on branch protection, not evidenced in the tree; pattern-based scan only.",
+   "note": "Missing: nothing in the tree shows that a finding blocks merge; the scan is pattern-based. Needs an owner decision (QV-30 repo controls).",
    "reviewedHash": "bfefc991c7b2013c"
   },
   "QV-07-REQ-061": {
@@ -2078,7 +2078,7 @@
    "tests": [
     "packages/server/test/req-route-inventory.test.ts"
    ],
-   "note": "The complete route inventory has no password, reset or e-mail-link endpoint; this evidence does not test the REQ-013-style encryption of client key wrappers.",
+   "note": "Missing: the REQ-013-style encryption of steward and trustee key wrappers is not tested with this requirement. Buildable now.",
    "reviewedHash": "f15f4e9a4a60c6ea"
   },
   "QV-07-REQ-062": {
@@ -2111,7 +2111,7 @@
     "packages/server/src/http.ts"
    ],
    "tests": [],
-   "note": "Server NOTES: TLS termination not implemented (reverse proxy); HSTS only when behind https; no Tor deployment test.",
+   "note": "Missing: no TLS termination or scan of its own (reverse proxy) and no onion-service test. Buildable now.",
    "reviewedHash": "0b752c7fb8c40bb9"
   },
   "QV-07-REQ-065": {
@@ -2144,7 +2144,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Server NOTES: proof-of-work, L0-L3 load levels not implemented; shedding via maxVerifyQueue only.",
+   "note": "Missing: proof-of-work and the L0-L3 load levels are not implemented. Buildable now.",
    "reviewedHash": "c6ae5af5a9a0dbdd"
   },
   "QV-07-REQ-070": {
@@ -2156,7 +2156,7 @@
    "tests": [
     "packages/web/test/audit3.test.ts"
    ],
-   "note": "Web default max ballots 8; revote note lacks pressured-vote wording; no disable-trade-off warning; one-ballot vs guarantee string is owner decision B3-14.",
+   "note": "Missing: web default is 8 ballots not 5, the note lacks the pressured-vote wording and there is no warning when revoting is disabled. Needs an owner decision (B3-14).",
    "reviewedHash": "04b9c372b6bb98e5"
   },
   "QV-07-REQ-071": {
@@ -2204,7 +2204,7 @@
     "packages/protocol/test/loglayer.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "Server enforces transitions; verifier authenticates and reports but never applies (V13 not_run, D-87/N-13); web rendering not confirmed.",
+   "note": "Missing: the verifier does not apply control entries to state history (V13 not_run, D-87/N-13); no SECURITY_NOTICE entry. Needs a protocol change.",
    "reviewedHash": "8b333b60b5ce70ee"
   },
   "QV-07-REQ-082": {
@@ -2215,7 +2215,7 @@
    "tests": [
     "packages/protocol/test/loglayer.test.ts"
    ],
-   "note": "Only coordinator m-of-k signs pause; trustee-initiated PAUSE and operator server-side hold not implemented.",
+   "note": "Missing: trustee-initiated pause and the operator hold are not implemented. Needs a protocol change.",
    "reviewedHash": "a1e68369dabc72f8"
   },
   "QV-07-REQ-083": {
@@ -2227,7 +2227,7 @@
    "tests": [
     "packages/server/test/unit.test.ts"
    ],
-   "note": "Coordinator-signed invalidate to INVALIDATED exists; reason is free text, no evidence link, no trustee delegation; verifier does not render it as FAIL.",
+   "note": "Missing: reason is free text with no evidence link or trustee delegation, and the verifier does not render INVALIDATED. Needs a protocol change.",
    "reviewedHash": "d1b084be691796de"
   },
   "QV-07-REQ-084": {
@@ -2291,7 +2291,7 @@
     "packages/cli/test/audit.test.ts",
     "packages/protocol/test/property.test.ts"
    ],
-   "note": "Fuzz/property tests run in normal CI; no nightly long job, no coverage or mutation-score measurement.",
+   "note": "Missing: no nightly long run and no coverage or mutation-score measurement. Needs hardware or a measurement.",
    "reviewedHash": "d8f36217a4880fd8"
   },
   "QV-07-REQ-094": {
@@ -2301,7 +2301,7 @@
     "packages/cli/test/audit.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Canary checks scattered across suites; no unified per-release suite covering exports and board entries.",
+   "note": "Missing: no single canary suite run per release that covers logs, database, exports, error pages, headers and board entries together. Buildable now.",
    "reviewedHash": "72686e475fe68ce1"
   },
   "QV-08-REQ-001": {

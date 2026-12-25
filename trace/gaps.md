@@ -68,34 +68,34 @@
 | QV-06-REQ-012 | `not_implemented` | No member self-service flows; the roll holds keys only. Needs an owner decision (membership model, Governance v1). |
 | QV-06-REQ-013 | `partial` | Missing: the shown notice has no recorded version and is not generated from rules (retention, contact); only "rules seen" per manifest is stored. Buildable now. |
 | QV-06-REQ-017 | `partial` | Missing: the configurable exclusion of C1 items does not exist; C3 absence is tested. Buildable now. |
-| QV-07-REQ-002 | `partial` | Claims lint (README/docs) is non-blocking; release-notes wording lint is blocking in CI; UI catalogs are not scanned. |
-| QV-07-REQ-003 | `partial` | Hard-coded Experimental banner; /instance/release exists but no label derived from evidence; privacy.review line expects release manifest data. |
-| QV-07-REQ-004 | `partial` | Guarantee panel shows t of n trustee names; operator/steward overlap, witness count and tier, revoting and eligibility phase not declared. |
+| QV-07-REQ-002 | `partial` | Missing: the claims lint does not scan UI string catalogs and its step is non-blocking; only the release-notes wording lint blocks. Buildable now. |
+| QV-07-REQ-003 | `partial` | Missing: the Experimental label is hard-coded, not derived from the release manifest; no Reviewed/Audited evidence path. Needs an external party (an independent review report to label against). |
+| QV-07-REQ-004 | `partial` | Missing: the election page does not declare operator/steward overlap, witness count and tier, revoting or eligibility phase, and no rendering test over manifest permutations. Buildable now. |
 | QV-07-REQ-010 | `partial` | The server cannot import trustee code or secret-side functions and refuses a share carrying a secret; the steward console and operator tooling beyond the server are not covered, nor the whole API schema. |
 | QV-07-REQ-011 | `partial` | t=1 accepted with W-NO-THRESHOLD warning only; no single-trustee-degraded mode or steward acknowledgement. |
 | QV-07-REQ-016 | `partial` | Fewer than t trustees gives STALLED and no result over HTTP, with no fallback; the trustee-continuity plan document is missing. |
-| QV-07-REQ-018 | `partial` | No Math.random in package src (check-deps fails on it); web getRandomValues uses are listed deviations; node:crypto use in server/cli is not checked. |
-| QV-07-REQ-024 | `partial` | Uses a supersedes hash chain bound to ctx instead of numeric sequence numbers; replay, tamper and non-chaining rejection tested. |
-| QV-07-REQ-028 | `partial` | No release-hash check; V13 control entries always not_run; roll inclusion proofs per ballot via roll set rather than Merkle proofs. |
-| QV-07-REQ-030 | `partial` | Late ballots excluded; close is a manually posted election_close needing now>=voting_close; auto close is D-91. |
-| QV-07-REQ-032 | `partial` | Before OPEN the whole roll, its size and a key check work; the roll-check screen is not exercised and steward publication of the count is a process. |
-| QV-07-REQ-033 | `partial` | Report counts cast/spoiled/counted/ignored-by-reason and per-contest participation; roll size and superseded not reported; no explicit counted>roll flag. |
-| QV-07-REQ-041 | `partial` | Checkpoint signed after every append (covers MMD for ballots); no periodic heads when idle, no 5-minute tally cadence, no time simulation test. |
-| QV-07-REQ-045 | `partial` | Offline restore refuses older history against a supplied minimum backup; without that, a witness, mirror or gossip peer, a lone older-DB restore is undetected (B2-07). |
-| QV-07-REQ-050 | `partial` | Web bundle only; no server/CLI/verifier artifacts, no second-builder CI job, no published hashes. |
+| QV-07-REQ-018 | `partial` | Missing: nothing lints node:crypto or entropy failure in server and CLI; web getRandomValues uses are listed deviations. Buildable now. |
+| QV-07-REQ-024 | `partial` | Missing: replay protection is a supersedes hash chain, not a numeric per-voter sequence number. Needs a protocol change. |
+| QV-07-REQ-028 | `partial` | Missing: no release-hash check; V13 control entries are always not_run; per-ballot roll proofs are a roll-set check. Needs a protocol change. |
+| QV-07-REQ-030 | `partial` | Missing: close is posted by a steward, not automatic at the deadline, and late entries are not flagged against witness time. Needs an owner decision (D-91). |
+| QV-07-REQ-032 | `partial` | Missing: the roll-check screen itself is not exercised by a test. Buildable now. |
+| QV-07-REQ-033 | `partial` | Missing: the report omits roll size and superseded count and has no explicit counted-exceeds-roll flag. Buildable now. |
+| QV-07-REQ-041 | `partial` | Missing: no periodic heads while idle, no 5-minute tally cadence and no time simulation. Buildable now. |
+| QV-07-REQ-045 | `partial` | Missing: restoring a lone older database is undetected without a supplied minimum backup, witness or mirror (B2-07). Needs an external party (witness or mirror service). |
+| QV-07-REQ-050 | `partial` | Missing: only the web bundle is rebuilt; no server, CLI or verifier reproduction, CI two-builder job or published hashes. Needs an external party (second builder and external rebuild). |
 | QV-07-REQ-051 | `blocked_decision` | Only a single configured release key signs /instance/release; maintainer quorum is open decision D-56. |
-| QV-07-REQ-052 | `partial` | Server static CSP (STATIC_CSP) is default-src self without require-trusted-types; trusted-types appears only in the page meta and _headers file. |
-| QV-07-REQ-057 | `partial` | CI emits a deterministic CycloneDX SBOM from the lockfile; no release, provenance attestation or release manifest. |
-| QV-07-REQ-060 | `partial` | Secret-scan workflow runs on every PR and pushes to main (tests in scripts/secret-scan.test.mjs). Whether a finding blocks merge depends on branch protection, not evidenced in the tree; pattern-based scan only. |
-| QV-07-REQ-061 | `partial` | The complete route inventory has no password, reset or e-mail-link endpoint; this evidence does not test the REQ-013-style encryption of client key wrappers. |
-| QV-07-REQ-064 | `partial` | Server NOTES: TLS termination not implemented (reverse proxy); HSTS only when behind https; no Tor deployment test. |
-| QV-07-REQ-067 | `partial` | Server NOTES: proof-of-work, L0-L3 load levels not implemented; shedding via maxVerifyQueue only. |
-| QV-07-REQ-070 | `partial` | Web default max ballots 8; revote note lacks pressured-vote wording; no disable-trade-off warning; one-ballot vs guarantee string is owner decision B3-14. |
-| QV-07-REQ-081 | `partial` | Server enforces transitions; verifier authenticates and reports but never applies (V13 not_run, D-87/N-13); web rendering not confirmed. |
-| QV-07-REQ-082 | `partial` | Only coordinator m-of-k signs pause; trustee-initiated PAUSE and operator server-side hold not implemented. |
-| QV-07-REQ-083 | `partial` | Coordinator-signed invalidate to INVALIDATED exists; reason is free text, no evidence link, no trustee delegation; verifier does not render it as FAIL. |
-| QV-07-REQ-093 | `partial` | Fuzz/property tests run in normal CI; no nightly long job, no coverage or mutation-score measurement. |
-| QV-07-REQ-094 | `partial` | Canary checks scattered across suites; no unified per-release suite covering exports and board entries. |
+| QV-07-REQ-052 | `partial` | Missing: the server static CSP is default-src 'self' without require-trusted-types-for. Buildable now. |
+| QV-07-REQ-057 | `partial` | Missing: SBOM only; no provenance attestation or release manifest. Needs an external party (release signing keys). |
+| QV-07-REQ-060 | `partial` | Missing: nothing in the tree shows that a finding blocks merge; the scan is pattern-based. Needs an owner decision (QV-30 repo controls). |
+| QV-07-REQ-061 | `partial` | Missing: the REQ-013-style encryption of steward and trustee key wrappers is not tested with this requirement. Buildable now. |
+| QV-07-REQ-064 | `partial` | Missing: no TLS termination or scan of its own (reverse proxy) and no onion-service test. Buildable now. |
+| QV-07-REQ-067 | `partial` | Missing: proof-of-work and the L0-L3 load levels are not implemented. Buildable now. |
+| QV-07-REQ-070 | `partial` | Missing: web default is 8 ballots not 5, the note lacks the pressured-vote wording and there is no warning when revoting is disabled. Needs an owner decision (B3-14). |
+| QV-07-REQ-081 | `partial` | Missing: the verifier does not apply control entries to state history (V13 not_run, D-87/N-13); no SECURITY_NOTICE entry. Needs a protocol change. |
+| QV-07-REQ-082 | `partial` | Missing: trustee-initiated pause and the operator hold are not implemented. Needs a protocol change. |
+| QV-07-REQ-083 | `partial` | Missing: reason is free text with no evidence link or trustee delegation, and the verifier does not render INVALIDATED. Needs a protocol change. |
+| QV-07-REQ-093 | `partial` | Missing: no nightly long run and no coverage or mutation-score measurement. Needs hardware or a measurement. |
+| QV-07-REQ-094 | `partial` | Missing: no single canary suite run per release that covers logs, database, exports, error pages, headers and board entries together. Buildable now. |
 | QV-08-REQ-001 | `partial` | Exactly the eight packages exist (tested); check-deps passes only with pinned deviations, including protocol depending on board (D-97). |
 | QV-08-REQ-002 | `partial` | scripts/check-deps.mjs runs in CI for D1-D7 (D3 for clock, randomness, process, node:) with listed deviations; D8 secret types are not checked. |
 | QV-08-REQ-003 | `partial` | Runtime dependencies are allowlisted and the vector corpus gives the known answers in a browser; only what the vectors exercise is shown to run. |
