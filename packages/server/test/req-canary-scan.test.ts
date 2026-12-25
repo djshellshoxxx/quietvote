@@ -16,7 +16,7 @@ import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join, relative } from 'node:path';
 import { authorKeyId, unb64u } from '@quietvote/board';
-import { bytesToHex, jcs, scalarToBytes, utf8 } from '@quietvote/crypto';
+import { bytesToHex, jcs, scalarToBytes } from '@quietvote/crypto';
 import { makeCast, makeSpoil, signRecord, type Selections } from '@quietvote/protocol';
 import { backupWork } from '../src/admin.ts';
 import { readTar } from '../src/index.ts';
