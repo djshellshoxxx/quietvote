@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cosignLine, signCheckpoint } from '@quietvote/board';
 import { bytesToHex, ed25519Keypair, sha256, utf8 } from '@quietvote/crypto';
+import { originOf } from '../src/util.ts';
 import { open as unseal } from '../src/kek.ts';
 import { runDoctor } from '../src/doctor.ts';
 import type { ServerOptions } from '../src/config.ts';
@@ -207,12 +208,12 @@ test('with no witness URL and no mirror, nothing is asked and nothing is reporte
   } finally { await w.stop(); }
 });
 
-test('the sweep does not open an archived election: it holds no signing key', { timeout: 180_000 }, async () => {
+test('the sweep asks about a live election without opening it, and not about an archived one', { timeout: 180_000 }, async () => {
   const witness = new Witness(), w = await world(witness, 'rollback-archived');
   try {
     await election(w);
-    // Opening asks once (before signing) and the sweep asks again.
-    for (const [state, asked, open] of [['OPEN', 2, 1], ['ARCHIVED', 0, 0]] as const) {
+    // The sweep asks from the stored checkpoint, so no runtime is opened.
+    for (const [state, asked, open] of [['OPEN', 1, 0], ['ARCHIVED', 0, 0]] as const) {
       const db = new DatabaseSync(join(w.dir, 'control.sqlite'));
       db.prepare('UPDATE election_registry SET state=?').run(state);
       db.close();
@@ -222,6 +223,53 @@ test('the sweep does not open an archived election: it holds no signing key', { 
       assert.equal(witness.asked.length - before, asked, state);
       assert.equal(w.server.pool.openCount(), open, state);
     }
+  } finally { await w.stop(); }
+});
+
+test('every live election gets its turn past one round, without opening any runtime', { timeout: 180_000 }, async () => {
+  const witness = new Witness(), w = await world(witness, 'rollback-many', { maxElectionsPerOrg: 1_000, maxOpenElections: 4 });
+  try {
+    await election(w);
+    const ids = [w.electionId];
+    for (let i = 0; i < 269; i++) ids.push((await w.server.pool.create(w.orgId, `other ${i}`, 'public')).id);
+    await restart(w);
+    witness.asked.length = 0;
+    const open = w.server.pool.openCount();
+    w.tick(60); await w.server.gossip.runOnce();
+    w.tick(60); await w.server.gossip.runOnce();
+    const asked = new Set(witness.asked.map((r) => r.url.pathname.split('/').at(-2)));
+    assert.equal(ids.filter((id) => !asked.has(hashOf(originOf(id)))).length, 0, 'none is left out');
+    assert.equal(w.server.pool.openCount(), open, 'no runtime was opened or evicted for this');
+  } finally { await w.stop(); }
+});
+
+test('a turn that comes later than the bound is reported until every election is back in time', { timeout: 180_000 }, async () => {
+  const witness = new Witness(), w = await world(witness, 'rollback-late', { maxElectionsPerOrg: 1_000 });
+  try {
+    await election(w);
+    for (let i = 0; i < 269; i++) await w.server.pool.create(w.orgId, `other ${i}`, 'public');
+    await restart(w);
+    const code = (): string => runDoctor({ ...w.o.server, dataDir: w.dir, now: () => w.clock }).checks.find((c) => c.check === 'rollback_guard')!.code;
+    const round = async (seconds: number): Promise<void> => { w.tick(seconds); await w.server.gossip.runOnce(); };
+    await round(60);
+    assert.notEqual(code(), 'ROLLBACK_SWEEP_OVERDUE');
+    await round(3_600);
+    assert.equal(code(), 'ROLLBACK_SWEEP_OVERDUE');
+    assert.equal(await status(w), 'not_confirmed');
+    for (let i = 0; i < 3; i++) await round(60);
+    assert.notEqual(code(), 'ROLLBACK_SWEEP_OVERDUE', 'cleared once all are back in time');
+  } finally { await w.stop(); }
+});
+
+test('a closed election the witness is ahead of is opened and quarantined by the sweep', { timeout: 180_000 }, async () => {
+  const witness = new Witness(), w = await world(witness, 'rollback-closed');
+  try {
+    await election(w);
+    const note = await signedByLog(w, 500, 3);
+    witness.notes.set(hashOf(w.origin), cosigned(w, note));
+    await w.server.pool.evict(w.electionId);
+    w.tick(120); await w.server.gossip.runOnce();
+    assert.match((await w.server.pool.get(w.electionId))!.quarantineReason() ?? '', /ROLLBACK_SUSPECTED/);
   } finally { await w.stop(); }
 });
 

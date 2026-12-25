@@ -11,7 +11,7 @@ import { hexToBytes, utf8 } from '@quietvote/crypto';
 import type { ElectionRuntime } from './election.ts';
 import type { Env } from './env.ts';
 import type { RegistryRow } from './controldb.ts';
-import { askWitnesses, guardedWitnesses, type Judge, type OwnNote } from './witness-watch.ts';
+import { askWitnesses, guardedWitnesses, subjectOf, type Judge, type OwnNote } from './witness-watch.ts';
 import { httpsTransport, systemResolver, validateTarget, TargetRejected } from './ssrf.ts';
 
 const CONCURRENCY = 2; // requests in flight per witness
@@ -226,7 +226,7 @@ export class WitnessSubmitter {
         const claimed = this.d.ownNote(current, answer.body);
         this.log('WITNESS_409');
         if (claimed !== undefined && claimed.size > cp.size) this.d.judge(current, claimed, answer.body);
-        else await askWitnesses(env, current, this.d.ownNote, this.d.judge);
+        else await askWitnesses(env, subjectOf(current, this.d.judge), this.d.ownNote);
         return current.quarantineReason() === undefined ? 'retry' : 'drop';
       }
       if (answer.status === 422) {

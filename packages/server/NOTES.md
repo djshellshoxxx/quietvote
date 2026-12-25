@@ -338,15 +338,18 @@ start-up and first-use checks). An answer counts only with this log's signature 
 (larger size or different root quarantines). Anything else, including 409, proves nothing: the election keeps signing (REQ-051) and `/status`,
 `/admin/status` and `doctor` say `not_confirmed`. A link election is named only to witnesses its manifest lists. Recovery is QV-28 §10.2.
 Mirrors (`gossipPeers`) keep their stricter rule: a public election does not sign until every peer has answered at first open.
-A sweep covers at most 256 elections.
+The timer sweep takes `max(256, ceil(live/10))` elections a round and resumes after the last one served, so
+every live election is asked within 10 timer intervals; a later turn sets `ROLLBACK_SWEEP_OVERDUE` (`doctor`, log) and `/status` shows
+`not_confirmed` until all are back in time. A runtime that is not open is judged from the stored checkpoint and opened only when an answer
+does not match it (so a matching answer for it leaves no `gossip_seen` row). The cursor is in memory: a process restarted more often than
+one full cycle serves the same first elections again.
 
 **Witness submission (QV-18-REQ-021, `witness-submit.ts`).** The same `url` is the submission prefix (`<url>/add-checkpoint`) and the monitoring prefix; a
 witness with two different prefixes cannot be configured. One queue per witness holds election ids, so only the newest checkpoint is sent; 2 requests in flight
 per witness, `gossipTimeoutMs` each, backoff 1..60 s (whole queue when the witness does not serve, one election when it refuses that election). Queue state is
 in memory: start-up looks at every election's stored checkpoint, one per turn of the event loop, and opens only those that lack a cosignature of a
 configured witness; a forgotten size costs one 409.
-The gossip sweep still opens every election except archived and imported ones (with more than `maxOpenElections` this evicts idle live runtimes), and
-never gets past its first 256 rows. Nothing is sent while the election may not sign or is quarantined.
+Nothing is sent while the election may not sign or is quarantined.
 `422` quarantines (§9.2, §14) on the witness's unsigned word; a 409 with a larger size does not. A policy witness without a configured `url` is left to
 `POST log/cosignatures`. Not done: manifest submission URL (REQ-020, signed encoding), ML-DSA-44, interop against a third-party reference witness.
 

@@ -14,6 +14,12 @@ import { httpsTransport, systemResolver, validateTarget, TargetRejected } from '
 
 /** One gossip_health row holds the aggregate answer, so `doctor` can read it from the database. No election ids in it. */
 export const GUARD_HEALTH_ID = bytesToHex(sha256(utf8('qv-rollback-guard')));
+/** A second row: set while some live election has waited longer than the bound for its turn in the timer sweep. */
+export const SWEEP_HEALTH_ID = bytesToHex(sha256(utf8('qv-rollback-sweep')));
+export const SWEEP_OVERDUE = 'ROLLBACK_SWEEP_OVERDUE';
+export const sweepOverdue = (rows: readonly GossipHealthRow[]): boolean => rows.some((r) => r.peer_id === SWEEP_HEALTH_ID && r.consecutive_failures > 0);
+/** Every live election gets a turn within this many timer intervals, or the miss is reported. */
+export const SWEEP_BOUND_ROUNDS = 10;
 const FUTURE_SKEW_SEC = 300; // QV-18 §9.3, online use
 const MAX_ANSWER = 16 * 1024;
 
@@ -25,6 +31,7 @@ export const guardConfigured = (cfg: Env['cfg']): boolean => cfg.gossipPeers.len
 
 export function guardStateFrom(cfg: Env['cfg'], rows: readonly GossipHealthRow[], nowMs: number): GuardState {
   if (!guardConfigured(cfg)) return 'not_configured';
+  if (sweepOverdue(rows)) return 'not_confirmed';
   const row = rows.find((r) => r.peer_id === GUARD_HEALTH_ID);
   const staleAfter = Math.max(3 * (cfg.gossipIntervalMs || 60_000), 2 * cfg.gossipTimeoutMs);
   return row !== undefined && row.consecutive_failures === 0 && row.last_success_at !== null && nowMs - row.last_success_at <= staleAfter
@@ -51,12 +58,29 @@ export function noteConfirmation(env: Env, electionId: string, confirmed: boolea
   else if (m.confirmed.size > 0) env.control.recordGossipHealth(GUARD_HEALTH_ID, null);
 }
 
-export type Judge = (rt: ElectionRuntime, cp: Checkpoint, note: string) => { evidence: boolean };
-export type OwnNote = (rt: ElectionRuntime, note: string) => Checkpoint | undefined;
+export interface Verdict { evidence: boolean; recorded?: boolean }
+export type Judge = (rt: ElectionRuntime, cp: Checkpoint, note: string) => Verdict;
+export type OwnNote = (of: { origin: string; logPk: Uint8Array }, note: string) => Checkpoint | undefined;
+
+/** What asking a witness needs to know about an election, whether or not its runtime is open. */
+export interface Subject {
+  id: string;
+  origin: string;
+  logPk: Uint8Array;
+  imported: boolean;
+  access: 'public' | 'link';
+  /** Witness keys the manifest lists. */
+  witnessKeys: readonly string[];
+  judge: (cp: Checkpoint, note: string) => Verdict | Promise<Verdict>;
+}
+export const subjectOf = (rt: ElectionRuntime, judge: Judge): Subject => ({
+  id: rt.id, origin: rt.origin, logPk: rt.logPk, imported: rt.imported, access: rt.registry.access,
+  witnessKeys: (rt.st.manifest?.bb.witnesses ?? []).map((w) => w.pk), judge: (cp, note) => judge(rt, cp, note),
+});
 
 /** A link election is only named to a witness its manifest lists; a public one to every configured witness. */
-function mayAsk(rt: ElectionRuntime, publicKey: string): boolean {
-  return rt.registry.access === 'public' || (rt.st.manifest?.bb.witnesses ?? []).some((w) => w.pk === publicKey);
+function mayAsk(of: Subject, publicKey: string): boolean {
+  return of.access === 'public' || of.witnessKeys.includes(publicKey);
 }
 
 /**
@@ -64,14 +88,14 @@ function mayAsk(rt: ElectionRuntime, publicKey: string): boolean {
  * that timed out in the last minute is not asked again, so a dead witness costs one timeout, not one per election.
  * Resolves true when at least one witness gave a counting answer consistent with our log.
  */
-export async function askWitnesses(env: Env, rt: ElectionRuntime, ownNote: OwnNote, judge: Judge, skip?: Set<string>): Promise<boolean> {
+export async function askWitnesses(env: Env, of: Subject, ownNote: OwnNote, skip?: Set<string>): Promise<boolean> {
   const m = memory(env);
-  const asked = guardedWitnesses(env.cfg).filter((w) => mayAsk(rt, w.publicKey));
-  if (rt.imported || asked.length === 0) return false;
+  const asked = guardedWitnesses(env.cfg).filter((w) => mayAsk(of, w.publicKey));
+  if (of.imported || asked.length === 0) return false;
   const resolver = env.cfg.gossipResolver ?? systemResolver;
   const transport = env.cfg.gossipTransport ?? httpsTransport();
   const timeoutMs = env.cfg.gossipTimeoutMs;
-  const originHash = bytesToHex(sha256(utf8(rt.origin)));
+  const originHash = bytesToHex(sha256(utf8(of.origin)));
   const results = await Promise.all(asked.map(async (w): Promise<boolean> => {
     if (skip === undefined ? (m.downUntil.get(w.url) ?? 0) > env.nowMs() : skip.has(w.url)) return false;
     const fetched = async (): Promise<{ status: number; note: string }> => {
@@ -96,12 +120,12 @@ export async function askWitnesses(env: Env, rt: ElectionRuntime, ownNote: OwnNo
     }
     m.downUntil.delete(w.url);
     if (answer.status !== 200) return failed(answer.status === 409 ? 'WITNESS_409' : 'WITNESS_HTTP_STATUS');
-    const cp = ownNote(rt, answer.note);
+    const cp = ownNote(of, answer.note);
     const policy = { witnesses: [{ name: w.name, alg: 'ed25519' as const, publicKey: hexToBytes(w.publicKey, 32) }], quorum: 1, noneAcknowledged: false };
     if (cp === undefined || !witnessStatus(cp, policy, env.nowSec() + FUTURE_SKEW_SEC).valid.has(w.name)) return failed('WITNESS_UNSIGNED_ANSWER');
     // The election may have been closed or deleted while we waited.
-    if (env.control.election(rt.id) === undefined) return false;
-    return !judge(rt, cp, answer.note).evidence;
+    if (env.control.election(of.id) === undefined) return false;
+    return !(await of.judge(cp, answer.note)).evidence;
   }));
   return results.some(Boolean);
 }
