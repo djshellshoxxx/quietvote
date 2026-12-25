@@ -130,7 +130,7 @@ Size note for the PR template: the diff is far above 400 lines. This file is the
 
 - **Linear history on PR #71.** Team A's work was based on PR #71; Team B's on main, with no file overlap. All of it applies as cherry-picks with no conflicts.
 - **No `Signed-off-by` was added.** The repo's DCO workflow requires one per commit. A sign-off is a personal attestation, and `CONTRIBUTING.md` leaves historical sign-off to the owner. The `dco` check therefore fails on all 177 commits, and only on that rule. See section 5.
-- **Licence untouched.** Main's README says no licence is selected. PR #71 declares AGPL-3.0-or-later. The conflict is documented and not decided. SPDX headers were removed from the two files that carried them in Team B's dependency-graph tool.
+- **Licence untouched.** Main's README says no licence is selected. PR #71 declares AGPL-3.0-or-later. The conflict is documented and not decided. (Note, 2026-12-25: this describes that run. The README in this tree now states AGPL-3.0-or-later and `LICENSE` holds the AGPL text; licence headers are still open, item 41 of `OWNER-DECISIONS-20261225.md`.) SPDX headers were removed from the two files that carried them in Team B's dependency-graph tool.
 - **Rust CI** (`.github/workflows/rust.yml`) uses only first-party actions pinned to full SHAs, `permissions: {}` at workflow level with job-level `contents: read`, stale-run cancellation, path filters, and `cargo --locked -j 2`.
 - **Secret-scan allowlist.** 118 exact path-and-hash entries were added for fixtures that copy public keys already allowlisted elsewhere (the scanner flags any 64-hex value next to a field called `key`). Every value matched an existing reviewed hash; no new value is exempted. The owner should review them.
 - **Claims lint.** Sixteen lines in research and non-claim wording carry the repo's inline ignore marker; one word was reworded.
@@ -163,7 +163,7 @@ Not run: `npm audit` (needs the network), hosted CI (the branch is not pushed wh
 
 None of these was decided by the run. Each is recorded in the lane report named.
 
-1. **Licence** (README says none; PR #71 says AGPL-3.0-or-later).
+1. **Licence** (README says none; PR #71 says AGPL-3.0-or-later). Since then the README states AGPL-3.0-or-later; see item 41 of `OWNER-DECISIONS-20261225.md` for headers.
 2. **DCO sign-off** for historical and new commits.
 3. **Lost-key invite flow** versus the new issuance gate (`docs/04` section 6.3; `A4-s2-06-fix.md`).
 4. **Accessibility lane A and B items:** counter announcements versus QV-13-REQ-021 and the audit's polite-region test, the loading region deviating from the audit's acceptance test, QV-13-REQ-094 visible text, the "V6" reminder mapping, client clock versus board time for the closing notices, the settings-load await, M9 catalog ownership, OD-A8-1/4/5, other locales, the recovery-storage string, and two remaining overclaim strings (`A8-lane-a-report.md`, `A8-lane-b-report.md`).
