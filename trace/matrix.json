@@ -11486,7 +11486,9 @@
    "impl": [
     "packages/crypto/src/bytes.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/server/test/req-secret-types.test.ts"
+   ],
    "note": "No branded secret type or inspect/JSON redaction test found."
   },
   {

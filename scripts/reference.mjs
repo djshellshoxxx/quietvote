@@ -124,10 +124,11 @@ function configuration(root) {
       [, fallback, max, min] = value.arguments;
       min ??= { getText: () => '1' };
     }
-    // The default is the right side of `o.key ?? default`; a value computed another way has none to show.
-    const nullish = fallback && ts.isBinaryExpression(fallback) && fallback.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken;
+    // The default is the right side of `o.key ?? default`, which may be wrapped, as in `(o.key ?? []).map(...)`.
+    const nullish = fallback && [...nodes(fallback)].find((n) => ts.isBinaryExpression(n)
+      && n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken && n.left.getText() === `o.${key}`);
     const doc = (member.jsDoc ?? []).map((d) => ts.getTextOfJSDocComment(d.comment) ?? '').join(' ');
-    return [code(key), code(member.type.getText()), code(nullish ? limit(fallback.right) : ''), code(limit(min)), code(limit(max)), cell(doc)];
+    return [code(key), code(member.type.getText()), code(nullish ? limit(nullish.right) : ''), code(limit(min)), code(limit(max)), cell(doc)];
   });
   const rates = [...properties(variable(config, 'DEFAULT_RATE'))].map(([name, spec]) => {
     const p = properties(spec);
