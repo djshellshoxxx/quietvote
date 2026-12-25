@@ -13,6 +13,7 @@ import { resolveConfig, type ServerOptions } from '../src/config.ts';
 import { Logger } from '../src/logger.ts';
 import type { WebhookRequest, WebhookResponse } from '../src/ssrf.ts';
 import { signDelivery, WebhookService } from '../src/webhooks.ts';
+import { Secret } from '../src/secret.ts';
 
 const T0 = 1_800_000_000_000;
 const URL_ = 'https://hooks.example.com/qv';
@@ -66,7 +67,7 @@ function boot(dir: string, now: () => number, o: Partial<ServerOptions> & { stat
   });
   const control = new ControlDb(dir, now, 'test');
   const env = {
-    cfg, control, kek: KEK, logger: new Logger(() => undefined, now), nowSec: () => Math.floor(now() / 1000),
+    cfg, control, kek: new Secret(KEK), logger: new Logger(() => undefined, now), nowSec: () => Math.floor(now() / 1000),
     stats: { proofVerifications: 0, requests: 0, appended: 0, importVerifications: 0 }, inflight: { n: 0 },
   } as unknown as Env;
   const svc = new WebhookService(env);
@@ -103,7 +104,7 @@ async function settle(svc: WebhookService): Promise<void> {
 async function seed(p: Proc, orgTag: string): Promise<{ orgId: string; hookId: string; secret: string }> {
   const org = p.control.createOrg(`Org ${orgTag}`, `key-${orgTag}`, new Uint8Array(32));
   const made = await p.svc.create(org.org_id, URL_, ['entry'], undefined);
-  return { orgId: org.org_id, hookId: made.row.webhook_id, secret: made.secret };
+  return { orgId: org.org_id, hookId: made.row.webhook_id, secret: made.secret.unsafeExport() };
 }
 
 test('restart resumes a pending retry at its persisted attempt and time, with the same delivery id and body', async () => {

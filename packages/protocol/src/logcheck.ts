@@ -1,12 +1,12 @@
 // QV-16 Appendix C step 11 (C3), QV-05 V4/V7 and receipts (QV-05 §4.3, QV-18 §7-§9, §13) for the protocol verifier.
 // No cryptography of its own: Merkle/checkpoint/cosignature/receipt primitives are @quietvote/board's, signatures are
 // strict Ed25519 from @quietvote/crypto. Every function is total (never throws on hostile input) and offline.
-// Spec readings taken here are NOTES.md errata X-21..X-34 (X-31..X-34: notices / control entries, which are authenticated
+// Spec readings taken here are NOTES.md errata X-21..X-35 (X-31..X-34: notices / control entries, which are authenticated
 // and reported but never relax a gate).
-import { bytesToHex, hexToBytes, isHex, jcs, sha256, utf8 } from '@quietvote/crypto';
+import { bytesToHex, ed25519IsStrictPoint, hexToBytes, isHex, jcs, sha256, utf8 } from '@quietvote/crypto';
 import {
-  MerkleTree, authorKeyId, bundleFromJson, bytesEqual, checkEntry, decodeHeader, hashLeaf, nonceKey, parseCheckpoint,
-  receiptFromJson, unb64, verifyConsistency, verifyLogSignature, verifyReceipt, witnessStatus,
+  MerkleTree, authorKeyId, bundleFromJson, bytesEqual, checkEntry, decodeHeader, hashLeaf, isCosignerName, logSignedHead, maxBody, nonMonotoneWitnesses, nonceKey,
+  parseCheckpoint, promiseFromJson, receiptFromJson, unb64, verifyConsistency, verifyLogSignature, verifyPromise, verifyReceipt, witnessStatus,
   type Checkpoint, type EntryHeader, type EntryType, type LogBundle, type PolicyWitness, type WitnessPolicy,
 } from '@quietvote/board';
 import type { Finding, FindingClass } from './ballotlog.ts';
@@ -47,7 +47,11 @@ export function expectedLogId(origin: string): Hex {
   return H(sha256(utf8(origin)));
 }
 
-/** X-23: trusted witness keys = manifest `bb.witnesses` (pinned by the manifest hash), else caller anchors. Never the bundle's copy. */
+/**
+ * X-23: trusted witness keys = manifest `bb.witnesses` (pinned by the manifest hash), else caller anchors. Never the bundle's copy.
+ * The signed schema admits witness names that no cosignature can carry (C2SP). Such a witness never signs, so it is left
+ * out here and costs the election a spare. A caller's list is refused as a whole when any entry is wrong.
+ */
 export function witnessAnchors(m: Manifest, caller?: readonly WitnessAnchor[]): { anchors: PolicyWitness[]; source: 'manifest' | 'caller' | 'none' } {
   const conv = (ws: readonly WitnessAnchor[]): PolicyWitness[] | undefined => {
     const out: PolicyWitness[] = [];
@@ -55,9 +59,11 @@ export function witnessAnchors(m: Manifest, caller?: readonly WitnessAnchor[]): 
     // One key under two names would let a single witness count twice towards witness_quorum (witnessStatus dedupes by
     // name). The manifest path already refuses duplicate keys (validateManifest); caller anchors must too (review 2026-10-21, SR-5).
     const keys = new Set<string>();
+    if (!Array.isArray(ws)) return undefined;
     for (const w of ws) {
-      if (typeof w?.name !== 'string' || !isHex(w.pk, 32) || names.has(w.name) || w.name.length === 0 || /[\s+]/.test(w.name)) return undefined;
+      if (!isObj(w) || !only(w, ['name', 'pk']) || typeof w.name !== 'string' || !isHex(w.pk, 32) || names.has(w.name) || !isCosignerName(w.name)) return undefined;
       const k = w.pk.toLowerCase();
+      if (k === m.bb.log_pk || !ed25519IsStrictPoint(hexToBytes(k))) return undefined; // the log cannot witness itself
       if (keys.has(k)) return undefined;
       keys.add(k);
       names.add(w.name);
@@ -65,12 +71,9 @@ export function witnessAnchors(m: Manifest, caller?: readonly WitnessAnchor[]): 
     }
     return out;
   };
-  if (m.bb.witnesses !== undefined) return { anchors: conv(m.bb.witnesses) ?? [], source: 'manifest' };
-  if (caller !== undefined && caller.length > 0) {
-    const c = conv(caller);
-    return c === undefined ? { anchors: [], source: 'none' } : { anchors: c, source: 'caller' };
-  }
-  return { anchors: [], source: 'none' };
+  if (m.bb.witnesses !== undefined) return { anchors: conv(m.bb.witnesses.filter((w) => isCosignerName(w.name))) ?? [], source: 'manifest' };
+  const anchors = conv(caller === undefined ? [] : caller) ?? [];
+  return { anchors, source: anchors.length === 0 ? 'none' : 'caller' };
 }
 
 export interface WitnessAnchor {
@@ -105,6 +108,8 @@ export interface LogEvidence {
 
 const kidOf = (pk: Uint8Array): string => H(authorKeyId('ed25519', pk));
 const hex32 = (x: unknown): x is string => isHex(x, 32);
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const only = (x: object, known: readonly string[]): boolean => Object.keys(x).every((k) => known.includes(k));
 
 interface Binding {
   /** Allowed header types; undefined = any (unrecognised body, X-22). */
@@ -177,7 +182,9 @@ class Keys {
     }
     const type = body['type'];
     if (type === 'marker') {
-      const t = MARKER_TYPE[String(body['name'])];
+      // Only the text itself: `['dkg-r1-open']` converts to a valid name, and converting an object from parseQvJson throws.
+      const name = body['name'];
+      const t = typeof name === 'string' && Object.hasOwn(MARKER_TYPE, name) ? MARKER_TYPE[name] : undefined;
       return t === undefined ? { types: [], keys: new Map() } : { types: [t], keys: this.coord };
     }
     if (type === 'roll-commit') return { types: ['roll_commit'], keys: this.coord };
@@ -223,6 +230,10 @@ export interface LogStructure {
   notices: NoticeRef[];
   /** Seq of the first bound `election_close` entry, if any (used when the protocol phases are unknown). */
   closeSeq?: number;
+  /** Receipts carried inside the export, unparsed: unsigned additions by whoever made it, judged like any sample (X-35). */
+  receipts: readonly unknown[];
+  /** False when no export of this log could be read, so `tree` says nothing about what the log holds. */
+  read: boolean;
 }
 
 const fnd = (code: ErrorCode, detail: string, seq?: number, cls: FindingClass = 'F'): Finding =>
@@ -233,6 +244,7 @@ const fnd = (code: ErrorCode, detail: string, seq?: number, cls: FindingClass = 
  * header (strict parse, origin, author authorisation and strict Ed25519 signature, body digest) and its byte-exact
  * correspondence with the protocol record at the same sequence number, the Merkle tree, every tree head (log signature,
  * prefix root), forks, and externally observed tree heads (rollback / split view).
+ * `findings` receives each finding when it is proven, so a caller still has them if a later step throws.
  */
 export function verifyLogStructure(
   m: Manifest,
@@ -240,8 +252,8 @@ export function verifyLogStructure(
   roll: readonly string[],
   log: readonly { seq: number; entry: unknown }[],
   ev: LogEvidence,
+  findings: Finding[] = [],
 ): LogStructure {
-  const findings: Finding[] = [];
   const warnings: string[] = [];
   const F = (code: ErrorCode, d: string, seq?: number, cls: FindingClass = 'F'): void => void findings.push(fnd(code, d, seq, cls));
   const origin = logOrigin(m);
@@ -249,14 +261,21 @@ export function verifyLogStructure(
   const tree = new MerkleTree();
   const out: LogStructure = {
     ok: false, findings, warnings, origin, logPk, tree, checkpoints: [], headers: [], bindings: [], records: new Map(), notices: [],
+    receipts: [], read: false,
   };
   const done = (): LogStructure => {
     out.ok = !findings.some((f) => f.cls === 'F');
     return out;
   };
 
+  // Evidence that is not a list cannot be judged. That must not stop the rest from being judged.
+  for (const k of ['observed', 'receipts'] as const) {
+    if (ev[k] !== undefined && !Array.isArray(ev[k])) F('E_LOG_FORMAT', `log evidence: ${k} is not a list`);
+  }
   if (m.bb.log_id !== expectedLogId(origin)) F('E_LOG_BINDING', 'manifest bb.log_id is not SHA-256 of the election log origin');
-  const parsed = bundleFromJson(ev.board);
+  // X-35: a malformed receipt inside the export is a bad receipt, not a bad export; it must not decide the verdict.
+  const embedded = isObj(ev.board) && Array.isArray(ev.board['receipts']) ? ev.board['receipts'] as unknown[] : undefined;
+  const parsed = bundleFromJson(embedded === undefined ? ev.board : { ...(ev.board as object), receipts: [] });
   if (!parsed.ok) {
     F('E_LOG_FORMAT', `log export invalid: ${parsed.error.message}`);
     return done();
@@ -266,6 +285,8 @@ export function verifyLogStructure(
     F('E_LOG_BINDING', `log origin ${b.origin} is not ${origin}`);
     return done();
   }
+  out.receipts = embedded ?? [];
+  out.read = true;
   // The bundle's own copy of the log key is self-attested; a different value means a different log.
   if (!bytesEqual(b.policy.logPublicKey, logPk)) F('E_LOG_BINDING', 'log export names a log key other than manifest bb.log_pk');
 
@@ -309,6 +330,7 @@ export function verifyLogStructure(
       continue;
     }
     const h = c.value;
+    if (h.bodyLen > maxBody(h.type, m.n)) F('E_LOG_FORMAT', `entry body exceeds the ${h.type} limit for ${m.n} trustees`, i);
     if (e.body === null) {
       if (!redacted.has(i)) F('E_LOG_BINDING', 'entry body missing without a recorded redaction', i);
     } else if (!bytesEqual(e.body, canon)) F('E_LOG_BINDING', 'entry body bytes differ from the canonical protocol record', i);
@@ -337,40 +359,42 @@ export function verifyLogStructure(
 
   // Tree heads in the export.
   const bySize = new Map<number, Checkpoint>();
-  for (const note of b.checkpoints) {
+  const signedRoots = new Map<number, Uint8Array>();
+  for (const note of new Set(b.checkpoints)) {
     const cp = signedNote(note, origin, logPk);
     if (typeof cp === 'string') {
       F('E_LOG_CHECKPOINT', `tree head rejected: ${cp}`);
       continue;
     }
-    const prev = bySize.get(cp.size);
-    if (prev !== undefined && !bytesEqual(prev.root, cp.root)) {
-      F('E_LOG_FORK', `two log-signed roots for size ${cp.size}`);
-      continue;
-    }
+    // X-26: two signed roots for one size are a fork even when both lie beyond the exported entries.
+    const other = signedRoots.get(cp.size);
+    if (other !== undefined && !bytesEqual(other, cp.root)) F('E_LOG_FORK', `two log-signed roots for size ${cp.size}`);
+    signedRoots.set(cp.size, cp.root);
     const v = againstTree(cp, tree);
     if (v !== undefined) {
       F(v[0], `tree head: ${v[1]}`);
       continue;
     }
-    if (prev !== undefined) {
-      // same root, merge cosignature lines (deduplicated by witnessStatus per name)
-      bySize.set(cp.size, { ...prev, lines: [...prev.lines, ...cp.lines] });
-    } else bySize.set(cp.size, cp);
+    // same root, merge cosignature lines (deduplicated by witnessStatus per name)
+    const prev = bySize.get(cp.size);
+    if (prev === undefined) bySize.set(cp.size, cp);
+    else for (const l of cp.lines) prev.lines.push(l);
   }
   if (n > 0 && !bySize.has(n)) F('E_LOG_CHECKPOINT', `no log-signed tree head covers the whole log (size ${n})`);
   out.checkpoints = [...bySize.values()].sort((x, y) => x.size - y.size);
 
   // Views obtained elsewhere (QV-18 §9.5). Only log-signed notes are evidence (X-26).
-  for (const note of ev.observed ?? []) {
-    const cp = typeof note === 'string' ? signedNote(note, origin, logPk) : 'not a string';
-    if (typeof cp === 'string') {
-      warnings.push(`observed tree head ignored (not evidence): ${cp}`);
-      continue;
-    }
-    const v = againstTree(cp, tree);
+  const judged = new Set<unknown>();
+  let ignored = 0;
+  for (const note of Array.isArray(ev.observed) ? ev.observed as unknown[] : []) {
+    if (judged.has(note)) continue;
+    judged.add(note);
+    const cp = typeof note === 'string' ? logSignedHead(note, origin, logPk) : undefined;
+    const v = cp && againstTree(cp, tree);
+    if (cp === undefined) ignored++;
     if (v !== undefined) F(v[0], `observed tree head: ${v[1]}`);
   }
+  if (ignored > 0) warnings.push(`observed tree head ignored (not evidence): ${ignored} without a valid signature of this log`);
   return done();
 }
 
@@ -500,9 +524,31 @@ function applyNotices(
   return { waived, extended };
 }
 
+export interface WitnessedHeads {
+  /** The heads that carry the quorum, by ascending size, each with the earliest valid time of every witness counted there. */
+  heads: ReadonlyMap<Checkpoint, ReadonlyMap<string, number>>;
+  /** Witnesses that count at no head, because their signed times decrease as the tree grows. */
+  excluded: string[];
+}
+
+/**
+ * X-29: the one rule for which tree heads of a verified structure are witnessed under a trusted policy (`witnessAnchors`
+ * plus the manifest quorum). A witness whose times go backwards is at fault itself and counts nowhere, so it can neither
+ * help to reach a quorum nor make a log fail that has a spare witness. When exactly the quorum cosigned, there is none.
+ */
+export function witnessedHeads(ls: Pick<LogStructure, 'checkpoints'>, policy: WitnessPolicy): WitnessedHeads {
+  const excluded = nonMonotoneWitnesses(ls.checkpoints, policy);
+  const counted = { ...policy, witnesses: policy.witnesses.filter((w) => !excluded.includes(w.name)) };
+  const heads = new Map<Checkpoint, ReadonlyMap<string, number>>();
+  for (const cp of ls.checkpoints) {
+    const s = witnessStatus(cp, counted);
+    if (s.witnessed) heads.set(cp, s.valid);
+  }
+  return { heads, excluded };
+}
+
 export function verifyWitnessing(m: Manifest, ls: LogStructure, ev: LogEvidence, seqs: PhaseSeqs | undefined,
-  requirements: { requireClosedSnapshot?: boolean } = {}): WitnessOutcome {
-  const findings: Finding[] = [];
+  requirements: { requireClosedSnapshot?: boolean } = {}, findings: Finding[] = []): WitnessOutcome {
   const caveats: string[] = [];
   const res: WitnessOutcome = { status: 'not_run', findings, caveats, timesWitnessed: false, windowFailed: false };
   const F = (code: ErrorCode, d: string, seq?: number, cls: FindingClass = 'F'): void => void findings.push(fnd(code, d, seq, cls));
@@ -512,41 +558,32 @@ export function verifyWitnessing(m: Manifest, ls: LogStructure, ev: LogEvidence,
   const { waived, extended } = applyNotices(ls, seqs, k, F, caveats, res);
   const gateNote = waived ? ' (a witness_waiver notice never relaxes this gate: X-32)' : '';
   const closeNote = extended ? ' (extension/pause notices never move voting_close: X-32)' : '';
+  const { anchors, source } = witnessAnchors(m, ev.witnesses);
+  if (source === 'none' && ev.witnesses !== undefined && !(Array.isArray(ev.witnesses) && ev.witnesses.length === 0)) {
+    F('E_LOG_WITNESS', 'caller witness list invalid');
+    res.status = 'fail';
+  }
   if (k === 0) {
     caveats.push('NOT WITNESSED: manifest witness_quorum = 0 (QV-18 REQ-023); tree heads and election times are operator-attested only');
     return res;
   }
-  const { anchors, source } = witnessAnchors(m, ev.witnesses);
   if (source === 'caller') caveats.push('witness keys supplied by the verifier caller (manifest lists none)');
-  if (m.bb.witnesses !== undefined && ev.witnesses !== undefined && ev.witnesses.length > 0) caveats.push('caller witness keys ignored: the manifest lists its witnesses');
-  if (anchors.length < k) {
-    F('E_LOG_WITNESS', `witness_quorum ${k} cannot be met: ${anchors.length} trusted witness key(s)${gateNote}`);
-    res.status = 'fail';
-    return res;
-  }
-  // Per-witness monotone timestamps over increasing tree sizes (QV-18 §9.6 witness_conflict). A witness that violates it
-  // is excluded from counting (ALARM: a single witness must not be able to force a FAIL, nor to help reach quorum).
-  const excluded = new Set<string>();
-  const policyAll: WitnessPolicy = { witnesses: anchors, quorum: k, noneAcknowledged: false };
-  const lastTs = new Map<string, number>();
-  for (const cp of ls.checkpoints) {
-    for (const [w, ts] of witnessStatus(cp, policyAll).valid) {
-      if ((lastTs.get(w) ?? -1) > ts && !excluded.has(w)) {
-        excluded.add(w);
-        F('E_LOG_WITNESS', `witness ${w}: cosignature timestamps not monotone in tree size; witness excluded`, undefined, 'ALARM');
-      }
-      lastTs.set(w, Math.max(ts, lastTs.get(w) ?? -1));
-    }
-  }
-  const policy: WitnessPolicy = { witnesses: anchors.filter((w) => !excluded.has(w.name)), quorum: k, noneAcknowledged: false };
-  const status = new Map(ls.checkpoints.map((cp) => [cp.size, witnessStatus(cp, policy)]));
-  const witnessed = (cp: Checkpoint): boolean => status.get(cp.size)?.witnessed === true;
+  if (m.bb.witnesses !== undefined && ev.witnesses?.length) caveats.push('caller witness keys ignored: the manifest lists its witnesses');
+  // Too few keys leave every gate below unmet as well, and the times unwitnessed.
+  let failed = anchors.length < k;
+  if (failed) F('E_LOG_WITNESS', `witness_quorum ${k} cannot be met: ${anchors.length} trusted witness key(s)${gateNote}`);
+  // Per-witness monotone timestamps over increasing tree sizes (QV-18 §9.6 witness_conflict): the witness is named, not the log.
+  const { heads, excluded } = witnessedHeads(ls, { witnesses: anchors, quorum: k, noneAcknowledged: false });
+  for (const w of excluded) F('E_LOG_WITNESS', `witness ${w}: cosignature timestamps not monotone in tree size; witness excluded`, undefined, 'ALARM');
+  const witnessed = (cp: Checkpoint): boolean => heads.has(cp);
   const latest = ls.checkpoints.at(-1);
   if (latest === undefined || latest.size !== ls.tree.size || !witnessed(latest)) caveats.push('NOT WITNESSED: the latest tree head lacks witness quorum');
-  if (seqs === undefined) return res; // phases unknown (earlier failure): gating not evaluated
+  if (seqs === undefined) { // phases unknown (earlier failure): gating not evaluated
+    if (failed) res.status = 'fail';
+    return res;
+  }
   // Unsigned draft comparison also needs a witnessed closed ballot set, without inventing a tally entry.
   const requireClosed = seqs.tally !== undefined || requirements.requireClosedSnapshot === true;
-  let failed = false;
   const inRange = (lo: number, hi: number): Checkpoint | undefined => ls.checkpoints.find((c) => c.size >= lo && c.size <= hi && witnessed(c));
   // QV-18 §9.4: election-open only after a quorum-witnessed head covering every setup commitment it binds, and not the open itself.
   if (inRange(seqs.setupEnd + 1, seqs.open) === undefined) {
@@ -574,7 +611,7 @@ export function verifyWitnessing(m: Manifest, ls: LogStructure, ev: LogEvidence,
   const skew = m.clock_skew_s;
   const covering = (seq: number): Checkpoint | undefined => inRange(seq + 1, Number.MAX_SAFE_INTEGER);
   const agree = (cp: Checkpoint, okTs: (ts: number) => boolean): boolean =>
-    [...(status.get(cp.size)?.valid.values() ?? [])].filter(okTs).length >= k;
+    [...(heads.get(cp)?.values() ?? [])].filter(okTs).length >= k;
   let timesOk = openMs !== null && closeMs !== null;
   const o = covering(seqs.open);
   if (o === undefined || openMs === null) {
@@ -616,73 +653,104 @@ export interface ReceiptOutcome {
   findings: Finding[];
 }
 
+/** Why an honoured promise is still not a well-formed receipt (closed schema, QV-16 §5.5 rule 7; QV-18 §7.1). */
+function receiptFault(raw: Record<string, unknown>, logPk: Uint8Array): string | undefined {
+  const inc = raw['inclusion'];
+  if (!only(raw, ['origin', 'seq', 'leaf_hash', 'sequenced_at', 'checkpoint_deadline', 'promise_sig', 'inclusion'])
+    || ('inclusion' in raw && !(isObj(inc) && only(inc, ['tree_size', 'path', 'checkpoint_note'])))) return 'receipt has unknown or malformed members';
+  const full = receiptFromJson(raw);
+  const v = full.ok ? verifyReceipt(full.value, logPk) : full;
+  return v.ok ? undefined : v.error.message;
+}
+
 /**
- * QV-34 `chk.receipts.sample` / QV-05 G-V2. Each claim: the log-key promise and any inclusion proof verify; the promised
- * leaf is the log's leaf at that seq (else broken promise: dropped/replaced entry, e.g. a silently dropped revote);
- * the receipt's own tree head is a prefix of the log (else split view / rollback); the entry is the claimant's own voter
- * envelope (else clash: the server handed the voter a receipt for someone else's ballot).
+ * QV-34 `chk.receipts.sample` / QV-05 G-V2. Each claim: the promise is signed by the log key; the promised leaf is the
+ * log's leaf at that seq (else broken promise: dropped/replaced entry, e.g. a silently dropped revote); the receipt's own
+ * log-signed tree head is a prefix of the log (else split view / rollback); the deadline and the inclusion proof are right;
+ * the entry is the claimant's own voter envelope (else clash: the server handed the voter a receipt for someone else's
+ * ballot). The order matters: everything after the promise signature that the log key did not sign (inclusion path, sizes,
+ * extra members, the claim around the receipt) is judged only after the signed evidence, so it can never hide it (X-27).
  * `ballotCodeAt(seq)` returns the ballot code (hex) of the voter envelope at seq, when known.
  */
 export function verifyReceiptClaims(
   ls: LogStructure,
   claims: readonly ReceiptClaim[],
   ballotCodeAt: (seq: number) => string | undefined,
+  findings: Finding[] = [],
 ): ReceiptOutcome {
-  const findings: Finding[] = [];
-  if (claims.length === 0) return { status: 'not_run', findings };
+  // Without a readable export there is nothing to hold a promise against; the export itself already failed.
+  if (!ls.read || (claims.length === 0 && ls.receipts.length === 0)) return { status: 'not_run', findings };
   let failed = false;
   const F = (code: ErrorCode, d: string, seq: number | undefined, cls: FindingClass): void => {
     failed = true;
     findings.push(fnd(code, d, seq, cls));
   };
   const holders = new Map<number, string>();
-  for (const claim of claims) {
-    const r = receiptFromJson(claim?.receipt);
-    if (!r.ok || typeof claim.voter !== 'string') {
+  const judge = (raw: unknown, claim: Record<string, unknown>, embedded: boolean): void => {
+    const p = promiseFromJson(raw);
+    if (!isObj(raw) || !p.ok) {
       // Not evidence of anything: fails the named check, does not flip the verdict (X-27).
       F('E_LOG_RECEIPT', 'receipt malformed', undefined, 'I');
-      continue;
+      return;
     }
-    const rc = r.value;
-    const v = verifyReceipt(rc, ls.logPk);
-    if (!v.ok || rc.origin !== ls.origin) {
-      F('E_LOG_RECEIPT', `receipt does not verify under the election log key: ${v.ok ? 'origin mismatch' : v.error.message}`, rc.seq, 'I');
-      continue;
+    const rc = p.value;
+    if (rc.origin !== ls.origin || !verifyPromise(rc, ls.logPk)) {
+      F('E_LOG_RECEIPT', `receipt does not verify under the election log key: ${rc.origin !== ls.origin ? 'origin mismatch' : 'promise signature invalid'}`, rc.seq, 'I');
+      return;
     }
     // From here the receipt is a valid log-key promise: anything the log fails to honour is conclusive (F).
     const lh = rc.seq < ls.tree.size ? ls.tree.leafHash(rc.seq) : undefined;
     if (lh === undefined) {
       F('E_LOG_RECEIPT', `broken promise: receipt for seq ${rc.seq} but the log has ${ls.tree.size} entries (tail dropped)`, rc.seq, 'F');
-      continue;
+      return;
     }
     if (!bytesEqual(lh, rc.leafHash)) {
       F('E_LOG_RECEIPT', 'broken promise: the log holds a different entry at the receipt seq (dropped or replaced)', rc.seq, 'F');
-      continue;
+      return;
     }
-    if (rc.inclusion !== undefined) {
-      const cp = parseCheckpoint(rc.inclusion.checkpointNote);
-      const bad = cp.ok ? againstTree(cp.value, ls.tree) : undefined;
-      if (bad !== undefined) F(bad[0], `receipt tree head: ${bad[1]}`, rc.seq, 'F');
+    const note = isObj(raw['inclusion']) ? raw['inclusion']['checkpoint_note'] : undefined;
+    const head = typeof note === 'string' ? logSignedHead(note, ls.origin, ls.logPk) : undefined;
+    const bad = head === undefined ? undefined : againstTree(head, ls.tree);
+    if (bad !== undefined) {
+      F(bad[0], `receipt tree head: ${bad[1]}`, rc.seq, 'F');
+      return;
     }
+    const { voter, code } = claim;
+    const fault = receiptFault(raw, ls.logPk) ?? (!only(claim, ['receipt', 'voter', 'code']) ? 'claim has unknown members'
+      : voter === undefined && !embedded ? 'the claim names no voter' : undefined);
+    if (fault !== undefined) F('E_LOG_RECEIPT', fault, rc.seq, 'I');
     // Voter binding (clash, R-01 §11.2 #4). Not provable to third parties (anyone can fetch any receipt): ALARM (X-28).
-    const h = ls.headers[rc.seq];
-    const bind = ls.bindings[rc.seq];
-    const ownKid = hex32(claim.voter) ? kidOf(hexToBytes(claim.voter)) : '';
-    if (h === undefined || bind?.voter === undefined || bind.voter !== claim.voter || H(h.author) !== ownKid) {
-      F('E_LOG_RECEIPT_CLASH', 'receipt names an entry that is not this voter\'s ballot', rc.seq, 'ALARM');
-      continue;
+    if (voter !== undefined) {
+      const h = ls.headers[rc.seq];
+      const bind = ls.bindings[rc.seq];
+      const ownKid = hex32(voter) ? kidOf(hexToBytes(voter)) : '';
+      if (h === undefined || bind?.voter === undefined || bind.voter !== voter || H(h.author) !== ownKid) {
+        F('E_LOG_RECEIPT_CLASH', 'receipt names an entry that is not this voter\'s ballot', rc.seq, 'ALARM');
+        return;
+      }
     }
-    if (claim.code !== undefined && ballotCodeAt(rc.seq) !== claim.code) {
+    if (code !== undefined && ballotCodeAt(rc.seq) !== code) {
       F('E_LOG_RECEIPT_CLASH', 'ballot code at the receipt seq differs from the code the voter recorded', rc.seq, 'ALARM');
-      continue;
+      return;
     }
+    if (typeof voter !== 'string') return;
     const prev = holders.get(rc.seq);
-    if (prev !== undefined && prev !== claim.voter) {
+    if (prev !== undefined && prev !== voter) {
       F('E_LOG_RECEIPT_CLASH', 'two voters hold receipts for the same entry', rc.seq, 'ALARM');
-      continue;
+      return;
     }
-    holders.set(rc.seq, claim.voter);
-  }
+    holders.set(rc.seq, voter);
+  };
+  const sample = (s: unknown, embedded: boolean): void => {
+    // A bare receipt is judged like a claim that names no holder.
+    if (!isObj(s) || !('receipt' in s)) return judge(s, { receipt: s }, embedded);
+    judge(s['receipt'], s, embedded);
+    // The object around a receipt can carry a signed promise too. Neither of the two can discard the other.
+    const own = promiseFromJson(s);
+    if (own.ok && own.value.origin === ls.origin && verifyPromise(own.value, ls.logPk)) judge(s, { receipt: s }, embedded);
+  };
+  for (const s of ls.receipts) sample(s, true);
+  for (const s of claims) sample(s, false);
   return { status: failed ? 'fail' : 'pass', findings };
 }
 
@@ -746,7 +814,8 @@ export function verifyReceiptChain(i: ReceiptChainInput): Result<{ seq: number; 
     if (k > 0) {
       const { anchors } = witnessAnchors(m, i.witnesses);
       if (anchors.length < k) return err('E_LOG_WITNESS', 'witness quorum cannot be met with trusted keys');
-      witnessed = witnessStatus(cp, { witnesses: anchors, quorum: k, noneAcknowledged: false }).witnessed;
+      // X-29: a witness whose time decreases from the receipt head to this one counts for nothing.
+      witnessed = witnessedHeads({ checkpoints: [first.value, cp] }, { witnesses: anchors, quorum: k, noneAcknowledged: false }).heads.has(cp);
       if (!witnessed) return err('E_LOG_WITNESS', 'later tree head lacks witness quorum (split view not excluded)');
     }
     return ok({ seq: rc.seq, size: cp.size, witnessed });

@@ -2,9 +2,9 @@
 // @verifies QV-10-REQ-010 (closed snapshot only; no open-prefix or freshness claim)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { signCheckpoint } from '@quietvote/board';
+import { signCheckpoint, witnessStatus } from '@quietvote/board';
 import { bytesToHex, ed25519Sign } from '@quietvote/crypto';
-import { ballotCode, castDigest, PROTO_ID, signRecord, verifyElection, type CastEnvelope, type SignedRecord, type TallyBody } from '@quietvote/protocol';
+import { ballotCode, castDigest, PROTO_ID, signRecord, verifyElection, verifyLogStructure, witnessAnchors, witnessedHeads, type CastEnvelope, type SignedRecord, type TallyBody } from '@quietvote/protocol';
 import { multiSign } from '../../protocol/test/helpers/sim.ts';
 import { SNAPSHOT_REQUIRED_CHECKS } from '../../cli/src/snapshot-evidence.ts';
 import { RECEIPT_STANDING_CHECKS, receiptStandingEvidence, standingManifestHash, verifyReceiptStanding } from '../src/flow/receipt-standing.ts';
@@ -69,6 +69,18 @@ test('exact final snapshot witness quorum is mandatory even when phase witnessin
   assert.equal(report.checks['chk.board.witness'], 'pass');
   const result = await verifyReceiptStanding(evidence.text, { ...f.input, head: evidence.head });
   assert.equal(result.state, 'unverified'); if (result.state === 'unverified') assert.equal(result.reason, 'witness');
+});
+
+test('a witness whose times go backwards does not carry the final snapshot', async () => {
+  const f = await checked(), heads = standingHeads(f.sim, f.election), policy = { quorum: 1, noneAcknowledged: false };
+  heads[heads.length - 1]!.cosigs![0]!.ts = heads[0]!.cosigs![0]!.ts - 1;
+  const evidence = standingBoard(f.sim, f.election, heads);
+  const body = f.election.manifest.body;
+  const structure = verifyLogStructure(body, f.election.manifest, f.election.roll, f.election.log, { board: evidence.view.json });
+  const witnesses = witnessAnchors(body).anchors;
+  assert.ok(witnessStatus(structure.checkpoints.at(-1)!, { ...policy, witnesses }).witnessed, 'the cosignature itself is valid');
+  assert.deepEqual(witnessedHeads(structure, { ...policy, witnesses }), { heads: new Map(), excluded: ['w1'] });
+  assert.equal((await verifyReceiptStanding(evidence.text, { ...f.input, head: evidence.head })).state, 'unverified');
 });
 
 test('different, old or unsigned inclusion heads cannot qualify status from another snapshot', async () => {

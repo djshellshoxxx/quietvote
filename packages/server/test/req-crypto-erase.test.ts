@@ -20,7 +20,7 @@ test('after election deletion no retained key opens its sealed data and the wrap
     const doomed = w.electionId, sentinel = 'synthetic-contact-sentinel@example.invalid';
     assert.equal((await w.signed('POST', `/api/v1/elections/${doomed}/invites`, { items: [{ contact: sentinel }] }, w.owner, w.idemKey())).status, 201);
     const other = (await w.signed('POST', `/api/v1/orgs/${w.orgId}/elections`, { title: 'Kept' }, w.owner, w.idemKey())).json.election_id as string;
-    const env = w.server.env, kek = Buffer.from(env.kek), rt = (await w.server.pool.get(doomed))!;
+    const env = w.server.env, kek = Buffer.from(env.kek.unsafeExport()), rt = (await w.server.pool.get(doomed))!;
     const wrapped = Buffer.from(env.control.election(doomed)!.dek_wrapped!);
     const keptWrapped = Buffer.from(env.control.election(other)!.dek_wrapped!);
     const sealed = Buffer.from(rt.edb.db.prepare('SELECT contact_enc FROM voter_invite').get()!['contact_enc'] as Uint8Array);

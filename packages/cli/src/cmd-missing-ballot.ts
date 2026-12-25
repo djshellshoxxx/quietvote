@@ -1,7 +1,7 @@
 // QV-02-REQ-061: build and check a missing-ballot report offline. EXPERIMENTAL DRAFT packet; it is not signed.
 import {
-  MerkleTree, assessMissingBallot, buildMissingBallotReport, bundleFromJson, hashLeaf, parseCheckpoint, receiptFromJson,
-  b64, unb64u, verifyLogSignature, type LogBundle, type MissingBallotAssessment, type Receipt, type ReportAnchors,
+  MerkleTree, assessMissingBallot, buildMissingBallotReport, bundleFromJson, hashLeaf, judgeReceipt, parseCheckpoint, promiseFromJson,
+  b64, unb64u, verifyLogSignature, type JudgedReceipt, type LogBundle, type MissingBallotAssessment, type Receipt, type ReportAnchors,
 } from '@quietvote/board';
 import { parseQvJson } from '@quietvote/crypto';
 import { loadBundle } from '@quietvote/verifier';
@@ -33,13 +33,15 @@ export function smallJson(path: string, what: string): unknown {
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 /** Accepts a board receipt, a `qv online election-submit` report, or the web client's saved `qv-receipt/1` file. */
-function savedReceipt(value: unknown): Receipt {
+function savedReceipt(value: unknown, anchors: ReportAnchors): { receipt: Receipt; inclusion: JudgedReceipt['inclusion'] | 'NOT_CHECKED' } {
   let wire = value;
   if (isObj(value) && value['format'] === 'qv-receipt/1') wire = fromWebReceipt(value['receipt']);
   else if (isObj(value) && isObj(value['receipt'])) wire = value['receipt'];
-  const parsed = receiptFromJson(wire);
-  if (!parsed.ok) throw new InputError('unrecognised or malformed saved receipt');
-  return parsed.value;
+  const promise = promiseFromJson(wire);
+  if (!promise.ok) throw new InputError('unrecognised or malformed saved receipt');
+  // Only the signed promise matters for the report; an unverified inclusion is dropped, not a reason to refuse the file.
+  const judged = judgeReceipt(wire, anchors.logPublicKey);
+  return judged.ok ? judged.value : { receipt: promise.value, inclusion: 'NOT_CHECKED' };
 }
 
 /** QV-09 wire form (base64url, nested promise) to the board receipt JSON form. Signatures are checked afterwards. */
@@ -91,19 +93,21 @@ const CODE: Record<MissingBallotAssessment['outcome'], number> = {
   promise_broken: EXIT.ok, not_yet_due: EXIT.incomplete, insufficient_evidence: EXIT.incomplete, entry_included: EXIT.fail,
 };
 
-function show(p: Parsed, io: Io, a: MissingBallotAssessment, at: ReturnType<typeof clock>, extra: Record<string, unknown>): number {
+function show(p: Parsed, io: Io, a: MissingBallotAssessment, at: ReturnType<typeof clock>, extra: Record<string, unknown>, invalid?: string): number {
   if (p.has('json')) {
     printJson(io, {
       outcome: a.outcome, seq: a.seq, tree_size: a.treeSize, checkpoint_deadline: a.checkpointDeadline, checked_at: at.now, clock: at.source,
       proves: PROVES[a.outcome], does_not_prove: DOES_NOT_PROVE, experimental: true, ...extra,
+      ...(invalid === undefined ? {} : { packet: 'invalid', reason: invalid }),
     });
   } else {
     io.out(`MISSING-BALLOT REPORT (experimental draft): ${HEADLINE[a.outcome]}\n`);
+    if (invalid !== undefined) io.out(`packet: INVALID (${invalid})\nIt holds more than checked evidence. Ask for a clean report before you pass it on.\n`);
     io.out(`promised index: ${a.seq}\nsigned tree size: ${a.treeSize}\npromise deadline: ${a.checkpointDeadline}\nclock: ${at.now} (${at.source})\n`);
     io.out(`proves: ${PROVES[a.outcome]}\ndoes not prove: ${DOES_NOT_PROVE}\n`);
     for (const [k, v] of Object.entries(extra)) io.out(`${k}: ${String(v)}\n`);
   }
-  return CODE[a.outcome];
+  return invalid === undefined ? CODE[a.outcome] : EXIT.fail;
 }
 
 export async function cmdMissingBallotVerify(argv: string[], io: Io): Promise<number> {
@@ -112,6 +116,8 @@ export async function cmdMissingBallotVerify(argv: string[], io: Io): Promise<nu
   const anchors = evidenceAnchors(p), at = clock(p);
   const a = assessMissingBallot(smallJson(file!, 'report'), anchors, at.now);
   if (!a.ok) {
+    // Anyone who passed the packet on can add unsigned data to it. That spoils the packet, not what its signed parts prove.
+    if (a.proven !== undefined) return show(p, io, a.proven, at, {}, a.error.message);
     if (p.has('json')) printJson(io, { outcome: 'invalid', reason: a.error.message, experimental: true });
     else io.out(`MISSING-BALLOT REPORT (experimental draft): INVALID\n${a.error.message}\n`);
     return EXIT.fail;
@@ -123,7 +129,7 @@ export async function cmdMissingBallotReport(argv: string[], io: Io): Promise<nu
   const p = parseArgs(argv, { 'log-key': 'value', origin: 'value', export: 'value', checkpoint: 'value', out: 'value', at: 'value', json: 'bool' });
   const [file] = needPositional(p, 1, 'missing-ballot report <saved-receipt.json>');
   const anchors = evidenceAnchors(p), at = clock(p), out = needFlag(p, 'out');
-  const receipt = savedReceipt(smallJson(file!, 'receipt'));
+  const { receipt, inclusion } = savedReceipt(smallJson(file!, 'receipt'), anchors);
   const board = loadExport(needFlag(p, 'export'));
   const given = p.get('checkpoint') === undefined ? undefined : new TextDecoder().decode(readBounded(p.get('checkpoint')!, MAX_SMALL, 'checkpoint'));
   const signed = (given === undefined ? board.checkpoints : [given]).flatMap((note) => {
@@ -149,8 +155,8 @@ export async function cmdMissingBallotReport(argv: string[], io: Io): Promise<nu
   const assessed = assessMissingBallot(built.value, anchors, at.now);
   if (!assessed.ok) throw new Error('built report did not verify');
   // A report that says "not missing" would accuse nobody, so none is written.
-  if (assessed.value.outcome === 'entry_included') return show(p, io, assessed.value, at, { report_written: false });
+  if (assessed.value.outcome === 'entry_included') return show(p, io, assessed.value, at, { saved_inclusion: inclusion, report_written: false });
   try { writePrivateFileSync(out, JSON.stringify(built.value, null, 2) + '\n'); }
   catch { throw new InputError('cannot create the report file; existing files are never overwritten'); }
-  return show(p, io, assessed.value, at, { report_written: out });
+  return show(p, io, assessed.value, at, { saved_inclusion: inclusion, report_written: out });
 }

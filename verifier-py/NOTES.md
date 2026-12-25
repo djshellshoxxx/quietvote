@@ -12,14 +12,49 @@ vectors do not cover, not changed here because the claim or export shape is not
 pinned by a spec, or the fix belongs to the other implementation:
 
 * A receipt sample without `voter` passes here and fails `chk.receipts.sample` in TypeScript.
-* Receipts embedded in the board export are judged as samples here; TypeScript
-  ignores them, and rejects the whole export when one is malformed.
-* A signed, unhonoured promise with a bad inclusion proof is fatal here (X-27);
-  TypeScript reports it as a non-fatal malformed receipt.
-* Sampled receipts do not require `checkpoint_deadline = sequenced_at + 30 s`
-  here; the receipt chain does (QV-18 §7.1).
-* The receipt chain here also excludes a witness whose timestamp goes backwards
-  between the two heads (X-29).
+* Phase grammar (QV-18 §5.3 step 5): `qv-verify` applies all of it. Here a record that no
+  spec names passes under `trustee_accept`, `trustee_decline`, `dkg_justification` or
+  `keycheck` after the open, `ceremony_abort` after `joint_key`, `election_cancel` after the
+  close, `tally_aggregate` after `tally_result`, and `key_destruction` before `audit_close`.
+
+## Hostile log and receipt input (2026-12-24)
+
+The comparator now also runs `packages/protocol/test/helpers/hostile-log.ts`, where
+finding codes and fatality must match, not only verdicts and named checks. Changes here:
+
+* `parse_promise` authenticates only what the log key signed. Unknown members,
+  an unusable `inclusion` or a signed deadline other than +30 s no longer hide a
+  broken promise; on an honoured promise each fails `chk.receipts.sample` only (X-27).
+* A log-signed head that contradicts the export is `E_LOG_ROLLBACK` (larger) or
+  `E_LOG_FORK` (other root) wherever it came from, no longer `E_LOG_CHECKPOINT`
+  or `E_LOG_RECEIPT` (X-26).
+* `log_signed_head` reads an observed or receipt head from the note text and one
+  valid log signature line; other lines are unsigned and cannot discard it (X-26).
+* A long name of an unknown signer no longer rejects a note (C2SP sets no limit);
+  the 255-byte limit applies to trusted witness names.
+* An unreadable export leaves the witness and time gates unmet (`fail`), and an
+  export of another log leaves receipts `not_run` (X-35).
+* `pause`, `resume`, `invalidate` and `security_notice` are no header types: the approved
+  control record carries those actions in `notice` (QV-18 §5.2, N-12/D-87). Before, an
+  unnamed record of an authorised author passed under them.
+* Per-type body limits follow the §5.2 table; five types had 1 KiB instead of 2 or 4 KiB.
+* A header above 2 KiB is still hashed into the tree, so it is one format error, not a fork.
+* Header `refs` need no order and may repeat. QV-18 §5.1 says only "optional seq numbers of
+  entries this one depends on", and no other text adds a rule (QV-16, QV-34 and QV-35 are silent).
+  The old ascending-and-unique check let one voter, who signs that header, make this verifier
+  fail an honest log. Each ref must still be an earlier entry, and empty for `ballot_audit`.
+* The comparator prints input the specs do not decide as `undecided`: extra members of the
+  export, note limits, a second invalid log line, a sample without `voter`. See
+  `docs/engineering/LOG-VERIFIER-DECISIONS-20261224.md`.
+* An excluded non-monotone witness is a non-fatal `E_LOG_WITNESS` finding (X-29). When exactly the
+  quorum cosigned, the log then misses its quorum and fails; only a spare witness prevents that.
+* `log_signed_head` reads the text once and each different line once, and checks length and key
+  id before any curve work. Equal notes and cosignatures are verified once. Before, 0.4 MB of
+  junk took 32 s.
+* A sample can hold two signed promises, one in `receipt` and one around it. Both are judged (X-27).
+* A witness list from the caller is refused as a whole when one entry is wrong. A manifest name
+  that no cosignature can carry (C2SP) is a witness that never signs, not a fault of the log. A
+  line under the log's own name is never a cosignature (X-23).
 
 ## Recovered archive text/shape refusal (2026-12-02)
 

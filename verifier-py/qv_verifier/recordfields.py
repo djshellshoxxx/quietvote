@@ -6,6 +6,12 @@ import re
 
 _HEX = re.compile(r'[0-9a-f]*')
 
+# The coordinator markers of QV-16 (no others exist) and the QV-18 log entry type that carries each.
+MARKER_TYPES = {'dkg-open': 'ceremony_start', 'dkg-r1-open': 'notice', 'dkg-r1-close': 'notice',
+                'dkg-r2-close': 'notice', 'dkg-r3-close': 'notice', 'dkg-final': 'joint_key',
+                'election-open': 'election_open', 'election-close': 'election_close'}
+
+
 def hex_field(value, size):
     return isinstance(value, str) and len(value) == size * 2 and _HEX.fullmatch(value) is not None
 
@@ -49,7 +55,7 @@ def _valid_body(b):
         return (_object(b, ('proto', 'type', 'j', 'c', 's')) and integer(b['j'], 1, 32)
                 and hex_field(b['c'], 32) and hex_field(b['s'], 32))
     if ty == 'marker':
-        return (isinstance(b.get('name'), str)
+        return (isinstance(b.get('name'), str) and b['name'] in MARKER_TYPES
                 and ('qmask' not in b or integer(b['qmask'], 1, 0xffffffff))
                 and all(hex_field(b[k], 32) for k in ('K', 'manifest_hash') if k in b)
                 and all(integer(b[k], 0, 0xffffffff) for k in ('joint_key_seq', 'roll_commit_seq') if k in b))

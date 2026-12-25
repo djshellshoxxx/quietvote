@@ -35,7 +35,11 @@ function checkForkUnsafe(noteA: string, noteB: string, logPk: Uint8Array): Resul
   return err('QV_BOARD_BAD_PROOF', 'not a fork');
 }
 
-/** inconsistent: sizes a<b, both log-signed, and the supplied (server-furnished) proof does not verify. Conclusive. */
+/**
+ * inconsistent: sizes a<b, both log-signed, and the supplied proof does not verify. NOT proof against the log on its own:
+ * a consistency proof is unsigned, so two honest heads and any junk satisfy this check (errata E-005, not approved).
+ * It means something only to a caller that knows where the proof came from.
+ */
 export function checkInconsistent(noteA: string, noteB: string, proof: readonly Uint8Array[], logPk: Uint8Array): Result<EquivocationKind> {
   try {
     return checkInconsistentUnsafe(noteA, noteB, proof, logPk);

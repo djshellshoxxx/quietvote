@@ -22,6 +22,9 @@ test('compiled English keeps every source string and formats it like the source 
     writeFileSync(path, out.outputFiles[0]!.contents);
     const compiled = await import(pathToFileURL(path).href) as { EN: typeof EN; createTranslator: typeof createTranslator };
     const tr = compiled.createTranslator('en');
+    // The built table is stored keys-apart-from-messages and reordered; nothing may be lost or change sensitivity.
+    const shipped = (table: typeof EN): unknown => Object.fromEntries(Object.entries(table).map(([k, v]) => [k, [v.message, v.sensitivity]]));
+    assert.deepEqual(shipped(compiled.EN), shipped(EN));
     for (const key of MESSAGE_KEYS) {
       const source = EN[key].message;
       assert.equal(compiled.EN[key].message, source, key);

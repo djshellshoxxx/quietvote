@@ -6,8 +6,8 @@ import { readFileSync, rmSync, truncateSync } from 'node:fs';
 import { createServer, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { b64, b64u, buildEntry, hashChildren, receiptToJson, signCheckpoint, signPromise, type ReceiptJson } from '@quietvote/board';
-import { bytesToHex, jcs } from '@quietvote/crypto';
+import { b64, b64u, buildEntry, hashChildren, promiseMessage, receiptToJson, signCheckpoint, signPromise, type ReceiptJson } from '@quietvote/board';
+import { bytesToHex, ed25519Sign, jcs } from '@quietvote/crypto';
 import { dkgDeal, expectedLogId, logOrigin, manifestHash, signRecord } from '@quietvote/protocol';
 import { World } from '../../server/test/helpers/world.ts';
 import type { ReceiptProofReport } from '../src/receipt-proof.ts';
@@ -311,4 +311,75 @@ test('receipt proof input anchors and requested sizes are checked before any rea
     assert.equal(server.requests.length, 0, 'invalid local expectations cannot initiate a GET');
     assert.deepEqual(readFileSync(file), before);
   } finally { await server.stop(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a junk saved inclusion does not stop the check, and its signed tree head still counts', async () => {
+  const dir = tmp(), f = ordinaryFixture(), later = f.later.inclusion!;
+  const server = await ordinaryProofServer({ ...f.proof, checkpoint_note: later.checkpoint_note });
+  const run = async (saved: unknown) => {
+    server.requests.length = 0;
+    const result = await qv(checkArgs(server.base, f.id, writeJson(dir, 'saved.json', saved), f.key, f.leaf, 2));
+    return { code: result.code, report: result.code === 0 ? JSON.parse(result.out) as ReceiptProofReport : undefined, reads: server.requests.length };
+  };
+  try {
+    // Nothing signed by the log in the saved inclusion: the promise alone is used.
+    for (const inclusion of ['junk', {}, { tree_size: 1, path: [], checkpoint_note: 'junk' }, { ...later, path: 'junk', checkpoint_note: '' }]) {
+      const r = await run({ ...f.promise, inclusion, note: 'x' });
+      assert.equal(r.code, 0, JSON.stringify(inclusion));
+      scoped(r.report!, f.origin, f.key, f.leaf, 2, null);
+      assert.deepEqual([r.report!.status, r.report!.verification.saved_inclusion], ['included', 'FAILED']);
+      assert.deepEqual(r.report!.receipt, f.later);
+    }
+    // A broken path beside a real signed head: the head is still compared with the new one.
+    const same = await run({ ...f.promise, inclusion: { ...later, path: [later.path[0], later.path[0]] } });
+    assert.equal(same.code, 0);
+    scoped(same.report!, f.origin, f.key, f.leaf, 2, 2);
+    assert.deepEqual([same.report!.verification.saved_inclusion, same.report!.verification.consistency], ['FAILED', 'VERIFIED']);
+    const fork = signCheckpoint(f.origin, 2, new Uint8Array(32).fill(9), LOGK.secretKey, LOGK.publicKey);
+    assert.equal((await run({ ...f.promise, inclusion: { tree_size: 2, path: 'junk', checkpoint_note: fork } })).code, 1, 'two signed roots for one size');
+    // The good cases keep their results.
+    assert.equal((await run(f.later)).report!.verification.saved_inclusion, 'VERIFIED');
+    assert.equal((await run(f.promise)).report!.verification.saved_inclusion, 'ABSENT');
+    const unsigned = await run({ ...f.promise, promise_sig: Buffer.alloc(64).toString('base64') });
+    assert.deepEqual([unsigned.code, unsigned.reads], [4, 0], 'no request without a signed promise');
+  } finally { await server.stop(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+/** The log key signed it, only with another deadline than QV-18 §7.1 sets. */
+function lateDeadline(origin: string, leaf: Uint8Array): ReceiptJson {
+  const at = 1_800_000_000, promiseSig = ed25519Sign(LOGK.secretKey, promiseMessage(origin, 0, leaf, at, at + 999));
+  return receiptToJson({ origin, seq: 0, leafHash: leaf, sequencedAt: at, checkpointDeadline: at + 999, promiseSig });
+}
+
+test('a proof of another entry at the promised index is reported as a broken promise with portable evidence', async () => {
+  const dir = tmp(), f = ordinaryFixture(), other = new Uint8Array(32).fill(3), right = new Uint8Array(32).fill(4);
+  const note = signCheckpoint(f.origin, 2, hashChildren(other, right), LOGK.secretKey, LOGK.publicKey);
+  const answer = { seq: 0, leaf_hash: b64u(other), tree_size: 2, path: [b64(right)], checkpoint_note: note };
+  const check = async (response: unknown, saved: unknown) => {
+    const server = await ordinaryProofServer(response);
+    try { return await qv(checkArgs(server.base, f.id, writeJson(dir, 'saved.json', saved), f.key, f.leaf, 2)); } finally { await server.stop(); }
+  };
+  try {
+    const inclusion = f.included.inclusion!;
+    const saved = [f.promise, f.included, { ...f.promise, note: 'x' }, { ...f.promise, inclusion: 'junk' },
+      { ...f.promise, inclusion: { ...inclusion, path: [f.promise.leaf_hash] } }, lateDeadline(f.origin, Buffer.from(f.leaf, 'hex'))];
+    for (const value of saved) for (const response of [answer, { ...answer, note: 'x' }]) {
+      const r = await check(response, value);
+      assert.equal(r.code, 1);
+      const report = JSON.parse(r.out) as ReceiptProofReport;
+      assert.deepEqual([report.status, report.verification.promise, report.verification.inclusion], ['promise_broken', 'VERIFIED', 'FAILED']);
+      const file = writeJson(dir, 'evidence.json', report.missing_ballot_report);
+      const verified = await qv(['missing-ballot', 'verify', file, '--log-key', f.key, '--origin', f.origin]);
+      assert.equal(verified.code, 0, verified.out);
+      assert.match(verified.out, /PROMISE BROKEN/);
+    }
+    // Not proof of anything: no signed head, a head by another key, a path that does not verify, another size or index.
+    const wrong = signCheckpoint(f.origin, 2, hashChildren(other, right), COORD.secretKey, COORD.publicKey);
+    const { checkpoint_note: _, ...unsigned } = answer;
+    for (const response of [unsigned, { ...answer, checkpoint_note: wrong }, { ...answer, path: [] }, { ...answer, seq: 1 }, { ...answer, tree_size: 3 }]) {
+      const r = await check(response, f.promise);
+      assert.equal(r.code, 1, r.out);
+      assert.equal(r.out, '');
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

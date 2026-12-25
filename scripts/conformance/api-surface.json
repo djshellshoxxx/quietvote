@@ -183,15 +183,22 @@
       "hashChildren",
       "hashLeaf",
       "importBundle",
+      "isCosignerName",
       "isEntryType",
       "isPow2",
       "isValidOrigin",
+      "isWitnessFailure",
+      "judgeReceipt",
       "keyHash",
+      "logSignedHead",
       "manifestDeclaresRoll",
+      "maxBody",
       "newGrammar",
+      "nonMonotoneWitnesses",
       "nonceKey",
       "ok",
       "parseCheckpoint",
+      "promiseFromJson",
       "promiseMessage",
       "readChecksummedArchive",
       "readTar",
@@ -215,6 +222,7 @@
       "verifyLog",
       "verifyLogSignature",
       "verifyPinAdvance",
+      "verifyPromise",
       "verifyReceipt",
       "witnessStatus",
       "writeTar"
@@ -237,9 +245,11 @@
       "Failure",
       "GrammarState",
       "ImportOptions",
+      "JudgedReceipt",
       "LogBundle",
       "LogState",
       "MissingBallotAssessment",
+      "MissingBallotCheck",
       "MissingBallotOutcome",
       "MissingBallotReport",
       "PolicyWitness",
@@ -395,7 +405,8 @@
       "verifyTallyDraft",
       "verifyWitnessing",
       "voterNonceKey",
-      "witnessAnchors"
+      "witnessAnchors",
+      "witnessedHeads"
     ],
     "types": [
       "Aggregate",
@@ -488,7 +499,8 @@
       "VerifyElectionOptions",
       "VoterEnvelope",
       "WitnessAnchor",
-      "WitnessOutcome"
+      "WitnessOutcome",
+      "WitnessedHeads"
     ]
   },
   "@quietvote/verifier": {

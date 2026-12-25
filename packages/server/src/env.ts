@@ -5,12 +5,13 @@ import type { ElectionDb, EventRow } from './electiondb.ts';
 import type { Logger } from './logger.ts';
 import type { FailureCounter, RateLimiter } from './ratelimit.ts';
 import type { VerifyPool } from './verify-pool.ts';
+import type { Secret } from './secret.ts';
 
 /** Shared process-wide services handed to every component. */
 export interface Env {
   cfg: ServerConfig;
   control: ControlDb;
-  kek: Buffer;
+  kek: Secret<Buffer>;
   limiter: RateLimiter;
   exportLimiter: RateLimiter;
   failures: FailureCounter;

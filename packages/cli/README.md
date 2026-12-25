@@ -412,8 +412,9 @@ Do not obtain these anchors solely from the proof response being checked. `--tre
 checkpoint size from 1 through 1,099,511,627,776; a server-advertised size is only a request selector until
 the returned signed evidence verifies. For a link election, supply the existing private `--read-key-file`.
 
-Before any network request, the command verifies the saved promise and all saved inclusion evidence
-under the supplied anchors. The requested size must cover its sequence and cannot precede a supplied
+Before any network request, the command verifies the saved promise under the supplied anchors. The saved
+inclusion proof is unsigned: a bad one is reported as `saved_inclusion: "FAILED"` and left out, and only its
+log-signed tree head, if there is one, is still compared. The requested size must cover its sequence and cannot precede a supplied
 included checkpoint. It then makes one GET for that exact sequence and size. If the saved receipt already
 has inclusion at a smaller checkpoint, a verified new inclusion also requires one consistency-proof GET
 with those exact old/new sizes. At equal size, the roots must agree and no second request is made.
@@ -423,6 +424,7 @@ with those exact old/new sizes. At equal size, the roots must agree and no secon
 | Valid inclusion with no prior included checkpoint | Exit 0; inclusion `VERIFIED`, consistency `NOT_CHECKED` because no prior checkpoint was supplied. |
 | Valid inclusion and consistency with the supplied prior checkpoint | Exit 0; inclusion and consistency `VERIFIED`. |
 | Structurally valid proof without the API's optional signed checkpoint note | Exit 3; requested inclusion `INCOMPLETE`; the saved receipt is returned unchanged in normalized form. No consistency request is made. |
+| A valid proof, under a log-signed checkpoint, of another entry at the promised index | Exit 1; `status: "promise_broken"` and a `missing_ballot_report` that `qv missing-ballot verify` checks offline. |
 | Malformed or failing supplied response evidence, HTTP error or failed HTTP read | Exit 1; no successful proof report. A failed HTTP read does not establish that the original submission was rejected or the entry is absent. |
 
 Both default and `--json` output contain `status`, `receipt` and client-owned `verification` with
