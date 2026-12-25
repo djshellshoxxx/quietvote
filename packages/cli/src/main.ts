@@ -21,6 +21,7 @@ import { cmdMirror } from './cmd-mirror.ts';
 import { cmdVerifyRelease } from './cmd-verify-release.ts';
 import { cmdVerifyClient } from './cmd-verify-client.ts';
 import { cmdWitnessServe } from './cmd-witness.ts';
+import { cmdOnlineCrossCheck } from './cmd-online-cross-check.ts';
 import { cmdEquivocationVerify } from './cmd-equivocation.ts';
 import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
@@ -138,6 +139,10 @@ usage:
                                    enroll in a hashed-pop-v1 election; invite tokens never come from argv
   qv online registration-preview --server <origin> --id <id> --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
                                    inspect legacy migration status without changing invites or the election
+  qv online cross-check --server <origin> --id <id> --log-key <hex> [--witness <name,key,url>]...
+              [--mirror <url>]... [--out <evidence.json>] [--read-key-file <file>] [--json]
+                                   compare the board's tree head with witnesses and mirrors you name; exit 0 only if
+                                   all answered consistently, 1 on divergence, 3 otherwise
   qv online election-inspect --server <origin> --id <id> [--read-key-file <file>] [--json]
   qv online election-draft --server <origin> --id <id> --file <draft.json>
                     --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
@@ -212,7 +217,7 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },
-  online: { 'org-export': cmdOnlineOrgExport, ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
+  online: { 'org-export': cmdOnlineOrgExport, ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'cross-check': cmdOnlineCrossCheck, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
   vectors: { check: cmdVectorsCheck, adapter: cmdVectorsAdapter },
   'policy-draft': { template: cmdPolicyDraftTemplate, validate: cmdPolicyDraftValidate },
   governance: { prepare: cmdGovernancePrepare, sign: cmdGovernanceSign, export: cmdGovernanceExport, verify: cmdGovernanceVerify },
