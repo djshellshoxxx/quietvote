@@ -16,7 +16,7 @@ import { compareReceiptChains } from './compare-verifiers-chain.ts';
 
 type Counts = Pick<VerificationReport['counts'], 'cast' | 'spoiled' | 'counted'>;
 type ExpectedReport = Pick<VerificationReport, 'verdict' | 'checks'> & { counts?: Counts; has_results?: boolean };
-type PythonReport = Pick<VerificationReport, 'verdict' | 'checks' | 'results'> & { counts: Counts; ctx_prefix?: string; codes: string[]; findings: { code: string; fatal: boolean }[] };
+type PythonReport = Pick<VerificationReport, 'verdict' | 'checks' | 'results' | 'roll'> & { counts: Counts; ctx_prefix?: string; codes: string[]; findings: { code: string; fatal: boolean }[] };
 type Rejection = { verdict: string; error: string; failed_checks: string[] };
 type Group = 'shared' | 'log-layer' | 'hostile-log' | 'composed' | 'receipt-chain';
 type Case = {
@@ -221,6 +221,7 @@ for (let i = 0; i < cases.length; i++) {
       compare(check, ts.checks[check], pr.checks[check]);
     }
     for (const key of ['cast', 'spoiled', 'counted'] as const) compare(`counts.${key}`, ts.counts[key], pr.counts[key]);
+    compare('roll', ts.roll, pr.roll);
     compare('ctx_prefix', ts.ctxPrefix, pr.ctx_prefix);
     compare('results present', Object.hasOwn(ts, 'results'), Object.hasOwn(pr, 'results'));
     compare('results', ts.results, pr.results);

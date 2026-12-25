@@ -178,6 +178,7 @@ function compose(
   r.warnings = [...pr.warnings];
   r.caveats = pr.caveats.filter((c) => !c.startsWith('log integrity'));
   r.counts = pr.counts;
+  if (pr.roll !== undefined) r.roll = pr.roll;
   if (pr.ctxPrefix !== undefined) r.ctxPrefix = pr.ctxPrefix;
   if (pr.results !== undefined) r.results = pr.results;
 

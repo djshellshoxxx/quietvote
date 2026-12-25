@@ -20,6 +20,9 @@ export function formatReport(r: VerifierReport): string {
   const flagged = V_IDS.filter((id) => r.checks[id].status === 'fail');
   if (r.verdict !== 'FAIL' && flagged.length > 0) L.push(`FLAGGED: ${flagged.join(', ')} failed without changing the verdict (ignored ballots or alarms, QV-16 App. C); read the notes below`);
   L.push(`ballots: cast ${r.counts.cast}, spoiled ${r.counts.spoiled}, counted ${r.counts.counted}`);
+  if (r.roll !== undefined) {
+    L.push(`roll: ${r.roll.size} keys, superseded ${r.roll.superseded}${r.roll.exceeded ? '; FAULT: more ballots counted than the roll allows' : ''}`);
+  }
   if (r.log !== undefined) {
     const s = (x: VStatus): string => (x === 'not_run' ? 'not run' : x);
     const c = r.log.checks;
