@@ -221,7 +221,7 @@ test('the real server gets its quorum from `qv witness serve`, and its rollback 
   const base = 'https://witness.example.org';
   let local = '';
   const transport = async (r: WebhookRequest): Promise<WebhookResponse> => {
-    const reply = await fetch(local + r.url.pathname, { method: r.method, ...(r.method === 'POST' ? { body: new Uint8Array(r.body) } : {}) });
+    const reply = await fetch(local + r.url.pathname, { method: r.method ?? 'POST', ...(r.method === 'POST' ? { body: new Uint8Array(r.body) } : {}) });
     return { status: reply.status, truncated: false, body: Buffer.from(await reply.arrayBuffer()) };
   };
   const w = new World({ seed: 'witness-e2e', n: 3, t: 2, voters: 4, witnessQuorum: 1, freshConnections: true, server: {
