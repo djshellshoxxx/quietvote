@@ -127,12 +127,15 @@ export function startApp(env: AppEnv): void {
   const closingGiven = new Set<string>();
   /** QV-13-REQ-093: correction from the last verified receipt. Moves the advisory closing notices only, never eligibility. */
   let boardOffsetMs = 0;
-  const clearClosingNotices = (): void => { for (const timer of closingTimers) clearTimeout(timer); closingTimers = []; };
+  /** The same notice for the eye; the announcement goes through the live regions only. */
+  const closingNotice = h('div', { class: 'hint' });
+  const clearClosingNotices = (): void => { for (const timer of closingTimers) clearTimeout(timer); closingTimers = []; closingNotice.replaceChildren(); };
   /**
    * QV-13-REQ-094 closing notices (polite 60 s before the close, assertive 10 s before it).
    * CLIENT-CLOCK ADVISORY ONLY: board time decides eligibility (QV-13-REQ-093; the log close bound is voting_close +/- clock_skew_s,
    * docs/16:238, logcheck.ts:476). Until a receipt shows a skew, a fast clock gives the notice early and a slow one late; the
-   * "won't count" text is not checked against board time. Past thresholds are not scheduled. An unparseable close time is a
+   * "won't count" text is not checked against board time. A ballot opened inside the window is told at once, with the one notice
+   * that then applies; each is announced once per election in a page session. An unparseable close time is a
    * silent no-op (the board's answer is still authoritative). Notices stop when the ballot is locked, when a submission starts,
    * and when the route changes.
    */
@@ -142,16 +145,22 @@ export function startApp(env: AppEnv): void {
     const boardNow = (): number => Date.now() + boardOffsetMs;
     const now = boardNow();
     if (now >= closesAt) return;
+    // Browsers run a delay above a signed 32-bit integer at once, so a distant close is re-armed.
+    const longest = 2_147_483_647;
+    if (closesAt - now - 60_000 > longest) return void closingTimers.push(setTimeout(() => scheduleClosingNotices(key, closesAt), longest));
     for (const [secondsBefore, urgent] of [[60, false], [10, true]] as const) {
-      const id = `${key}:${secondsBefore}`, at = closesAt - secondsBefore * 1000;
-      if (closingGiven.has(id) || at <= now) continue;
+      if (!urgent && closesAt - now <= 10_000) continue;
       closingTimers.push(setTimeout(() => {
         // The client's own reading of the close time has passed: say nothing more.
         if (boardNow() >= closesAt) return;
+        closingNotice.replaceChildren(h('p', {}, t('qv.ballot.closingSoon')));
+        const id = `${key}:${secondsBefore}`;
+        if (closingGiven.has(id)) return;
         closingGiven.add(id);
         say.say(t('qv.ballot.closingSoon'), urgent);
-      }, at - now));
+      }, Math.max(0, closesAt - secondsBefore * 1000 - now)));
     }
+    closingTimers.push(setTimeout(() => closingNotice.replaceChildren(), closesAt - now));
   };
   let active: Loaded | undefined;
   const timer = new LockTimer(Date.now());
@@ -1670,7 +1679,7 @@ export function startApp(env: AppEnv): void {
   const header = buildHeader([t('qv.banner.experimental'), t('qv.banner.demo')], h('p', { class: 'brand' }, t('qv.app.name')), nav, languagePicker);
   const footer = h('footer', {}, h('p', {}, t('qv.shell.footer.build', { version: env.build.version, build: env.build.id })), h('p', {}, h('a', { href: '/verify' }, t('qv.shell.footer.verifyPage')), ' · ', h('a', { href: 'https://github.com/djshellshoxxx/quietvote' }, t('qv.shell.footer.source')), ' · ', h('a', { href: 'https://djshellshoxxx.github.io/circuitdriftlabs/' }, t('qv.shell.footer.cdlCredit'))));
   clear(env.root);
-  add(env.root, [skip, header, lockNotice, storageNotice, main, footer, polite, urgent,
+  add(env.root, [skip, header, lockNotice, closingNotice, storageNotice, main, footer, polite, urgent,
     h('noscript', {}, t('qv.shell.noscript'))]);
   storage.changed = updateStorageNotice;
   updateStorageNotice();

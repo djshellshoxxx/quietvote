@@ -95,3 +95,37 @@ test('a verified receipt an hour ahead of the device warns the voter and moves t
   await moveTo(close - 3_600_000 - 59_000);
   assert.equal(writesOf('polite'), before + 1, '60 seconds before the close by the board, an hour earlier by the device');
 });
+
+// @verifies QV-13-REQ-094
+test('a ballot opened inside the final minute is told at once, on screen and politely; in the last 10 s only assertively', async () => {
+  const half = await startVoterBallot('a8-closing-late', undefined, { startBeforeCloseMs: minutes(0.5) });
+  await moveTo(dom.now + 100);
+  assert.deepEqual([writesOf('polite'), writesOf('urgent')], [1, 0]);
+  assert.ok(root.textContent.includes(closing), 'sighted voters see the notice too');
+  await navigate(`/e/${half.apiId}/rules`);
+  assert.ok(!root.textContent.includes(closing), 'the notice leaves with the ballot');
+  await navigate(`/e/${half.apiId}/vote`); await until(() => hasButton('Review my choices'), 'ballot again');
+  await moveTo(dom.now + 100);
+  assert.ok(root.textContent.includes(closing), 'shown again, but not announced again');
+  assert.deepEqual([writesOf('polite'), writesOf('urgent')], [1, 0]);
+  await moveTo(Date.parse(half.sim.manifest.voting_close) + 1);
+  assert.ok(!root.textContent.includes(closing), 'nothing claims a minute is left after the close');
+
+  await startVoterBallot('a8-closing-latest', undefined, { startBeforeCloseMs: 8_000 });
+  await moveTo(dom.now + 100);
+  assert.deepEqual([writesOf('polite'), writesOf('urgent')], [0, 1]);
+});
+
+// @verifies QV-13-REQ-094
+test('a close weeks away sets no timer a browser would fire at once', async () => {
+  const ballot = await startVoterBallot('a8-closing-far', undefined, { startBeforeCloseMs: minutes(60 * 24 * 40) });
+  const fake = globalThis.setTimeout, delays: number[] = [];
+  globalThis.setTimeout = ((run: () => void, delay = 0) => { delays.push(delay); return fake(run, delay); }) as typeof setTimeout;
+  try {
+    await navigate(`/e/${ballot.apiId}/rules`); await navigate(`/e/${ballot.apiId}/vote`);
+    await until(() => hasButton('Review my choices'), 'ballot again');
+  } finally { globalThis.setTimeout = fake; }
+  // Browsers hold a delay in a signed 32-bit integer and run anything larger immediately.
+  assert.deepEqual(delays.filter((delay) => delay > 2_147_483_647), []);
+  assert.ok(delays.includes(2_147_483_647), 'the notices are re-armed instead');
+});

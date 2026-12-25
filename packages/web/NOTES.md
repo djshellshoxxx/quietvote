@@ -600,3 +600,10 @@ Forms start with nothing chosen: how to set up a key, the organizer and election
 voting method are `required` and use the browser's own prompt if left unset.
 `test/no-preselection.test.ts` scans for new cases. One exception stays for the owner: the test
 ballot is posted by default (QV-ADR-P10-3) although REQ-024 bans pre-checked options.
+
+## Closing notices (QV-13-REQ-094)
+
+At most two announcements per election in a page session: polite in the last minute, assertive in
+the last 10 s. A ballot opened inside that window gets the one that then applies. The same
+sentence is shown on screen until the close. Delays past a browser's 32-bit timer are re-armed.
+Only the board decides `E-VOT-CLOSED`.
