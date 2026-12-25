@@ -183,3 +183,10 @@ consequential witness/time gate failures. No verifier verdict or witness policy 
 `printable()` shows control characters (except tab and newline) as `\uXXXX` in
 everything `qv-verify` and `qv` print, so untrusted file content cannot drive the
 terminal. Report objects and report hashes are unchanged.
+
+## Roll size and superseded ballots (QV-07-REQ-033)
+
+Once the ballots are examined the report carries `roll: {size, superseded, exceeded}`; TypeScript and Python are compared on it.
+`superseded` counts admissible casts replaced by a later one of the same voter. A published tally that counts more ballots
+than the roll has keys sets `exceeded` and fails with `E_COUNTED_ROOT` (no new code). The recomputed counted set cannot exceed
+the roll or hold a key twice: an author off the roll is rejected and the set is keyed by voter.

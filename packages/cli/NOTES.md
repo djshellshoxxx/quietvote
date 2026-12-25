@@ -381,3 +381,13 @@ is not met by this. `checkpoint-pin.ts` is still unconnected.
 ## Served client check (QV-19-REQ-033, partial)
 
 `qv verify-client <url> --manifest <release-manifest.json>` fetches the entry page and every client asset the local manifest lists, compares hashes and reports page references the manifest does not list. The manifest must list `index.html` among `client_assets` (the QV-19 example does not say so), otherwise the entry page is unpinned and the check fails. Signatures are not checked, so matching bytes end as exit 3, never a pass. https only (http on loopback), no cross-origin redirects, no cookies or credentials, size, time and concurrency caps. The manifest is not fetched from the deployment.
+
+## Cross-check with witnesses and mirrors (QV-18-REQ-027)
+
+`qv online cross-check --server S --id I --log-key K [--witness name,key,url]... [--mirror url]... [--out file]`. Nothing is
+contacted unless named (https, or http on loopback; no redirects; 16 KiB per answer). A witness answer counts only with the
+log signature and that witness's cosignature. Exit 0: every named peer answered consistently. 1: divergence, with the two
+tree heads written to `--out` (`qv-equivocation/v1`). 3: any peer silent, unverifiable, or no consistency proof. Only a fork
+(same size, different roots) is conclusive offline; a different history at another size is `inconsistent`, which
+`qv equivocation verify` reports as unattributable. Offline bundle verification does not call out.
+No checkpoint is stored or remembered between runs; this is not the pinned checkpoint of QV-18-REQ-026.

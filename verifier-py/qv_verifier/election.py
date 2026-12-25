@@ -651,6 +651,7 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
         counted[v] = (en["body"], code)
     V = len(counted)
     out["counts"]["counted"] = V
+    out["roll"] = {"size": len(roll_hex), "superseded": sum(nadm.values()) - V, "exceeded": V > len(roll_hex)}
 
     # ------------------------------------------------ C6 tally
     if not tally_recs and rejected_tally:
@@ -679,6 +680,11 @@ def _verify(bundle: dict, st: State, out: dict) -> None:
             ((bytes.fromhex(v), code) for v, (_, code) in counted.items()), key=lambda x: x[0]
         )
         croot = merkle.mth([code + pk for pk, code in leaves])
+        claimed = tb.get("n_counted")
+        if isinstance(claimed, int) and claimed > len(roll_hex):
+            out["roll"]["exceeded"] = True
+            st.add("chk.tally.aggregate", "E_COUNTED_ROOT", True,
+                   f"published tally counts {claimed} ballots but the roll has {len(roll_hex)} keys")
         if tb.get("counted_root") != croot.hex() or tb.get("n_counted") != V:
             st.add("chk.tally.aggregate", "E_COUNTED_ROOT", True, "counted set differs from log")
         mcont = m["contests"]

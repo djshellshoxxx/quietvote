@@ -31,6 +31,8 @@ export interface BallotAnalysis {
   findings: Finding[];
   castSeen: number;
   spoilSeen: number;
+  /** Admissible casts replaced by a later admissible cast of the same voter. */
+  superseded: number;
   /** Every ElGamal `a` (alpha) of every envelope-valid cast in the window (counted or not). Valid casts only: proofs bind (ctx, voter), so another voter cannot plant a copy. */
   castAlphas: Set<string>;
   checkFailures: { ballotsValid: boolean; ballotsLatest: boolean; window: boolean; benaloh: boolean; encoding: boolean };
@@ -185,7 +187,8 @@ function* analyzeBallotLogSteps(
     last.set(v.voter, { seq, voter: v.voter, code, env: v.env });
   }
   const counted = [...last.values()].sort((a, b) => (a.voter < b.voter ? -1 : 1));
-  return { counted, spoiled, findings, castSeen, spoilSeen, castAlphas, checkFailures: cf };
+  const superseded = [...admissibleCount.values()].reduce((n, casts) => n + casts, 0) - counted.length;
+  return { counted, spoiled, findings, castSeen, spoilSeen, superseded, castAlphas, checkFailures: cf };
 }
 
 /**

@@ -32,6 +32,8 @@ export interface VerificationReport {
   warnings: string[];
   caveats: string[];
   counts: { cast: number; spoiled: number; counted: number; ignored: Record<string, number> };
+  /** QV-07-REQ-033, once the ballots were examined. `exceeded`: more ballots are counted, or claimed counted, than the roll has keys. */
+  roll?: { size: number; superseded: number; exceeded: boolean };
   ctxPrefix?: string;
   /** Joint election public key K and full ctx (hex), once the DKG verified. Lets a voter client build ballots (QV-ADR-020 audit device). */
   jointKey?: string;
@@ -612,6 +614,7 @@ async function run(R: VerificationReport, input: unknown, opts: VerifyElectionOp
   if (!an.checkFailures.encoding) R.checks['chk.encoding.canonical'] = 'fail';
   else if (R.checks['chk.encoding.canonical'] !== 'fail') R.checks['chk.encoding.canonical'] = 'pass';
   const V = an.counted.length;
+  R.roll = { size: rollHex.length, superseded: an.superseded, exceeded: V > rollHex.length };
   R.countedBallots = an.counted.map((c) => ({ voter: c.voter, code: c.code }));
 
   // ---- C6/C7: tally
@@ -648,6 +651,10 @@ async function run(R: VerificationReport, input: unknown, opts: VerifyElectionOp
   }
   const floor = effectiveMinCounted(m, rollHex.length);
   if (V < floor) failCheck('chk.result.rules', 'E_BELOW_FLOOR', `${V} counted < floor ${floor}`);
+  if (tb.n_counted > rollHex.length) {
+    R.roll.exceeded = true;
+    failCheck('chk.tally.aggregate', 'E_COUNTED_ROOT', `published tally counts ${tb.n_counted} ballots but the roll has ${rollHex.length} keys`);
+  }
   if (tb.n_counted !== V || tb.counted_root !== H(countedRoot(an.counted))) {
     failCheck('chk.tally.aggregate', 'E_COUNTED_ROOT', 'n_counted/counted_root differ from recomputation');
   }
