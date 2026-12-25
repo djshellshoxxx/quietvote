@@ -5374,7 +5374,7 @@
    "tests": [
     "packages/web/test/key.test.ts"
    ],
-   "note": "Export/recovery offered but not gated before voting; no restore-check; full backup browser journey missing (NOTES).",
+   "note": "Missing: no test of checksum validation and restore round trip in a browser before first ballot; enrollment now waits for a restore check or waiver. Buildable now.",
    "reviewedHash": "e6d1494252bd33c2"
   },
   "QV-19-REQ-009": {
@@ -5388,7 +5388,7 @@
     "packages/web/test/key.test.ts",
     "packages/web/test/security.test.ts"
    ],
-   "note": "Lint and storage canary exist; no runtime DOM canary e2e; recovery display and generated passphrase appear in DOM by design.",
+   "note": "Missing: no runtime canary search of the DOM and all storage in a browser; lint and storage canary exist. Buildable now.",
    "reviewedHash": "30b54e252d1ec81d"
   },
   "QV-19-REQ-010": {
@@ -5438,7 +5438,7 @@
     "packages/cli/test/audit-package.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "CLI audits the real web audit export offline (tested); it also needs the election export, and no verifier-page input takes a package.",
+   "note": "Missing: no verifier-page input for an audit package and the CLI also needs the election export. Buildable now.",
    "reviewedHash": "472952858bc23fc9"
   },
   "QV-19-REQ-014": {
@@ -5516,16 +5516,16 @@
     "packages/web/test/build.test.ts",
     "packages/web/test/lazy.test.ts"
    ],
-   "note": "Static graph pinned; lazy catalog/chart chunks and module worker lack SRI (NOTES).",
+   "note": "Missing: the sealing worker is loaded without an integrity check; entry, chart and catalog chunks are pinned. Buildable now.",
    "reviewedHash": "f0c592c257d16175"
   },
   "QV-19-REQ-021": {
-   "status": "partial",
+   "status": "implemented_untested",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "Help about copy exists; explicit operator-risk wording and mitigations not verified.",
+   "note": "The statement and the split-origin and release-check mitigations are in docs/19 and in the Help \"About this client\" text; no test asserts either.",
    "reviewedHash": "84044a5ea0c4fe7e"
   },
   "QV-19-REQ-022": {
@@ -5554,7 +5554,7 @@
    "tests": [
     "packages/web/test/build.test.ts"
    ],
-   "note": "CI builds the web bundle twice in separate processes on one runner and compares every byte, and a test checks deterministic rebuild; no two independent builders and no server/CLI/verifier artifacts.",
+   "note": "Missing: no two independent builders and no server, CLI or verifier artifacts. Needs an external party (second independent builder).",
    "reviewedHash": "83971f102e1b42b4"
   },
   "QV-19-REQ-024": {
@@ -5563,7 +5563,7 @@
     ".github/workflows/ci.yml"
    ],
    "tests": [],
-   "note": "npm ci --ignore-scripts and pinned esbuild exist; no digest-pinned image or SOURCE_DATE_EPOCH found.",
+   "note": "Missing: no digest-pinned base image check, SOURCE_DATE_EPOCH or recorded versions in a build log. Buildable now.",
    "reviewedHash": "5fff9a6baba95c0d"
   },
   "QV-19-REQ-025": {
@@ -5574,7 +5574,7 @@
    "tests": [
     "packages/cli/test/verify-release.test.ts"
    ],
-   "note": "qv verify-release checks the hash list only and always ends INCOMPLETE. No release manifest is produced or signed: that needs maintainer release keys.",
+   "note": "Missing: no release manifest is produced or signed; verify-release ends INCOMPLETE. Needs an external party (release signing keys).",
    "reviewedHash": "aaaf524066df39f9"
   },
   "QV-19-REQ-026": {
@@ -5600,7 +5600,7 @@
    "tests": [
     "scripts/sbom.test.mjs"
    ],
-   "note": "SBOM generator exists and runs in CI; it is not published per release, signed or listed in a manifest.",
+   "note": "Missing: the SBOM is not published per release, signed or listed in a manifest. Needs an external party (release signing keys).",
    "reviewedHash": "aca900877cdf4b21"
   },
   "QV-19-REQ-029": {
@@ -5612,7 +5612,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "lockfile:lint and check-deps (allowlist, undeclared imports) run in CI; not every P1-P11 rule (e.g. exact pins) has a check.",
+   "note": "Missing: not every P1-P11 rule (for example exact pins) has a check and negative test. Buildable now.",
    "reviewedHash": "82d33802333c2b53"
   },
   "QV-19-REQ-030": {
@@ -5657,7 +5657,7 @@
     "packages/server/test/req-egress-default.test.ts",
     "packages/web/test/security.test.ts"
    ],
-   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run.",
+   "note": "Missing: the trustee CLI is not run under the egress-deny test. Buildable now.",
    "reviewedHash": "a5181128293e4d9b"
   },
   "QV-19-REQ-035": {
@@ -5666,7 +5666,7 @@
     "packages/web/src/flow/election.ts"
    ],
    "tests": [],
-   "note": "Unknown proto fails schema to E-ORG-MANIFEST; no compatible-release message; no version-skew matrix.",
+   "note": "Missing: no message naming a compatible release and no version-skew matrix. Needs an owner decision (protocol-version policy).",
    "reviewedHash": "17e44d06af880d8f"
   },
   "QV-19-REQ-036": {
@@ -5690,7 +5690,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "qv.key.residual shown inside collapsed more() details; QV-07 non-claim content review pending.",
+   "note": "Missing: residual risks sit inside collapsed details, not plainly in onboarding. Buildable now.",
    "reviewedHash": "24db833de388516c"
   },
   "QV-20-REQ-001": {
@@ -5777,7 +5777,7 @@
     "packages/protocol/test/bench-smoke.test.ts",
     "packages/protocol/test/tally.test.ts"
    ],
-   "note": "Verifier solves via BSGS table sized to V; no 2^40 or under-5 s perf test; weights uniform only.",
+   "note": "Missing: the verifier solves a discrete log table instead of checking M times G, and there is no 2^40 performance test. Buildable now.",
    "reviewedHash": "cfd32fdff69a0507"
   },
   "QV-20-REQ-008": {
@@ -5885,7 +5885,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "trace.mjs rejects duplicate definitions and unknown IDs in CI; some specs define requirements in lists, not tables, and ID format is not linted beyond parsing.",
+   "note": "Missing: ID format is not linted beyond parsing and some specifications define requirements in lists, not tables. Buildable now.",
    "reviewedHash": "4305b07754bdb133"
   },
   "QV-24-REQ-002": {
@@ -5896,7 +5896,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "scripts/trace.mjs is a report-only generator with tests; it is not the full section 6 'rtm' tool with a fixture for each 5.4 rule.",
+   "note": "Missing: not the section 6 tool with a fixture for every 5.4 rule and exit code. Buildable now.",
    "reviewedHash": "6ba62f84eefef655"
   },
   "QV-24-REQ-003": {
@@ -5909,7 +5909,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "CI runs trace.mjs --check on every PR and main push; there is no nightly --strict run.",
+   "note": "Missing: no nightly strict run on the default branch. Buildable now.",
    "reviewedHash": "5abb1a4b822d85fd"
   },
   "QV-24-REQ-004": {
@@ -5920,7 +5920,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "Tests use '@verifies' annotations read by trace.mjs; not the '@covers' form, and no check rejects a new test without one.",
+   "note": "Missing: no check rejects a new test without a requirement reference. Needs an owner decision (annotation form @verifies or @covers).",
    "reviewedHash": "5a70b1c94c5d57a0"
   },
   "QV-24-REQ-005": {
@@ -5938,7 +5938,7 @@
    "tests": [
     "scripts/check-waivers.test.mjs"
    ],
-   "note": "Waiver file format, approver count and expiry are checked; no waivers or release evidence exist, and approver authenticity is not checked.",
+   "note": "Missing: approver authenticity is not checked and no release evidence or release-note listing exists. Buildable now.",
    "reviewedHash": "e23ce03bc3d8772f"
   },
   "QV-24-REQ-007": {
@@ -5947,7 +5947,7 @@
     "scripts/lint-claims.mjs"
    ],
    "tests": [],
-   "note": "Claims lint exists but is non-blocking and has no property-status input.",
+   "note": "Missing: the claims lint takes no property status and does not block. Buildable now.",
    "reviewedHash": "fa8f81cefc15235b"
   },
   "QV-24-REQ-008": {
@@ -5971,7 +5971,7 @@
     "scripts/trace.test.mjs",
     "scripts/engineering/completion-matrix.test.mjs"
    ],
-   "note": "trace.mjs --write and the completion matrix are deterministic and tested; docs/24 itself has no generated regions.",
+   "note": "Missing: docs/24 has no generated regions; trace output and matrix are deterministic. Buildable now.",
    "reviewedHash": "d6b8a46a31d54527"
   },
   "QV-24-REQ-010": {
@@ -5982,7 +5982,7 @@
    "tests": [
     "scripts/check-waivers.test.mjs"
    ],
-   "note": "A validator checks evidence-bundle items, hashes and signature presence; no release candidate or bundle exists and nothing pins it in a release manifest.",
+   "note": "Missing: no bundle is produced or pinned. Needs an external party (a release candidate and release manifest).",
    "reviewedHash": "15909d55bbfebc67"
   },
   "QV-24-REQ-011": {
@@ -6017,7 +6017,7 @@
     "scripts/licence-snapshot.mjs"
    ],
    "tests": [],
-   "note": "Snapshot runs in CI but only reports; it never exits non-zero on incompatible licence; no failing fixture.",
+   "note": "Missing: the licence scan only reports and never fails the build. Needs an owner decision (licensing).",
    "reviewedHash": "5cb3d4ed7982cf34"
   },
   "QV-25-REQ-003": {
@@ -6032,7 +6032,7 @@
    "tests": [
     "scripts/check-dco.test.mjs"
    ],
-   "note": "DCO workflow checks every PR commit (test 'missing sign-off refuses ...'). Commits on the current candidate branches carry no Signed-off-by, so the requirement is not met by the history; only the owner or authors can sign.",
+   "note": "Missing: branch history carries no Signed-off-by; the CI check itself exists and is tested. Needs an external party (commit authors must sign off).",
    "reviewedHash": "245c6cc55cd82d11"
   },
   "QV-25-REQ-004": {
@@ -6052,7 +6052,7 @@
    "tests": [
     "packages/web/test/audit3-ui.test.ts"
    ],
-   "note": "Web banner and README present; CLI/server surfaces and full section 4 disclaimers not verified; translations unreviewed.",
+   "note": "Missing: CLI and server surfaces and the full section 4 disclaimers are not verified. Buildable now.",
    "reviewedHash": "e5302199be1ce1d3"
   },
   "QV-25-REQ-006": {
@@ -6068,7 +6068,7 @@
    "tests": [
     "packages/server/test/req-egress-default.test.ts"
    ],
-   "note": "Server lifecycle and offline tools make no outbound attempt and the built browser app is audited statically; the trustee CLI is not run.",
+   "note": "Missing: the trustee CLI is not run under the no-outbound test. Buildable now.",
    "reviewedHash": "d2591c8775feff10"
   },
   "QV-25-REQ-008": {
@@ -6092,7 +6092,7 @@
     "packages/web/src/build/site.ts"
    ],
    "tests": [],
-   "note": "Static _headers sets includeSubDomains; server header lacks includeSubDomains; TLS termination is deployment (external) and untested.",
+   "note": "Missing: no scan of a reference deployment; TLS termination is the reverse proxy and the server header lacks includeSubDomains. Needs hardware or a measurement.",
    "reviewedHash": "252f238a9429f67a"
   },
   "QV-26-REQ-010": {
@@ -6101,7 +6101,7 @@
    "tests": [
     "packages/server/test/onion.test.ts"
    ],
-   "note": "Onion profile serves only on a Unix socket with no TCP listener (tested without tor); the tor integration and dual-publish profile are not tested.",
+   "note": "Missing: no integration test with tor and no dual-publish profile. Needs hardware or a measurement.",
    "reviewedHash": "b92bbaf401bdf5a6"
   },
   "QV-26-REQ-011": {
@@ -6111,7 +6111,7 @@
     "packages/web/src/key/storage.ts"
    ],
    "tests": [],
-   "note": "Read-only views work when IndexedDB fails; voting needs IndexedDB key storage; no Tor-like Playwright run.",
+   "note": "Missing: voting needs IndexedDB, and there is no Tor-like browser run. Buildable now.",
    "reviewedHash": "0b204f1dbb844baa"
   },
   "QV-26-REQ-012": {
@@ -6129,7 +6129,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Server app tested; reverse-proxy and OS layers are deployment; web side needs Referrer-Policy (set in _headers).",
+   "note": "Missing: reverse-proxy and OS log layers are not tested. Buildable now.",
    "reviewedHash": "155bacff3dbb5d64"
   },
   "QV-26-REQ-030": {
@@ -6138,7 +6138,7 @@
    "tests": [
     "packages/web/test/security.test.ts"
    ],
-   "note": "Foreign-host sink check exists; denylist of fingerprinting APIs not implemented.",
+   "note": "Missing: no denylist of fingerprinting APIs in the static check. Buildable now.",
    "reviewedHash": "c721733acc003229"
   },
   "QV-26-REQ-031": {
@@ -6189,7 +6189,7 @@
    "tests": [
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Web treats promise-only answers as pending; server appends synchronously; no crash-recovery test in web.",
+   "note": "Missing: no crash-recovery test showing no accepted but unlogged ballot. Buildable now.",
    "reviewedHash": "9d4b0dd9fa14c3dc"
   },
   "QV-26-REQ-044": {
@@ -6212,7 +6212,7 @@
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [],
-   "note": "Warnings for roll<8 and privacy_ack for min_counted<10 found; R1 roll<3 rejection not verified; result-page notice not found.",
+   "note": "Missing: rolls below 3 are not rejected and the result page shows no small-group notice. Needs an owner decision (tightening which manifests are accepted).",
    "reviewedHash": "f9bcb9931376062e"
   },
   "QV-27-REQ-001": {
