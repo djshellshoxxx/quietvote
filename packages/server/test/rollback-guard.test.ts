@@ -12,6 +12,7 @@ import { open as unseal } from '../src/kek.ts';
 import { runDoctor } from '../src/doctor.ts';
 import type { ServerOptions } from '../src/config.ts';
 import type { WebhookRequest, WebhookResponse } from '../src/ssrf.ts';
+import { DatabaseSync } from 'node:sqlite';
 import { World } from './helpers/world.ts';
 
 type Answer = (originHash: string) => WebhookResponse | 'hang' | Error;
@@ -203,6 +204,24 @@ test('with no witness URL and no mirror, nothing is asked and nothing is reporte
     assert.equal(witness.asked.length, 0);
     assert.equal(await status(w), undefined);
     assert.equal(runDoctor({ dataDir: w.dir, now: () => w.clock }).checks.find((c) => c.check === 'rollback_guard')!.code, 'ROLLBACK_GUARD_NOT_CONFIGURED');
+  } finally { await w.stop(); }
+});
+
+test('the sweep does not open an archived election: it holds no signing key', { timeout: 180_000 }, async () => {
+  const witness = new Witness(), w = await world(witness, 'rollback-archived');
+  try {
+    await election(w);
+    // Opening asks once (before signing) and the sweep asks again.
+    for (const [state, asked, open] of [['OPEN', 2, 1], ['ARCHIVED', 0, 0]] as const) {
+      const db = new DatabaseSync(join(w.dir, 'control.sqlite'));
+      db.prepare('UPDATE election_registry SET state=?').run(state);
+      db.close();
+      await w.server.pool.evict(w.electionId);
+      const before = witness.asked.length;
+      await w.server.gossip.runOnce();
+      assert.equal(witness.asked.length - before, asked, state);
+      assert.equal(w.server.pool.openCount(), open, state);
+    }
   } finally { await w.stop(); }
 });
 

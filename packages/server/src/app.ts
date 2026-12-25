@@ -17,6 +17,7 @@ import { electionBundle, logBundle, qvb } from './export.ts';
 import { registerExtRoutes } from './ext-routes.ts';
 import { GossipService, ownSignedNote, witnessJudge } from './gossip.ts';
 import { WitnessSubmitter } from './witness-submit.ts';
+import type { RegistryRow } from './controldb.ts';
 import { healthRoutes } from './health.ts';
 import { openApiDocument } from './openapi.ts';
 import { LoadMonitor, takeAtLevel } from './load-level.ts';
@@ -117,14 +118,17 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   cleanup.push(() => gossip.stop());
   const witnessSubmit = new WitnessSubmitter({
     env, ownNote: ownSignedNote, judge: witnessJudge(env), get: (id) => pool.get(id),
-    ids: () => {
-      const ids: string[] = [];
+    elections: () => {
+      const all: RegistryRow[] = [];
       for (let after: string | undefined; ;) {
         const rows = control.listAllElections(undefined, after, 100);
-        for (const r of rows) ids.push(after = r.election_id);
-        if (rows.length < 100) return ids;
+        all.push(...rows.filter((r) => r.imported !== 1));
+        if (rows.length < 100) break;
+        after = rows.at(-1)!.election_id;
       }
+      return all.sort((a, b) => Number(a.state === 'ARCHIVED') - Number(b.state === 'ARCHIVED'));
     },
+    latestNote: (reg) => pool.storedCheckpoint(reg),
     attached: (id) => dropExports(id),
   });
   cleanup.push(() => witnessSubmit.stop());
