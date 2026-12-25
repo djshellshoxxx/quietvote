@@ -112,7 +112,12 @@ export async function verifierHtml(): Promise<{ html: string; scriptHash: string
       b.onResolve({ filter: /catalogs\/(es|fr|de|pt-BR|ar)\.ts$/ }, () => ({ path: resolve('src/i18n/catalogs/verifier-stub.ts') }));
     },
   };
-  const r = await esbuild({ ...common, format: 'iife', entryPoints: ['src/verifier/page.ts'], outdir: 'out', plugins: [stubCatalogs] });
+  // QV-10-REQ-014: the verifier package's known-bad election, carried inside the offline page.
+  const corpus = JSON.parse(readFileSync(join(PKG, '..', 'verifier', 'canary', 'corpus.json'), 'utf8')) as { canaries: { id: string; bundle: unknown; expect: { failed_checks: string[] } }[] };
+  const sample = corpus.canaries.find((c) => c.id === 'canary-election');
+  if (!sample) throw new Error('the verifier canary corpus has no canary-election sample');
+  const define = { ...common.define, QV_CANARY: JSON.stringify({ bundle: sample.bundle, failed: [...sample.expect.failed_checks].sort() }) };
+  const r = await esbuild({ ...common, define, format: 'iife', entryPoints: ['src/verifier/page.ts'], outdir: 'out', plugins: [stubCatalogs] });
   const js = new TextDecoder().decode(r.outputFiles![0]!.contents).replace(/<\/script/gi, '<\\/script').replace(/<script/gi, (m) => `<\\x73${m.slice(2)}`).replace(/<!--/g, '<\\x21--');
   const css = 'body{font:1.1rem/1.6 system-ui,sans-serif;max-inline-size:44rem;margin:1rem auto;padding-inline:16px;background:#fff;color:#14213d}@media(prefers-color-scheme:dark){body{background:#10151f;color:#eef2f8}}label{display:block;font-weight:600;margin-block-start:1rem}input,textarea,button{font:inherit;min-block-size:44px}:focus-visible{outline:3px solid #b45309;outline-offset:2px}.sr{position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px}';
   const sh = `sha256-${hashOf('sha256', js, 'base64')}`;

@@ -580,3 +580,10 @@ when this device signed the ballot and when the answer arrived (`clockOffBy`). C
 carry no time, and a witness cosignature time or an older record only bounds the present from
 below, so a quiet board is never read as a wrong clock. The offset moves the advisory closing
 notices; open or closed still comes from the log. A device that has not cast has no offset.
+
+## Verifier self-test (QV-10-REQ-014)
+
+`verifier.html` carries the verifier package's `canary-election` sample (the QV-34 §9.4 canary).
+"Run verifier self-test" passes only if exactly the sample's named checks fail, and lists them in
+its own region with no verdict heading. The app's `/verify` view does not offer it: the sample
+would cost about 12 kB of the app's script budget.
