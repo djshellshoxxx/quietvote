@@ -1086,7 +1086,7 @@ Limits:
 ## Secret types and the reference benchmark
 
 - QV-30-REQ-005 (server only): the KEK, DEKs, server signing seed, webhook secrets, registration tokens and release seed
-  are `Secret` values (`src/secret.ts`). Not covered: the log signing key once handed to `BoardLog` (`@quietvote/board`
-  keeps it in an ordinary field, so inspecting `rt.log` shows it), other packages, and a lint rule for `unsafeExport`.
+  are `Secret` values (`src/secret.ts`), and `BoardLog` keeps the log signing key in a #private field. Not covered:
+  other packages' own secrets and a lint rule for `unsafeExport`.
 - QV-08-REQ-020: `bench/reference-10k.ts` (off unless `QV_BENCH=1`) reports the M-tier rows one process can measure. No
   reference hardware, baseline or release gate is defined, so the requirement is open.
