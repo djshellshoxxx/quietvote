@@ -5234,15 +5234,15 @@
    "reviewedHash": "3f2f4642978ea39e"
   },
   "QV-18-REQ-050": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/board/src/log.ts",
     "packages/server/src/election.ts"
    ],
    "tests": [
+    "packages/server/test/req-log-sign-failure.test.ts",
     "packages/server/test/req-log-unavailable.test.ts"
    ],
-   "note": "Missing: when signing throws during an append the server answers 500 INTERNAL, not 503 LOG_UNAVAILABLE (election.ts processLocked). A missing log key is tested. Buildable now.",
    "reviewedHash": "3698897093e1b99b"
   },
   "QV-18-REQ-051": {

@@ -868,6 +868,15 @@ export class ElectionRuntime {
     return cap;
   }
 
+  /** The board returns its refusals. A throw means it could not sign or store: the transaction rolls back, so nothing is appended. */
+  private logged<T>(step: () => T): T {
+    try { return step(); }
+    catch (e) {
+      this.env.logger.event('internal_error', { route: 'append', error_code: (e as Error)?.name ?? 'Error', outcome: 'error' });
+      throw new ApiError(503, 'LOG_UNAVAILABLE', 'the log could not take this entry; nothing was appended');
+    }
+  }
+
   private mapBoardErr(code: string, message: string): ApiError {
     switch (code) {
       case 'QV_BOARD_TOO_LARGE': return new ApiError(413, 'ENTRY_TOO_LARGE', message);
@@ -1016,12 +1025,12 @@ export class ElectionRuntime {
     try {
       this.edb.tx(() => {
         const next = this.projectedPhase(h.type, v.rec, seq);
-        const r = this.log.append(headerBytes, body);
+        const r = this.logged(() => this.log.append(headerBytes, body));
         if (!r.ok) throw this.mapBoardErr(r.error.code, r.error.message);
         receipt = r.value.receipt;
         this.project(h, seq, v);
         this.edb.setState(next.state, next.phaseSeq, this.log.size);
-        const cp = this.log.checkpoint();
+        const cp = this.logged(() => this.log.checkpoint());
         if (!cp.ok) throw this.mapBoardErr(cp.error.code, cp.error.message);
         // entry events carry no bodies (QV-09 §9); written atomically with the append
         this.record(evs, 'entry', seq, { seq, type: h.type, author: b64u(h.author), leaf_hash: b64u(r.value.receipt.leafHash) });

@@ -208,7 +208,6 @@
 | QV-18-REQ-030 | `partial` | Missing: no load test shows the limits holding; the database and log search for addresses is in the canary scan. Needs hardware or a measurement. |
 | QV-18-REQ-031 | `partial` | Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now. |
 | QV-18-REQ-032 | `partial` | Missing: qv-verify on a .qvb is tested with an in-process network guard, not in an air-gapped container. Buildable now. |
-| QV-18-REQ-050 | `partial` | Missing: when signing throws during an append the server answers 500 INTERNAL, not 503 LOG_UNAVAILABLE (election.ts processLocked). A missing log key is tested. Buildable now. |
 | QV-18-REQ-051 | `partial` | Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver). |
 | QV-18-REQ-053 | `partial` | Gossip interval default 0 (off), no start-up query, no 60 s default. |
 | QV-19-REQ-008 | `partial` | Missing: no test of checksum validation and restore round trip in a browser before first ballot; enrollment now waits for a restore check or waiver. Buildable now. |

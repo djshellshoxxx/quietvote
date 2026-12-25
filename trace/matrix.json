@@ -271,12 +271,12 @@
     "total": 30,
     "must": 23,
     "must_in_scope": 23,
-    "must_covered": 10,
+    "must_covered": 11,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 11,
-     "partial": 17,
+     "implemented_tested": 12,
+     "partial": 16,
      "not_implemented": 1,
      "blocked_decision": 1
     }
@@ -513,12 +513,12 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 204,
+   "must_covered": 205,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 317,
-    "implemented_tested": 224,
+    "partial": 316,
+    "implemented_tested": 225,
     "process": 36,
     "not_implemented": 74,
     "blocked_decision": 15,
@@ -8637,17 +8637,18 @@
    "file": "docs/18-bulletin-board-transparency.md",
    "line": 109,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/board/src/log.ts",
     "packages/server/src/election.ts"
    ],
    "tests": [
+    "packages/server/test/req-log-sign-failure.test.ts",
     "packages/server/test/req-log-unavailable.test.ts"
    ],
-   "note": "Missing: when signing throws during an append the server answers 500 INTERNAL, not 503 LOG_UNAVAILABLE (election.ts processLocked). A missing log key is tested. Buildable now."
+   "note": ""
   },
   {
    "id": "QV-18-REQ-051",
