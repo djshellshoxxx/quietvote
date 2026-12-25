@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MerkleTree, signCheckpoint, type Result } from '@quietvote/board';
 import { bytesToHex, ed25519Keypair, sha256 } from '@quietvote/crypto';
+import { logOrigin } from '@quietvote/protocol';
 import { CHECKPOINT_PIN_FORMAT, MAX_CHECKPOINT_PIN_BYTES, proposeCheckpointPin, readCheckpointPin } from '../src/checkpoint-pin.ts';
 
 const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -16,7 +17,7 @@ function refused(result: Result<unknown>, code: string): void {
 }
 function fixture() {
   const keys = ed25519Keypair(sha256(utf8('checkpoint-pin-r15-log')));
-  const origin = 'quietvote/v1/' + 'ab'.repeat(16);
+  const origin = logOrigin({ election_id: 'ab'.repeat(16) });
   const tree = new MerkleTree();
   tree.appendLeaf(utf8('first admitted header'));
   const note1 = signCheckpoint(origin, 1, tree.root(), keys.secretKey, keys.publicKey);
@@ -71,7 +72,7 @@ test('signed equal-size fork is rejected, signed note changes do not erase prior
 test('wrong election, changed key, unsigned advertisement and corrupt stored state fail closed', () => {
   const f = fixture();
   const first = accepted(proposeCheckpointPin(undefined, f.note1, f.anchors));
-  const wrongOrigin = { origin: 'quietvote/v1/' + 'cd'.repeat(16), logKey: f.keys.publicKey };
+  const wrongOrigin = { origin: logOrigin({ election_id: 'cd'.repeat(16) }), logKey: f.keys.publicKey };
   const wrongKey = ed25519Keypair(sha256(utf8('other log key')));
   refused(readCheckpointPin(first.bytes, wrongOrigin), 'QV_BOARD_ORIGIN_MISMATCH');
   refused(readCheckpointPin(first.bytes, { origin: f.origin, logKey: wrongKey.publicKey }), 'QV_BOARD_ORIGIN_MISMATCH');

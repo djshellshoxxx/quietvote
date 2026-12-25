@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from '../lib/is-main.mjs';
 
 export const LANES = ['APPLICATION', 'PROTOCOL'];
 const TOTAL_EXPECTED = 730;
@@ -178,8 +179,8 @@ export const MATURITY = [
     level: 'L8', name: 'Independent security and release qualification',
     criteria: [],
     open: [
-      { text: 'Independent security/protocol review still needs evidence: README.md', cite: { file: 'README.md', line: 135, quote: 'Independent security/protocol review' } },
-      { text: 'Assistive-technology qualification still needs evidence: README.md', cite: { file: 'README.md', line: 135, quote: 'assistive-technology qualification' } },
+      { text: 'Independent security/protocol review still needs evidence: README.md', cite: { file: 'README.md', line: 137, quote: 'Independent security/protocol review' } },
+      { text: 'Assistive-technology qualification still needs evidence: README.md', cite: { file: 'README.md', line: 137, quote: 'assistive-technology qualification' } },
       {
         text: 'Release qualification on supported platforms is blocked per the run state',
         cite: { file: 'docs/audits/ENGINEERING_RUN_STATE.json', line: 310, quote: 'blocked_current_source_compiler_server_and_browser' },
@@ -511,6 +512,6 @@ export function main(argv) {
   return 0;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }

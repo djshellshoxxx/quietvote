@@ -22,7 +22,7 @@ export function isEntryType(s: string): s is EntryType {
 export const MAX_HEADER_BYTES = 2048;
 export const HARD_BODY_CAP = 1 << 20;
 const KiB = 1024;
-/** Per-type body caps from §5.2; n-dependent types use the hard cap. */
+/** Per-type body caps from §5.2; n-dependent types use the hard cap (see maxBody). */
 export const MAX_BODY: Readonly<Record<EntryType, number>> = {
   manifest: 256 * KiB, trustee_accept: 2 * KiB, trustee_decline: KiB, ceremony_start: KiB,
   dkg_round1: 8 * KiB, dkg_round2: HARD_BODY_CAP, dkg_complaint: 4 * KiB, dkg_justification: 4 * KiB,
@@ -32,6 +32,12 @@ export const MAX_BODY: Readonly<Record<EntryType, number>> = {
   tally_result: 16 * KiB, trustee_compromise_report: 2 * KiB, key_destruction: 2 * KiB,
   anchor: 64 * KiB, audit_close: KiB, election_cancel: KiB,
 };
+
+/** The §5.2 cap of a type in an election with `trustees` trustees: 16 KiB * n for dkg_round2, 8 KiB * n for joint_key. */
+export function maxBody(type: EntryType, trustees: number): number {
+  const perTrustee = type === 'dkg_round2' ? 16 * KiB : type === 'joint_key' ? 8 * KiB : undefined;
+  return Math.min(perTrustee === undefined ? MAX_BODY[type] : perTrustee * trustees, HARD_BODY_CAP);
+}
 
 export interface EntryHeader {
   v: number;
@@ -158,6 +164,7 @@ export function checkEntry(
   const h = d.value;
   if (h.origin !== origin) return err('QV_BOARD_ORIGIN_MISMATCH', 'entry origin differs from log origin');
   if (h.refs.some((r) => r >= seq)) return err('QV_BOARD_GRAMMAR', 'ref must point to an earlier entry');
+  if (h.type === 'ballot_audit' && h.refs.length > 0) return err('QV_BOARD_MALFORMED', 'ballot_audit must have empty refs'); // §5.2
   if (h.bodyLen > Math.min(MAX_BODY[h.type], HARD_BODY_CAP)) return err('QV_BOARD_TOO_LARGE', 'body_len exceeds type limit');
   if (body !== null) {
     if (body.length !== h.bodyLen) return err('QV_BOARD_BODY_DIGEST', 'body length mismatch');

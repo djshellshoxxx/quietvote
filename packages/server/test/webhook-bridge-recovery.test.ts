@@ -160,3 +160,59 @@ test('legacy pending webhook retries survive bridge migration with their origina
     assert.equal(sent.length, 6, 'the upgrade floor prevents replay after pending delivery completion');
   } finally { await w.stop(); }
 });
+
+/** Commits `n` source events directly, as a backlog the bridge has not seen. */
+async function backlog(w: World, n: number): Promise<void> {
+  const rt = (await w.server.pool.get(w.electionId))!;
+  rt.edb.tx(() => { for (let i = 0; i < n; i++) rt.edb.insertEvent(w.clock, 'entry', i, `{"n":${i}}`); });
+}
+
+test('a crash between replay pages loses no event and delivers none twice; each page is one transaction', async () => {
+  const { w, sent } = fixture('bridge-page-crash');
+  await w.start();
+  try {
+    await w.setupOrgAndElection(); await hook(w);
+    await backlog(w, 600);
+    const ctl = w.server.env.control;
+    const advance = ctl.advanceWebhookEventCursor.bind(ctl);
+    const advanced: number[] = [];
+    ctl.advanceWebhookEventCursor = (id, event) => {
+      if (event === 512) throw new Error('process dies inside the second page');
+      advanced.push(event);
+      advance(id, event);
+    };
+    const rt = (await w.server.pool.get(w.electionId))!;
+    assert.equal(rt.recoverEvents(), false);
+    await w.server.webhooks.idle();
+    assert.equal(ctl.webhookEventCursor(w.electionId), 256);
+    assert.equal(sent.length, 256, 'only the committed page was delivered');
+    assert.deepEqual(advanced.filter((e) => e > 0), [256]);
+    await w.server.stop();
+    await w.start();
+    await w.server.webhooks.idle();
+    assert.equal(sent.length, 600);
+    assert.equal(new Set(eventIds(sent)).size, 600);
+    assert.equal(w.server.env.control.webhookEventCursor(w.electionId), 600);
+    assert.equal(w.server.env.control.outboxCount(), 0);
+  } finally { await w.stop(); }
+});
+
+test('replay with no hooks advances the cursor once per page and fans nothing out', async () => {
+  const { w, sent } = fixture('bridge-no-hooks');
+  await w.start();
+  try {
+    await w.setupOrgAndElection();
+    await backlog(w, 600);
+    const ctl = w.server.env.control;
+    const advance = ctl.advanceWebhookEventCursor.bind(ctl);
+    const advanced: number[] = [];
+    ctl.advanceWebhookEventCursor = (id, event) => { advanced.push(event); advance(id, event); };
+    const rt = (await w.server.pool.get(w.electionId))!;
+    assert.equal(rt.recoverEvents(), true);
+    assert.deepEqual(advanced.filter((e) => e > 0), [256, 512, 600]);
+    assert.equal(rt.recoverEvents(), true);
+    assert.equal(advanced.filter((e) => e > 0).length, 3, 'nothing new means no write');
+    assert.equal(ctl.outboxCount(), 0);
+    assert.equal(sent.length, 0);
+  } finally { await w.stop(); }
+});

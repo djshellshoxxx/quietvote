@@ -106,6 +106,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "quietvote-core"
+version = "0.0.0"
+dependencies = [
+ "hex",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "quietvote-crypto-api"
 version = "0.0.0"
 

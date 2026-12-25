@@ -23,9 +23,10 @@ import { anchoredEvents } from './runtime-anchor.ts';
 import { ElectionDb, type EventRow } from './electiondb.ts';
 import { SERVER_VERSION } from './election.ts';
 import type { Env } from './env.ts';
-import { open as unseal, seal } from './kek.ts';
 import { TargetRejected, httpsTransport, systemResolver, validateTarget, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
 import { randomId, toIso } from './util.ts';
+import { openField, openLegacy, sealField, withWebhookKey } from './webhook-seal.ts';
+import { Secret } from './secret.ts';
 
 export const WEBHOOK_EVENTS = ['entry', 'checkpoint', 'phase', 'witness', 'alert'] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number];
@@ -78,24 +79,59 @@ export class WebhookService {
     this.env = env;
     this.resolve = env.cfg.webhookResolver ?? systemResolver;
     this.transport = env.cfg.webhookTransport ?? httpsTransport();
+    this.resealLegacy();
     this.restore();
+  }
+
+  /**
+   * One transaction at startup: election-bound rows still sealed under the KEK move to the election's DEK. Rows left
+   * behind by a deleted election are removed, since the KEK could still open them.
+   */
+  private resealLegacy(): void {
+    const { control: ctl, kek } = this.env;
+    let changed = 0;
+    ctl.tx(() => {
+      for (const row of ctl.electionWebhooks()) {
+        const reg = ctl.election(row.election_id!);
+        if (!reg) {
+          if (ctl.electionAny(row.election_id!)) { ctl.deleteElectionWebhooks(row.election_id!); changed++; }
+          continue;
+        }
+        if (reg.dek_wrapped === null) continue;
+        const url = openLegacy(kek, row, 'url');
+        const secret = openLegacy(kek, row, 'secret');
+        if (url === undefined || secret === undefined) continue;
+        withWebhookKey(kek, row.election_id, reg.dek_wrapped, (key) => ctl.resealWebhook(row.webhook_id,
+          sealField(key, row.webhook_id, 'url', new TextDecoder().decode(url)),
+          sealField(key, row.webhook_id, 'secret', new TextDecoder().decode(secret))));
+        changed++;
+      }
+    });
+    if (changed > 0) ctl.truncateWal(); // the old ciphertext must not linger in the write-ahead log
+  }
+
+  private withKey<T>(electionId: string | null, use: (key: Uint8Array) => T): T {
+    if (electionId === null) return use(this.env.kek.unsafeExport());
+    const reg = this.env.control.election(electionId);
+    if (!reg) throw new Error('webhook election is gone');
+    return withWebhookKey(this.env.kek, electionId, reg.dek_wrapped, use);
   }
 
   // ------------------------------------------------------------------ management
 
   /** Validates the target (throws TargetRejected) and stores the sealed URL and a fresh secret. The secret is returned once. */
   async create(orgId: string, url: string, events: readonly string[], electionId: string | undefined,
-    committed?: (created: { row: WebhookRow; secret: string }) => void): Promise<{ row: WebhookRow; secret: string }> {
+    committed?: (created: { row: WebhookRow; secret: Secret<string> }) => void): Promise<{ row: WebhookRow; secret: Secret<string> }> {
     const t = await validateTarget(url, this.resolve);
     const id = randomId();
-    const secret = 'whsec_' + randomBytes(32).toString('base64url');
-    const row = {
-      webhook_id: id, org_id: orgId, election_id: electionId ?? null,
-      url_enc: seal(this.env.kek, new TextEncoder().encode(t.url.href), `webhook:${id}:url`),
-      secret_enc: seal(this.env.kek, new TextEncoder().encode(secret), `webhook:${id}:secret`),
-      events: JSON.stringify([...new Set(events)].sort()),
-    };
+    const secret = new Secret('whsec_' + randomBytes(32).toString('base64url'));
     return this.env.control.tx(() => {
+      // Sealed inside the transaction: the election may have been deleted while the target was being resolved.
+      const row = this.withKey(electionId ?? null, (key) => ({
+        webhook_id: id, org_id: orgId, election_id: electionId ?? null,
+        url_enc: sealField(key, id, 'url', t.url.href), secret_enc: sealField(key, id, 'secret', secret.unsafeExport()),
+        events: JSON.stringify([...new Set(events)].sort()),
+      }));
       this.env.control.insertWebhook(row);
       const created = { row: this.env.control.webhook(id)!, secret };
       committed?.(created);
@@ -111,10 +147,10 @@ export class WebhookService {
   }
 
   private urlOf(r: WebhookRow): string {
-    return new TextDecoder().decode(unseal(this.env.kek, r.url_enc, `webhook:${r.webhook_id}:url`));
+    return this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'url')));
   }
-  private secretOf(r: WebhookRow): string {
-    return new TextDecoder().decode(unseal(this.env.kek, r.secret_enc, `webhook:${r.webhook_id}:secret`));
+  private secretOf(r: WebhookRow): Secret<string> {
+    return new Secret(this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'secret'))));
   }
 
   // ------------------------------------------------------------------ fan-out
@@ -143,13 +179,15 @@ export class WebhookService {
   recover(who: { electionId: string; orgId: string }, db: ElectionDb): boolean {
     if (this.stopped) return false;
     try {
-      let cursor = Math.max(this.env.control.webhookEventCursor(who.electionId) ?? 0, db.webhookBridgeFloor());
-      this.env.control.advanceWebhookEventCursor(who.electionId, cursor);
+      const stored = this.env.control.webhookEventCursor(who.electionId);
+      let cursor = Math.max(stored ?? 0, db.webhookBridgeFloor());
+      if (stored === undefined || cursor > stored) this.env.control.advanceWebhookEventCursor(who.electionId, cursor);
       for (;;) {
         const page = db.eventsAfter(cursor, 256);
-        for (const row of page) {
-          if (!this.onEvent(who, row)) return false;
-          cursor = row.id;
+        // One control transaction per page: a transaction per event meant one fsync per event, blocking the event loop.
+        if (page.length > 0) {
+          if (!this.admit(who, page)) return false;
+          cursor = page.at(-1)!.id;
         }
         if (page.length < 256) return true;
       }
@@ -159,8 +197,15 @@ export class WebhookService {
     }
   }
 
-  /** Atomically admits every matching delivery and advances the source cursor. Memory/transport follows commit only. */
   onEvent(who: { electionId: string; orgId: string }, ev: EventRow): boolean {
+    return this.admit(who, [ev]);
+  }
+
+  /**
+   * Atomically admits every matching delivery of `events` (ascending ids) and advances the source cursor past them.
+   * Memory/transport follows commit only.
+   */
+  private admit(who: { electionId: string; orgId: string }, events: readonly EventRow[]): boolean {
     if (this.stopped) return false;
     const ctl = this.env.control;
     const queued: Job[] = [];
@@ -168,22 +213,26 @@ export class WebhookService {
     let dropped = 0;
     try {
       ctl.tx(() => {
-        if (ev.id <= (ctl.webhookEventCursor(who.electionId) ?? 0)) return;
-        for (const h of ctl.webhooksFor(who.orgId, who.electionId)) {
-          // A hook registered after an event is not a subscription to the earlier backlog.
-          if (h.created_at > ev.ts) continue;
-          const types = JSON.parse(h.events) as string[];
-          if (!types.includes(ev.type)) continue;
-          const deliveryId = `${h.webhook_id}.${who.electionId}.${ev.id}`;
-          const body = JSON.stringify({
-            id: deliveryId, election_id: who.electionId, event_id: ev.id, type: ev.type, seq: ev.seq, ts: toIso(ev.ts / 1000), data: JSON.parse(ev.data) as unknown,
-          });
-          if (Buffer.byteLength(body) > this.env.cfg.webhookMaxBodyBytes) { dropped++; continue; }
-          pruned.push(...ctl.outboxPruneTo(this.env.cfg.webhookMaxQueue - 1, this.flying));
-          ctl.outboxInsert({ delivery_id: deliveryId, webhook_id: h.webhook_id, event_type: ev.type, body, attempt: 1, next_at: this.env.cfg.now() });
-          queued.push({ hookId: h.webhook_id, deliveryId, body, eventType: ev.type, attempt: 1 });
+        const cursor = ctl.webhookEventCursor(who.electionId) ?? 0;
+        const fresh = events.filter((ev) => ev.id > cursor);
+        if (fresh.length === 0) return;
+        const hooks = ctl.webhooksFor(who.orgId, who.electionId).map((h) => ({ ...h, types: JSON.parse(h.events) as string[] }));
+        if (hooks.length > 0) for (const ev of fresh) {
+          for (const h of hooks) {
+            // A hook registered after an event is not a subscription to the earlier backlog.
+            if (h.created_at > ev.ts) continue;
+            if (!h.types.includes(ev.type)) continue;
+            const deliveryId = `${h.webhook_id}.${who.electionId}.${ev.id}`;
+            const body = JSON.stringify({
+              id: deliveryId, election_id: who.electionId, event_id: ev.id, type: ev.type, seq: ev.seq, ts: toIso(ev.ts / 1000), data: JSON.parse(ev.data) as unknown,
+            });
+            if (Buffer.byteLength(body) > this.env.cfg.webhookMaxBodyBytes) { dropped++; continue; }
+            pruned.push(...ctl.outboxPruneTo(this.env.cfg.webhookMaxQueue - 1, this.flying));
+            ctl.outboxInsert({ delivery_id: deliveryId, webhook_id: h.webhook_id, event_type: ev.type, body, attempt: 1, next_at: this.env.cfg.now() });
+            queued.push({ hookId: h.webhook_id, deliveryId, body, eventType: ev.type, attempt: 1 });
+          }
         }
-        ctl.advanceWebhookEventCursor(who.electionId, ev.id);
+        ctl.advanceWebhookEventCursor(who.electionId, fresh.at(-1)!.id);
       });
     } catch {
       // Nothing from a rolled-back fanout reaches transport; the durable source row will be retried.
@@ -303,7 +352,7 @@ export class WebhookService {
         url: target.url, ip: target.ip, family: target.family, body, timeoutMs: cfg.webhookTimeoutMs, maxResponseBytes: cfg.webhookMaxResponseBytes,
         headers: {
           'Content-Type': 'application/json', 'User-Agent': 'QuietVote-Webhook/1', 'QV-Webhook-Id': j.deliveryId, 'QV-Webhook-Event': j.eventType,
-          'QV-Webhook-Timestamp': String(ts), 'QV-Webhook-Signature': signDelivery(this.secretOf(hook), ts, j.deliveryId, j.body),
+          'QV-Webhook-Timestamp': String(ts), 'QV-Webhook-Signature': signDelivery(this.secretOf(hook).unsafeExport(), ts, j.deliveryId, j.body),
         },
       });
       if (res.status >= 200 && res.status < 300) [outcome, note] = ['ok', 'delivered'];

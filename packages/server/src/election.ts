@@ -4,18 +4,17 @@ import { statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import {
-  BoardLog, MAX_BODY, authorKeyId, b64, b64u, buildEntry, checkEntry, decodeHeader, nonceKey, parseCheckpoint, toHex, witnessStatus,
+  BoardLog, authorKeyId, b64, b64u, buildEntry, checkEntry, decodeHeader, maxBody, nonceKey, parseCheckpoint, toHex, witnessStatus,
   verifyLogSignature,
   type EntryHeader, type EntryType, type Receipt,
 } from '@quietvote/board';
 import {
   bytesToHex, hexToBytes, jcs, parseQvJson, pointFromBytes, pointToBytes, decVerify, spoilDecVerify, type Point,
-  type Ed25519Keypair,
 } from '@quietvote/crypto';
 import {
   NO_SUPERSEDES, CONTROL_ENTRY, S, advanceControlSeq, checkControlRecord, adjudicateDkg, aggregate, analyzeBallotLog, ballotCode, buildTallyFromAggregate, castEnvelopeSchema, check, checkDealing,
   countedRoot, dealingCommitHash, effectiveMinCounted, manifestHash, manifestSchema, rollRoot, shareFromHex, shareKey,
-  collectAlphas, collectSpoilShares, decryptSpoiled, signRecord, spoilEnvelopeSchema, spoilShareRecordSchema, tallySchema, validateManifest, verifyEnvelope, verifyKeyconf, verifyMultiSig, verifySig, verifySpoilReveal, PROTO_ID,
+  collectAlphas, collectSpoilShares, decryptSpoiled, signRecord, spoilEnvelopeSchema, spoilShareRecordSchema, tallySchema, validateManifest, verifyKeyconf, verifyMultiSig, verifySig, PROTO_ID,
   type Aggregate, type BallotAnalysis, type CastEnvelope, type CommitBody, type ComplaintBody, type DealingBody, type DkgOutcome,
   type ElectionParams, type KeyconfBody, type Manifest, type MarkerBody, type MultiSignedRecord, type RollCommitBody,
   type ShareSet, type SharesBody, type SignedRecord, type SpoilEnvelope, type SpoilRecord, type SpoilShareBody, type TallyBody,
@@ -31,11 +30,16 @@ import {
   type AggregateBody, type ControlBody, type DecSharesBody,
 } from './records.ts';
 import { Mutex } from './util.ts';
-import { open as unseal } from './kek.ts';
+import { openSecret } from './kek.ts';
+import type { Secret } from './secret.ts';
 import { randomBytes } from 'node:crypto';
 import { samePinnedRoll, type PinnedRoll } from './pinned-roll.ts';
 import { anchorMatches } from './runtime-anchor.ts';
 import { acquireStartupAnchors } from './gossip.ts';
+import { assertClockNotBehindLog, assertProtocolSupported } from './startup-guards.ts';
+import { bodyDigest, checkBallot, paramsDigest, plainParams } from './ballot-verify.ts';
+import type { BallotVerdict } from './ballot-verify.ts';
+import type { VerifyReply } from './verify-pool.ts';
 
 export const SERVER_VERSION = '0.1.0';
 const ZERO32 = '00'.repeat(32);
@@ -110,6 +114,9 @@ export interface EventSubscriber {
   close(): void;
 }
 
+/** A verification worker's answer for one ballot; `reply` is undefined when it gave none. */
+interface Preverified { reply: VerifyReply | undefined }
+
 export class ElectionRuntime {
   readonly id: string;
   readonly origin: string;
@@ -121,7 +128,7 @@ export class ElectionRuntime {
   readonly mutex = new Mutex();
   readonly logPk: Uint8Array;
   readonly srvPk: Uint8Array;
-  private readonly srvKeys: Ed25519Keypair | undefined;
+  private readonly srvKeys: { secretKey: Secret<Uint8Array>; publicKey: Uint8Array } | undefined;
   poisoned = false;
   /** Set by gossip / admin integrity checks (QV-18 REQ-053/054): JSON `{code, incident, min_size}`. Persisted in election.quarantine. */
   forcedQuarantine: string | undefined;
@@ -139,7 +146,7 @@ export class ElectionRuntime {
   private freshlyCreated = false;
   private closed = false;
 
-  private constructor(env: Env, reg: RegistryRow, edb: ElectionDb, logSk: Uint8Array | undefined, srvSk: Uint8Array | undefined) {
+  private constructor(env: Env, reg: RegistryRow, edb: ElectionDb, logSk: Secret<Uint8Array> | undefined, srvSk: Secret<Uint8Array> | undefined) {
     const row = edb.row();
     this.env = env;
     this.reg = reg;
@@ -154,7 +161,7 @@ export class ElectionRuntime {
     this.srvPk = new Uint8Array(row.srv_pk);
     this.srvKeys = srvSk ? { secretKey: srvSk, publicKey: this.srvPk } : undefined;
     this.log = new BoardLog({
-      origin: row.origin, store: edb.store, ...(logSk === undefined ? {} : { secretKey: logSk }), publicKey: this.logPk,
+      origin: row.origin, store: edb.store, ...(logSk === undefined ? {} : { secretKey: logSk.unsafeExport() }), publicKey: this.logPk,
       clock: () => env.nowSec(), resolveAuthorKey: (h) => this.resolveAuthor(h), maxClockSkew: 86400,
       canSign: () => this.signaturesAllowed(),
     });
@@ -169,12 +176,12 @@ export class ElectionRuntime {
       const create = (): ElectionRuntime => {
         const row = edb.row();
         if (row.election_id !== reg.election_id || row.org_id !== reg.org_id || row.imported !== (reg.imported ?? 0)) throw new Error('election db does not match registry');
-        let logSk: Uint8Array | undefined;
-        let srvSk: Uint8Array | undefined;
+        let logSk: Secret<Uint8Array> | undefined;
+        let srvSk: Secret<Uint8Array> | undefined;
         if (!edb.readOnly && reg.dek_wrapped && row.log_sk_enc) {
-          const dek = unseal(env.kek, reg.dek_wrapped, `dek:${reg.election_id}`);
-          logSk = unseal(dek, row.log_sk_enc, 'log_sk');
-          if (row.srv_sk_enc) srvSk = unseal(dek, row.srv_sk_enc, 'srv_sk');
+          const dek = openSecret(env.kek.unsafeExport(), reg.dek_wrapped, `dek:${reg.election_id}`);
+          logSk = openSecret(dek.unsafeExport(), row.log_sk_enc, 'log_sk');
+          if (row.srv_sk_enc) srvSk = openSecret(dek.unsafeExport(), row.srv_sk_enc, 'srv_sk');
         }
         const rt = new ElectionRuntime(env, reg, edb, logSk, srvSk);
         rt.freshlyCreated = freshlyCreated;
@@ -210,6 +217,11 @@ export class ElectionRuntime {
   }
 
   /** Synchronous gate also protects direct BoardLog signing and duplicate receipt paths. */
+  /** Whether this election may currently sign and publish (rollback guard passed, not quarantined). */
+  maySign(): boolean {
+    return this.signaturesAllowed();
+  }
+
   private signaturesAllowed(): boolean {
     try {
       return this.signingReady && !this.poisoned && this.env.control.election(this.id) !== undefined &&
@@ -849,9 +861,20 @@ export class ElectionRuntime {
 
   private sizeCap(type: EntryType): number {
     const cfg = this.env.cfg;
-    if (type === 'ballot' || type === 'ballot_audit') return Math.min(MAX_BODY[type], cfg.maxBallotBytes);
-    if (CTRL_TYPES.has(type)) return Math.min(MAX_BODY[type], cfg.maxControlEntryBytes);
-    return MAX_BODY[type];
+    // The QV-18 §5.2 cap that verifiers apply; two of them grow with the number of trustees.
+    const cap = maxBody(type, this.st.manifest?.n ?? 1);
+    if (type === 'ballot' || type === 'ballot_audit') return Math.min(cap, cfg.maxBallotBytes);
+    if (CTRL_TYPES.has(type)) return Math.min(cap, cfg.maxControlEntryBytes);
+    return cap;
+  }
+
+  /** The board returns its refusals. A throw means it could not sign or store: the transaction rolls back, so nothing is appended. */
+  private logged<T>(step: () => T): T {
+    try { return step(); }
+    catch (e) {
+      this.env.logger.event('internal_error', { route: 'append', error_code: (e as Error)?.name ?? 'Error', outcome: 'error' });
+      throw new ApiError(503, 'LOG_UNAVAILABLE', 'the log could not take this entry; nothing was appended');
+    }
   }
 
   private mapBoardErr(code: string, message: string): ApiError {
@@ -908,6 +931,7 @@ export class ElectionRuntime {
 
   private checkPhase(type: EntryType): void {
     if (this.quarantineReason() !== undefined) throw new ApiError(503, 'QUARANTINED', 'log is quarantined; reads still work');
+    assertProtocolSupported(this.manifest);
     const s = this.state;
     if (!typeAllowed(s, type)) throw wrongPhase(`${type} is not accepted while the election is ${s}`);
   }
@@ -926,27 +950,71 @@ export class ElectionRuntime {
     this.requireSigningReady();
     const pre = this.precheck(headerBytes, body, false);
     if ('dup' in pre) return pre.dup;
-    return this.queued(() => this.processLocked(headerBytes, body));
+    return this.admitted(async () => {
+      // Proofs of one ballot are checked off thread while others are sequenced; the result is judged under the lock.
+      const reply = this.preverify(pre.header, body);
+      if (reply === undefined) {
+        // Everything else (a pause, a cancel, a voter's own replacement ballot) stays behind the ballots that came first.
+        await Promise.allSettled([...this.checking]);
+        return this.mutex.run(() => this.processLocked(headerBytes, body));
+      }
+      const work = reply.then((r) => this.mutex.run(() => this.processLocked(headerBytes, body, { reply: r })));
+      this.checking.add(work);
+      try { return await work; }
+      finally { this.checking.delete(work); }
+    });
   }
 
-  private async queued<T>(fn: () => Promise<T>): Promise<T> {
+  /** Ballots with a verification worker, until they are appended or refused. */
+  private readonly checking = new Set<Promise<AppendOutcome>>();
+
+  private queued<T>(fn: () => Promise<T>): Promise<T> {
+    return this.admitted(() => this.mutex.run(fn));
+  }
+
+  /** Bounds appends waiting for a verification worker or the lock; the same count drives load shedding. */
+  private async admitted<T>(work: () => Promise<T>): Promise<T> {
     const env = this.env;
     if (env.inflight.n >= env.cfg.maxVerifyQueue) throw new ApiError(503, 'BUSY', 'verification queue is full', { retryAfter: 2 });
     env.inflight.n++;
+    this.inUse++; // not evictable while its handle is awaited
     try {
-      return await this.mutex.run(fn);
+      return await work();
     } finally {
+      this.inUse--;
       env.inflight.n--;
     }
   }
 
-  private async processLocked(headerBytes: Uint8Array, body: Uint8Array): Promise<AppendOutcome> {
+  /**
+   * Starts off-thread verification for a ballot that passes the state checks now; they all run again under the lock.
+   * A ballot that fails them is not sent (proofs last, QV-29-REQ-001) and takes the inline path.
+   */
+  private preverify(h: EntryHeader, body: Uint8Array): Promise<VerifyReply | undefined> | undefined {
+    const verifier = this.env.verifier;
+    if (!verifier || (h.type !== 'ballot' && h.type !== 'ballot_audit') || !this.st.params) return undefined;
+    try { this.screenBallot(h, this.jsonBody(body)); }
+    catch { return undefined; }
+    return verifier.verify(plainParams(this.st.params), body);
+  }
+
+  /** The off-thread verdict counts only when it answers for these exact bytes and parameters; anything else refuses. */
+  private judged(checked: Preverified, body: Uint8Array): BallotVerdict {
+    const r = checked.reply;
+    if (!r || r.body !== bodyDigest(body) || r.params !== paramsDigest(plainParams(this.st.params!))) {
+      throw new ApiError(503, 'BUSY', 'ballot verification did not complete; nothing was appended', { retryAfter: 2 });
+    }
+    return r.verdict;
+  }
+
+  private async processLocked(headerBytes: Uint8Array, body: Uint8Array, checked?: Preverified): Promise<AppendOutcome> {
     this.requireSigningReady();
     const pre = this.precheck(headerBytes, body, true); // re-check under the lock (state may have moved)
     if ('dup' in pre) return pre.dup;
     const h = pre.header;
+    assertClockNotBehindLog(this.log.size === 0 ? undefined : this.edb.store.getEntry(this.log.size - 1)?.sequencedAt, this.env.nowSec());
     this.guards(body);
-    const v = await this.validate(h, body);
+    const v = await this.validate(h, body, checked);
     this.gates(h);
     const at = this.env.nowSec();
     const seq = this.log.size;
@@ -957,12 +1025,12 @@ export class ElectionRuntime {
     try {
       this.edb.tx(() => {
         const next = this.projectedPhase(h.type, v.rec, seq);
-        const r = this.log.append(headerBytes, body);
+        const r = this.logged(() => this.log.append(headerBytes, body));
         if (!r.ok) throw this.mapBoardErr(r.error.code, r.error.message);
         receipt = r.value.receipt;
         this.project(h, seq, v);
         this.edb.setState(next.state, next.phaseSeq, this.log.size);
-        const cp = this.log.checkpoint();
+        const cp = this.logged(() => this.log.checkpoint());
         if (!cp.ok) throw this.mapBoardErr(cp.error.code, cp.error.message);
         // entry events carry no bodies (QV-09 §9); written atomically with the append
         this.record(evs, 'entry', seq, { seq, type: h.type, author: b64u(h.author), leaf_hash: b64u(r.value.receipt.leafHash) });
@@ -997,7 +1065,12 @@ export class ElectionRuntime {
     this.env.stats.appended++;
     this.env.logger.event('append', { seq, entry_type: h.type, outcome: 'ok', tree_size: seq + 1 }, h.type === 'ballot' || h.type === 'ballot_audit');
     const out = this.outcomeFor(seq, false);
-    if (h.type === 'election_close') await this.maybeAggregateLocked();
+    if (h.type === 'election_close') {
+      // QV-01-REQ-006: the close is durable and must be reported as such. A failed aggregate append changed nothing and
+      // is retried by the pool's periodic tick.
+      try { await this.maybeAggregateLocked(); }
+      catch { this.env.logger.event('tally_aggregate', { outcome: 'error', note: 'retry_pending' }); }
+    }
     if (this.st.state === 'ARCHIVED') {
       try { this.edb.makeReadOnly(); }
       catch (error) { this.close(); throw error; } // Never cache a writable archive after failed reader acquisition.
@@ -1083,7 +1156,7 @@ export class ElectionRuntime {
     if (!verifySig(scope, rec.body.type, rec.body, rec.sig, expectKey)) throw invalid('E_SIG', `record signature invalid for ${rec.body.type}`);
   }
 
-  private async validate(h: EntryHeader, body: Uint8Array): Promise<Validated> {
+  private async validate(h: EntryHeader, body: Uint8Array, checked?: Preverified): Promise<Validated> {
     const rec = this.jsonBody(body);
     const st = this.st;
     switch (h.type) {
@@ -1171,7 +1244,7 @@ export class ElectionRuntime {
         if (this.env.nowSec() < sec(m.voting_close)) throw wrongPhase('voting_close has not been reached');
         return { rec };
       }
-      case 'ballot': case 'ballot_audit': return this.vBallot(h, rec);
+      case 'ballot': case 'ballot_audit': return this.vBallot(h, rec, body, checked);
       case 'tally_aggregate': {
         this.schema(S.signed(aggregateSchema), rec);
         if (st.aggs === undefined || this.srvKeys === undefined) throw wrongPhase('aggregate is posted by the server only');
@@ -1220,6 +1293,8 @@ export class ElectionRuntime {
     if (!v.ok) throw invalid(v.error, `manifest: ${v.detail ?? ''}`);
     const m = v.value.manifest;
     if (m.election_id !== this.id) throw invalid('E_MANIFEST', 'manifest election_id differs from this election');
+    // QV-17-REQ-003: this server creates elections with at most 15; verification and existing logs keep the schema's 32.
+    if (m.trustees.length > 15) throw invalid('E_MANIFEST', 'this server accepts at most 15 trustees');
     if (m.bb.log_pk !== bytesToHex(this.logPk)) throw invalid('E_MANIFEST', 'manifest bb.log_pk is not this election\'s log key');
     if (m.ballots.max_per_voter > 20) throw invalid('E_MANIFEST', 'ballots.max_per_voter exceeds the hard bound 20');
     if (m.bb.witness_quorum > (m.bb.witnesses?.length ?? this.env.cfg.witnesses.length)) throw invalid('E_MANIFEST', 'witness_quorum exceeds the number of election witnesses');
@@ -1333,7 +1408,17 @@ export class ElectionRuntime {
     if (now >= sec(m.voting_close)) throw wrongPhase('voting_close has passed; ballots are no longer accepted');
   }
 
-  private vBallot(h: EntryHeader, rec: unknown): Validated {
+  private vBallot(h: EntryHeader, rec: unknown, body: Uint8Array, checked?: Preverified): Validated {
+    const ballot = this.screenBallot(h, rec);
+    // ---- expensive part: voter signature then zero-knowledge proofs (QV-29-REQ-001)
+    this.env.stats.proofVerifications++;
+    const bad = checked ? this.judged(checked, body) : checkBallot(this.st.params!, this.st.rollSet!, rec);
+    if (bad) throw invalid(bad.code, bad.detail);
+    return { rec, ballot };
+  }
+
+  /** Every ballot check that depends on election state, all cheap. */
+  private screenBallot(h: EntryHeader, rec: unknown): NonNullable<Validated['ballot']> {
     const st = this.st;
     const p = st.params;
     const { m } = this.needManifest();
@@ -1367,15 +1452,7 @@ export class ElectionRuntime {
       if ([...alphas].some((a) => st.castAlphas.has(a))) throw invalid('E_SPOILED_CODE_CAST', 'spoil shares ciphertexts with a cast ballot (CP-01/TR-01)');
       if (env.reveal === undefined && env.reveal_digest === ZERO32 && m.spoil_trustee_decrypt !== true) throw invalid('E_SPOIL_MISMATCH', 'trustee-mode spoils are disabled by the manifest');
     }
-    // ---- expensive part: voter signature then zero-knowledge proofs (QV-29-REQ-001)
-    this.env.stats.proofVerifications++;
-    const ve = verifyEnvelope(p, st.rollSet, rec);
-    if (!ve.ok) throw invalid(ve.error, ve.detail ?? 'ballot invalid');
-    if (env.intent === 'spoil' && env.reveal !== undefined) {
-      const sr = verifySpoilReveal(p, env.body, env.reveal);
-      if (!sr.ok) throw invalid('E_SPOIL_MISMATCH', sr.detail ?? 'reveal does not reproduce the ballot');
-    }
-    return { rec, ballot: { kid, kind: env.intent, voter, code } };
+    return { kid, kind: env.intent, voter, code };
   }
 
   // ------------------------------------------------------------------ tally relay
@@ -1409,7 +1486,15 @@ export class ElectionRuntime {
   }
 
   /** Posts the tally-aggregate entry once the close checkpoint is witnessed (QV-18 §9.4). Caller holds the mutex. */
+  /** Set by the pool, which schedules the retry. */
+  onAggregateFailed: (() => void) | undefined;
+
   async maybeAggregateLocked(): Promise<void> {
+    try { await this.appendAggregateLocked(); }
+    catch (error) { this.onAggregateFailed?.(); throw error; }
+  }
+
+  private async appendAggregateLocked(): Promise<void> {
     const st = this.st;
     if (st.aggregateSeq !== undefined) return; // at most one aggregate per election: never double-count
     if (this.state !== 'CLOSED' || st.closeSeq === undefined || this.srvKeys === undefined || st.params === undefined || st.manifest === undefined) return;
@@ -1429,10 +1514,10 @@ export class ElectionRuntime {
       counted_root: bytesToHex(countedRoot(an.counted)),
       aggregates: [...aggs].flatMap(([contest, m]) => [...m].map(([option, a]) => ({ contest, option, A: bytesToHex(pointToBytes(a.A)), B: bytesToHex(pointToBytes(a.B)) }))),
     };
-    const record = signRecord(this.srvKeys.secretKey, this.srvKeys.publicKey, st.params.ctx, body);
+    const record = signRecord(this.srvKeys.secretKey.unsafeExport(), this.srvKeys.publicKey, st.params.ctx, body);
     const bytes = jcs(record);
     const e = buildEntry({
-      origin: this.origin, type: 'tally_aggregate', secretKey: this.srvKeys.secretKey, publicKey: this.srvKeys.publicKey,
+      origin: this.origin, type: 'tally_aggregate', secretKey: this.srvKeys.secretKey.unsafeExport(), publicKey: this.srvKeys.publicKey,
       nonce: new Uint8Array(randomBytes(16)), createdAt: this.env.nowSec(), body: bytes, refs: [st.closeSeq],
     });
     await this.processLocked(e.headerBytes, bytes);

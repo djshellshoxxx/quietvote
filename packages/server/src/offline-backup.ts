@@ -16,10 +16,12 @@ import { openDb } from './db.ts';
 import { DATA_LOCK_NAME, lockDataDirectory } from './data-lock.ts';
 import { ElectionRuntime, SERVER_VERSION } from './election.ts';
 import type { Env } from './env.ts';
-import { open as unseal } from './kek.ts';
+import { open as unseal, openSecret } from './kek.ts';
 import { Logger } from './logger.ts';
 import { FailureCounter, RateLimiter } from './ratelimit.ts';
 import { controlSecurityFloor, inviteSecurityFloor, operationReceiptSecurityFloor, pinnedRollSecurityFloor, preservesSecurityFloor, type BackupSecurityFloor } from './backup-security-floor.ts';
+import { openField, openLegacy, withWebhookKey } from './webhook-seal.ts';
+import { Secret } from './secret.ts';
 
 export class BackupError extends Error {
   readonly code: string;
@@ -201,15 +203,19 @@ async function verifyCopy(dir: string, kek: Buffer, m: Manifest, floor?: Verifie
     for (const reg of rows) if (!names.has(pathOf(reg))) fail('BACKUP_REGISTRY');
     const cfg = resolveConfig({ dataDir: temp, registrationMode: 'closed', minFreeBytes: 0 });
     const env: Env = {
-      cfg, control, kek, limiter: new RateLimiter(Date.now), exportLimiter: new RateLimiter(Date.now), failures: new FailureCounter(Date.now), logger: new Logger(() => {}, Date.now),
+      cfg, control, kek: new Secret(kek), limiter: new RateLimiter(Date.now), exportLimiter: new RateLimiter(Date.now), failures: new FailureCounter(Date.now), logger: new Logger(() => {}, Date.now),
       stats: { proofVerifications: 0, requests: 0, appended: 0, importVerifications: 0 }, inflight: { n: 0 },
       nowMs: Date.now, nowSec: () => Math.floor(Date.now() / 1000), witnessPolicy: (quorum) => ({ witnesses: [], quorum, noneAcknowledged: quorum === 0 }),
     };
     const report: BackupReport = { instance_id: control.instanceId(), files: m.files.length, authenticated_envelopes: 0, deleted_elections: deleted, elections: [] };
     if (minimum && minimum.instance_id !== report.instance_id) fail('BACKUP_INSTANCE');
-    for (const hook of control.db.prepare('SELECT webhook_id,url_enc,secret_enc FROM webhook').all()) {
-      for (const field of ['url', 'secret']) {
-        const plaintext = unseal(kek, hook[`${field}_enc`] as Uint8Array, `webhook:${hook['webhook_id']}:${field}`);
+    for (const hook of control.db.prepare('SELECT webhook_id,election_id,url_enc,secret_enc FROM webhook').all()) {
+      const row = hook as unknown as { webhook_id: string; election_id: string | null; url_enc: Uint8Array; secret_enc: Uint8Array };
+      const reg = row.election_id === null ? undefined : control.election(row.election_id);
+      for (const field of ['url', 'secret'] as const) {
+        // Backups taken before election webhooks moved to the DEK hold them under the KEK; startup reseals those.
+        const plaintext = openLegacy(env.kek, row, field) ??
+          withWebhookKey(env.kek, row.election_id, reg?.dek_wrapped ?? null, (key) => openField(key, row, field));
         plaintext.fill(0); report.authenticated_envelopes++;
       }
     }
@@ -229,7 +235,7 @@ async function verifyCopy(dir: string, kek: Buffer, m: Manifest, floor?: Verifie
         if (row.org_id !== reg.org_id || row.imported !== reg.imported || rt.quarantineReason() !== undefined || rt.edb.hasKeyEvidence() ||
             rt.log.size < rt.edb.maxEvidenceSize() || !(await auditLog(rt)).ok) fail('BACKUP_INTEGRITY');
         if (reg.dek_wrapped !== null) {
-          const dek = unseal(kek, reg.dek_wrapped, `dek:${reg.election_id}`);
+          const dek = openSecret(kek, reg.dek_wrapped, `dek:${reg.election_id}`).unsafeExport();
           try {
             report.authenticated_envelopes++;
             for (const [sealed, pk, aad] of [[row.log_sk_enc, row.log_pk, 'log_sk'], [row.srv_sk_enc, row.srv_pk, 'srv_sk']] as const) {

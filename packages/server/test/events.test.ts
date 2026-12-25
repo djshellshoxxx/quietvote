@@ -295,6 +295,16 @@ test('SSE: a client that stops reading is dropped; others are unaffected; buffer
     const id = lite.electionId;
     const p = `/api/v1/elections/${id}/events`;
     const rt = (await lite.server.pool.get(id))!;
+    // bytes queued in user space per response, sampled after every write (the bound the hub must enforce)
+    let maxQueued = 0;
+    lite.server.http.server.on('request', (_req, res) => {
+      const write = res.write.bind(res);
+      res.write = ((chunk: string): boolean => {
+        const ok = write(chunk);
+        maxQueued = Math.max(maxQueued, res.writableLength);
+        return ok;
+      }) as typeof res.write;
+    });
     // a raw socket that never reads
     const addr = new URL(lite.base);
     const slow = connect(Number(addr.port), addr.hostname);
@@ -319,6 +329,8 @@ test('SSE: a client that stops reading is dropped; others are unaffected; buffer
     const next = rt.edb.insertEvent(Date.now(), 'alert', null, '{"kind":"quarantine","detail_code":"after"}');
     (rt as any).publish([next]);
     await good.until((c) => c.events.some((e) => e.id === next.id), 10000);
+    // writes stop at the first backpressure signal, so at most one frame plus chunk framing is queued past the bound
+    assert.ok(maxQueued > 0 && maxQueued <= 256 * 1024 + 4096, `queued ${maxQueued}`);
     good.close();
     slow.destroy();
   } finally {

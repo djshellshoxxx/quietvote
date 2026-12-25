@@ -1,4 +1,8 @@
+import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
+import { resolveOnion, type OnionOptions } from './onion.ts';
 import { parseTargetUrl, TargetRejected, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
+import { availableParallelism } from 'node:os';
+import { Secret } from './secret.ts';
 // Server configuration with compiled-in hard bounds (QV-29 §5): a misconfiguration refuses start.
 
 export interface RateSpec {
@@ -30,6 +34,8 @@ export interface ServerOptions {
   forceMigrateOpen?: boolean;
   /** Audience bound into signed requests, e.g. "https://vote.example". */
   publicUrl?: string;
+  /** Where the source of this deployment can be obtained (AGPL section 13); https only. Published as `source_url`. */
+  sourceUrl?: string;
   host?: string;
   port?: number;
   /** Milliseconds since epoch. Injectable for tests. */
@@ -47,8 +53,8 @@ export interface ServerOptions {
   logSink?: (line: string) => void;
   /** Request header carrying a proxy-supplied bucket id (never a raw IP). */
   bucketHeader?: string;
-  /** Trusted cosigners for checkpoints. */
-  witnesses?: { name: string; publicKey: string }[];
+  /** `url` is the witness's https base, for `add-checkpoint` submission (QV-18-REQ-021) and monitoring by the rollback guard (REQ-053). */
+  witnesses?: { name: string; publicKey: string; url?: string }[];
   rate?: Partial<RateConfig>;
   maxBallotBytes?: number;
   maxControlEntryBytes?: number;
@@ -61,6 +67,10 @@ export interface ServerOptions {
   maxConnections?: number;
   maxRequestsPerSocket?: number;
   maxVerifyQueue?: number;
+  /** Worker threads for ballot proof checks; 0 checks inline. Default: cores - 1, at most 4. */
+  verifyWorkers?: number;
+  /** A worker that has not answered after this long is stopped and its ballot refused. */
+  verifyTimeoutMs?: number;
   /** Minimum seconds between accepted ballots/audits from one voter key (hard floor 2). */
   minBallotIntervalSec?: number;
   /** Attempts per voter key per hour, counted after signature verification. */
@@ -129,7 +139,7 @@ export interface ServerOptions {
   jobRetentionMs?: number;
   /** HTTPS base URLs of gossip peers (mirrors, witnesses, other boards). Checked with the SSRF policy at start. */
   gossipPeers?: string[];
-  /** Outbound gossip period; 0 disables the timer (exchanges can still be run on demand). */
+  /** Period of outbound gossip and the witness rollback check, default 60 s; 0 disables the timer (start-up checks remain). */
   gossipIntervalMs?: number;
   /** Per-request deadline of an outbound gossip exchange. */
   gossipTimeoutMs?: number;
@@ -138,11 +148,21 @@ export interface ServerOptions {
   /** Test seams for outbound gossip. */
   gossipResolver?: WebhookResolver;
   gossipTransport?: WebhookTransport;
+  /** Metrics listener (QV-31): off when absent; loopback or Unix socket only, never the public listener. */
+  metrics?: MetricsOptions;
+  /** Onion-only profile (QV-26-REQ-010): the public listener is a Unix socket and no TCP listener exists. */
+  onion?: OnionOptions;
+  /** QV-29 §9 load levels: halve non-voter rate buckets at L1 and above. Default true. */
+  loadShedding?: boolean;
 }
 
-export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'releaseSeedHex' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport'>> {
+export interface ServerConfig extends Required<Omit<ServerOptions, 'staticDir' | 'sourceUrl' | 'releaseSeedHex' | 'registrationTokens' | 'bucketHeader' | 'rate' | 'webhookResolver' | 'webhookTransport' | 'gossipResolver' | 'gossipTransport' | 'onion' | 'metrics'>> {
+  metrics: MetricsOptions | undefined;
+  onion: OnionOptions | undefined;
   staticDir: string | undefined;
-  releaseSeedHex: string | undefined;
+  sourceUrl: string | undefined;
+  releaseSeedHex: Secret<string> | undefined;
+  registrationTokens: Secret<string>[];
   bucketHeader: string | undefined;
   rate: RateConfig;
   webhookResolver: WebhookResolver | undefined;
@@ -182,12 +202,18 @@ export const HARD = {
   maxImportBytes: 1024 ** 3,
 } as const;
 
+function httpsUrl(name: string, value: string): string {
+  const u = URL.parse(value);
+  if (u?.protocol !== 'https:' || u.username !== '' || u.password !== '') throw new Error(`config ${name} must be an https URL without credentials`);
+  return value;
+}
+
 function bound(name: string, v: number, hi: number, lo = 1): number {
   if (!Number.isFinite(v) || v < lo || v > hi) throw new Error(`config ${name}=${v} outside hard bound ${lo}..${hi}`);
   return v;
 }
 
-export function resolveConfig(o: ServerOptions): ServerConfig {
+export function resolveConfig(o: ServerOptions, platform: NodeJS.Platform = process.platform): ServerConfig {
   const rate: RateConfig = { ...DEFAULT_RATE, ...(o.rate ?? {}) };
   for (const [k, r] of Object.entries(rate) as [string, RateSpec][]) {
     if (!Number.isFinite(r.limit) || r.limit < 1 || !Number.isFinite(r.windowSec) || r.windowSec < 1 ||
@@ -202,6 +228,12 @@ export function resolveConfig(o: ServerOptions): ServerConfig {
       throw new Error(`config gossipPeers: ${e instanceof TargetRejected ? `${e.code}: ${e.message}` : 'invalid url'}`);
     }
   }
+  for (const w of o.witnesses ?? []) {
+    if (w.url === undefined) continue;
+    try { parseTargetUrl(w.url); } catch (e) {
+      throw new Error(`config witnesses url: ${e instanceof TargetRejected ? `${e.code}: ${e.message}` : 'invalid url'}`);
+    }
+  }
   if (o.forceMigrateOpen !== undefined && typeof o.forceMigrateOpen !== 'boolean') throw new Error('config forceMigrateOpen must be boolean');
   return {
     dataDir: o.dataDir,
@@ -211,11 +243,12 @@ export function resolveConfig(o: ServerOptions): ServerConfig {
     port: o.port ?? 0,
     now: o.now ?? Date.now,
     registrationMode: o.registrationMode ?? 'open',
-    registrationTokens: o.registrationTokens ?? [],
+    registrationTokens: (o.registrationTokens ?? []).map((t) => new Secret(t)),
     adminKeys: o.adminKeys ?? [],
     allowedOrigins: o.allowedOrigins ?? [],
     staticDir: o.staticDir,
-    releaseSeedHex: o.releaseSeedHex,
+    sourceUrl: o.sourceUrl === undefined ? undefined : httpsUrl('sourceUrl', o.sourceUrl),
+    releaseSeedHex: o.releaseSeedHex === undefined ? undefined : new Secret(o.releaseSeedHex),
     logSink: o.logSink ?? ((l) => void process.stderr.write(l + '\n')),
     bucketHeader: o.bucketHeader,
     witnesses: o.witnesses ?? [],
@@ -231,6 +264,8 @@ export function resolveConfig(o: ServerOptions): ServerConfig {
     maxConnections: bound('maxConnections', o.maxConnections ?? 4096, HARD.maxConnections),
     maxRequestsPerSocket: bound('maxRequestsPerSocket', o.maxRequestsPerSocket ?? 1000, 1_000_000),
     maxVerifyQueue: bound('maxVerifyQueue', o.maxVerifyQueue ?? 1000, HARD.maxVerifyQueue),
+    verifyWorkers: bound('verifyWorkers', o.verifyWorkers ?? Math.min(4, availableParallelism() - 1), 16, 0),
+    verifyTimeoutMs: bound('verifyTimeoutMs', o.verifyTimeoutMs ?? 30_000, 120_000, 100),
     minBallotIntervalSec: bound('minBallotIntervalSec', o.minBallotIntervalSec ?? 10, 3600, HARD.minBallotIntervalSec),
     maxBallotAttemptsPerHour: bound('maxBallotAttemptsPerHour', o.maxBallotAttemptsPerHour ?? 30, 120),
     maxLogBytes: bound('maxLogBytes', o.maxLogBytes ?? 1024 ** 3, 4 * 1024 ** 3),
@@ -270,10 +305,13 @@ export function resolveConfig(o: ServerOptions): ServerConfig {
     importVerifyTimeoutMs: bound('importVerifyTimeoutMs', o.importVerifyTimeoutMs ?? 120_000, 3_600_000),
     jobRetentionMs: bound('jobRetentionMs', o.jobRetentionMs ?? 7 * 86_400_000, 90 * 86_400_000, 1000),
     gossipPeers: peers,
-    gossipIntervalMs: bound('gossipIntervalMs', o.gossipIntervalMs ?? 0, 86_400_000, 0),
+    gossipIntervalMs: bound('gossipIntervalMs', o.gossipIntervalMs ?? 60_000, 86_400_000, 0),
     gossipTimeoutMs: bound('gossipTimeoutMs', o.gossipTimeoutMs ?? 5_000, 30_000, 10),
     gossipSeenMax: bound('gossipSeenMax', o.gossipSeenMax ?? 5000, 100_000),
     gossipResolver: o.gossipResolver,
     gossipTransport: o.gossipTransport,
+    metrics: resolveMetricsBind(o.metrics),
+    onion: resolveOnion(o.onion, o, platform),
+    loadShedding: o.loadShedding ?? true,
   };
 }

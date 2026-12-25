@@ -60,7 +60,7 @@ test('SR-2: fork evidence recorded while a quarantine clear is in progress is no
     // a note our log key signed for a different root at size 2 (key compromise / equivocation)
     const env = w.server.env;
     const reg = env.control.election(w.electionId)!;
-    const dek = unseal(env.kek, reg.dek_wrapped!, `dek:${w.electionId}`);
+    const dek = unseal(env.kek.unsafeExport(), reg.dek_wrapped!, `dek:${w.electionId}`);
     const sk = unseal(dek, rt0.edb.row().log_sk_enc!, 'log_sk');
     const forked = signCheckpoint(w.origin, 2, new Uint8Array(32).fill(0xab), sk, rt0.logPk);
     // the fork note arrives through the public gossip endpoint while the clear is re-opening the log

@@ -30,6 +30,8 @@ test('production browser requires restored backups or explicit local waivers bef
     const page = await (await browser.newContext({ viewport: { width: 375, height: 812 } })).newPage();
     page.setDefaultTimeout(30_000); await page.clock.install({ time: w.clock });
     const errors: string[] = [], external: string[] = [], registrations: Record<string, string>[] = [];
+    // Messages are also announced in a hidden live region, a moment later: look only at the visible copy.
+    const shown = (p: typeof page) => p.locator('#main');
     const watch = (p: typeof page): void => {
       p.on('pageerror', (e) => errors.push(e.message));
       p.on('console', (m) => { if (/Content Security|Trusted Type/i.test(m.text())) errors.push(m.text()); });
@@ -54,7 +56,7 @@ test('production browser requires restored backups or explicit local waivers bef
     await page.getByLabel('Key file', { exact: true }).setInputFiles(file);
     await page.getByLabel('Passphrase', { exact: true }).fill(passphrase);
     await page.getByRole('button', { name: 'Create key', exact: true }).click();
-    await page.getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
+    await shown(page).getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
     const rt = (await w.server.pool.get(w.electionId))!;
     assert.equal(rt.edb.voterCount(), 1); assert.equal(rt.log.size, 0);
     assert.equal(registrations.length, 1); assert.equal(registrations[0]!['invite_code'], b64u(sha256(unb64u(code)!)));
@@ -62,16 +64,17 @@ test('production browser requires restored backups or explicit local waivers bef
     await page.reload();
     await page.getByLabel('Passphrase', { exact: true }).fill(passphrase);
     await page.getByRole('button', { name: 'Unlock key', exact: true }).click();
-    await page.getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
+    await shown(page).getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
     assert.equal(registrations.length, 2); assert.deepEqual(registrations[1], registrations[0]); assert.equal(rt.edb.voterCount(), 1);
 
     const checkedContext = await browser.newContext();
     try {
       const checked = await checkedContext.newPage(); checked.setDefaultTimeout(30_000); watch(checked); await checked.clock.install({ time: w.clock });
       await checked.goto(`${w.base}/e/${w.electionId}#inv=${codes[1]}`);
+      await checked.getByRole('radio', { name: 'Create a new voting key on this device', exact: true }).check();
       await checked.getByLabel('Passphrase', { exact: true }).fill(passphrase);
       await checked.getByRole('button', { name: 'Create key', exact: true }).click();
-      await checked.getByText('Check a saved key file or accept the risk before enrolling.', { exact: true }).waitFor();
+      await shown(checked).getByText('Check a saved key file or accept the risk before enrolling.', { exact: true }).waitFor();
       assert.equal(registrations.length, 2); assert.deepEqual((await saved(checked)).acknowledgements, {});
       const downloaded = checked.waitForEvent('download'), backupPath = join(w.dir, 'checked-backup.qvkey');
       await checked.getByRole('button', { name: 'Download key file', exact: true }).click();
@@ -81,14 +84,14 @@ test('production browser requires restored backups or explicit local waivers bef
         await checked.getByLabel('Saved key file', { exact: true }).setInputFiles(backup!);
         await checked.getByLabel('Passphrase for this backup', { exact: true }).fill(password!);
         await checked.getByRole('button', { name: 'Check saved key file', exact: true }).click();
-        await checked.getByText('That file could not restore this voting key. Check the file and passphrase.', { exact: true }).waitFor();
+        await shown(checked).getByText('That file could not restore this voting key. Check the file and passphrase.', { exact: true }).waitFor();
         assert.equal(registrations.length, 2); assert.deepEqual((await saved(checked)).acknowledgements, {});
         assert.deepEqual((await saved(checked)).keys, [JSON.parse(readFileSync(backupPath, 'utf8'))], 'checking a backup never overwrites the active key');
       }
       await checked.getByLabel('Saved key file', { exact: true }).setInputFiles(backupPath);
       await checked.getByLabel('Passphrase for this backup', { exact: true }).fill(passphrase);
       await checked.getByRole('button', { name: 'Check saved key file', exact: true }).click();
-      await checked.getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
+      await shown(checked).getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
       assert.equal(registrations.length, 3); assert.equal(rt.edb.voterCount(), 2);
       const acknowledgements = (await saved(checked)).acknowledgements;
       assert.deepEqual(Object.values(acknowledgements), ['restored']);
@@ -103,29 +106,36 @@ test('production browser requires restored backups or explicit local waivers bef
       const session = await sessionContext.newPage(); session.setDefaultTimeout(30_000); watch(session); await session.clock.install({ time: w.clock });
       await session.goto(`${w.base}/e/${w.electionId}#inv=${codes[2]}`);
       await session.getByRole('button', { name: 'Use this page only', exact: true }).click();
+      await session.getByRole('radio', { name: 'Create a new voting key on this device', exact: true }).check();
       await session.getByLabel('Passphrase', { exact: true }).fill(passphrase);
       await session.getByRole('button', { name: 'Create key', exact: true }).click();
-      await session.getByText('Check a saved key file or accept the risk before enrolling.', { exact: true }).waitFor();
+      await shown(session).getByText('Check a saved key file or accept the risk before enrolling.', { exact: true }).waitFor();
       const waiver = session.getByLabel('I understand I may lose access without a working backup.', { exact: true });
       assert.equal(await waiver.isChecked(), false);
       await session.getByRole('button', { name: 'Continue without checking a backup', exact: true }).click();
       assert.equal(registrations.length, 3, 'unchecked waiver is not consent');
       await waiver.check(); await session.getByRole('button', { name: 'Continue without checking a backup', exact: true }).click();
-      await session.getByText('You chose to continue without checking a backup. This note stays on this device.', { exact: true }).waitFor();
+      await shown(session).getByText('You chose to continue without checking a backup. This note stays on this device.', { exact: true }).waitFor();
       assert.equal(registrations.length, 3, 'session storage still requires its independent Download action');
       await session.getByRole('button', { name: 'Download key file', exact: true }).click();
-      await session.getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
+      await shown(session).getByText('Your key is registered. The organizer will add it to the voter list.', { exact: true }).waitFor();
       assert.equal(registrations.length, 4); assert.equal(rt.edb.voterCount(), 3); assert.equal(rt.log.size, 0);
       assert.deepEqual(Object.keys(registrations[3]!).sort(), ['alg', 'invite_code', 'pk', 'pop'], 'waiver stays client-only');
     } finally { await sessionContext.close(); }
 
     rt.edb.db.exec("UPDATE election SET registration_scheme='legacy-raw-v1'");
     await page.reload();
-    await page.getByText('This election needs an updated invitation. Contact its organizer.', { exact: true }).waitFor();
+    await shown(page).getByText('This election needs an updated invitation. Contact its organizer.', { exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Create key', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Unlock key', exact: true }).count(), 0);
     assert.equal(registrations.length, 4, 'legacy scheme is refused before credential transmission');
     assert.deepEqual(errors, []); assert.deepEqual(external, []);
+  } catch (error) {
+    // Say what each page showed: a timeout alone does not tell a slow page from a wrong one.
+    for (const context of browser?.contexts() ?? []) for (const open of context.pages()) {
+      t.diagnostic(`page at failure: ${(await open.evaluate(() => document.body.innerText).catch((e: unknown) => String(e))).replace(/\s+/g, ' ').slice(0, 1200)}`);
+    }
+    throw error;
   } finally {
     await browser?.close(); if (started) await w.stop(); else rmSync(w.dir, { recursive: true, force: true });
     rmSync(dist, { recursive: true, force: true });

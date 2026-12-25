@@ -15,6 +15,9 @@ function el(tag: string, text: string): HTMLElement {
   return e;
 }
 
+/** Injected at build time from the verifier package's canary corpus (src/build/site.ts). */
+declare const QV_CANARY: { bundle: unknown; failed: string[] };
+
 /** 64 MiB, the same bound as packages/verifier's loader. Parsing and individual proof operations remain synchronous. */
 const MAX_BYTES = 64 * 1024 * 1024;
 
@@ -121,13 +124,37 @@ function showReport(out: HTMLElement, text: string, anchor: string, rep: Awaited
   kids.push(el('p', t('qv.verify.itemized', { passed: rows.filter(([, v]) => v === 'pass').length, total: rows.length })));
   const ul = document.createElement('ul');
   for (const [k, v] of rows) ul.append(el('li', `${label('qv.verify.chk.', k)}: ${label('qv.verify.status.', v)}`));
-  kids.push(...rep.caveats.map((c) => el('p', c)));
+  for (const c of rep.caveats) kids.push(el('p', c));
   kids.push(ul, el('p', t('qv.verify.counts', { cast: rep.counts.cast, counted: rep.counts.counted, spoiled: rep.counts.spoiled })), el('p', t('qv.verify.scope')));
   for (const fi of rep.findings.slice(0, 50)) kids.push(el('p', `${fi.code}${fi.seq !== undefined ? ` #${fi.seq}` : ''}: ${fi.detail}`));
-  out.replaceChildren(...kids);
+  out.replaceChildren();
+  for (const kid of kids) out.append(kid); // no call spread: whoever wrote the bundle decides how many caveats there are
   // The anchor mismatch is part of what a screen-reader user must hear with the verdict.
   $('live').textContent = anchorBad ? `${t('qv.err.E-VER-ANCHOR.title')}. ${t(`qv.verify.verdict.${summary.verdict}` as MessageKey)}` : t(`qv.verify.verdict.${summary.verdict}` as MessageKey);
 }
+
+/** QV-10-REQ-014. Its own region, without a verdict heading: it says nothing about the reader's election. */
+async function selfTest(button: HTMLButtonElement, out: HTMLElement): Promise<void> {
+  button.disabled = true;
+  out.replaceChildren(el('p', t('qv.verify.running')));
+  let ok = false;
+  const items: HTMLElement[] = [];
+  try {
+    const rep = await verifyElectionText(JSON.stringify(QV_CANARY.bundle));
+    // The sample carries no board record, so board checks are not part of its expectation.
+    const failed = Object.entries(rep.checks).filter(([k, v]) => v === 'fail' && !k.startsWith('chk.board.')).map(([k]) => k).sort();
+    ok = rep.verdict !== 'PASS' && failed.join() === QV_CANARY.failed.join();
+    for (const k of QV_CANARY.failed) items.push(el('li', `${label('qv.verify.chk.', k)}: ${label('qv.verify.status.', (rep.checks as Record<string, string>)[k] ?? 'not_run')}`));
+  } catch { /* A verifier that cannot run its own sample has not passed. */ }
+  const message = t(ok ? 'qv.verify.selfTestOk' : 'qv.verify.selfTestBad');
+  const ul = document.createElement('ul');
+  ul.append(...items);
+  out.replaceChildren(el('p', message), ul);
+  $('live').textContent = message;
+  button.disabled = false;
+}
+
+$('self-test').addEventListener('click', () => void selfTest($('self-test') as HTMLButtonElement, $('self-test-out')));
 
 $('run').addEventListener('click', () => void run());
 $('cancel').addEventListener('click', () => { stop('Verification cancelled. No report was produced.'); $('run').focus(); });

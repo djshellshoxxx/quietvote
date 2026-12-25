@@ -11,9 +11,19 @@ import { cmdElectionSpoilCollect } from './cmd-spoil.ts';
 import { cmdKeygen } from './cmd-keygen.ts';
 import { cmdSelftest, cmdVerify } from './cmd-verify.ts';
 import { cmdVectorsCheck } from './cmd-vectors.ts';
+import { cmdVectorsAdapter } from './vectors-adapter.ts';
 import { cmdPolicyDraftTemplate, cmdPolicyDraftValidate } from './cmd-policy-draft.ts';
 import { cmdGovernanceExport, cmdGovernancePrepare, cmdGovernanceSign, cmdGovernanceVerify } from './cmd-governance.ts';
 import { EXIT, type Io } from './io.ts';
+import { printable } from '@quietvote/verifier';
+import { cmdOnlineOrgExport } from './cmd-online-org-export.ts';
+import { cmdMirror } from './cmd-mirror.ts';
+import { cmdVerifyRelease } from './cmd-verify-release.ts';
+import { cmdVerifyClient } from './cmd-verify-client.ts';
+import { cmdWitnessServe } from './cmd-witness.ts';
+import { cmdOnlineCrossCheck } from './cmd-online-cross-check.ts';
+import { cmdEquivocationVerify } from './cmd-equivocation.ts';
+import { cmdMissingBallotReport, cmdMissingBallotVerify } from './cmd-missing-ballot.ts';
 import { cmdOnlineInvitesCreate, cmdOnlineEnroll, cmdOnlineRegistrationPreview, cmdOnlineElectionTallyDraft, cmdOnlineAdminStatus, cmdOnlineInstance, cmdOnlineElectionCreate, cmdOnlineElectionPinnedRoll, cmdOnlineElectionInspect, cmdOnlineElectionDraft, cmdOnlineElectionSubmit, cmdOnlineReceiptCheck, cmdOnlineElectionExport } from './cmd-online.ts';
 import { ONLINE_EXPORTS } from './cmd-online-exports.ts';
 import { ONLINE_ORGS } from './cmd-online-org.ts';
@@ -37,10 +47,31 @@ usage:
   qv migrate-archive <args...>      run the separate offline qv-migrate-archive command from PATH;
                                    stop the server first (help: qv migrate-archive --help)
   qv verify <bundle> [--json] [--skip-selftest] [--manifest-hash <hex>] [--content-only] [--extra-author-key <hex>]...
+            [--pin-file <note>]
                                    verify an election bundle (V1..V14); runs the canary self-test first
                                    extra author keys: at most 32 independently obtained public signing keys
+                                   --pin-file compares a tree head you saved earlier for this election (not updated)
   qv verify-receipt <receipt.json> --log-key <hex> --origin <origin> --leaf-hash <hex> [--json]
                                    verify signed promise and inclusion against external anchors (no witness/freshness verdict)
+  qv missing-ballot report <saved-receipt.json> --log-key <hex> --origin <origin> --export <file> --out <report.json>
+                    [--checkpoint <note>] [--at <unix-s>] [--json]
+  qv missing-ballot verify <report.json> --log-key <hex> --origin <origin> [--at <unix-s>] [--json]
+                                   experimental draft report: receipt, signed tree head and failed-inclusion proof only;
+                                   exit 0 promise proven broken, 3 not yet due or insufficient, 1 invalid or not missing
+  qv equivocation verify <evidence.json> --log-key <hex> --origin <origin> [--json]
+                                   offline qv-equivocation/v1 check; only a fork is conclusive (exit 0);
+                                   unsigned-proof or unsupported kinds exit 3, never a pass
+  qv mirror --server <origin> --id <id> --log-key <hex> --dir <dir> [--max-entries <n>] [--read-key-file <file>] [--json]
+                                   copy one election log; refuse and keep evidence on fork, rollback or non-extension;
+                                   rerun to poll; checks tree growth and body digests only, not ballots or witnesses;
+                                   the saved head is a private local file, not durable checkpoint custody (REQ-026)
+  qv verify-release <dir> [--json] offline hash check of a downloaded release against release-manifest.json;
+                                   signatures are NOT checked, so it never passes: exit 3 hashes match, 1 mismatch
+  qv verify-client <url> --manifest <release-manifest.json> [--json]
+                                   compare the web client a deployment serves with a local release manifest; https only
+                                   (http on loopback); signatures are NOT checked: exit 3 bytes match, 1 difference
+  qv witness serve --config <file> --key <file> --state-dir <dir> [--port <n>] [--start-at-zero <origin>]...
+                                   run qv-server witness serve from PATH: cosign consistent checkpoints only
   qv selftest [--json]             run only the canary self-test
   qv keygen --out <file> [--seed-file <f> | --seed-stdin] [--passphrase-file <f> | --passphrase-stdin]
             [--no-passphrase] [--kdf-memory-kib <n>] [--kdf-iterations <n>] [--force] [--json]
@@ -50,7 +81,9 @@ usage:
   qv ballot encrypt --election <bundle> --key <keyfile> [--manifest-hash <hex>] [--select contest=opt[,opt]]... --out <file>
                     [--intent cast|spoil] [--supersedes <hex>] [--audit-out <file>] [--publish-reveal]
                     [--passphrase-file <f> | --passphrase-stdin] [--json]
-  qv ballot audit --election <bundle> --ballot <audit-file|envelope> [--manifest-hash <hex>] [--json]
+  qv ballot audit --election <bundle> --ballot <audit-file|envelope|web-audit-package> [--manifest-hash <hex>]
+                    [--code <hex>] [--json]
+                                   --code: the code shown on the voting device (web audit packages)
   qv ballot status --election <archive.qvb> --code <hex> --manifest-hash <hex> [--json]
                                    check one ballot against a pinned, witnessed, fully verified tally snapshot;
                                    missing tally or witness evidence stays unverified; no freshness or finality claim
@@ -88,6 +121,10 @@ usage:
                     --name <name> --idempotency-key <key> [--registration-token-file <private.txt>] [passphrase options] [--json]
                                    register the supplied key as organization owner; registration tokens never come from argv
   qv online org-inspect --server <origin> --org <id> --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
+  qv online org-export --server <origin> --org <id> --audience <qv:id@publicUrl> --key <keyfile> --out <dir> [passphrase options]
+                                   recorded public export of every election plus manifest.json of file hashes (experimental);
+                                   rerun the same command to resume; never overwrites, acknowledges or purges;
+                                   drafts have nothing to export (exit 3); downloads are not election verification
   qv online election-create --server <origin> --audience <qv:id@publicUrl> --key <keyfile>
                     --org <id> --title <title> --access public|link --idempotency-key <key>
                     [--pinned-roll <sorted-keys.json>] [passphrase options] [--json]
@@ -102,6 +139,10 @@ usage:
                                    enroll in a hashed-pop-v1 election; invite tokens never come from argv
   qv online registration-preview --server <origin> --id <id> --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
                                    inspect legacy migration status without changing invites or the election
+  qv online cross-check --server <origin> --id <id> --log-key <hex> [--witness <name,key,url>]...
+              [--mirror <url>]... [--out <evidence.json>] [--read-key-file <file>] [--json]
+                                   compare the board's tree head with witnesses and mirrors you name; exit 0 only if
+                                   all answered consistently, 1 on divergence, 3 otherwise
   qv online election-inspect --server <origin> --id <id> [--read-key-file <file>] [--json]
   qv online election-draft --server <origin> --id <id> --file <draft.json>
                     --audience <qv:id@publicUrl> --key <keyfile> [passphrase options] [--json]
@@ -138,6 +179,8 @@ usage:
                                    all online commands accept --timeout-ms (1..120000, default 20000);
                                    server responses and downloads without election-export --verify remain unverified
   qv vectors check [dir] [--strict] [--json]
+  qv vectors adapter --tree <dir> [--content-only]
+                                   QV-34 conformance adapter: JSON Lines on stdin/stdout for scripts/conformance/run.mjs
   qv policy-draft template foundation|association|collective --out <draft.json> [--json]
   qv policy-draft validate <draft.json> [--json]
                                    unsigned policy planning only; no signatures, group authority or election binding;
@@ -165,16 +208,28 @@ const TABLE: Record<string, Cmd | Record<string, Cmd>> = {
   keygen: cmdKeygen,
   trustee: cmdTrustee,
   'migrate-archive': cmdMigrateArchive,
+  'missing-ballot': { report: cmdMissingBallotReport, verify: cmdMissingBallotVerify },
+  mirror: cmdMirror,
+  'verify-release': cmdVerifyRelease,
+  'verify-client': cmdVerifyClient,
+  witness: { serve: cmdWitnessServe },
+  equivocation: { verify: cmdEquivocationVerify },
   ballot: { encrypt: cmdBallotEncrypt, audit: cmdBallotAudit, status: cmdBallotStatus },
   board: { verify: cmdBoardVerify },
   election: { 'check-tally': cmdElectionCheckTally, 'draft-record': cmdElectionDraftRecord, 'sign-record': cmdElectionSignRecord, 'export-entry': cmdElectionExportEntry, prepare: cmdElectionPrepare, inspect: cmdElectionInspect, 'spoil-collect': cmdElectionSpoilCollect },
-  online: { ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
-  vectors: { check: cmdVectorsCheck },
+  online: { 'org-export': cmdOnlineOrgExport, ...ONLINE_ORGS, ...ONLINE_EXPORTS, 'backup-create': cmdOnlineBackupCreate, 'invites-create': cmdOnlineInvitesCreate, enroll: cmdOnlineEnroll, 'registration-preview': cmdOnlineRegistrationPreview, instance: cmdOnlineInstance, 'admin-status': cmdOnlineAdminStatus, 'election-create': cmdOnlineElectionCreate, 'election-pinned-roll': cmdOnlineElectionPinnedRoll, 'cross-check': cmdOnlineCrossCheck, 'election-inspect': cmdOnlineElectionInspect, 'election-draft': cmdOnlineElectionDraft, 'election-tally-draft': cmdOnlineElectionTallyDraft, 'election-submit': cmdOnlineElectionSubmit, 'election-spoil-post': cmdOnlineElectionSpoilPost, 'receipt-check': cmdOnlineReceiptCheck, 'election-export': cmdOnlineElectionExport },
+  vectors: { check: cmdVectorsCheck, adapter: cmdVectorsAdapter },
   'policy-draft': { template: cmdPolicyDraftTemplate, validate: cmdPolicyDraftValidate },
   governance: { prepare: cmdGovernancePrepare, sign: cmdGovernanceSign, export: cmdGovernanceExport, verify: cmdGovernanceVerify },
 };
 
-export async function run(argv: string[], io: Io): Promise<number> {
+/** Every command this executable dispatches, as typed after `qv` (used by the documentation drift test). */
+export function commandNames(): string[] {
+  return Object.entries(TABLE).flatMap(([name, entry]) => (typeof entry === 'function' ? [name] : Object.keys(entry).map((sub) => `${name} ${sub}`)));
+}
+
+export async function run(argv: string[], raw: Io): Promise<number> {
+  const io: Io = { ...raw, out: (s) => raw.out(printable(s)), err: (s) => raw.err(printable(s)) };
   try {
     const [a, ...rest] = argv;
     if (a === undefined || a === 'help' || a === '--help') {

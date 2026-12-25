@@ -39,7 +39,7 @@ before(async () => {
   // transition erases it; used only to construct the authentic legacy fixture below.
   const runtime = (await A.server.pool.get(A.electionId))!;
   const row = A.server.env.control.election(A.electionId)!;
-  const dek = unseal(A.server.env.kek, row.dek_wrapped!, `dek:${A.electionId}`);
+  const dek = unseal(A.server.env.kek.unsafeExport(), row.dek_wrapped!, `dek:${A.electionId}`);
   fixtureLogSecret = unseal(dek, runtime.edb.row().log_sk_enc!, 'log_sk');
   assert.equal((await A.post('audit_close', A.coord[0]!, A.control('audit-close'))).status, 201);
   tar = await exportQvb(A);
@@ -164,7 +164,7 @@ test('happy path: verified, then exposed as a read-only IMPORTED mirror identica
   const rtB = (await B.server.pool.get(id))!;
   const regA = A.server.env.control.election(id)!;
   const rtA = (await A.server.pool.get(id))!;
-  const dek = unseal(A.server.env.kek, regA.dek_wrapped!, `dek:${id}`);
+  const dek = unseal(A.server.env.kek.unsafeExport(), regA.dek_wrapped!, `dek:${id}`);
   void dek;
   // log key of A is not stored on B: a forged fork cannot even be produced there, but A's own archived notes are fine
   assert.equal(rtA.logPk.length, 32);
@@ -174,8 +174,24 @@ test('happy path: verified, then exposed as a read-only IMPORTED mirror identica
   const list = await B.signed('GET', '/api/v1/admin/elections?state=IMPORTED', undefined, admin);
   assert.equal(list.status, 200);
   assert.deepEqual(list.json.items.map((x: any) => [x.election_id, x.imported]), [[id, true]]);
-  const del = await B.signed('DELETE', `/api/v1/elections/${id}`, { confirm: 'Annual meeting' }, B.owner);
-  assert.equal(del.status, 202);
+  // QV-28 §11.2: a mirror, too, goes only after a public export of it has been made and acknowledged (or 30 days' notice).
+  const remove = () => B.signed('DELETE', `/api/v1/elections/${id}`, { confirm: 'Annual meeting' }, B.owner);
+  const early = await remove();
+  assert.equal(early.status, 409, early.text);
+  assert.match(early.json.detail, /unmet condition: no recorded public export/);
+  const made = await B.signed('POST', `/api/v1/elections/${id}/exports`, { kind: 'public' }, B.owner, B.idemKey());
+  assert.equal(made.status, 202, made.text);
+  const exported = await waitJob(B, made.json.job_id);
+  assert.equal(exported.state, 'done', JSON.stringify(exported));
+  const record = (await B.signed('GET', exported.result_ref, undefined, B.owner)).json;
+  const binding = { tree_size: record.tree_size, root_hash: record.root_hash, sha256: record.sha256 };
+  assert.match((await remove()).json.detail, /neither an explicit acknowledgement/);
+  const notice = await B.signed('POST', record.deletion_notice_url, binding, B.owner, B.idemKey());
+  assert.equal(notice.status, 200, notice.text);
+  const ack = await B.signed('POST', record.acknowledgement_url, binding, B.owner, B.idemKey());
+  assert.equal(ack.status, 200, ack.text);
+  const del = await remove();
+  assert.equal(del.status, 202, del.text);
   assert.equal((await B.get(`/api/v1/elections/${id}`)).status, 404);
   assert.deepEqual(dbFiles(B).filter((f) => f.includes(id)), []);
 });
@@ -385,8 +401,10 @@ test('tar framing attacks are refused with BUNDLE_TAR and leave nothing behind',
     ['backslash name', rawTar([{ name: 'a\\b', data: enc('x') }])],
     ['empty-archive', rawTar([])],
   ];
+  // One shared target: every case must leave it unchanged, so a fresh server and election per case only cost time
+  // (about 70 s on hosted Windows). The import rate limit is raised to admit all the cases.
+  const t = await target({ rate: { export: { limit: cases.length, windowSec: 3600 } } }, 'imp-tar');
   for (const [what, bytes] of cases) {
-    const t = await target({}, `imp-tar-${targets.length}`);
     const job = await importAndWait(t, bytes);
     assert.equal(job.state, 'failed', what);
     assert.match(job.error.rule, /^BUNDLE_(TAR|FORMAT)$/, `${what}: ${JSON.stringify(job.error)}`);

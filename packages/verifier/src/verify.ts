@@ -3,7 +3,7 @@
 // deriving the trust anchors for the board layer from the *verified* manifest, and hashing the report.
 import { bytesToHex, hexToBytes, jcs, sha256 } from '@quietvote/crypto';
 import {
-  authorKeyId, verifyLog, type LogBundle, type VerifyOptions, type Verdict as BoardVerdict, type WitnessPolicy,
+  authorKeyId, isWitnessFailure, verifyLog, type LogBundle, type VerifyOptions, type Verdict as BoardVerdict, type WitnessPolicy,
 } from '@quietvote/board';
 import {
   verifyElection, witnessAnchors, type LogEvidence, type Manifest, type ReceiptClaim, type VerificationReport, type WitnessAnchor,
@@ -103,10 +103,11 @@ function boardResolver(m: Manifest, roll: readonly unknown[], extra: readonly st
 }
 
 function runBoard(m: Manifest, roll: readonly unknown[], board: LogBundle, o: VerifyBundleOptions): BoardVerdict {
-  // The log key and witness quorum come from the signature-verified manifest; witness identities can only come
-  // from the bundle (self-attested: the verifier warns, see board.verifyLog).
-  // A bundle may only make the quorum stricter than the manifest, never laxer.
-  const policy: WitnessPolicy = { ...board.policy.witnessPolicy, quorum: Math.max(m.bb.witness_quorum, board.policy.witnessPolicy.quorum) };
+  // The log key, the witness quorum and the witness keys come from the signature-verified manifest, or for keys it does not
+  // list from the caller (protocol X-23). QV-18 REQ-020: "witnessed status from manifest only". The export's own policy
+  // is unsigned and supplied with the log, so it is not read. A signed quorum of 0 stays "NOT WITNESSED" (X-24).
+  const quorum = m.bb.witness_quorum;
+  const policy: WitnessPolicy = { witnesses: witnessAnchors(m, o.witnesses).anchors, quorum, noneAcknowledged: quorum === 0 };
   const opts: VerifyOptions = {
     logPublicKey: hexToBytes(m.bb.log_pk),
     witnessPolicy: policy,
@@ -177,6 +178,7 @@ function compose(
   r.warnings = [...pr.warnings];
   r.caveats = pr.caveats.filter((c) => !c.startsWith('log integrity'));
   r.counts = pr.counts;
+  if (pr.roll !== undefined) r.roll = pr.roll;
   if (pr.ctxPrefix !== undefined) r.ctxPrefix = pr.ctxPrefix;
   if (pr.results !== undefined) r.results = pr.results;
 
@@ -197,7 +199,8 @@ function compose(
       r.findings.push({ code: f.rule, cls: 'F', ...(f.seq === undefined ? {} : { seq: f.seq }), detail: `board: ${f.detail}` });
       v4.push(`${f.rule}${f.seq === undefined ? '' : ` @${f.seq}`}: ${f.detail}`);
     }
-    boardAppend = boardFailed ? 'fail' : br.integrity === 'VERIFIED' ? 'pass' : 'not_run';
+    // QV-34 §9.1: a missing witness quorum is check 5, not check 4 (tree heads consistent, no equivocation).
+    boardAppend = br.failures.some((f) => !isWitnessFailure(f)) ? 'fail' : br.redacted === 0 ? 'pass' : 'not_run';
     if (br.integrity === 'PARTIAL') v4.push(`partial: ${br.redacted} entry bod${br.redacted === 1 ? 'y' : 'ies'} redacted, not fully checkable`);
     if (!boardFailed && br.witnessed.k > 0 && br.witnessed.latest) boardWitness = 'pass';
     else if (boardFailed && br.failures.some((f) => /witness|quorum|checkpoint|FORK/i.test(`${f.rule} ${f.detail}`))) boardWitness = 'fail';

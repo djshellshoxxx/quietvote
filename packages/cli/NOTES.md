@@ -211,7 +211,7 @@ cast and close, early-close refusal, tally publication, no-overwrite export, and
 checks the existing board receipt signature and inclusion algorithm offline.
 All three anchors are required and must come from the caller's verified election
 and saved submission. A signed promise without inclusion exits 3 (INCOMPLETE),
-a verified inclusion exits 0, mismatches or invalid proofs exit 1, malformed
+a verified inclusion exits 0, mismatches or invalid proofs exit 1, a malformed promise or
 input exits 4 and malformed options exit 2. `--json` reports the limited scope.
 This proves inclusion of the expected leaf in the signed checkpoint; it does
 not establish witness quorum, checkpoint freshness, election integrity or that
@@ -296,3 +296,98 @@ production transport and connection policy are unchanged. Final combined-source
 execution passed the actual case on Linux Node 24.22.3 (33.467 seconds) and
 22.23.5 (78.025 seconds), one pass each and zero skips, under the unchanged
 120-second test bound. See the [continuation receipt](../../docs/audits/CONTINUATION_20261202.md).
+
+## Conformance adapter (QV-34 section 10.2)
+
+`qv vectors adapter --tree <dir> [--content-only]` serves the operations of `qv vectors check` (now in
+`src/vectors-ops.ts`) plus `verify.election`, `verify.mutation` and `log.verify_election` as JSON Lines. A crash inside
+an operation is `ERR_INTERNAL`, never a protocol code. File references reject traversal and symlinks; directory
+components are checked before opening, so a concurrent local writer to the tree is outside what this defends against.
+See `scripts/conformance/README.md` for the runner.
+
+## Missing-ballot report (QV-02-REQ-061, experimental draft)
+
+`qv missing-ballot report` takes a saved receipt (board form, `election-submit`
+report or web `qv-receipt/1`), pinned `--log-key`/`--origin` and an export; the
+tree head must be reproduced by the export's entries. `verify` checks a report
+offline. Exit 0: broken promise proven; 3: not yet due or insufficient evidence;
+1: invalid, or the entry is included (no report written); 4: unreadable input.
+The clock (local or `--at`) only separates "not yet due" from "insufficient".
+A report with unchecked data exits 1 with `packet: invalid`, and still says
+`promise_broken` when its signed parts prove that. `saved_inclusion` tells what
+became of the unsigned proof in the saved receipt; a failed one is left out.
+`verify-receipt` prints promise, inclusion and deadline separately (2026-12-24).
+
+## Offline equivocation evidence (QV-18-REQ-027)
+
+`qv equivocation verify` checks `qv-equivocation/v1` against a pinned log key and
+origin, without contacting witnesses. `fork` is conclusive (0 proven, 1 not).
+`inconsistent` cannot be proven offline: the consistency proof is unsigned, so a
+non-verifying proof exits 3 (`unattributable`); a verifying one exits 1. Other
+kinds, including `rollback`, `broken_promise` and `witness_conflict`, are
+`unsupported` (exit 3). Missing-ballot reports cover the broken-promise case.
+
+## Plain output (QV-13-REQ-047)
+
+`qv` and `qv-verify` emit no colour, so `NO_COLOR` needs no handling and there is
+no `--no-color` flag (it is an unknown option, exit 2). Verdicts are words. Control
+characters from untrusted files or arguments are printed as `\uXXXX`. Localised
+messages by `LANG` are not implemented.
+
+## Organization export (QV-12-REQ-002, export half)
+
+`qv online org-export --org <id> --out <dir>` creates a recorded public export for
+every election and writes `org.json`, `elections/<id>.qvb|.json` and
+`manifest.json` (file hashes, `qv-org-export/draft-1`). Rerun to resume; nothing
+is overwritten, acknowledged, noticed or purged. A finished directory is only
+re-hashed. Elections with nothing to export (drafts) give exit 3. Creating a
+recorded export is a server-side action subject to its limits and pruning.
+Import into a fresh instance with an identical PASS and purge are not covered.
+
+`test/org-export-import.test.ts` imports every exported archive into a fresh
+instance through the existing `POST /imports`; verdict and report hash are
+identical. A server-tallied election needs the server's public key as an
+independently obtained `--extra-author-key`, which the export does not vouch for.
+
+Purge is not built. It would need an organization removal/tombstone route (only
+per-election delete exists), a published reason code for operator removal, the
+ARCHIVED export-acknowledgement/notice conditions, and a decision on which hashes
+and pseudonymous keys are retained (QV-25).
+
+## Mirror (QV-08-REQ-025, partial)
+
+`qv mirror --server --id --log-key --dir` copies one election log and accepts a
+new tree head only if the saved entries plus newly served ones reproduce both the
+saved and the new root (no server proof is used). Rollback, fork (kept as
+`qv-equivocation/v1`), non-extension and body-digest mismatch exit 1 and keep
+evidence without replacing anything. `head.note` is an ordinary private file, not
+the durable checkpoint custody of QV-18-REQ-026: deleting or restoring `--dir`
+resets what is remembered. Not covered: exchange of tree heads between monitors,
+entry authority/ballot verification and re-serving (QV-18-REQ-025), polling
+(rerun it from a scheduler).
+
+## Saved tree heads per election (QV-08-REQ-026, partial)
+
+`qv board verify` already took `--pin-file`; `qv verify` and `qv-verify` now do
+too. The caller keeps one signed note per election and passes it; a larger saved
+size is a rollback finding and a non-prefix root a fork finding. Nothing is
+persisted or updated automatically (durable custody is owner-gated), so REQ-026
+is not met by this. `checkpoint-pin.ts` is still unconnected.
+
+## Release directory check (QV-19-REQ-025, partial)
+
+`qv verify-release <dir>` checks a downloaded directory against its `release-manifest.json` (`qv-release/1`, canonical JSON, closed schema): sizes and hashes of artifacts, client assets, `verifier.html`, SBOM and provenance files; missing, unlisted and non-regular files fail (exit 1). Maintainer signatures, Sigstore and provenance are **not checked**, so it never passes: matching hashes end as exit 3 with a refusal. URLs are not fetched.
+
+## Served client check (QV-19-REQ-033, partial)
+
+`qv verify-client <url> --manifest <release-manifest.json>` fetches the entry page and every client asset the local manifest lists, compares hashes and reports page references the manifest does not list. The manifest must list `index.html` among `client_assets` (the QV-19 example does not say so), otherwise the entry page is unpinned and the check fails. Signatures are not checked, so matching bytes end as exit 3, never a pass. https only (http on loopback), no cross-origin redirects, no cookies or credentials, size, time and concurrency caps. The manifest is not fetched from the deployment.
+
+## Cross-check with witnesses and mirrors (QV-18-REQ-027)
+
+`qv online cross-check --server S --id I --log-key K [--witness name,key,url]... [--mirror url]... [--out file]`. Nothing is
+contacted unless named (https, or http on loopback; no redirects; 16 KiB per answer). A witness answer counts only with the
+log signature and that witness's cosignature. Exit 0: every named peer answered consistently. 1: divergence, with the two
+tree heads written to `--out` (`qv-equivocation/v1`). 3: any peer silent, unverifiable, or no consistency proof. Only a fork
+(same size, different roots) is conclusive offline; a different history at another size is `inconsistent`, which
+`qv equivocation verify` reports as unattributable. Offline bundle verification does not call out.
+No checkpoint is stored or remembered between runs; this is not the pinned checkpoint of QV-18-REQ-026.

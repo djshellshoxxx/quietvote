@@ -28,7 +28,7 @@ async function logKey(w: World): Promise<{ sk: Uint8Array; pk: Uint8Array }> {
   const env = w.server.env;
   const reg = env.control.election(w.electionId)!;
   const rt = (await w.server.pool.get(w.electionId))!;
-  const dek = unseal(env.kek, reg.dek_wrapped!, `dek:${w.electionId}`);
+  const dek = unseal(env.kek.unsafeExport(), reg.dek_wrapped!, `dek:${w.electionId}`);
   return { sk: unseal(dek, rt.edb.row().log_sk_enc!, 'log_sk'), pk: rt.logPk };
 }
 const forge = async (w: World, size: number, fill: number): Promise<string> => {
@@ -440,16 +440,23 @@ test('outbound: the interval timer runs rounds on its own and stops with the ser
   assert.equal(sent.length, n, 'no rounds after stop');
 });
 
-test('outbound: the accepted default keeps periodic gossip disabled even with configured peers', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval'] });
-  sent.length = 0; dns.clear(); dns.set('good.example', ['93.184.216.34']);
-  const w = await mk('g-timer-default', { ...peerOpts(['https://good.example']), retentionSweepMs: 0 }, 2);
-  try {
-    assert.equal(w.server.env.cfg.gossipIntervalMs, 0);
-    t.mock.timers.tick(120_000);
-    assert.equal(w.server.gossip.stats.runs, 0);
-    assert.equal(sent.length, 0);
-  } finally { await w.stop(); t.mock.timers.reset(); }
+test('outbound: the default asks configured peers every 60 s (QV-18-REQ-053); 0 turns the timer off', async (t) => {
+  for (const [interval, rounds] of [[undefined, true], [0, false]] as const) {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    sent.length = 0; dns.clear(); dns.set('good.example', ['93.184.216.34']);
+    const w = await mk('g-timer-default', { ...peerOpts(['https://good.example']), retentionSweepMs: 0,
+      ...(interval === undefined ? {} : { gossipIntervalMs: interval }) }, 2);
+    try {
+      assert.equal(w.server.env.cfg.gossipIntervalMs, interval ?? 60_000);
+      await new Promise<void>((done) => setImmediate(done)); // let the start-up round finish
+      const before = w.server.gossip.stats.runs;
+      t.mock.timers.tick(59_000);
+      assert.equal(w.server.gossip.stats.runs, before);
+      t.mock.timers.tick(1_000);
+      assert.equal(w.server.gossip.stats.runs > before, rounds);
+      if (!rounds) assert.equal(w.server.gossip.stats.runs, 0);
+    } finally { await w.stop(); t.mock.timers.reset(); }
+  }
 });
 
 test('outbound: an ahead peer quarantines through the configured interval and emits the persistent alert', { timeout: 30_000 }, async (t) => {
@@ -535,7 +542,8 @@ test('outbound: durable health survives restart and reports outage, malformed re
     finally { w.server.env.control.listAllElections = list; }
     assert.equal((await status()).sweep.last_error, 'GOSSIP_SWEEP_FAILED');
     const row = w.server.env.control.election(w.electionId)!;
-    w.server.env.control.listAllElections = () => Array.from({ length: 257 }, (_, index) => ({ ...row, election_id: String(index), state: 'DRAFT' as const }));
+    // one oversized page, then the end: the double honours `after` as the real query does
+    w.server.env.control.listAllElections = (_state, after) => (after !== undefined ? [] : Array.from({ length: 257 }, (_, index) => ({ ...row, election_id: String(index), state: 'DRAFT' as const })));
     try { await w.server.gossip.runOnce(); }
     finally { w.server.env.control.listAllElections = list; }
     assert.equal((await status()).sweep.last_error, null, 'a completed bounded round recovers scheduler health');

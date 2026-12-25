@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
-import { b64u, buildEntry, bundleFromJson, cosignLine, unb64u, verifyLog } from '@quietvote/board';
+import { b64u, buildEntry, bundleFromJson, cosignLine, maxBody, unb64u, verifyLog } from '@quietvote/board';
 import { bytesToHex, jcs } from '@quietvote/crypto';
 import { makeCast } from '@quietvote/protocol';
 import { World, kp } from './helpers/world.ts';
@@ -124,6 +124,31 @@ test('oversize requests and entries are rejected before parsing', async () => {
   const r3 = await w.req('POST', `/api/v1/elections/${w.electionId}/log/entries`, { header: 'A', body: 'A', extra: 1 });
   assert.equal(r3.status, 400);
   assert.equal(code(r3), 'UNKNOWN_FIELD');
+});
+
+test('entry caps that grow with the trustees are the ones verifiers apply (QV-18 §5.2): at the cap, and one byte over', async () => {
+  const x = new World({ seed: 'caps', n: 3, t: 2, voters: 3, server: { maxControlEntryBytes: 32 * 1024 } });
+  await x.start();
+  try {
+    await x.setupOrgAndElection();
+    await x.registerVoters();
+    assert.equal((await x.publishManifest()).status, 201);
+    const post = async (type: 'dkg_round2' | 'joint_key', size: number) => {
+      const who = type === 'joint_key' ? x.coord[0]! : x.trustees[0]!;
+      const e = buildEntry({ origin: x.origin, type, secretKey: who.secretKey, publicKey: who.publicKey, nonce: x.rng.bytes(16),
+        createdAt: x.nowSec, body: new Uint8Array(size).fill(0x20) });
+      x.tick();
+      return x.submit(e.headerBytes, e.body);
+    };
+    for (const [type, cap] of [['dkg_round2', 3 * 16 * 1024], ['joint_key', 3 * 8 * 1024]] as const) {
+      assert.equal(maxBody(type, 3), cap);
+      const at = await post(type, cap), over = await post(type, cap + 1);
+      assert.ok(at.status >= 400 && at.status !== 413, `${type} at the cap is judged on its content: ${at.text}`);
+      assert.deepEqual([over.status, code(over)], [413, 'ENTRY_TOO_LARGE'], type);
+      assert.match(over.text, new RegExp(`${cap} byte limit for ${type}`));
+    }
+    assert.equal((await x.fetchLog()).length, 1);
+  } finally { await x.stop(); }
 });
 
 test('bad signatures and non-roll authors never reach the proof verifier', async () => {

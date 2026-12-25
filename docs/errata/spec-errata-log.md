@@ -166,3 +166,27 @@ and expectations unchanged; three `tagged-*` registry vectors added).
 |---|---|---|---|---|
 | E-003 | docs/16-crypto-protocol.md §5.4 row `cp-dec-nonce`, §5.13.4, §5.16 (CP-02, B1-12, HANDOFF 3.1) | `cp-dec-nonce` fields `sc(s_j)`, `ctx`, `contest_id`, `option_id`, `rand32`. With a failed RNG two partial decryptions of different aggregates for the same `(ctx, cid, oid)` reuse `u` and reveal `s_j = (s1 − s2)/(c1 − c2)`. The spoil-mode ballot-code fold (E-12 in `proofs.ts`) was undocumented in QV-16. | Fields now `sc(s_j)`, `ctx`, `contest_id`, `option_id`, `pt(A)`, `pt(B)`, `rand32`; spoil mode uses `option_id ‖ 0x00 ‖ ballot_code` and `(α, β)`. `packages/crypto/src/proofs.ts` `decProve`/`spoilDecProve`; tests `packages/crypto/test/conformance-nonce-hedge.test.ts`, `packages/protocol/test/conformance-nonce-hedge.test.ts` (constant RNG; failed before the change). | **Resolved 2026-11-04 (QV-ADR-027)** |
 | E-004 | docs/16-crypto-protocol.md §5.4, §5.7.2, §5.7.5, §5.7.8, §13 OQ-7 (C3, D-19, T-043, N-41) | DKG PoK, share-key PoK (`dkg-keyconf`) and complaint DLEQ nonces were plain CSPRNG (`u ← CSPRNG non-zero`); OQ-7 "add registry labels in next revision". A repeated `u` reveals `a_{i,k}`, `s_j` or `e_j`. | New `hs_nz` labels `pok-nonce` (`sc(a)`, `manifest_hash`, `u8(i)`, `u16(k)`, `pt(A)`, `rand32`), `pok-share-nonce` (`sc(s_j)`, `ctx`, `u8(j)`, `pt(Y_j)`, `rand32`), `cp-dh-nonce` (`sc(e_j)`, `manifest_hash`, `u8(i)`, `u8(j)`, `pt(E_j)`, `pt(R_ij)`, `pt(S)`, `rand32`). `packages/crypto/src/transcript.ts` (registry, 30 labels), `proofs.ts` `pokProve`/`shareKeyProve`/`dhProve`; `verifier-py/qv_verifier/framed_hash.py` registry. Same tests as E-003. | **Resolved 2026-11-04 (QV-ADR-027)** |
+
+## Log evidence finding, 2026-12-24 — NOT APPROVED, for the spec owner
+
+| ID | Spec location | Finding | Evidence | Status |
+|---|---|---|---|---|
+| E-005 | docs/18-bulletin-board-transparency.md §9.6, rows `inconsistent` and `broken_promise` (second alternative) | `inconsistent` is called "yes — conclusive": two log-signed notes of sizes `a<b` plus "a consistency proof furnished by the *server* that does not verify". Nothing in the file shows who furnished the proof, because consistency proofs are unsigned. Any two honest tree heads and a few random hashes satisfy the definition, so anyone can make such a file against an honest server. The second alternative of `broken_promise` ("a later note … whose consistency with a note containing L fails") has the same defect. `fork`, and `broken_promise` with a *verifying* inclusion proof of a different leaf, need only signed notes and valid proofs and stay conclusive. | `packages/board/test/log.test.ts`: "two honest heads and a junk proof satisfy checkInconsistent". `qv equivocation verify` already reports the kind as `unattributable`; the server records it only for proofs from its own tree. | **Not approved.** Spec text and evidence format unchanged |
+
+Proposed wording, **not approved**: in the `inconsistent` row, replace "yes — conclusive" with "no — **suspicion only**: the
+proof is unsigned, so its failure does not show who made it. Conclusive only when the verifier recomputes both roots from one
+full set of leaves and one of them differs". Delete the second alternative of `broken_promise`, or qualify it the same way.
+A signed proof response would make the kind attributable, but that is a new signed encoding and needs its own decision.
+
+## Rulings on QV-ERR-PY-001 and -002, written into QV-16 on 2026-12-25
+
+QV-ADR-027 (2026-11-04) approved N-17 option A of
+[the decision register](../plan/DECISIONS-2026-11-04.md): adopt the vector-implied behaviour.
+
+- **QV-ERR-PY-001:** QV-16 §5.20 now assigns upper-case or wrong-width hex to `E_SCHEMA`, not `E_PARSE`. The missing
+  upper-case case in the canonical-JSON vector set (QV-16 §11 item 3) is still missing.
+- **QV-ERR-PY-002:** QV-16 §5.20 now names `E_ROLL`, `E_MANIFEST`, `E_MANIFEST_HASH`, `E_MANIFEST_SIG` and
+  `E_AGG_MISMATCH`. Still open: their classes, their `ERR_*` mapping (QV-34 §6.3) and the shape of
+  `test-vectors/schema/error-codes.json`.
+
+No vector, schema or code changed.

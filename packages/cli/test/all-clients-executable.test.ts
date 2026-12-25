@@ -34,7 +34,7 @@ test('all shipped executables complete one real-clock election with exact totals
   const json = (name: string, value: unknown) => { const p = path(name); writeFileSync(p, JSON.stringify(value)); return p; };
   const config = json('server.json', {
     dataDir: join(w.dir, 'server-data'), publicUrl: 'http://localhost', host: '127.0.0.1', port: 0,
-    registrationMode: 'open', minFreeBytes: 0, auditWindowSec: 0,
+    registrationMode: 'open', auditWindowSec: 0,
     keepAliveTimeoutMs: 30_000,
     rate: Object.fromEntries(['read', 'proof', 'writeKey', 'writePre', 'auth', 'manage', 'export', 'gossip', 'inviteFail']
       .map((key) => [key, { limit: 100000, windowSec: 60 }])),
@@ -134,7 +134,9 @@ test('all shipped executables complete one real-clock election with exact totals
     w.manifest.created = ts(started - 86_400_000);
     w.manifest.voting_open = ts(started - 60_000);
     // The executable intentionally has no test clock. Wait for the actual deadline; never weaken close admission.
-    w.manifest.voting_close = ts(started + 600_000);
+    // Every ballot must be cast before the close. Linux: three times the 190 s measured to the last ballot on a loaded
+    // 4-core machine; Windows and macOS are slower and were not measured.
+    w.manifest.voting_close = ts(started + (process.platform === 'linux' ? 570_000 : 600_000));
     w.manifest.bb.log_id = expectedLogId(w.origin);
     w.mh = manifestHash(w.manifest);
     const pin = bytesToHex(w.mh);

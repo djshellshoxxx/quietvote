@@ -5,7 +5,8 @@
 // Render with: node scripts/coverage-report.mjs --report-only --input <file> [--workspace <name>] [--measurement-outcome <outcome>] [--root <repo>] [--json]
 import { constants, closeSync, fstatSync, lstatSync, openSync, readSync, readdirSync } from 'node:fs';
 import { dirname, join, posix, resolve, win32 } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA = 'qv-node-coverage/1';
@@ -302,7 +303,7 @@ export function runCli(argv) {
   return { exitCode: 0, stdout: args.json ? JSON.stringify(report, null, 2) + '\n' : formatReport(report), stderr: '' };
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isMain(import.meta.url)) {
   const result = runCli(process.argv.slice(2));
   process.stdout.write(result.stdout); process.stderr.write(result.stderr); process.exitCode = result.exitCode;
 }

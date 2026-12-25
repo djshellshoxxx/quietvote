@@ -230,7 +230,7 @@ not add control sequencing or authenticated freshness.
 * IPv6 network buckets use /56 (QV-29 §6.1; approved QV-ADR-027 N-32(a)), so all 256 constituent /64s share one allowance.
   Address expansion preserves compressed spellings and zone handling; IPv4 and IPv4-mapped addresses retain /24 grouping.
   This selective recovery of PR #27's `07fd61c` is covered by the SRV-002 and `ratelimit-ipv6.test.ts` regressions.
-  ARCHIVED deletion additionally requires a recorded PUBLIC export of the final tree and an explicit signed acknowledgement,
+  Deletion of an ARCHIVED, CANCELLED, ABORTED or IMPORTED election additionally requires a recorded PUBLIC export of the final tree and an explicit signed acknowledgement,
   or 30 days after an explicit signed deletion notice for that snapshot. Merely downloading bytes never acknowledges delivery.
   Election migration 11 stores immutable bounded snapshot bytes, so later checkpoint cosignatures cannot change a recorded download.
   See [the implementation note](../../docs/reports/recorded-public-exports-20261118.md) for expiry, job recovery and remaining terminal-state policy.
@@ -249,8 +249,11 @@ not add control sequencing or authenticated freshness.
   bucket (429 + Retry-After), `maxSseTotal` per process (503 BUSY). Streams end when the runtime is evicted/deleted or the server stops.
   Outbox is pruned 30 days after ARCHIVED (checked lazily on connect). The outbox is not otherwise size-capped (3 rows per entry).
 * **Webhooks** (`webhooks.ts`, `ssrf.ts`): `POST/GET /orgs/{org}/webhooks`, `DELETE /orgs/{org}/webhooks/{id}` (owner, signed, POST needs Idempotency-Key).
-  Body `{url, events[], election_id?}`; response includes the signing secret exactly once (`whsec_...`); URL and secret are sealed under the KEK in
-  `control.webhook`; the idempotency cache drops `secret` and `url`. Quota `maxWebhooksPerOrg` (10). Delivery: `POST` JSON with `QV-Webhook-Id`
+  Body `{url, events[], election_id?}`; response includes the signing secret exactly once (`whsec_...`); URL and secret are sealed in `control.webhook`
+  under the bound election's DEK, or under the KEK for organization-wide hooks and imported mirrors (no DEK). Startup
+  reseals older KEK-sealed election rows in one transaction; deleting an election deletes its hooks (with `webhook.delete`
+  audit rows). A full older copy of `control.sqlite` that still holds the wrapped DEK, plus the KEK, can still open them
+  (`test/req-webhook-sealing.test.ts`); the idempotency cache drops `secret` and `url`. Quota `maxWebhooksPerOrg` (10). Delivery: `POST` JSON with `QV-Webhook-Id`
   (stable across retries), `-Event`, `-Timestamp`, `-Signature: v1=hex(HMAC-SHA256(secret, "<ts>.<id>.<body>"))`. 2xx = delivered; 408/429/5xx/network/
   DNS failure = retry with exponential backoff (`webhookBackoffBaseMs` x2^n, cap `webhookMaxBackoffMs`, `webhookMaxAttempts` incl. first); other 4xx and
   3xx are permanent (redirects are NEVER followed). `webhookDisableAfter` consecutive failed deliveries disable the hook. Bounds: per-attempt deadline
@@ -277,8 +280,7 @@ not add control sequencing or authenticated freshness.
 
 ## Not implemented (known gaps)
 OpenAPI/JSON-Schema generation (imports, jobs, `/admin/*`, gossip and single-range `Range` are implemented, see the last section),
-proof-of-work challenges and L0-L3 load levels (queue shedding via `maxVerifyQueue` -> 503 BUSY exists), worker-thread proof
-verification (verification runs on the event loop under a per-election mutex), `merkle_node` table and `rebuild-projections`
+proof-of-work challenges and L0-L3 load levels (queue shedding via `maxVerifyQueue` -> 503 BUSY exists), `merkle_node` table and `rebuild-projections`
 command (tree is rebuilt from leaf hashes at open), encrypted backups, scheduled integrity checks, TLS termination, per-org quotas
 beyond election/voter/invitation counts, separate `witness` table (cosignature lines live in the stored checkpoint note; the event table exists).
 
@@ -328,8 +330,28 @@ Additive: `GET /elections/{id}/log/evidence`; response members `relation`, `tree
 the config is resolved (a bad peer refuses start) and with `validateTarget` (every resolved address must be public) before EVERY send; the socket is pinned to
 the validated address, no redirects, answer capped at 32 KiB, JSON parsed strictly. Only `public` elections that left DRAFT are pushed (just the public note).
 A peer's answer (`latest_note`, or `evidence.notes` of a 409) is only used as input to the same signature check + local judgement. Test seams:
-`gossipResolver`, `gossipTransport`. `ssrf.ts` transport got `captureBody` (bounded). Not done: querying witness monitoring endpoints (QV-18 §9.5 step 2),
-a 60 s REQ-053 poll of witnesses (only gossip peers feed the rollback guard), mirrors as witnesses.
+`gossipResolver`, `gossipTransport`. `ssrf.ts` transport got `captureBody` (bounded) and `method` (GET for witnesses).
+
+**Witness rollback guard (QV-18-REQ-053, `witness-watch.ts`).** A `witnesses` entry with a `url` (https, SSRF policy) is asked
+`GET <url>/<hex SHA-256(origin)>/checkpoint` before an election first signs, at server start, and every `gossipIntervalMs` (default 60 s; 0 leaves only the
+start-up and first-use checks). An answer counts only with this log's signature and a valid cosignature by the pinned key; it is then judged like gossip
+(larger size or different root quarantines). Anything else, including 409, proves nothing: the election keeps signing (REQ-051) and `/status`,
+`/admin/status` and `doctor` say `not_confirmed`. A link election is named only to witnesses its manifest lists. Recovery is QV-28 §10.2.
+Mirrors (`gossipPeers`) keep their stricter rule: a public election does not sign until every peer has answered at first open.
+The timer sweep takes `max(256, ceil(live/10))` elections a round and resumes after the last one served, so
+every live election is asked within 10 timer intervals; a later turn sets `ROLLBACK_SWEEP_OVERDUE` (`doctor`, log) and `/status` shows
+`not_confirmed` until all are back in time. A runtime that is not open is judged from the stored checkpoint and opened only when an answer
+does not match it (so a matching answer for it leaves no `gossip_seen` row). The cursor is in memory: a process restarted more often than
+one full cycle serves the same first elections again.
+
+**Witness submission (QV-18-REQ-021, `witness-submit.ts`).** The same `url` is the submission prefix (`<url>/add-checkpoint`) and the monitoring prefix; a
+witness with two different prefixes cannot be configured. One queue per witness holds election ids, so only the newest checkpoint is sent; 2 requests in flight
+per witness, `gossipTimeoutMs` each, backoff 1..60 s (whole queue when the witness does not serve, one election when it refuses that election). Queue state is
+in memory: start-up looks at every election's stored checkpoint, one per turn of the event loop, and opens only those that lack a cosignature of a
+configured witness; a forgotten size costs one 409.
+Nothing is sent while the election may not sign or is quarantined.
+`422` quarantines (§9.2, §14) on the witness's unsigned word; a 409 with a larger size does not. A policy witness without a configured `url` is left to
+`POST log/cosignatures`. Not done: manifest submission URL (REQ-020, signed encoding), ML-DSA-44, interop against a third-party reference witness.
 
 **Imports (`POST /imports`, class X, `application/x-tar`).** Request: signed (QV-08) over the whole body; headers (shape, +-120 s, key known) are pre-checked
 BEFORE the body is read; `Content-Length` mandatory (chunked -> 411) and <= `maxImportBytes` (default 64 MiB, hard 1 GiB; `limits.max_import_bytes` in
@@ -363,7 +385,7 @@ an upload; raise it (hard max 120 s) for large bundles. (g) Unlike QV-28 §11.4,
 in the six-hour periodic sweep described below), `POST .../quarantine/clear` (needs `ack` = incident id, `verified_against` = `witness:<election-policy name>` entries, a fresh replay + full
 audit, log size >= the largest size our key signed for, a stored checkpoint of at least that size cosigned by each named witness; `fork`/`inconsistent`
 evidence is permanent -> 409 `COMPROMISED`; this uses stored cosignatures, it does not query witnesses live), `DELETE /admin/elections/{id}` (`confirm` = title; same state
-preconditions as the org delete: DRAFT, ARCHIVED, CANCELLED, ABORTED, IMPORTED; ARCHIVED additionally requires the recorded final PUBLIC export and explicit acknowledgement or 30 days after its signed deletion notice).
+preconditions as the org delete: DRAFT, ARCHIVED, CANCELLED, ABORTED, IMPORTED; ARCHIVED, CANCELLED, ABORTED and IMPORTED additionally require the recorded final PUBLIC export and explicit acknowledgement or 30 days after its signed deletion notice).
 Idempotency lookup precedes precondition checks on the admin POST/DELETE routes, so a replay after completion returns the stored job.
 
 **Range.** `export.qvb` / `export.json` set `Accept-Ranges: bytes`; exactly one range -> 206 + `Content-Range`; multi-range, malformed, `a>b`, `-0`, start >= length,
@@ -427,8 +449,9 @@ Report: `docs/reports/security-review-2026-10-21.md`. Regression tests: `test/se
   duplicate valid lines do not change export generation. Valid newly attached names are reported for the requested checkpoint, including older checkpoints.
 * B3-03: `/verifier.html` uses its closed offline hash CSP only after the server recomputes the sole inline script/style hashes and matches the exact meta policy.
   It retains `frame-ancestors 'none'` and the normal response security headers. Other static assets keep the app policy.
-* **Still open:** B2-02 synchronous import verification and late duplicate detection; B2-05 signed control freshness/replay; B2-07 restore rollback detection
-  without external gossip; B2-10 invite expiry/oracle/idempotency contract; B2-11 invite-label/contact retention; B2-12 keyless duplicate receipts;
+* **Still open:** B2-02 synchronous import verification and late duplicate detection; B2-05 signed control freshness/replay; B2-07 is closed for
+  a restored older election database (runtime anchor) and, with gossip peers, for a public election's whole-disk
+  rollback; a whole-disk rollback of a non-public election or without external gossip stays undetected; B2-10 invite expiry/oracle/idempotency contract; B2-11 invite-label/contact retention; B2-12 keyless duplicate receipts;
   B2-16 request-log precision/fields and public free-text control reasons. These are not closed by historical branch integration.
 * **B3-01 remains blocked for owner protocol review:** server registration expects raw issued `invite_code` and PoP over `(election_id, pk)` (QV-09),
   while the web helper sends a token hash and invite-bound PoP (QV-19/QV-04). Neither acceptance set is broadened here.
@@ -517,6 +540,10 @@ Report: `docs/reports/security-review-2026-10-21.md`. Regression tests: `test/se
   refuses on the replayed `logState`. Test: `test/delete-authoritative-state.test.ts`.
 * **Tally aggregate**: `maybeAggregateLocked` is a no-op once `aggregateSeq` is set (no second aggregate). A close that is durable
   but has no aggregate (crash in between) is retried when the election is loaded. Test: `test/tally-crash-window.test.ts`.
+  A failed aggregate append is also retried by the 1 s tick (backoff 1 s doubling to 60 s, memory only); startup opens
+  every `CLOSED` election, so a restart completes it too. `qv-server doctor` fails `tally_aggregate`
+  (`TALLY_AGGREGATE_MISSING`) while a local election is `CLOSED` without one, which also covers a below-floor election and
+  one awaiting a witness cosignature. Test: `test/req-aggregate-retry.test.ts`.
 
 ## S1-02 reverse spoil/cast guard (2026-11-14; AI-assisted, pending CI)
 
@@ -565,7 +592,7 @@ and restart. The tombstone stays inaccessible and its wrapped DEK stays absent.
 Tests: `test/delete-recovery.test.ts` injects an unlink failure after main-file
 removal, exercises failed and successful restart, verifies audit idempotence and
 qualifies migration of a historical tombstone. The later [recorded export slice](../../docs/reports/recorded-public-exports-20261118.md)
-adds the ARCHIVED export condition before tombstoning. Backup-purge policy,
+adds the export condition (ARCHIVED, CANCELLED, ABORTED, IMPORTED) before tombstoning. Backup-purge policy,
 overwrite guarantees on SSDs and recall of exported copies remain outside these changes.
 
 ## Interrupted management request outcomes
@@ -890,8 +917,8 @@ cancellation, retry, pagination and actual keyless archive/import byte preservat
 The existing real gossip timer smoke remains. Added mocked-interval coverage proves
 that an authenticated ahead-peer response at a configured 60-second interval
 persists the rollback anchor, quarantine and alert, and refuses another append.
-The accepted `gossipIntervalMs: 0` default remains unchanged; this does not claim
-default 60-second polling. QV-28-REQ-020's scheduled SQLite integrity/quick checks
+`gossipIntervalMs` now defaults to 60 s (REQ-053, addendum above); this increment does not change it.
+QV-28-REQ-020's scheduled SQLite integrity/quick checks
 and unclean-start obligations are separate from this six-hour log-audit increment.
 See [the scoped evidence report](../../docs/reports/periodic-integrity-20261127.md).
 
@@ -915,9 +942,14 @@ the sweep reports incomplete while continuing with later elections. Imported
 mirrors report failure under their existing non-signing policy. Clearing a
 quarantine now also requires a successful full SQLite check.
 
-This implements the scheduled **election-database** part of QV-28-REQ-020. It does
-not add unclean-start detection/audits, a control-database integrity/failure
-policy, or native crash-durability qualification. `auditLog` remains the log-only
+This implements the scheduled **election-database** part of QV-28-REQ-020.
+Unclean start: `instance_meta.server_run_state` is `running` from before startup
+recovery until a clean stop has drained all writers. A start that finds `running`
+sets `unclean_audit_pending` and, once listening, queues one full sweep
+(job trigger `unclean_start`); the flag clears only when no election was
+unavailable. A data directory from before this marker is not treated as unclean.
+It still does not add a control-database integrity/failure policy or native
+crash-durability qualification (`startup-kill.test.ts` covers process death only). `auditLog` remains the log-only
 recomputation helper; this extra SQLite check is composed by `selfAuditWork` and
 quarantine clearing. The first-diagnostic bound limits reported SQLite errors,
 not database scan duration; the checks use the existing synchronous SQLite API.
@@ -942,3 +974,162 @@ The first adjacent admin batch had two failures in its shared queue fixture
 during an execution-service disruption. They are retained as failed verification,
 not excused or counted as passes; final-source reruns are recorded in the
 continuation receipt.
+
+## Operator safety: projection rebuild, append guards, doctor (2026-12-24)
+
+This supersedes the `rebuild-projections` entry under "Not implemented". Experimental and unaudited, like the rest.
+
+* **`qv-server rebuild-projections --config FILE` (QV-28-REQ-017), check only.** Takes the data lock (stop the server
+  first), rebuilds `election(state, phase_seq, tree_size, title)`, `voter(status, roll_index)`, `ballot_ref`,
+  `ballot_index`, `redaction` and the unused `projection_state` in an in-memory database from `log_entry`, and compares
+  canonical dumps. It prints election ids and differing table names, never rows. Exit 0 all match, 1 mismatch or
+  unverifiable (`SCHEMA_NOT_CURRENT`, `LOG_INVALID`, `LOG_NOT_REPLAYABLE`). The registrations themselves, invitations,
+  the draft title, outbox and other operator data are not in the log and are not checked. The control registry is not
+  compared (startup already re-syncs it).
+* **No repair mode.** Membership rows cannot be rebuilt from the log (it holds only the roll root), and a mismatch is
+  evidence to preserve. Recovery is restoring a verified backup (`qv-backup`).
+* **Protocol guard (QV-12-REQ-006).** Appends to an election whose stored manifest names another protocol id return
+  503 `LOG_UNAVAILABLE`, reason `E_VERSION`. A log this build cannot replay at all still fails to open, as before.
+  No protocol-version policy is defined here.
+* **Clock guard (QV-12-REQ-004).** A new append returns 503 `LOG_UNAVAILABLE`, reason `CLOCK_ROLLBACK`, when the
+  server clock is more than 1 s behind the last sequenced entry. Retries of an already stored entry still get their
+  receipt. A clock that once ran ahead blocks appends until real time catches up. Absolute offset against NTP is not
+  measured, so QV-08-REQ-017 and QV-12-REQ-004 are only partly met.
+* **`qv-server doctor --config FILE [--json]` (QV-12-REQ-001), read-only.** Checks the server's own log allowlist, data
+  and KEK permissions, the disk reserve, database identity and `quick_check`, the newest all-scope backup under
+  `<dataDir>/backups` (26 h, or 2 h with an OPEN or PAUSED election; file sizes only) and the clock against recorded
+  times. `clock_offset` is always `not_run`; permissions are `not_run` on Windows. Exit 1 if any check fails. Proxy
+  logs, off-host copies and restorability are not checked.
+* **Held:** refusing `election_open` on a failed doctor run. No existing gate consumes these results, and which failures
+  block opening needs an owner decision.
+
+## Metrics, health and load levels (2026-12-24, experimental)
+
+- **Metrics** (QV-31): off unless `ServerOptions.metrics` is set (`{port, host?}` on loopback only, or `{socketPath}`). Served as
+  `GET /metrics` by a second listener; the public listener has no such route and nothing is sent outbound. `metrics.ts` holds
+  the allowlist; unknown names, labels and values are dropped and counted. Route labels are the public route templates.
+  `3xx` is an added `status_class` value (QV-31 lists 2xx/4xx/5xx) and needs privacy review. Not emitted: ballot accepted and
+  rejected counters, STH, tree size, epoch, backup age, Tor, certificate and clock metrics.
+  The launcher accepts `metrics` and `loadShedding` (deploy/README.md). The socket is POSIX only, mode 0600; database sizes
+  are cached for 5 s.
+- **Health**: `/health/live`, `/health/ready` (reasons `db`, `log`, `disk`, `key`), `/health/integrity`; `/healthz` and
+  `/readyz` are unchanged. No clock check exists, so `clock` is never reported. Integrity returns only `consistent`, from
+  recorded quarantine flags (no audit per request); `tree_size`/`sth_age_s` are omitted because each election has its own log.
+- **Load levels** (QV-29 §9): `load-level.ts`, ticked once a second, level at `/status`. At L1+ the rate buckets of static,
+  board/export read, registration and creation routes are halved; ballot submission, receipts/proofs, management and gossip
+  are not. `loadShedding: false` turns the reduction off. CPU is percent of one core. Ratio triggers need 20 requests and the
+  latency trigger 5 submissions in the 30 s window. **Unsupported:** proof of work, emergency voting token (owner-gated),
+  precomputed read-only board, automatic pause/extend. Operators get only a `load_level` log event.
+- **One noisy client can raise the level.** The §9 trigger "429 rate above 10% of requests" counts refusals instance-wide, so a
+  single client hammering its own limit can bring the instance to L1 (and keep it there for 5 minutes after it stops). L1
+  affects everyone: static, board/export read, registration and creation limits are halved. It does not affect ballot
+  submission, checkpoint/proof/receipt retrieval, management, gossip or health. A reduced route uses its own half-sized
+  bucket in front of the shared one, so it cannot shrink what receipts have left.
+- **Webhook bridge** replay commits one control transaction per page of 256 events, not per event.
+- **OpenAPI**: `/api/v1/openapi.json` and the checked-in `openapi.json` are generated from the route table (`openapi.ts`);
+  `test/openapi.test.ts` fails on drift, and `test/openapi-docs.test.ts` compares it with the docs/09 endpoint tables against
+  a reviewed list of differences. Body schemas are not covered (QV-09-REQ-002 partial).
+
+## Retention before the listener opens (2026-12-24)
+
+QV-06-REQ-005: `start()` runs one retention sweep after recovery and before it listens.
+`retentionSweepMs: 0` still disables all sweeps for embedding and tests; the launcher now refuses it. A single election that
+cannot be swept is counted in retention health and retried later; invite reads still purge it
+lazily. A sweep that cannot record its audit entry fails the start.
+
+QV-28 older-database detection (B2-07) is already covered by the control-database runtime anchor
+and startup peer anchors (`runtime-anchor.test.ts`). It does not detect a whole-disk rollback of a
+non-public election or of an instance without gossip peers.
+
+## Onion-only listener (2026-12-24)
+
+`onion` (`src/onion.ts`) replaces the TCP listener with one Unix socket, mode 0600 or 0660 with a
+named group (`listenForGroup` in `metrics-socket.ts`). Settings that imply a clearnet path are
+refused; see `deploy/README.md` for limits. QV-26-REQ-010 is still partial: no dual-publish
+profile (`Onion-Location`) and no integration test with `tor`.
+
+## Alerts and telemetry lint (2026-12-24)
+
+`deploy/alerts.rules.yml` covers disk free, checkpoint age and backup age and lists three missing
+metrics; QV-12-REQ-011 stays partial. `qv_sth_age_seconds` is absent when no election is open or an
+open one cannot be read. `qv_backup_age_seconds{kind="full"}` uses the same manifest evidence as
+`doctor` (`backup-evidence.ts`); no incremental backups exist. The telemetry lint now
+requires a privacy-review label for log fields as well as metrics, and refuses identifier labels.
+`MAX_SERIES` caps exposed series per metric: a histogram label set counts as seven (four buckets,
++Inf, sum, count). Only the templates in `HISTOGRAM_ROUTES` get a duration histogram, so which routes
+appear never depends on traffic; consistency proofs, `export.json` and all other routes keep the
+request counter only.
+
+## Ballot verification workers
+
+Proof checks take most of a ballot's append time, so they run in `verifyWorkers` threads (default cores - 1, at most 4; 0 =
+inline) before the election lock. A ballot is sent only after it passes the state checks; all of them run again under the
+lock. A worker's answer counts only with the request id and the digests of the exact body and parameters; a crash,
+timeout (`verifyTimeoutMs`), wrong answer or shutdown is a retryable 503 `BUSY` and nothing is appended. Waiting appends
+count toward `maxVerifyQueue`. Ballots of different voters are sequenced in verification order (QV-18 §15 claims no order
+for concurrent arrivals); any other entry, and a voter's own replacement ballot, waits for the ballots that came first.
+Test: `test/req-verify-pool.test.ts`.
+
+## Requirement evidence tests (2026-12-24)
+
+`test/req-*.test.ts` hold direct evidence for QV-01-REQ-006, QV-28-REQ-001/002/006/009/016/021 and
+QV-18-REQ-011. Changes they forced: a failed `tally_aggregate` append no longer turns a committed
+`election_close` into a 500 (retried by the running server); the launcher refuses `minFreeBytes` below 500 MiB
+and names an outdated SQLite.
+
+Limits:
+
+- QV-18-REQ-011: every `included` response is covered by a checkpoint (same transaction), but 50
+  ballot appends/s was **not** reached. On 4 x Xeon 2.30 GHz shared with other work (load average 7-10),
+  500 ballots: inline 12.0 and 14.4/s (p99 31 and 24 s), 3 workers 20.4 and 14.7/s (p99 15 and 24 s).
+  Run `QV_LOAD=1` on an idle target machine.
+- QV-28-REQ-006: there is no `qv audit-schema` command; the column check is a test.
+- QV-28-REQ-009: the KEK is `<dataDir>/kek/kek.bin`, beside the databases, so a copy of the whole data
+  directory made before deletion can still decrypt. Election-bound webhooks are sealed with the election
+  DEK and deleted with the election.
+- QV-28-REQ-021: an old Node.js is not detected at run time; only the declared `engines` and SQLite.
+
+## Unhandled errors end the server process (QV-30-REQ-032)
+
+`bin/qv-server.ts` handles `uncaughtException` and `unhandledRejection` by writing one fixed line (`qv-server: fatal <code>; stopping`) and exiting 1.
+Node's default also exits 1 but prints the message, stack and attached properties of the error, which can carry ids or tokens. No cleanup runs:
+the next start sees an unclean stop (QV-28-REQ-020), and `.qv-server.lock` stays, so a restart needs the operator to remove it after checking that
+no process uses the volume (`data-lock.ts`). A supervisor that restarts automatically will therefore fail until then. `qv-backup` and
+`qv-migrate-archive` are one-shot tools and are not covered.
+
+## Secret types and the reference benchmark
+
+- QV-30-REQ-005 (server only): the KEK, DEKs, server signing seed, webhook secrets, registration tokens and release seed
+  are `Secret` values (`src/secret.ts`), and `BoardLog` keeps the log signing key in a #private field. Not covered:
+  other packages' own secrets and a lint rule for `unsafeExport`.
+- QV-08-REQ-020: `bench/reference-10k.ts` (off unless `QV_BENCH=1`) reports the M-tier rows one process can measure. No
+  reference hardware, baseline or release gate is defined, so the requirement is open.
+
+## Self-hosted witness and schema audit (QV-18-REQ-024, QV-28-REQ-006)
+
+- `qv witness serve` runs `qv-server witness serve` from PATH. POSIX only, loopback by default, plain HTTP: put it behind TLS.
+- Config: `{"name":"w.example","origins":[{"origin":"<checkpoint origin>","log_key":"<hex>"}]}`. Key: a `qv keygen --no-passphrase`
+  file, owner-only. The server's witness entry uses the same name and public key.
+- First enrolment of an origin needs `--start-at-zero <origin>` once. Never type it to get past a lost state file.
+  Restoring an old copy of `--state-dir` is not detectable: keep it out of roll-back backups.
+- After a crash, remove `<state-dir>/.qv-server.lock` once no witness process is running.
+- The server reaches it through the witness entry's `url` (https to a public address): `POST <url>/add-checkpoint`, and the
+  rollback guard reads `GET <url>/<hex SHA-256 of the origin>/checkpoint` (checkpoint, log signature, own cosignature; 404
+  before the first cosignature). No auto-enrolment.
+- `qv-server audit-schema --data-dir DIR` reads column names only; exit 1 on a finding.
+
+## Log policy and source URL
+
+- QV-26-REQ-050: `GET /.well-known/quietvote/privacy` is built from the running configuration (`src/privacy.ts`). It covers
+  only this process; a proxy or host in front may log more, and says so. Retention is `null`: the server does not set it.
+- QV-25-REQ-004: config `sourceUrl` (https, no credentials) is published as `source_url` in `/api/v1/instance`; `null`
+  when not configured. No default is invented.
+- QV-17-REQ-003: the server refuses a new manifest with more than 15 trustees. The manifest schema, verifiers, imports
+  and existing elections keep the limit of 32.
+
+## Uniform failures (QV-26-REQ-032)
+
+Unknown, revoked and known keys with a bad signature or nonce answer alike. Unknown, revoked and used invitations answer
+alike. Distinct codes that docs/09 promises stay. Known gap on `POST /imports`: an unknown key is refused before the
+header checks and before the body is read, so a length or content-type error, and the response time, tell whether a key
+is registered. Test: `test/req-auth-uniformity.test.ts`; its timing bound is wide and does not demonstrate the 20 % class.

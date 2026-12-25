@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as receiptMod from '../src/receipt.ts';
 import {
-  MerkleTree, MemoryBoardStore, bundleFromJson, bundleToJson, exportBundle, importBundle, parseCheckpoint, signCheckpoint, toHex, utf8,
+  MerkleTree, MemoryBoardStore, bundleFromJson, bundleToJson, exportBundle, importBundle, isWitnessFailure, parseCheckpoint, signCheckpoint, toHex, utf8,
   verifyLog, BoardLog, type LogBundle, type VerifyOptions,
 } from '../src/index.ts';
 import { LOG, NOW, ORG, ORIGIN, POLICY, W1, W2, cosign, fullElection, mk, resolveAuthorKey, register, kp } from './helpers.ts';
@@ -156,6 +156,51 @@ test('cosignature checks: stripped cosigs break gating; forged cosigs are not co
     return base + cosign(base, kp('mallory'), 'w1') + cosign(base, kp('mallory2'), 'w2');
   });
   assert.equal(verifyLog(forged, vopts).integrity, 'FAILED');
+});
+
+test('cosignatures count for the tree head, whichever of its log-signed notes carries them', () => {
+  const { bundle } = makeBundle();
+  const bare = (n: string): string => `${n.split('\n').slice(0, 5).join('\n')}\n`;
+  const only = (n: string, name: string): string => bare(n) + n.split('\n').find((l) => l.startsWith(`\u2014 ${name} `))! + '\n';
+  const relays: Record<string, (n: string) => string[]> = {
+    'bare copy last': (n) => [n, bare(n)], 'bare copy first': (n) => [bare(n), n],
+    'one cosignature in each note': (n) => [only(n, 'w1'), only(n, 'w2')],
+  };
+  for (const [name, notes] of Object.entries(relays)) {
+    const v = verifyLog({ ...clone(bundle), checkpoints: bundle.checkpoints.flatMap(notes) }, vopts);
+    assert.deepEqual([v.integrity, v.witnessed, v.failures], ['VERIFIED', { have: 2, k: 2, latest: true }, []], name);
+  }
+  // Two roots for one size are still a fork, in either order, and the wrong one lends its cosignatures to nobody.
+  const last = bundle.checkpoints.at(-1)!;
+  const fork = signCheckpoint(ORIGIN, bundle.treeSize, new Uint8Array(32).fill(7), LOG.secretKey, LOG.publicKey);
+  const other = fork + cosign(fork, W1, 'w1') + cosign(fork, W2, 'w2');
+  for (const pair of [[bare(last), other], [other, bare(last)]]) {
+    const v = verifyLog({ ...clone(bundle), checkpoints: [...bundle.checkpoints.slice(0, -1), ...pair] }, vopts);
+    assert.ok(v.failures.some((f) => f.rule === 'QV_BOARD_FORK'));
+    assert.deepEqual(v.witnessed, { have: 0, k: 2, latest: false });
+  }
+});
+
+test('one witness with decreasing times is left out of the quorum and cannot fail the log alone (§9.6, X-29)', () => {
+  const { bundle } = makeBundle();
+  const three = { ...POLICY, witnesses: [...POLICY.witnesses.slice(0, 2), { name: 'w4', alg: 'ed25519' as const, publicKey: kp('w4').publicKey }] };
+  const recosign = (withW4: boolean): LogBundle => {
+    const b = clone(bundle);
+    const sizeOf = (n: string): number => Number(n.split('\n')[1]);
+    b.checkpoints = [...b.checkpoints].sort((x, y) => sizeOf(x) - sizeOf(y)).map((n, i) => {
+      const own = `${n.split('\n').slice(0, 5).join('\n')}\n`;
+      return own + cosign(own, W1, 'w1', NOW - i) + cosign(own, W2, 'w2', NOW + i) + (withW4 ? cosign(own, kp('w4'), 'w4', NOW + i) : '');
+    });
+    return b;
+  };
+  const v = verifyLog(recosign(true), { ...vopts, witnessPolicy: three });
+  assert.deepEqual(v.failures, []);
+  assert.deepEqual(v.witnessed, { have: 2, k: 2, latest: true });
+  assert.ok(v.warnings.some((w) => w.includes('w1') && w.includes('not monotone')));
+  const short = verifyLog(recosign(false), { ...vopts, witnessPolicy: three });
+  assert.equal(short.integrity, 'FAILED');
+  assert.ok(short.failures.length > 0 && short.failures.every(isWitnessFailure), JSON.stringify(short.failures));
+  assert.equal(isWitnessFailure({ rule: 'QV_BOARD_FORK', detail: 'x: no quorum-witnessed checkpoint in required range' }), false);
 });
 
 test('witness quorum 0 requires explicit acknowledgement and is flagged NOT WITNESSED', () => {

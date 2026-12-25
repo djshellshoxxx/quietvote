@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Plugin } from 'esbuild';
+import { plain, spell, type CompactNode } from '../i18n/compiled-runtime.ts';
 import { parse, type Node } from '../i18n/icu.ts';
 
 type MessageTable = Readonly<Record<string, string>>;
@@ -32,7 +33,7 @@ export function compileCatalog(messages: MessageTable): Readonly<Record<string, 
 }
 
 /** Compact encoding read by compiled-runtime expand(): text -> string; arg 0; num 1; date 2; list 3; hash 4; plural 5; select 6. */
-type Compact = string | readonly unknown[];
+type Compact = CompactNode;
 function compact(nodes: readonly Node[]): Compact[] {
   const cases = (c: Record<string, Node[]>): Record<string, Compact[]> => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, compact(v)]));
   return nodes.map((n): Compact => {
@@ -49,17 +50,28 @@ function compact(nodes: readonly Node[]): Compact[] {
   });
 }
 
+/** True when the runtime can rebuild this message's AST from its text alone. */
+const isPlain = (message: string): boolean => JSON.stringify(compact(parse(message))) === JSON.stringify(plain(message));
+
 function registration(tableName: string, messages: MessageTable): string {
   const asts = compileCatalog(messages);
   const formatters = Object.entries(asts)
     .flatMap(([key, ast], index) => {
-      if (ast.length === 1 && ast[0]?.k === 'text' && ast[0].v === messages[key]) return [];
+      if (isPlain(messages[key]!)) return [];
+      if (spell(compact(ast)) === messages[key]) return [];
       return [`[MESSAGE_KEYS[${index}]]: compactFormatter(${JSON.stringify(compact(ast))})`];
     })
     .join(',');
   // The source catalog has already been parsed here. Omitted entries are exact one-node text literals.
   return `registerCompiledMessages(${tableName}, {${formatters}}, true);`;
 }
+
+/** The one key order shared by the emitted source table and every emitted catalog's value list: guarantee copy last, so the
+ *  table states its sensitivity with one number, and sorted within each group, which compresses best. */
+const tableKeys = (table: Record<string, unknown>): string[] => {
+  const last = (key: string): number => ((table[key] as { sensitivity: string }).sensitivity === 'guarantee' ? 1 : 0);
+  return Object.keys(table).sort().sort((a, b) => last(a) - last(b));
+};
 
 async function validateCatalog(name: typeof catalogNames[number]): Promise<void> {
   const path = `${i18nDir}catalogs/${name}.ts`;
@@ -136,15 +148,33 @@ export function precompileI18nPlugin(): Plugin {
       build.onLoad({ filter: /[\\/]i18n[\\/]en\.ts$/ }, async (args) => {
         const source = await readFile(args.path, 'utf8');
         const raw = (await loadModule(args.path, source)).EN as Record<string, { message: string; sensitivity: string }>;
-        const rows = Object.entries(raw).map(([k, v]) => `${JSON.stringify(k)}: ${v.sensitivity === 'guarantee' ? 'g' : 'n'}(${JSON.stringify(v.message)})`).join(',\n');
+        // A message that its own AST spells out is shipped as the AST only.
+        const text = (message: string): string => {
+          if (isPlain(message)) return JSON.stringify(message);
+          const nodes = compact(parse(message));
+          return spell(nodes) === message ? `spelled(${JSON.stringify(nodes)})` : JSON.stringify(message);
+        };
+        const keys = tableKeys(raw);
+        // Keys and messages are stored apart, and each sorted key only as what differs from the one before it: both
+        // compress far better than one `key: value` row per message.
+        let previous = '';
+        const coded = keys.map((key) => {
+          let shared = 0;
+          while (shared < 35 && shared < previous.length && previous[shared] === key[shared]) shared++;
+          previous = key;
+          return shared.toString(36) + key.slice(shared);
+        }).join(' ');
+        const firstGuarantee = keys.findIndex((key) => raw[key]!.sensitivity === 'guarantee');
         return {
-          contents: `export type Sensitivity = 'guarantee' | 'normal';
+          resolveDir: i18nDir,
+          contents: `import { spelled } from './compiled-runtime.ts';
+export type Sensitivity = 'guarantee' | 'normal';
 export interface CatalogEntry { message: string; sensitivity: Sensitivity }
-const g = (message: string): CatalogEntry => ({ message, sensitivity: 'guarantee' });
-const n = (message: string): CatalogEntry => ({ message, sensitivity: 'normal' });
-export const EN = {\n${rows}\n} as const satisfies Record<string, CatalogEntry>;
+let previous = '';
 export type MessageKey = string;
-export const MESSAGE_KEYS = Object.keys(EN) as MessageKey[];
+export const MESSAGE_KEYS: MessageKey[] = ${JSON.stringify(coded)}.split(' ').map((part) => (previous = previous.slice(0, parseInt(part[0]!, 36)) + part.slice(1)));
+const messages: string[] = [${keys.map((key) => text(raw[key]!.message)).join(',\n')}];
+export const EN: Record<string, CatalogEntry> = Object.fromEntries(MESSAGE_KEYS.map((key, i) => [key, { message: messages[i]!, sensitivity: i >= ${firstGuarantee} ? 'guarantee' : 'normal' }]));
 `,
           loader: 'ts',
         };
@@ -161,7 +191,7 @@ export const MESSAGE_KEYS = Object.keys(EN) as MessageKey[];
         // the compressor window. Exact text-only messages need no AST; null slots preserve absent translations.
         const enPath = `${i18nDir}en.ts`;
         const enSource = await readFile(enPath, 'utf8');
-        const keys = Object.keys((await loadModule(enPath, enSource)).EN as Record<string, unknown>);
+        const keys = tableKeys((await loadModule(enPath, enSource)).EN as Record<string, unknown>);
         const known = new Set(keys);
         if (Object.keys(messages).some((key) => !known.has(key))) throw new Error(`${name} catalog contains unknown source keys`);
         const asts = compileCatalog(messages);
@@ -169,7 +199,9 @@ export const MESSAGE_KEYS = Object.keys(EN) as MessageKey[];
           const message = messages[key];
           if (message === undefined) return null;
           const ast = asts[key]!;
-          return ast.length === 1 && ast[0]?.k === 'text' && ast[0].v === message ? message : [message, compact(ast)];
+          if (isPlain(message)) return message;
+          const nodes = compact(ast);
+          return spell(nodes) === message ? { c: nodes } : [message, nodes];
         });
         return {
           contents: `import { MESSAGE_KEYS } from '../en.ts';

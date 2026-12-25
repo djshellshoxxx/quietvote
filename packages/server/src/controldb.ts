@@ -389,6 +389,7 @@ export class ControlDb {
   markDeleted(id: string): void {
     tx(this.db, () => {
       run(this.db, "UPDATE election_registry SET state='DELETED', dek_wrapped=NULL, deleted_at=? WHERE election_id=?", this.now(), id);
+      this.deleteElectionWebhooks(id);
       run(this.db, "INSERT OR IGNORE INTO election_cleanup(election_id) SELECT election_id FROM election_registry WHERE election_id=? AND state='DELETED'", id);
     });
   }
@@ -507,6 +508,23 @@ export class ControlDb {
   setWebhookFailures(id: string, n: number): number {
     run(this.db, 'UPDATE webhook SET failures=? WHERE webhook_id=?', n, id);
     return n;
+  }
+
+  electionWebhooks(): WebhookRow[] {
+    return all<WebhookRow>(this.db, 'SELECT * FROM webhook WHERE election_id IS NOT NULL');
+  }
+  resealWebhook(id: string, urlEnc: Uint8Array, secretEnc: Uint8Array): void {
+    run(this.db, 'UPDATE webhook SET url_enc=?, secret_enc=? WHERE webhook_id=?', urlEnc, secretEnc, id);
+  }
+  /** QV-28-REQ-009: webhooks of a deleted election, with the audit tombstones that restore floors require. */
+  deleteElectionWebhooks(electionId: string): void {
+    for (const row of all<{ webhook_id: string }>(this.db, 'SELECT webhook_id FROM webhook WHERE election_id=?', electionId)) {
+      this.deleteWebhook(row.webhook_id);
+      this.audit('system', 'webhook.delete', row.webhook_id);
+    }
+  }
+  truncateWal(): void {
+    this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   }
 
   // ---- webhook outbox (pending deliveries survive restarts; WebhookService is the only writer)

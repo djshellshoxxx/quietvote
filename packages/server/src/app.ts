@@ -1,7 +1,7 @@
 // Application assembly: services + route table (QV-09 §6-§10 subset; see NOTES.md for what is not implemented).
 import { createHash, randomBytes } from 'node:crypto';
 import {
-  MerkleTree as _M, authorKeyId, b64, b64u, bundleToJson, parseCheckpoint, toHex, unb64u, witnessStatus, ENTRY_TYPES,
+  MerkleTree as _M, authorKeyId, decodeHeader, b64, b64u, bundleToJson, parseCheckpoint, toHex, unb64u, witnessStatus, ENTRY_TYPES,
   type EntryHeader, type Receipt, type WitnessPolicy,
 } from '@quietvote/board';
 import { bytesToHex, ed25519IsStrictPoint, ed25519Keypair, ed25519Sign, ed25519Verify, hexToBytes, jcs, sha256, utf8 } from '@quietvote/crypto';
@@ -15,12 +15,18 @@ import { SERVER_VERSION, type ElectionRuntime } from './election.ts';
 import type { Env } from './env.ts';
 import { electionBundle, logBundle, qvb } from './export.ts';
 import { registerExtRoutes } from './ext-routes.ts';
-import { GossipService } from './gossip.ts';
+import { GossipService, ownSignedNote, witnessJudge } from './gossip.ts';
+import { WitnessSubmitter } from './witness-submit.ts';
+import type { RegistryRow } from './controldb.ts';
+import { healthRoutes } from './health.ts';
+import { openApiDocument } from './openapi.ts';
+import { LoadMonitor, takeAtLevel } from './load-level.ts';
+import { Telemetry } from './metrics-server.ts';
 import { RetentionSweeper } from './retention.ts';
 import { SelfAuditScheduler } from './self-audit.ts';
 import { JobRunner } from './jobs.ts';
 import { createHttpApp, type Ctx, type HttpApp, type Reply, type Route } from './http.ts';
-import { loadOrCreateKek, seal, open as unsealBytes } from './kek.ts';
+import { loadOrCreateKek, seal, open as unsealBytes, openSecret } from './kek.ts';
 import { Logger } from './logger.ts';
 import { ElectionPool } from './pool.ts';
 import type { OperationJournal } from './operation-receipts.ts';
@@ -34,6 +40,9 @@ import { StaticAssets } from './static.ts';
 import { WEBHOOK_EVENTS, WebhookService } from './webhooks.ts';
 import { ctEq, fArr, fBool, fEnum, fInt, fObj, fStr, opt, originOf as _o, req, toIso } from './util.ts';
 import { effectiveMinCounted } from '@quietvote/protocol';
+import { VerifyPool } from './verify-pool.ts';
+import { Secret } from './secret.ts';
+import { privacyPolicy } from './privacy.ts';
 void _M; void _o;
 
 export interface QuietVoteServer {
@@ -41,11 +50,16 @@ export interface QuietVoteServer {
   env: Env;
   pool: ElectionPool;
   sse: SseHub;
+  load: LoadMonitor;
+  /** Undefined unless a metrics listener is configured. */
+  telemetry: Telemetry | undefined;
   webhooks: WebhookService;
   jobs: JobRunner;
   gossip: GossipService;
+  witnessSubmit: WitnessSubmitter;
   retention: RetentionSweeper;
-  start(): Promise<{ port: number; host: string; url: string }>;
+  /** With the onion profile: port 0, empty host and url, and the socket path. */
+  start(): Promise<{ port: number; host: string; url: string; socketPath?: string }>;
   stop(): Promise<void>;
 }
 
@@ -86,16 +100,17 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const nowMs = cfg.now;
   const witnesses = cfg.witnesses.map((w) => ({ name: w.name, alg: 'ed25519' as const, publicKey: hexToBytes(w.publicKey, 32) }));
   const env: Env = {
-    cfg, control, kek: loadOrCreateKek(cfg.dataDir), limiter: new RateLimiter(nowMs), exportLimiter: new RateLimiter(nowMs, 100_000), failures: new FailureCounter(nowMs),
+    cfg, control, kek: new Secret(loadOrCreateKek(cfg.dataDir)), limiter: new RateLimiter(nowMs), exportLimiter: new RateLimiter(nowMs, 100_000), failures: new FailureCounter(nowMs),
     logger: new Logger(cfg.logSink, nowMs), stats: { proofVerifications: 0, requests: 0, appended: 0, importVerifications: 0 }, inflight: { n: 0 },
     nowMs, nowSec: () => Math.floor(nowMs() / 1000),
     witnessPolicy: (quorum): WitnessPolicy => ({ witnesses, quorum, noneAcknowledged: quorum === 0 }),
   };
+  if (cfg.verifyWorkers > 0) env.verifier = new VerifyPool(cfg.verifyWorkers, cfg.verifyTimeoutMs);
   control.failInterruptedIdempotency();
   for (const k of cfg.adminKeys) control.seedAdmin(keyIdOf(hexToBytes(k, 32)), hexToBytes(k, 32));
   control.revokeRemovedAdmins(new Set(cfg.adminKeys.map((k) => keyIdOf(hexToBytes(k, 32)))));
   const statics = cfg.staticDir ? new StaticAssets(cfg.staticDir) : undefined;
-  const releaseKey = cfg.releaseSeedHex ? ed25519Keypair(hexToBytes(cfg.releaseSeedHex, 32)) : undefined;
+  const releaseKey = cfg.releaseSeedHex ? ed25519Keypair(hexToBytes(cfg.releaseSeedHex.unsafeExport(), 32)) : undefined;
   const pool = new ElectionPool(env);
   const sse = new SseHub(env);
   const webhooks = new WebhookService(env);
@@ -103,6 +118,23 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const jobs = new JobRunner(env);
   const gossip = new GossipService(env, pool);
   cleanup.push(() => gossip.stop());
+  const witnessSubmit = new WitnessSubmitter({
+    env, ownNote: ownSignedNote, judge: witnessJudge(env), get: (id) => pool.get(id),
+    elections: () => {
+      const all: RegistryRow[] = [];
+      for (let after: string | undefined; ;) {
+        const rows = control.listAllElections(undefined, after, 100);
+        all.push(...rows.filter((r) => r.imported !== 1));
+        if (rows.length < 100) break;
+        after = rows.at(-1)!.election_id;
+      }
+      return all.sort((a, b) => Number(a.state === 'ARCHIVED') - Number(b.state === 'ARCHIVED'));
+    },
+    latestNote: (reg) => pool.storedCheckpoint(reg),
+    attached: (id) => dropExports(id),
+  });
+  cleanup.push(() => witnessSubmit.stop());
+  env.onEvent = (who, ev) => { if (ev.type === 'checkpoint') witnessSubmit.kick(who.electionId); };
   const retention = new RetentionSweeper(env);
   const selfAudit = new SelfAuditScheduler(env, pool, jobs);
   env.recoverEvents = (who, db) => webhooks.recover(who, db);
@@ -258,18 +290,25 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       }
     },
   });
+  const load = new LoadMonitor({
+    now: nowMs, queueRatio: () => env.inflight.n / cfg.maxVerifyQueue,
+    cpuMs: () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; },
+    onChange: (level) => env.logger.event('load_level', { outcome: level >= 2 ? 'error' : 'ok', note: `l${level}` }),
+  });
+  for (const r of healthRoutes(env, () => load.level)) add(r);
   add({
     method: 'GET', path: '/api/v1/instance', cls: 'R', auth: 'none',
     handler: () => ({
       status: 200,
       json: {
         instance_id: control.instanceId(), api_versions: ['1.0'], server_version: SERVER_VERSION, protocol_suites: [PROTO_ID], entry_types: [...ENTRY_TYPES],
-        registration_mode: cfg.registrationMode, logging: { ip: false, user_agent: false },
+        registration_mode: cfg.registrationMode, logging: { ip: false, user_agent: false }, source_url: cfg.sourceUrl ?? null,
         limits: { max_entry_bytes: 1 << 20, max_ballot_bytes: cfg.maxBallotBytes, max_import_bytes: cfg.maxImportBytes, max_revotes: 20, max_log_bytes: cfg.maxLogBytes },
         features: ['signed-requests', 'link-access', 'qvb-export', 'witness-cosign', 'gossip', 'imports', 'range-export', 'admin'], witnesses_supported: cfg.witnesses.map((w) => w.name),
       },
     }),
   });
+  add({ method: 'GET', path: '/.well-known/quietvote/privacy', cls: 'R', auth: 'none', handler: () => ({ status: 200, json: privacyPolicy(cfg) }) });
   add({
     method: 'GET', path: '/api/v1/instance/release', cls: 'R', auth: 'none',
     handler: () => {
@@ -288,7 +327,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         name: req(fStr({ min: 1, max: 120 })), owner_key: req(fObj({ pk: req(fStr({ min: 40, max: 50, re: b64uRe })), alg: req(fEnum('ed25519')) })),
         registration_token: opt(fStr({ max: 200 })),
       }));
-      if (cfg.registrationMode === 'token' && !(b.registration_token !== undefined && cfg.registrationTokens.some((t) => ctEq(utf8(t), utf8(b.registration_token!))))) {
+      if (cfg.registrationMode === 'token' && !(b.registration_token !== undefined && cfg.registrationTokens.some((t) => ctEq(utf8(t.unsafeExport()), utf8(b.registration_token!))))) {
         throw forbidden('a valid registration token is required', 'REGISTRATION_CLOSED');
       }
       const pk = unb64u(b.owner_key.pk);
@@ -552,14 +591,15 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       if (b.confirm !== (rt.st.manifest?.title ?? rt.edb.row().title)) throw new ApiError(422, 'VALIDATION_FAILED', 'confirm must equal the election title');
       await pool.assertDeletable(rt.id);
       await pool.remove(rt.id);
+      env.control.audit(c.auth!.keyId, 'election.delete', rt.id);
       return { status: 202, json: { state: 'done' } };
     },
   });
 
   // ---- invites, registration, roll
-  const unlockDek = (rt: ElectionRuntime): Uint8Array => {
+  const unlockDek = (rt: ElectionRuntime): Secret<Uint8Array> => {
     if (!rt.registry.dek_wrapped) throw conflict('this election holds no operator data (imported mirror)');
-    return unsealBytes(env.kek, new Uint8Array(rt.registry.dek_wrapped ?? new Uint8Array()), `dek:${rt.id}`);
+    return openSecret(env.kek.unsafeExport(), new Uint8Array(rt.registry.dek_wrapped ?? new Uint8Array()), `dek:${rt.id}`);
   };
   add({
     method: 'POST', path: '/api/v1/elections/:id/invites', cls: 'M', auth: 'sig', body: 'json', maxBody: 262144,
@@ -592,8 +632,8 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
           const id = b64u(randomBytes(16)).slice(0, 26).toLowerCase().replace(/[^a-z2-7]/g, 'a').padEnd(26, 'a');
           const it = b.items?.[i];
           rows.push({
-            invite_id: id, code_hash: rt.edb.row().registration_scheme === 'hashed-pop-v1' ? storedInviteHash(sha256(unb64u(code)!)) : sha256(utf8(`QV-INVITE-v1\0${code}`)), label_enc: it?.label ? seal(dek, utf8(it.label), 'label') : null,
-            contact_enc: it?.contact ? seal(dek, utf8(it.contact), 'contact') : null, state: 'issued' as const, created_at: nowMs(), expires_at: exp,
+            invite_id: id, code_hash: rt.edb.row().registration_scheme === 'hashed-pop-v1' ? storedInviteHash(sha256(unb64u(code)!)) : sha256(utf8(`QV-INVITE-v1\0${code}`)), label_enc: it?.label ? seal(dek.unsafeExport(), utf8(it.label), 'label') : null,
+            contact_enc: it?.contact ? seal(dek.unsafeExport(), utf8(it.contact), 'contact') : null, state: 'issued' as const, created_at: nowMs(), expires_at: exp,
           });
           out.push({ invite_id: id, code, ...(it?.label ? { label: it.label } : {}) });
         }
@@ -614,7 +654,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       const dek = c.query.get('include_label') === 'true' ? unlockDek(rt) : undefined;
       const items = rows.slice(0, limit).map((r) => ({
         invite_id: r.invite_id, state: r.state, created_at: toIso(r.created_at / 1000), expires_at: r.expires_at ? toIso(r.expires_at / 1000) : null,
-        ...(dek && r.label_enc ? { label: Buffer.from(unsealBytes(dek, new Uint8Array(r.label_enc), 'label')).toString() } : {}),
+        ...(dek && r.label_enc ? { label: Buffer.from(unsealBytes(dek.unsafeExport(), new Uint8Array(r.label_enc), 'label')).toString() } : {}),
       }));
       return { status: 200, json: { items, next_cursor: more ? items.at(-1)!.invite_id : null } };
     },
@@ -759,6 +799,13 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       try {
         const o = await rt.append(header, body);
         return { status: o.duplicate ? 200 : 201, headers: { Location: `/api/v1/elections/${rt.id}/log/entries/${o.seq}` }, json: { status: o.status, receipt: receiptView(o.receipt) } };
+      } catch (error) {
+        const h = telemetry && error instanceof ApiError ? decodeHeader(header) : undefined;
+        if (h?.ok && (h.value.type === 'ballot' || h.value.type === 'ballot_audit')) {
+          const e = error as ApiError;
+          telemetry!.ballotRejected(e.code, e.extra.reason);
+        }
+        throw error;
       } finally {
         rt.inUse--;
       }
@@ -904,9 +951,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       if (!rt.edb.store.getCheckpoint(b.checkpoint_size)) throw notFound('checkpoint');
       const r = await rt.attachCosignatures(b.checkpoint_size, b.lines);
       if (r.accepted.length > 0) {
-        exportGen.set(rt.id, (exportGen.get(rt.id) ?? 0) + 1);
-        exportCache.delete(`${rt.id}:qvb`);
-        exportCache.delete(`${rt.id}:json`);
+        dropExports(rt.id);
       }
       return { status: 200, json: r };
     },
@@ -942,13 +987,13 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
         try {
           made = await webhooks.create(org, b.url, b.events, b.election_id, (created) => {
             control.audit(c.auth!.keyId, 'webhook.create', created.row.webhook_id);
-            save({ status: 201, json: { ...webhooks.view(created.row), secret: created.secret } });
+            save({ status: 201, json: { ...webhooks.view(created.row), secret: created.secret.unsafeExport() } });
           });
         } catch (e) {
           if (e instanceof TargetRejected) throw new ApiError(422, 'VALIDATION_FAILED', e.message, { reason: e.code });
           throw e;
         }
-        return { status: 201, json: { ...webhooks.view(made.row), secret: made.secret } };
+        return { status: 201, json: { ...webhooks.view(made.row), secret: made.secret.unsafeExport() } };
       }, (r) => {
         const j = { ...(r.json as Record<string, unknown>) };
         delete j['secret']; // shown once, never replayed from the idempotency cache
@@ -991,6 +1036,12 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   const exportGen = new Map<string, number>();
   const exportCache = new Map<string, { etag: string; bytes: Uint8Array; at: number }>();
   const EXPORT_CACHE_MAX = 128 * 1024 * 1024;
+  /** Cosignatures changed: cached bundles are rebuilt under a new ETag. */
+  function dropExports(id: string): void {
+    exportGen.set(id, (exportGen.get(id) ?? 0) + 1);
+    exportCache.delete(`${id}:qvb`);
+    exportCache.delete(`${id}:json`);
+  }
   const exportEtag = (rt: ElectionRuntime): string => `"${rt.log.size}:${toHex(rt.log.root()).slice(0, 16)}:${exportGen.get(rt.id) ?? 0}:${rt.edb.pinnedRoll()?.root ?? '-'}"`;
   const cachedExport = (rt: ElectionRuntime, format: 'qvb' | 'json'): { bytes: Uint8Array; etag: string } => {
     const etag = exportEtag(rt);
@@ -1045,31 +1096,44 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
   void audienceOf;
 
   registerExtRoutes({ env, pool, jobs, add, idem, readable, orgElection, intQ });
+  let openapi: Record<string, unknown> | undefined;
+  add({ method: 'GET', path: '/api/v1/openapi.json', cls: 'R', auth: 'none', handler: () => ({ status: 200, json: (openapi ??= openApiDocument(R, SERVER_VERSION)) }) });
 
-  const http = createHttpApp(env, R, statics);
+  const telemetry = cfg.metrics && new Telemetry(cfg.metrics, { env, version: SERVER_VERSION, routes: R.map((r) => r.path) });
+  const http = createHttpApp(env, R, statics, {
+    take: (key, spec, route) => takeAtLevel(env.limiter, key, spec, route, cfg.loadShedding ? load.level : 0),
+    done: (route, method, status, ms) => { load.record(route, status, ms); telemetry?.request(route, method, status, ms); },
+  });
+  let loadTimer: NodeJS.Timeout | undefined;
   let stopped: Promise<void> | undefined;
   const stop = (): Promise<void> => {
     stopped ??= (async () => {
       sse.closeAll();
+      clearInterval(loadTimer);
       webhooks.stop();
       // Signal every producer before awaiting any of them; no live task may write after the directory lock is released.
       selfAudit.stop();
       const gossipStopped = gossip.stop();
+      const submitStopped = witnessSubmit.stop();
       const retentionStopped = retention.stop();
       const jobsStopped = jobs.stop();
       const httpStopped = http.close();
-      await Promise.all([gossipStopped, retentionStopped, jobsStopped, httpStopped, webhooks.idle()]);
+      const metricsStopped = telemetry?.close();
+      await Promise.all([gossipStopped, submitStopped, retentionStopped, jobsStopped, httpStopped, metricsStopped, webhooks.idle()]);
       await pool.shutdown();
+      await env.verifier?.close();
+      selfAudit.markStopped();
       control.close();
       releaseLock();
     })();
     return stopped;
   };
   return {
-    http, env, pool, sse, webhooks, jobs, gossip, retention,
+    http, env, pool, sse, load, telemetry, webhooks, jobs, gossip, witnessSubmit, retention,
     async start() {
       if (stopped) throw new Error('server has stopped; build a new instance to restart');
       try {
+        selfAudit.markRunning();
         // Recover every live election's durable events even when no client reopens it after a crash.
         let after: string | undefined;
         for (;;) {
@@ -1078,10 +1142,18 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
           if (page.length < 100) break;
           after = page.at(-1)!.election_id;
         }
+        // QV-06-REQ-005: a restored database is purged before any request is accepted. Zero is the embedding/test
+        // seam that disables retention sweeps altogether; the launcher refuses it.
+        if (env.cfg.retentionSweepMs > 0) await retention.runOnce();
         const a = await http.listen();
+        await telemetry?.listen();
+        loadTimer = setInterval(() => { load.tick(); void pool.retryAggregates(); }, 1000);
+        loadTimer.unref();
         retention.start();
         selfAudit.start();
-        return { ...a, url: `http://${a.host}:${a.port}` };
+        gossip.startup();
+    witnessSubmit.startup();
+        return { ...a, url: a.socketPath === undefined ? `http://${a.host}:${a.port}` : '' };
       } catch (error) {
         await stop();
         throw error;

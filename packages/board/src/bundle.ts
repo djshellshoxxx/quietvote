@@ -3,7 +3,7 @@
 // is parsed by the shared pure archive module; filesystem and verification policy stay with callers.
 import { b64, b64u, bytesEqual, toHex, unb64, unb64u } from './bytes.ts';
 import {
-  parseCheckpoint, verifyLogSignature, witnessStatus,
+  nonMonotoneWitnesses, parseCheckpoint, verifyLogSignature, witnessStatus,
   type Checkpoint, type WitnessPolicy,
 } from './checkpoint.ts';
 import { checkEntry, grammarStep, manifestDeclaresRoll, newGrammar, type AuthorKeyResolver, type EntryHeader } from './entry.ts';
@@ -82,6 +82,12 @@ export interface Failure {
   seq?: number;
   rule: string;
   detail: string;
+}
+
+const NO_QUORUM = ': no quorum-witnessed checkpoint in required range';
+/** A gate without its witness quorum (§9.4): the tree itself may still be consistent, so it is not an append-only failure. */
+export function isWitnessFailure(f: Failure): boolean {
+  return f.rule === 'QV_BOARD_GRAMMAR' && f.detail.endsWith(NO_QUORUM);
 }
 
 export interface Verdict {
@@ -166,9 +172,8 @@ export function verifyLog(bundle: LogBundle, opts: VerifyOptions = {}): Verdict 
     if (bundle.treeSize !== n || !bytesEqual(bundle.root, root)) fail('QV_BOARD_BAD_BUNDLE', 'bundle tree_size/root do not match entries');
 
     // Checkpoints.
-    const cps: Checkpoint[] = [];
     const bySize = new Map<number, Checkpoint>();
-    for (const note of bundle.checkpoints) {
+    for (const note of new Set(bundle.checkpoints)) {
       const p = parseCheckpoint(note);
       if (!p.ok) {
         fail(p.error.code, p.error.message);
@@ -191,24 +196,23 @@ export function verifyLog(bundle: LogBundle, opts: VerifyOptions = {}): Verdict 
         fail('QV_BOARD_FORK', `checkpoint at size ${cp.size} does not match recomputed root`);
         continue;
       }
-      const prev = bySize.get(cp.size);
-      if (prev && !bytesEqual(prev.root, cp.root)) fail('QV_BOARD_FORK', `two roots signed for size ${cp.size}`);
-      bySize.set(cp.size, cp);
-      cps.push(cp);
+      // Same size and root: one tree head, however its cosignatures are spread over notes and whatever their order.
+      const same = bySize.get(cp.size);
+      if (same === undefined) bySize.set(cp.size, cp);
+      else for (const l of cp.lines) same.lines.push(l);
     }
-    cps.sort((a, b) => a.size - b.size);
+    const cps = [...bySize.values()].sort((a, b) => a.size - b.size);
     if (n > 0 && !bySize.has(n)) fail('QV_BOARD_BAD_CHECKPOINT', `no signed checkpoint covers the full log (size ${n})`);
 
-    // Witnesses: status per checkpoint, per-witness timestamp monotonicity.
+    // Witnesses: status per checkpoint. A witness whose times decrease as the tree grows is at fault itself (§9.6), so it is
+    // left out of the quorum (protocol X-29). With no spare witness in the policy, the log then misses its quorum.
     const status = new Map<number, ReturnType<typeof witnessStatus>>();
-    const lastTs = new Map<string, number>();
+    const excluded = nonMonotoneWitnesses(cps, policy);
+    if (excluded.length > 0) warnings.push(`witness ${excluded.join(', ')}: cosignature timestamps not monotone in tree size; not counted`);
+    const counted: WitnessPolicy = { ...policy, witnesses: policy.witnesses.filter((w) => !excluded.includes(w.name)) };
     for (const cp of cps) {
-      const st = witnessStatus(cp, policy);
+      const st = witnessStatus(cp, counted);
       status.set(cp.size, st);
-      for (const [w, ts] of st.valid) {
-        if ((lastTs.get(w) ?? 0) > ts) fail('QV_BOARD_FORK', `witness ${w} cosignature timestamps not monotone at size ${cp.size}`);
-        lastTs.set(w, Math.max(ts, lastTs.get(w) ?? 0));
-      }
       if (st.unsupported.length > 0) warnings.push(`unsupported cosignature algorithm from ${st.unsupported.join(',')} at size ${cp.size}`);
     }
     const latest = cps.at(-1);
@@ -230,7 +234,7 @@ export function verifyLog(bundle: LogBundle, opts: VerifyOptions = {}): Verdict 
         if (waived(seq)) {
           warnings.push(`witness requirement for ${what} waived by organizer notice`);
         } else if (hard) {
-          fail('QV_BOARD_GRAMMAR', `${what}: no quorum-witnessed checkpoint in required range`, seq);
+          fail('QV_BOARD_GRAMMAR', `${what}${NO_QUORUM}`, seq);
         } else {
           warnings.push(`NOT WITNESSED: ${what}`);
         }

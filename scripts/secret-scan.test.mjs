@@ -265,6 +265,111 @@ test('malformed or truncated patches, unknown formats and bounds cannot yield a 
   await assert.rejects(scanHistory(root, [], { ...LIMITS, totalBytes: 10 }), { message: 'INPUT_LIMIT' });
 });
 
+// Merges are read as dense combined diffs: only text that no parent holds belongs to the merge commit.
+const scan = (root) => scanHistory(root);
+const found = (report) => report.findings.map((row) => [row.path, row.rule, row.commit, row.line]);
+function mergeRepo(t, files = { 'f.txt': 'a\nb\nc\n' }) {
+  const root = repo(t, files); commit(root);
+  const main = git(root, ['branch', '--show-current']);
+  return { root, main, branch(name, changes) {
+    git(root, ['checkout', '-qb', name, main]);
+    for (const [path, data] of Object.entries(changes)) write(root, path, data);
+    const id = commit(root); git(root, ['checkout', '-q', main]); return id;
+  } };
+}
+/** Merges, then commits whatever `resolve` leaves in the tree, conflicts included. */
+function merge(root, names, resolve = () => {}) {
+  spawnSync('git', ['merge', '--no-ff', '--no-commit', ...names], { cwd: root, encoding: 'utf8', timeout: 10_000 });
+  resolve(); return commit(root, 'merge');
+}
+
+test('a secret added only while resolving a conflict is attributed to the merge commit', async (t) => {
+  const { root, main, branch } = mergeRepo(t);
+  branch('side', { 'f.txt': 'a\nside\nc\n' });
+  write(root, 'f.txt', 'a\nmain\nc\n'); commit(root);
+  const id = merge(root, ['side'], () => { write(root, 'f.txt', `a\n${token()}\nc\n`); write(root, 'added.txt', `SEED=${secret()}\n`); });
+  assert.equal(git(root, ['branch', '--show-current']), main);
+  const report = await scan(root);
+  assert.deepEqual(found(report), [['added.txt', 'HEX_SECRET', id, 1], ['f.txt', 'TOKEN_PREFIX', id, 2]]);
+  assert.ok(!JSON.stringify(report).includes(token()));
+});
+
+test('side-branch text is reported once, at its own commit, not again at the merge', async (t) => {
+  const { root, branch } = mergeRepo(t);
+  git(root, ['checkout', '-qb', 'side']);
+  write(root, 'gone.txt', token()); const introduced = commit(root);
+  rmSync(join(root, 'gone.txt')); commit(root);
+  git(root, ['checkout', '-q', '-']);
+  const kept = branch('keeps', { 'kept.txt': `${token()}\n` });
+  write(root, 'f.txt', 'a\nb\nc\nmain\n'); commit(root);
+  merge(root, ['side']); merge(root, ['keeps']);
+  assert.deepEqual(found(await scan(root)), [['gone.txt', 'TOKEN_PREFIX', introduced, 1], ['kept.txt', 'TOKEN_PREFIX', kept, 1]]);
+});
+
+test('a name and literal taken from different parents are a finding of the merge', async (t) => {
+  const literal = `  "${'34'.repeat(32)}";\n`;
+  const base = `// 1\nconst label =\n  "none";\n`;
+  const { root, branch } = mergeRepo(t, { 'f.ts': base });
+  branch('side', { 'f.ts': `// 1\nconst seed =\n  "none";\n` });
+  write(root, 'f.ts', `// 1\nconst label =\n${literal}`); commit(root);
+  const id = merge(root, ['side'], () => write(root, 'f.ts', `// 1\nconst seed =\n${literal}`));
+  assert.deepEqual(found(await scan(root)), [['f.ts', 'HEX_SECRET', id, 3]]);
+});
+
+test('an octopus merge is parsed, and only its own text is attributed to it', async (t) => {
+  const { root, branch } = mergeRepo(t);
+  const one = branch('one', { 'one.txt': `${token()}\n` });
+  branch('two', { 'two.txt': 'clean\n' });
+  write(root, 'main.txt', 'clean\n'); commit(root);
+  const id = merge(root, ['one', 'two'], () => write(root, 'f.txt', `a\nSEED=${secret()}\nc\n`));
+  assert.equal(git(root, ['rev-list', '--parents', '-n', '1', id]).split(' ').length, 4, 'fixture must be an octopus');
+  assert.deepEqual(found(await scan(root)), [['f.txt', 'HEX_SECRET', id, 2], ['one.txt', 'TOKEN_PREFIX', one, 1]]);
+});
+
+test('a mode-only combined file has headers and no hunk, and passes', async (t) => {
+  const { root, branch } = mergeRepo(t);
+  git(root, ['checkout', '-qb', 'side']); git(root, ['update-index', '--chmod=+x', 'f.txt']); git(root, ['commit', '-qm', 'mode']);
+  git(root, ['checkout', '-qf', '-']);
+  write(root, 'f.txt', 'a\nb\nc\nmain\n'); commit(root);
+  git(root, ['merge', '-q', '--no-ff', '-m', 'merge', 'side']);
+  const text = git(root, ['log', '-1', '-p', '--diff-merges=dense-combined', '--full-index', '--format=%x00QV-SCAN:%H%x00']);
+  assert.match(text, /^mode 100644,100755\.\.100755\n--- a\/f\.txt\n\+\+\+ b\/f\.txt$/m); assert.doesNotMatch(text, /^@@@/m);
+  assert.deepEqual(found(await scan(root)), []);
+});
+
+test('binary conflict resolutions are read: NUL content is excluded, attribute-hidden text is scanned', async (t) => {
+  const { root, branch } = mergeRepo(t, { '.gitattributes': '*.dat -diff\n', 'nul.bin': '\0base', 'text.dat': 'base\n' });
+  branch('side', { 'nul.bin': '\0side', 'text.dat': 'side\n' });
+  write(root, 'nul.bin', '\0main'); write(root, 'text.dat', 'main\n'); commit(root);
+  const id = merge(root, ['side'], () => { write(root, 'nul.bin', '\0resolved'); write(root, 'text.dat', `${token()}\n`); });
+  const report = await scan(root);
+  assert.deepEqual(found(report), [['text.dat', 'TOKEN_PREFIX', id, 1]]);
+  assert.ok(report.excluded.some((row) => row.path === 'nul.bin' && row.commit === id && row.reason === 'binary_nul'));
+});
+
+test('truncated or unrecognized combined output is refused', (t) => {
+  const { root, branch } = mergeRepo(t);
+  branch('side', { 'f.txt': 'a\nside\nc\n' });
+  write(root, 'f.txt', 'a\nmain\nc\n'); commit(root);
+  merge(root, ['side'], () => write(root, 'f.txt', `a\n${token()}\nc\n`));
+  const text = git(root, ['log', '-1', '-p', '--diff-merges=dense-combined', '--full-index', '--format=%x00QV-SCAN:%H%x00']) + '\n';
+  assert.match(text, /^@@@ /m, 'fixture must be a combined diff');
+  assert.equal(parseHistory(text).findings.length, 1);
+  const lines = text.trimEnd().split('\n'), hunk = lines.findIndex((line) => line.startsWith('@@@ '));
+  // Cut between "---" and "+++", after "+++", and anywhere inside a hunk.
+  assert.ok(lines[hunk - 2].startsWith('--- '));
+  for (let end = hunk - 1; end < lines.length; end++) {
+    assert.throws(() => parseHistory(lines.slice(0, end).join('\n')), { message: 'GIT_TRUNCATED' }, `cut before line ${end}`);
+  }
+  for (const [from, to] of [
+    [/^@@@ -/m, '@@@@ -'], [/^index [a-f0-9]{40},/m, 'index '], [/^\+\+\+ b\/f\.txt$/m, '+++ b/other.txt'],
+    [/^\+\+(?=gh)/m, '*+'], [/^--- a\/f\.txt$/m, 'combined surprise'],
+  ]) {
+    assert.match(text, from);
+    assert.throws(() => parseHistory(text.replace(from, to)), (error) => /^GIT_(FORMAT|PATH|TRUNCATED)$/.test(error.message), String(to));
+  }
+});
+
 test('dedicated workflow gates docs-only PRs and scans full history nightly without privileged events or dependencies', () => {
   const workflow = readFileSync(new URL('../.github/workflows/secret-scan.yml', import.meta.url), 'utf8');
   const events = workflow.split(/^on:\n/m)[1]?.split(/^\S/m)[0];

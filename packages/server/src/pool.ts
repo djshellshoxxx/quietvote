@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { AggregateRetries } from './aggregate-retry.ts';
 import { ed25519Keypair } from '@quietvote/crypto';
 import { ElectionDb } from './electiondb.ts';
 import { ElectionRuntime, SERVER_VERSION } from './election.ts';
@@ -12,7 +13,8 @@ import { sha256 } from '@quietvote/crypto';
 import { ApiError, conflict, notFound } from './problem.ts';
 import type { RegistryRow } from './controldb.ts';
 import { bridgeOperationReceipt } from './operation-receipts.ts';
-import { assertArchiveExportReady, recoverPublicExportJobs } from './public-exports.ts';
+import { assertExportBeforeDelete, recoverPublicExportJobs } from './public-exports.ts';
+import { Secret } from './secret.ts';
 
 export interface CreatedElection { id: string; origin: string; logPk: Uint8Array; readKey?: string }
 
@@ -24,6 +26,8 @@ export class ElectionPool {
   private readonly createdHere = new Set<string>();
   private closing: Promise<void> | undefined;
   private stopping = false;
+  private readonly aggregates = new AggregateRetries();
+  private retrying = false;
   constructor(env: Env) {
     this.env = env;
     // No election handles exist yet; finish crypto-erased files before accepting any work.
@@ -95,8 +99,12 @@ export class ElectionPool {
     try {
       if (rt.log.size > 0) this.createdHere.delete(id);
       // Finish recovery before the handle becomes available to later callers.
-      // Tally failure retains its established retry-on-cosignature behavior.
-      await rt.recoverTally().catch(() => this.env.logger.event('tally_recover', { outcome: 'error' }));
+      // A failed aggregate is retried by the periodic tick (and, as before, on cosignature).
+      rt.onAggregateFailed = () => this.aggregates.failed(id, performance.now());
+      await rt.recoverTally().catch(() => {
+        if (!this.aggregates.has(id)) this.aggregates.failed(id, performance.now());
+        this.env.logger.event('tally_recover', { outcome: 'error' });
+      });
       rt.recoverEvents();
       this.open.set(id, rt);
       return rt;
@@ -104,6 +112,29 @@ export class ElectionPool {
       rt.close();
       throw error;
     }
+  }
+
+  /** Periodic: retries due aggregate appends, one pass at a time. Never throws. */
+  async retryAggregates(): Promise<void> {
+    if (this.retrying || this.stopping) return;
+    this.retrying = true;
+    try {
+      for (const id of this.aggregates.due(performance.now())) {
+        const attempts = this.aggregates.attempts(id);
+        try {
+          const rt = await this.get(id);
+          if (!rt) { this.aggregates.done(id); continue; }
+          if (this.aggregates.attempts(id) !== attempts) continue; // reopening the handle already tried
+          rt.inUse++;
+          try { await rt.recoverTally(); }
+          finally { rt.inUse--; }
+          if (this.aggregates.attempts(id) === attempts) this.aggregates.done(id);
+        } catch {
+          if (this.aggregates.attempts(id) === attempts) this.aggregates.failed(id, performance.now());
+          this.env.logger.event('tally_aggregate', { outcome: 'error', note: 'retry_pending' });
+        }
+      }
+    } finally { this.retrying = false; }
   }
 
   async evict(id: string): Promise<void> {
@@ -134,7 +165,7 @@ export class ElectionPool {
     const origin = originOf(id);
     const rel = join('elections', id.slice(0, 2), `${id}.sqlite`);
     mkdirSync(dirname(join(cfg.dataDir, rel)), { recursive: true, mode: 0o700 });
-    const dek = new Uint8Array(randomBytes(32));
+    const dek = new Secret(new Uint8Array(randomBytes(32)));
     const logKp = ed25519Keypair();
     const srvKp = ed25519Keypair();
     let readKey: string | undefined;
@@ -143,7 +174,7 @@ export class ElectionPool {
       readKey = randomBytes(16).toString('base64url');
       readKeyHash = sha256(new TextEncoder().encode(`QV-READKEY-v1\0${readKey}`));
     }
-    control.insertElection({ election_id: id, org_id: orgId, db_path: rel, access, title, dek_wrapped: seal(kek, dek, `dek:${id}`) });
+    control.insertElection({ election_id: id, org_id: orgId, db_path: rel, access, title, dek_wrapped: seal(kek.unsafeExport(), dek.unsafeExport(), `dek:${id}`) });
     const result: CreatedElection = { id, origin, logPk: logKp.publicKey, ...(readKey === undefined ? {} : { readKey }) };
     let edb: ElectionDb | undefined;
     try {
@@ -151,8 +182,8 @@ export class ElectionPool {
       const db = edb;
       db.tx(() => {
         db.init({
-          election_id: id, origin, state: 'DRAFT', log_pk: logKp.publicKey, log_sk_enc: seal(dek, logKp.secretKey, 'log_sk'),
-          srv_pk: srvKp.publicKey, srv_sk_enc: seal(dek, srvKp.secretKey, 'srv_sk'), access, read_key_hash: readKeyHash, title, org_id: orgId,
+          election_id: id, origin, state: 'DRAFT', log_pk: logKp.publicKey, log_sk_enc: seal(dek.unsafeExport(), logKp.secretKey, 'log_sk'),
+          srv_pk: srvKp.publicKey, srv_sk_enc: seal(dek.unsafeExport(), srvKp.secretKey, 'srv_sk'), access, read_key_hash: readKeyHash, title, org_id: orgId,
           created_at: this.env.nowMs(),
         });
         db.db.prepare("UPDATE election SET registration_scheme='hashed-pop-v1'").run();
@@ -186,11 +217,43 @@ export class ElectionPool {
     } finally { db?.close(); }
   }
 
+  /** The runtime only if it is already open: no load, no eviction, no change to the eviction order. */
+  peek(id: string): ElectionRuntime | undefined {
+    const hit = this.open.get(id);
+    return hit === undefined || hit.poisoned || this.evicting.has(id) ? undefined : hit;
+  }
+
+  /** What a rollback check needs to know about an election, read without a runtime; undefined when it cannot be read. */
+  storedHead(reg: RegistryRow): { origin: string; logPk: Uint8Array; imported: boolean; size: number; note: string | undefined; witnessKeys: string[] } | undefined {
+    let head: ReturnType<ElectionPool['storedHead']>;
+    this.stored(reg, (db) => {
+      const row = db.row();
+      head = { origin: row.origin, logPk: new Uint8Array(row.log_pk), imported: row.imported === 1, size: db.store.size(),
+        note: db.store.latestCheckpoint()?.note, witnessKeys: db.manifestWitnessKeys() };
+    });
+    return head;
+  }
+
+  /** The root of the stored checkpoint at `size`, if there is one. */
+  storedRootAt(reg: RegistryRow, size: number): Uint8Array | undefined {
+    let root: Uint8Array | undefined;
+    this.stored(reg, (db) => { root = db.store.getCheckpoint(size)?.root; });
+    return root;
+  }
+
+  /** The latest stored checkpoint note, read without opening a runtime; undefined when there is none or it cannot be read. */
+  storedCheckpoint(reg: RegistryRow): string | undefined {
+    let note: string | undefined;
+    this.stored(reg, (db) => { note = db.store.latestCheckpoint()?.note; });
+    return note;
+  }
+
   /** Startup bridges committed responses, then replays elections with pending append or anchor recovery. */
   async recoverStored(reg: RegistryRow): Promise<void> {
     let pending = false;
     this.stored(reg, (db) => {
-      pending = db.hasAppendCompletions();
+      // CLOSED means no aggregate yet: opening the election appends it (or leaves it for the tick to retry).
+      pending = db.hasAppendCompletions() || (reg.imported !== 1 && db.row().state === 'CLOSED');
       // Recover a committed append's independent anchor before startup forwards its durable events.
       const anchor = this.env.control.runtimeAnchor(reg.election_id);
       const size = db.store.size();
@@ -236,7 +299,7 @@ export class ElectionPool {
     for (const state of [reg.state, rt.logState]) {
       if (!deletable(state)) throw conflict(`election in state ${state} cannot be deleted; unmet condition: state must be DRAFT, ARCHIVED, CANCELLED, ABORTED or IMPORTED`);
     }
-    assertArchiveExportReady(rt);
+    assertExportBeforeDelete(rt);
   }
 
   /** Both HTTP deletion paths preflight the authoritative state before accepting destructive work. */

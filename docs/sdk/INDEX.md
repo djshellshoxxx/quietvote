@@ -19,6 +19,10 @@ The Rust executable verifies vector-file digests; Rust tests check type-table co
 | `SDK-DETERMINISM.md` | What must be deterministic, forbidden sources in the core, canonical ordering, evidence |
 | `SDK-CONFORMANCE-GATES.md` | Gate table with exact commands where a branch defines them; NOT YET AVAILABLE otherwise |
 
+## Examples and checks
+
+Runnable offline examples (TypeScript and Python) are in `docs/sdk/examples/`. The conformance runner, claim check and export-name lock are described in `scripts/conformance/README.md`. Capability listings: `qv-verify --capabilities --json` and `python3 -I -B verifier-py/qv_verifier capabilities`. Passing any of these is not a security claim.
+
 ## Citations
 
 All citations are in-repo `path:line`, `path:N-M` or `path#LN` and point at the integrated tree. They are checked by `node protocol/tools/sdk-doc-check.mjs`. Branch-prefixed forms (a main, b2a, b3, b5 or b6 label before the colon) are retired; `--forbid-external` makes any that reappear fail the check. Line numbers are valid at the commit that carries this document. Anything that looks like a citation and does not parse is reported broken (fail closed).

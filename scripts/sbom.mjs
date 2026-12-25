@@ -6,8 +6,9 @@
 // Hashes identify the recorded registry tarballs; no package download, installed-file
 // verification, vulnerability check, signature or release attestation is performed.
 import { readFileSync } from 'node:fs';
-import { dirname, join, posix, resolve } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WORKSPACE = /^packages\/(?!\.{1,2}$)[A-Za-z0-9._-]+$/;
@@ -180,4 +181,4 @@ function main(args) {
   try { process.stdout.write(JSON.stringify(generateSbom(lock, { includeDev }), null, 2) + '\n'); }
   catch (error) { process.stderr.write(`sbom: ${error.message}\n`); process.exitCode = 1; }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));
+if (isMain(import.meta.url)) main(process.argv.slice(2));

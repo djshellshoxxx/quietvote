@@ -76,6 +76,7 @@ export interface VerifierReport {
   warnings: string[];
   caveats: string[];
   counts: { cast: number; spoiled: number; counted: number; ignored: Record<string, number> };
+  roll?: { size: number; superseded: number; exceeded: boolean };
   ctxPrefix?: string;
   manifestHash?: string;
   manifestHashSource?: 'caller' | 'bundle';

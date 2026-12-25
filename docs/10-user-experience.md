@@ -317,10 +317,12 @@ Format: ICU MessageFormat (QV-13). `{…}` are variables. IDs are stable keys. *
 | Key | String |
 |---|---|
 | `qv.privacy.headline` | `Your choices are secret. The fact that you voted is not.` |
+| `qv.privacy.claimed.head` | `What this protects` |
 | `qv.privacy.g1` | `Your ballot is locked on your own device before it is sent. The server, the organizers and other members only ever see the locked version.` |
 | `qv.privacy.g2` | `Nobody can open a single ballot alone. Opening needs {t} of the {n} trustees ({trustee_names}) working together, and they open only the combined total.` |
 | `qv.privacy.g3` | `Anyone can check the count. The locked ballots, the proofs and the result are published, and free software can re-check them without trusting the server or the organizers.` |
 | `qv.privacy.g4` | `If this election lets you vote again, you can change your vote before it closes. Only your newest ballot counts.` |
+| `qv.privacy.g4.one` | `This election allows one ballot. Once it is recorded, you cannot change your vote.` |
 | `qv.privacy.public` | `Visible to everyone who can see this election: that you voted, when, and your ballot code. Not visible: what you chose.` |
 | `qv.privacy.notclaimed.head` | `What this does not protect` |
 | `qv.privacy.nc1` | `If {t} or more trustees secretly work together, they could read individual ballots.` |
@@ -333,6 +335,22 @@ Format: ICU MessageFormat (QV-13). `{…}` are variables. IDs are stable keys. *
 | `qv.privacy.review` | `This system has {review_status}.` with `review_status` ∈ { `not yet been independently reviewed`, `been independently reviewed by {reviewer} on {date} (report)` } |
 
 `qv.privacy.review` is mandatory and must be sourced from the signed release manifest (no unreviewed build may omit it). The default reads "not yet been independently reviewed" until QV-11 gate G9 evidence exists (ADR: no claim before review).
+
+`qv.privacy.g4.one` replaces `qv.privacy.g4` when the manifest sets `max_per_voter` to 1. The visibility legend is shown in the same panel, and `qv.vis.who` and `qv.vis.choice` beside the item they describe (REQ-003).
+
+| Key | String |
+|---|---|
+| `qv.vis.title` | `Who can see what` |
+| `qv.vis.public` | `Everyone with the public record` |
+| `qv.vis.org` | `Organizers` |
+| `qv.vis.trustees` | `Trustees (acting together)` |
+| `qv.vis.server` | `Server operator` |
+| `qv.vis.publicBody` | `They see your voting key, your locked ballot, its code and when it was recorded.` |
+| `qv.vis.orgBody` | `They run the election. They may know which voting key is yours.` |
+| `qv.vis.trusteesBody` | `Enough of them together could open one ballot. By design they open only the total.` |
+| `qv.vis.serverBody` | `Sees the public record and your connection. It can link that connection to your voting key.` |
+| `qv.vis.who` | `Who can see it once recorded: {who, list}.` |
+| `qv.vis.choice` | `Your device locks your choice. After sending, only trustees acting together could open it.` |
 
 ### 7.2 Guarantee panel — Phase 2 variant (anonymous participation, unlinkable tokens; only enabled when feature is implemented and reviewed)
 

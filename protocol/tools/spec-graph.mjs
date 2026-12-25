@@ -12,7 +12,8 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMain } from '../../scripts/lib/is-main.mjs';
 
 // PR #71 head, hard-coded so the default run is reproducible. Override with --pr71-ref.
 export const PR71_HEAD = '891092bf3f4d3443f6e97ef4cdfe022d3211876c';
@@ -284,7 +285,7 @@ function main(argv) {
   return opt.strict && bad ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMain(import.meta.url)) {
   try {
     process.exitCode = main(process.argv.slice(2));
   } catch (err) {

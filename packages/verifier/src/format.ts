@@ -2,6 +2,14 @@ import { V_IDS, type VerifierReport, type VStatus } from './report.ts';
 
 const MARK: Record<VStatus, string> = { pass: 'PASS   ', fail: 'FAIL   ', not_run: 'NOT RUN' };
 
+/**
+ * Text from untrusted files must not drive the terminal (QV-13-REQ-047: plain, screen-reader friendly lines). Control
+ * characters other than tab and newline are shown as JSON escapes, so `--json` output stays valid.
+ */
+export function printable(s: string): string {
+  return s.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
 /** Plain-text report. Deterministic; contains no timestamps. */
 export function formatReport(r: VerifierReport): string {
   const L: string[] = [];
@@ -12,6 +20,9 @@ export function formatReport(r: VerifierReport): string {
   const flagged = V_IDS.filter((id) => r.checks[id].status === 'fail');
   if (r.verdict !== 'FAIL' && flagged.length > 0) L.push(`FLAGGED: ${flagged.join(', ')} failed without changing the verdict (ignored ballots or alarms, QV-16 App. C); read the notes below`);
   L.push(`ballots: cast ${r.counts.cast}, spoiled ${r.counts.spoiled}, counted ${r.counts.counted}`);
+  if (r.roll !== undefined) {
+    L.push(`roll: ${r.roll.size} keys, superseded ${r.roll.superseded}${r.roll.exceeded ? '; FAULT: more ballots counted than the roll allows' : ''}`);
+  }
   if (r.log !== undefined) {
     const s = (x: VStatus): string => (x === 'not_run' ? 'not run' : x);
     const c = r.log.checks;

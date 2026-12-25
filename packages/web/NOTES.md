@@ -3,6 +3,30 @@
 Framework-free TypeScript SPA (QV-19). `npm run build -w @quietvote/web` -> `dist/` (hashed assets, SRI, CSP meta + `_headers`,
 `asset-manifest.json`, offline `verifier.html`). `npm run e2e -w @quietvote/web` uses the pinned Playwright development dependency and supported shared loader against `test/helpers/fake-board.ts`. Set `QV_REQUIRE_BROWSER=1` to fail on unavailable tooling, as CI does; only optional local runs may skip. Browser checks are separate from `npm test`.
 
+## Organizer console (2026-12-24)
+
+`/e/:id/admin` is `ui/organizer-console.ts`: the existing lifecycle packets (`ui/admin.ts`), a status summary
+(`flow/status.ts`), confirmed pause/resume/cancel/abort/invalidate with catalog reason codes (`flow/control.ts`,
+single-coordinator only) and invitation status, revoke and issue (`flow/invite-manage.ts`). The create view can list an
+existing organization's elections. Trustee packets pass `flow/relay.ts` (packet shape, trustee signatures, schema,
+election binding, secret-file refusal). Decryption proofs are still verified only by the server and the verifier.
+
+The public export omits decryption shares, so their count comes from the log route. A "verified" result here means record
+contents only, not board freshness or witnessing. Resume keeps the signed closing time. Not implemented here: CHALLENGED,
+extension, auto-scheduling, co-signing controls, audit-close and security notices. Older text below saying roll commitment
+or DKG markers are not wired is out of date. Tests: `test/organizer-console-ui.test.ts` and `e2e/organizer-http.test.ts`
+(real server, run by hand; not part of `npm test`). `e2e/live-server.ts` covers status and a confirmed pause in a browser.
+
+## Voter privacy, rules summary and diagnostics (2026-12-24)
+
+* The guarantee panel (`ui/privacy-panel.ts`) shows on the first voter screen of an election until `rulesSeen` is set, and every
+  election header links to it with `qv.nav.privacy`. The link opens a modal dialog so selections stay on screen. Its legend has four
+  visibility classes. `max_per_voter = 1` selects `qv.privacy.g4.one`. Before rules are published, trustee lines are omitted.
+* `ui/rules-glance.ts` derives from the verified manifest only. `ui/user-text.ts` isolates authored strings (QV-13-REQ-082).
+* `flow/diagnostics.ts` is a field allowlist; add a field only with a canary test.
+* Unused voter catalog keys were removed to stay under the 200 KiB all-JavaScript budget (196.1 kB after this change).
+  New translations are unreviewed machine drafts and remain unoffered.
+
 ## ES2020 production syntax (2026-12-02)
 
 The application, sealing worker, shared/lazy chunks and standalone verifier now
@@ -548,3 +572,67 @@ The actual-server Node test covers those gaps, retained cursor replay, real outb
 The voter key view now admits one Create, Unlock, recovery display or encrypted-backup continuation at a time. Related controls disable and their regions expose `aria-busy` until the work finishes. Mode, password and file selection are captured before asynchronous use. Failure and cancelled cost confirmation restore the controls; existing generation and storage checks still reject stale results after navigation or confirmed clearing. Recovery display preserves the unlocked signer, and Hide also suppresses a pending redisplay. The organizer panel's existing busy state now disables and guards Freeze election during key work.
 
 This completes inventory web task 2 without changing KDF floors, encrypted files, installation or signer contracts, copy or locale review. Seventeen actual-UI cases and a five-step built-browser journey cover duplicate work, input changes, retry, clearing/navigation and the previously unlocked organizer. The runner retains all 16 earlier journeys and adds `key-single-flight`. Run with `QV_REQUIRE_BROWSER=1 node packages/web/e2e/key-single-flight.ts`; `QV_CHROMIUM` selects an installed executable. See [implementation, source bindings and acceptance](../../docs/reports/web-key-single-flight-20261127.md).
+
+## Device clock notice (QV-13-REQ-093)
+
+The only signed time the client uses is `sequenced_at` in a receipt that verified, bounded by
+when this device signed the ballot and when the answer arrived (`clockOffBy`). Checkpoints
+carry no time, and a witness cosignature time or an older record only bounds the present from
+below, so a quiet board is never read as a wrong clock. The offset moves the advisory closing
+notices; open or closed still comes from the log. A device that has not cast has no offset.
+
+## Verifier self-test (QV-10-REQ-014)
+
+`verifier.html` carries the verifier package's `canary-election` sample (the QV-34 §9.4 canary).
+"Run verifier self-test" passes only if exactly the sample's named checks fail, and lists them in
+its own region with no verdict heading. The app's `/verify` view does not offer it: the sample
+would cost about 12 kB of the app's script budget.
+
+## Display collation (QV-13-REQ-072)
+
+`displayOrder` sorts by the viewer's locale the lists that carry no authored order: an
+organization's elections, the winners sentence and the language menu. Ballot options, contests,
+trustees and result tables keep the manifest's order; anything signed or hashed stays byte order.
+
+## No choice made in advance (QV-10-REQ-024)
+
+Forms start with nothing chosen: how to set up a key, the organizer and election action, and the
+voting method are `required` and use the browser's own prompt if left unset.
+`test/no-preselection.test.ts` scans for new cases. One exception stays for the owner: the test
+ballot is posted by default (QV-ADR-P10-3) although REQ-024 bans pre-checked options.
+
+## Closing notices (QV-13-REQ-094)
+
+At most two announcements per election in a page session: polite in the last minute, assertive in
+the last 10 s. A ballot opened inside that window gets the one that then applies. The same
+sentence is shown on screen until the close. Delays past a browser's 32-bit timer are re-armed.
+Only the board decides `E-VOT-CLOSED`.
+
+## Trust declaration (QV-07-REQ-004, QV-02-REQ-004)
+
+Overview and rules pages state trustees, witness policy, revoting and eligibility from the signed
+manifest. Manifest v1 has no field for overlap or witness independence: both read "not stated".
+The coordinator keys are read as the stewards; a single key shows "Single point of failure" in
+every election page header and in the organizer preview. New wording is marked in COPY.md.
+
+## Residual risks in the open (QV-04-REQ-014, QV-19-REQ-038)
+
+The key and vote pages show, outside any disclosure: two keys may be one person (QV-04 §3.4),
+the delivered software or device may be hostile (`qv.key.residual`), and coercion is not
+prevented (`qv.privacy.nc3`). The vote page drops the block once a ballot is cast or tested.
+
+## The sealing worker has no integrity check (QV-19-REQ-020, open)
+
+Measured in Chromium 159 with a server that swaps the bytes: the worker still ran tampered code
+with a wrong `WorkerOptions.integrity`, a `modulepreload` (`as=worker` or plain) carrying the
+right hash, an import map `integrity` entry, and `require-sri-for`. A preload is a separate
+request (`Sec-Fetch-Dest: script`, the worker's is `worker`), so gating on it would not bind the
+bytes that run. A hash source in `worker-src` blocks the untouched worker too, and `blob:` is
+refused under `worker-src 'self'`. Nothing was changed; the choice is the owner's:
+
+- A: allow `blob:` in `worker-src` and the Trusted Types policy, fetch a self-contained worker,
+  check its SHA-384, start it from the blob. Holds; widens the CSP, and the self-contained worker
+  is 20 kB gzipped (the split entry is 135 B), far over the script budget's remaining 2 kB.
+- B: seal on the main thread from the pinned modules. Holds; the page freezes while sealing.
+- C: keep the gap, with hashed same-origin names, the release manifest and split origin
+  (a hostile operator is outside what SRI can stop either way).

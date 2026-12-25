@@ -295,15 +295,16 @@ test('known deviations are a ratchet: listed ones are reported, new ones fail, s
   assert.deepEqual(fixed.stale, known, 'an entry that matches nothing must be removed, not kept as a blanket waiver');
 });
 
-test('the shipped known-deviation list is small, specific and references a decision', () => {
+test('the shipped known-deviation list is exactly the reviewed entries, each with a reason', () => {
   const shipped = loadKnownDeviations(resolve(import.meta.dirname, '..'));
-  assert.ok(shipped.length <= 2, 'do not grow the list to silence findings');
-  for (const k of shipped) {
-    assert.match(k.rule, /^D\d-[A-Z]+$/);
-    assert.match(k.file, /^packages\/[a-z]+\//);
-    assert.match(k.ref, /^D-\d+$/);
-    assert.ok(k.reason.length > 20);
-  }
+  // Pinned exactly: do not grow the list to silence findings. A new entry has to change this test in review.
+  assert.deepEqual(shipped.map((k) => `${k.rule} ${k.file} ${k.specifier} ${k.ref}`), [
+    'D1-EDGE packages/protocol/src/logcheck.ts @quietvote/board D-97',
+    'D1-DECLARED packages/protocol/package.json @quietvote/board D-97',
+    'D3-RANDOM packages/web/src/bootstrap.ts getRandomValues QV-13-REQ-044',
+    'D7-ALLOWLIST packages/protocol/bench/tally-bench.ts @noble/curves/ed25519.js QV-01-REQ-002',
+  ]);
+  for (const k of shipped) assert.ok(k.reason.length > 20);
 });
 
 test('a malformed known-deviation file is an internal error (exit 2), never a pass', () => {
@@ -325,4 +326,56 @@ test('real tree: no new violations and no stale known deviation', () => {
   assert.deepEqual(report.unexpected, []);
   assert.deepEqual(report.stale_known_deviations, []);
   assert.equal(result.status, 0);
+});
+
+for (const pkg of ['crypto', 'protocol', 'board']) {
+  for (const [rule, what, code] of [
+    ['D3-CLOCK', 'Date.now', 'export const t = () => Date.now();'],
+    ['D3-CLOCK', 'Date.now', 'export const t = globalThis.Date.now;'],
+    ['D3-CLOCK', 'new Date()', 'export const t = () => new Date();'],
+    ['D3-CLOCK', 'new Date()', 'export const t = () => new Date;'],
+    ['D3-CLOCK', 'Date()', 'export const t = () => Date();'],
+    ['D3-CLOCK', 'performance.now', 'export const t = () => performance.now();'],
+    ['D3-RANDOM', 'Math.random', 'export const r = () => Math.random();'],
+    ['D3-RANDOM', 'getRandomValues', 'export const r = (b: Uint8Array) => globalThis.crypto.getRandomValues(b);'],
+    ['D3-PROCESS', 'process', 'export const e = process.env;'],
+    ['D3-PROCESS', 'process', 'export const e = globalThis.process;'],
+    ['D3-PROCESS', 'process', "export const e = typeof process !== 'undefined';"],
+  ]) {
+    test(`purity: ${pkg} rejects ${code}`, () => {
+      const result = run(makeRepo({ files: { [`packages/${pkg}/src/impure.ts`]: code + '\n' } }), '--json');
+      assert.equal(result.code, 1, result.stderr);
+      assert.deepEqual(violations(result).map((v) => [v.rule, v.specifier, v.line]), [[rule, what, 1]]);
+    });
+  }
+  test(`purity: ${pkg} rejects node: imports`, () => {
+    const result = run(makeRepo({ files: { [`packages/${pkg}/src/impure.ts`]: "import { join } from 'node:path';\n" } }), '--json');
+    assert.deepEqual(violations(result).map((v) => v.rule), ['D2-BUILTIN']);
+  });
+}
+
+test('purity: comments, strings, parsed dates, unrelated members and injected clocks are not findings', () => {
+  const result = run(makeRepo({ files: { 'packages/protocol/src/ok.ts': [
+    '// Date.now() Math.random() process.env',
+    "export const s = 'Date.now() getRandomValues';",
+    'export const d = (v: string) => new Date(v);',
+    'export const n = (clock: { now(): number }, job: { process: () => void }) => { job.process(); return clock.now(); };',
+  ].join('\n') } }));
+  assert.equal(result.code, 0, result.stderr);
+});
+
+test('randomness: only the CSPRNG wrapper may call getRandomValues; clocks stay allowed outside pure packages', () => {
+  const call = 'export const r = (b: Uint8Array) => crypto.getRandomValues(b);\n';
+  assert.equal(run(makeRepo({ files: { 'packages/crypto/src/rng.ts': call, 'packages/server/src/t.ts': 'export const t = Date.now();\n' } })).code, 0);
+  for (const path of ['packages/web/src/rng.ts', 'packages/server/src/rng.ts', 'packages/crypto/src/other.ts']) {
+    const result = run(makeRepo({ files: { [path]: call } }), '--json');
+    assert.deepEqual(violations(result).map((v) => [v.rule, v.file]), [['D3-RANDOM', path]]);
+  }
+});
+
+test('bench/ may not import @noble outside crypto', () => {
+  const code = "const m = await import('@noble/curves/ed25519.js');\n";
+  const result = run(makeRepo({ files: { 'packages/protocol/bench/b.ts': code } }), '--json');
+  assert.deepEqual(violations(result).map((v) => [v.rule, v.file]), [['D7-ALLOWLIST', 'packages/protocol/bench/b.ts']]);
+  assert.equal(run(makeRepo({ files: { 'packages/crypto/bench/b.ts': code } })).code, 0);
 });

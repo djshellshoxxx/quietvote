@@ -4,12 +4,14 @@ import type { ControlDb } from './controldb.ts';
 import type { ElectionDb, EventRow } from './electiondb.ts';
 import type { Logger } from './logger.ts';
 import type { FailureCounter, RateLimiter } from './ratelimit.ts';
+import type { VerifyPool } from './verify-pool.ts';
+import type { Secret } from './secret.ts';
 
 /** Shared process-wide services handed to every component. */
 export interface Env {
   cfg: ServerConfig;
   control: ControlDb;
-  kek: Buffer;
+  kek: Secret<Buffer>;
   limiter: RateLimiter;
   exportLimiter: RateLimiter;
   failures: FailureCounter;
@@ -17,6 +19,8 @@ export interface Env {
   /** Counters exposed for tests (e.g. QV-29-REQ-001: no proof verification before cheap checks pass). */
   stats: { proofVerifications: number; requests: number; appended: number; importVerifications: number };
   inflight: { n: number };
+  /** Off-thread ballot verification; absent means verify inline. */
+  verifier?: VerifyPool;
   nowMs(): number;
   nowSec(): number;
   witnessPolicy(quorum: number): WitnessPolicy;

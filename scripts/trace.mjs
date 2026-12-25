@@ -11,24 +11,32 @@
 //      item's parenthesis (M/S/C or Must/Should/Could).
 //   2. `@verifies QV-NN-REQ-nnn ...` annotations in source and test files.
 //   3. Hand-maintained links in trace/links.json (QV-24 section 5: JSON form of links.yaml):
-//      { "schema": "qv-trace-links/1", "requirements": { "<id>": { "status", "impl", "tests", "note" } } }
+//      { "schema": "qv-trace-links/1", "requirements": { "<id>": { "status", "impl", "tests", "note", "reviewedHash" } } }
+//
+// QV-24-REQ-008: `reviewedHash` is a hash of the requirement's text, acceptance criteria and priority as they were when
+// someone last confirmed the links. --check fails when a requirement that has tests no longer matches it (the tests are
+// "review-needed"). After re-reading them, record the new hash with --reviewed. The tool cannot tell whether anyone did.
 //
 // What "covered" means here: status `implemented_tested` AND at least one linked or annotated
 // test file that exists in the tree. It is a link check, not proof the test is sufficient.
 // The statuses in trace/links.json come from an AI-assisted sweep, not an independent audit.
 //
 // Usage: node scripts/trace.mjs [--root <dir>] [--links <file>] [--json] [--write] [--check] [--release-gate]
+//        node scripts/trace.mjs [--root <dir>] [--links <file>] --reviewed <id>...
 //   (default)        print a per-spec summary table
 //   --json           print the full matrix as JSON
 //   --write          write trace/matrix.json, trace/summary.md and trace/gaps.md under the root
 //   --check          exit 1 on structural errors: duplicate definitions, unknown IDs, dangling paths, bad status
+//   --reviewed       record the current requirement text of the named IDs as reviewed, in trace/links.json
 //   --release-gate   additionally exit 1 if an in-scope Must requirement is not covered
 // Exit codes: 0 = ok, 1 = findings for the selected gate, 2 = usage or read/parse error.
 // Node built-ins only; no dependencies; runs offline.
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMain } from './lib/is-main.mjs';
 
 export const REQ_ID = /QV-(\d{2})-REQ-(\d{3})/g;
 const REQ_ID_EXACT = /^QV-(\d{2})-REQ-(\d{3})$/;
@@ -90,7 +98,7 @@ export function parseSpec(text, file) {
       // List form used by some specs: "- QV-13-REQ-020 (M): requirement text".
       const item = LIST_DEFINITION.exec(line);
       if (item && item[2] === specNo) {
-        out.push({ id: item[1], spec: `QV-${specNo}`, file: `docs/${file}`, line: i + 1, priority: normalizePriority(item[3]), text: item[4].slice(0, 240) });
+        out.push({ id: item[1], spec: `QV-${specNo}`, file: `docs/${file}`, line: i + 1, priority: normalizePriority(item[3]), text: item[4].slice(0, 240), hash: textHash([listItem(lines, i)]) });
       }
       continue;
     }
@@ -108,9 +116,24 @@ export function parseSpec(text, file) {
       line: i + 1,
       priority: priIdx >= 0 ? normalizePriority(cells[priIdx]) : 'unknown',
       text: (cells[1] ?? '').slice(0, 240),
+      // Every cell after the ID: the text, priority, acceptance criteria and verification columns.
+      hash: textHash(cells.slice(1)),
     });
   }
   return out;
+}
+
+/** Spacing and HTML comments (lint markers) are not part of a requirement; anything else that changes is. */
+function textHash(parts) {
+  const text = parts.map((p) => p.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ').trim()).filter((p) => p !== '');
+  return createHash('sha256').update(JSON.stringify(text)).digest('hex').slice(0, 16);
+}
+
+/** A list definition and the indented lines that continue it. */
+function listItem(lines, at) {
+  const out = [lines[at]];
+  for (let i = at + 1; i < lines.length && /^\s+\S/.test(lines[i]) && !LIST_DEFINITION.test(lines[i]); i++) out.push(lines[i]);
+  return out.join(' ');
 }
 
 function walk(dir, out) {
@@ -232,7 +255,14 @@ export function buildMatrix(root, linksPath) {
     }
     const covered = status === 'implemented_tested' && tests.size > 0;
     if (status === 'implemented_tested' && tests.size === 0) errors.push(`${def.id}: status implemented_tested without any existing test path`);
+    const reviewed = link?.reviewedHash;
+    const stale = reviewed === undefined ? tests.size > 0 : reviewed !== def.hash;
+    if (stale) {
+      errors.push(`${def.id}: review-needed: ${reviewed === undefined ? 'no reviewedHash is recorded' : `the requirement changed (${def.file}:${def.line})`}; `
+        + `re-read ${tests.size > 0 ? [...tests].sort().join(', ') : 'its status'}, then node scripts/trace.mjs --reviewed ${def.id}`);
+    }
     rows.push({
+      ...(stale ? { review_needed: true } : {}),
       id: def.id,
       spec: def.spec,
       file: def.file,
@@ -247,6 +277,22 @@ export function buildMatrix(root, linksPath) {
     });
   }
   return { rows, errors, links_method: typeof links.method === 'string' ? links.method : '' };
+}
+
+/** Record the current text of the named requirements as reviewed. Nothing is written if any ID cannot be recorded. */
+function recordReviewed(root, linksPath, ids) {
+  const current = new Map();
+  for (const f of readdirSync(join(root, 'docs')).filter((n) => /^\d{2}-.*\.md$/.test(n) && !RETAINED_DRAFTS.has(n))) {
+    for (const r of parseSpec(readFileSync(join(root, 'docs', f), 'utf8'), f)) current.set(r.id, r.hash);
+  }
+  const links = JSON.parse(readFileSync(linksPath, 'utf8'));
+  const refused = ids.filter((id) => !current.has(id) || !Object.hasOwn(links.requirements, id));
+  if (ids.length === 0 || refused.length > 0) {
+    return { exitCode: 2, stdout: '', stderr: `trace: --reviewed needs IDs that have a definition and a trace link${refused.length ? `: ${refused.join(', ')}` : ''}\n` };
+  }
+  for (const id of ids) links.requirements[id].reviewedHash = current.get(id);
+  writeFileSync(linksPath, `${JSON.stringify(links, null, 1)}\n`);
+  return { exitCode: 0, stdout: `trace: recorded ${ids.length} requirement(s) as reviewed\n`, stderr: '' };
 }
 
 export function summarize(rows) {
@@ -346,15 +392,26 @@ export function runCli(argv) {
   let root = join(dirname(fileURLToPath(import.meta.url)), '..');
   let linksPath;
   const flags = new Set();
+  let reviewed;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--root' && i + 1 < argv.length) root = resolve(argv[++i]);
     else if (a === '--links' && i + 1 < argv.length) linksPath = resolve(argv[++i]);
     else if (['--json', '--write', '--check', '--release-gate'].includes(a)) flags.add(a);
-    else if (a === '--help') return { exitCode: 0, stdout: 'Usage: node scripts/trace.mjs [--root <dir>] [--links <file>] [--json] [--write] [--check] [--release-gate]\n', stderr: '' };
+    else if (a === '--reviewed') reviewed = [];
+    else if (reviewed && REQ_ID_EXACT.test(a)) reviewed.push(a);
+    else if (a === '--help') return { exitCode: 0, stdout: 'Usage: node scripts/trace.mjs [--root <dir>] [--links <file>] [--json] [--write] [--check] [--release-gate] [--reviewed <id>...]\n', stderr: '' };
     else return { exitCode: 2, stdout: '', stderr: `trace: unknown or incomplete argument: ${a}\n` };
   }
   linksPath ??= join(root, 'trace', 'links.json');
+  if (reviewed) {
+    if (flags.size > 0) return { exitCode: 2, stdout: '', stderr: 'trace: --reviewed takes IDs only\n' };
+    try {
+      return recordReviewed(root, linksPath, reviewed);
+    } catch (e) {
+      return { exitCode: 2, stdout: '', stderr: `trace: ${e.message}\n` };
+    }
+  }
   let matrix;
   try {
     matrix = buildMatrix(root, linksPath);
@@ -392,7 +449,7 @@ export function runCli(argv) {
   return { exitCode, stdout, stderr };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain(import.meta.url)) {
   const { exitCode, stdout, stderr } = runCli(process.argv.slice(2));
   process.stdout.write(stdout);
   process.stderr.write(stderr);

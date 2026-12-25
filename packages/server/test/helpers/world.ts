@@ -209,6 +209,9 @@ export class World {
     return this.multi(this.mh, { proto: PROTO_ID, type: 'control', action, control_seq: this.controlSeq + 1, ...(reason ? { reason } : {}) } as { type: string });
   }
 
+  /** The dealers' secrets from the last ceremony, so secrecy tests can look for them. */
+  readonly dealerSecrets = new Map<number, DealerSecret>();
+
   // ---- setup stages
   async setupOrgAndElection(): Promise<void> {
     const o = this.owner;
@@ -281,7 +284,7 @@ export class World {
     const { n, t } = this.o;
     const c0 = this.coord[0]!;
     await this.ok('ceremony_start', c0, this.marker('dkg-open', this.mh));
-    const secrets = new Map<number, DealerSecret>();
+    const secrets = this.dealerSecrets;
     const deals = new Map<number, ReturnType<typeof dkgDeal>>();
     for (let i = 1; i <= n; i++) {
       const d = dkgDeal(this.mh, i, t, this.rng);

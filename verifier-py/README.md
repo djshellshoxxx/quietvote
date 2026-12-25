@@ -89,7 +89,8 @@ rows. The convenience copy in `election.json` can omit derived records.
 Every available board record still reaches verification. Missing bodies and
 redaction records remain in the supplied evidence. Use `--observed`,
 `--receipts`, `--witnesses` and `--extra-author-key` as for a JSON bundle.
-The archive supplies its own board. Obtain any trusted supplemental keys
+Any refusal of the archive's content is `E_ARCHIVE` (exit 2), with the decoder's
+code in the detail. The archive supplies its own board. Obtain any trusted supplemental keys
 independently. The archive reader treats key metadata as public input.
 
 The supported transport is a regular file up to 64 MiB, with at most 10,000
@@ -130,21 +131,25 @@ form above: it runs `qv_verifier/__main__.py`, which puts the package's parent d
 ```
 
 There is one flushed JSON response per input line; diagnostics use stderr. The
-handshake identifies the implementation and version but advertises `profiles: []`:
-transport support is not a claim that all operations in a P0/P1 profile exist.
-All operations in `qv_verifier.ops.OPS`, plus `verify.election` and
-`log.verify_election`, use the independent Python implementation. Unknown operations
+handshake advertises the QV-34 profiles the in-repository runner passes for that
+session: `P0`-`P3` with `--content-only`, none without it (the election corpus has
+no board log), and `P0`, `P3` on platforms without safe file reads. A profile
+claim means agreement with the candidate vectors, nothing more.
+All operations in `qv_verifier.ops.OPS`, plus `verify.election`, `verify.mutation`
+and `log.verify_election`, use the independent Python implementation. Unknown operations
 return `ERR_UNSUPPORTED_OP` with the request ID. Known protocol rejections retain
 their `E_*` code; malformed transport/envelopes return `E_PARSE`/`E_SCHEMA`.
 
 `verify.election` reads exactly `{path}` and returns the report's verdict, exact
 check map, counts, context prefix and available results in `output`; the complete
-report is in informational `details`. A fatal report returns `ok:false`, its first
+report is in informational `details`. `verify.mutation` reads `{path}` and verifies
+the file's `bundle` member the same way. A fatal report returns `ok:false`, its first
 emitted code, `failed_checks`, and `details`. `log.verify_election` uses the corpus's
 `{bundle:{path},board:{path,replace?},receipts?,observed?,witnesses?,extraAuthorKeys?}`
-input; positive output is exactly `{verdict,checks}`. Any emitted log finding uses
-`ok:false` and its first code; `details` retains **all** codes and the independent
-verdict, including nonfatal receipt findings. No expected-output file is consulted.
+input; positive output is exactly `{verdict,checks}`. A fatal verdict or a failed
+receipt claim (even with verdict PASS) uses `ok:false`; other nonfatal findings,
+such as ignored unknown records, do not. `details` retains **all** codes and the
+independent verdict. No expected-output file is consulted.
 
 `ok:true` means the operation completed; inspect `output.verdict`, which can still
 be `INCOMPLETE`. Default election verification requires log evidence. To compare
@@ -202,6 +207,26 @@ scope and validation. Full V13 control effects and the future signed `control_se
 are separate work. Also not implemented: trustee-decryption spoil mode
 (§5.13.4), the ristretto255 one-way map / hash-to-group, scale vectors, and anything
 from Phase 2 or 3. The QV-34 §10.2 stdin/stdout adapter is implemented above.
+
+### Programmatic entry
+
+Still experimental and unaudited; not for real elections.
+
+```python
+from qv_verifier.api import capabilities, verify_path
+from qv_verifier.receiptchain import verify_receipt_chain
+
+report = verify_path('election.qvb')            # or a JSON bundle with board='board.json'
+report['verdict']                               # 'PASS', 'FAIL' or 'INCOMPLETE'
+capabilities()                                  # operations and named unsupported features
+verify_receipt_chain(manifest_body, receipt, latest_note, consistency, header=own_header, voter=pk_hex)
+```
+
+`capabilities` is also a CLI command. `verify_receipt_chain` (QV-05 §4.3, QV-18 §7)
+checks one voter's receipt promise, inclusion, own header, consistency to a later
+log-signed head and the manifest witness quorum on that head. It returns
+`{seq, size, witnessed}` or raises `QVError`. The manifest body must already be
+checked against the out-of-band hash. It is not an election verdict.
 
 ## Experimental signed governance history
 

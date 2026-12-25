@@ -113,7 +113,9 @@ export class RequestError extends FailError {
 
 async function requestBytes(p: Parsed, io: Io, method: string, path: string, bytes: Uint8Array, signed: boolean | ManagementKey, responseLimit: number, beforeSend?: () => void | Promise<void>): Promise<HttpReply> {
   const base = serverUrl(p), timeout = timeoutMs(p);
-  const headers: Record<string, string> = { accept: 'application/json' };
+  // One connection per request. Key unlocking and private-file work can block this process for longer than a server keeps
+  // an idle connection; a request that then reuses it fails, and for a mutation the outcome would be unknown.
+  const headers: Record<string, string> = { accept: 'application/json', connection: 'close' };
   if (bytes.length) headers['content-type'] = 'application/json';
   if (p.has('read-key-file')) {
     const key = new TextDecoder().decode(await readPrivateFile(needFlag(p, 'read-key-file'), 128)).trim();
@@ -385,6 +387,7 @@ export async function cmdOnlineReceiptCheck(argv: string[], io: Io): Promise<num
     report = consistency.value;
   }
   printJson(io, report);
+  if (report.status === 'promise_broken') return EXIT.fail;
   return report.verification.inclusion === 'VERIFIED' ? EXIT.ok : EXIT.incomplete;
 }
 export async function cmdOnlineElectionExport(argv: string[], io: Io): Promise<number> {

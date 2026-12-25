@@ -29,6 +29,8 @@ export class FakeBoard {
   readonly logKey: Ed25519Keypair;
   readonly noteBySize = new Map<number, string>();
   closed = false;
+  /** The board's signed time in receipts. Fixed unless a test sets it. */
+  sequencedAt: () => number = () => 1_790_000_000;
   /** Faults consumed one per POST /log/entries. */
   faults: Fault[] = [];
   /** If true, appends return `sequenced` (promise only) and checkpoints are issued on demand. */
@@ -221,7 +223,7 @@ export class FakeBoard {
   }
 
   private receipt(e: StoredEntry, status: number, fault: Fault | undefined): Response {
-    const r = signPromise(this.logKey.secretKey, this.origin, e.seq, e.leaf, 1_790_000_000);
+    const r = signPromise(this.logKey.secretKey, this.origin, e.seq, e.leaf, this.sequencedAt());
     const view: Record<string, unknown> = {
       origin: this.origin, seq: e.seq, leaf_hash: b64uEncode(e.leaf), promise: { sequenced_at: r.sequencedAt, checkpoint_deadline: r.checkpointDeadline },
       promise_sig: b64uEncode(r.promiseSig),

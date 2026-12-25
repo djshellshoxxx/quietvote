@@ -1,0 +1,1999 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "QuietVote server API (experimental, unaudited)",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/.well-known/quietvote/privacy": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/backups": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1024,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/elections": {
+      "get": {
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/elections/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1024,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/elections/{id}/quarantine/clear": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 2048,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/elections/{id}/self-audit": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/status": {
+      "get": {
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1024,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/ceremony": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/ceremony/inbox/{j}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "j",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,2}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/draft": {
+      "put": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 262144,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/events": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/export.json": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "X",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/export.qvb": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "X",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/exports": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "X",
+        "x-max-body-bytes": 1024,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/exports/{export}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "export",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/exports/{export}/acknowledge": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "export",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1024,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/exports/{export}/deletion-notice": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "export",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1024,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/exports/{export}/download": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "export",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/invites": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 262144,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/invites/{invite}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "invite",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/checkpoint": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/checkpoints": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/cosignatures": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "G",
+        "x-max-body-bytes": 16384,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/entries": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "W",
+        "x-max-body-bytes": 1153434,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/entries/{seq}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "seq",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,12}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/entries/by-leaf/{leaf}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "leaf",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/evidence": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/proof/consistency": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "P",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/proof/inclusion": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "P",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/log/witnesses": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/manifest": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/pinned-roll": {
+      "put": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1153434,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/registration-migration": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/registrations": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "A",
+        "x-max-body-bytes": 4096,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/roll": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/spoil-shares": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "W",
+        "x-max-body-bytes": 1048576,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/state": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/tally": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/tally/draft": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/trustees": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/voters/{kid}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "kid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,64}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/elections/{id}/voters/{kid}/ballots": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "kid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,64}$"
+            }
+          }
+        ],
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/gossip/checkpoints": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "G",
+        "x-max-body-bytes": 16384,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/imports": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/x-tar": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "X",
+        "x-max-body-bytes": 67108864,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instance": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/instance/release": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "self",
+        "x-rate-class": "A",
+        "x-max-body-bytes": 4096,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{org}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{org}/elections": {
+      "get": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 1153434,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{org}/keys": {
+      "get": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 4096,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{org}/keys/{keyid}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          },
+          {
+            "name": "keyid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,64}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{org}/webhooks": {
+      "get": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      },
+      "post": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "x-max-body-bytes": 4096,
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{org}/webhooks/{wh}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "org",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          },
+          {
+            "name": "wh",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-7]{26}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "signedRequest": []
+          }
+        ],
+        "x-auth": "sig",
+        "x-rate-class": "M",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/health/integrity": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/healthz": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "security": [],
+        "x-auth": "none",
+        "x-rate-class": "R",
+        "responses": {
+          "default": {
+            "description": "Errors are RFC 9457 problem documents.",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "signedRequest": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Ed25519 signed request (QV-09)."
+      }
+    }
+  }
+}

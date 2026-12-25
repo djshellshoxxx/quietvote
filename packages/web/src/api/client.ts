@@ -10,7 +10,7 @@ import { boundedPinnedRollBody, checkedPinnedRoll } from './pinned-roll.ts';
 import { boundedReceiptBundleText } from './receipt-bundle.ts';
 import type {
   AppendResult, ConsistencyProofView, ElectionState, ElectionSummary, EntryPage, EntryView, InclusionProofView,
-  Instance, InviteResult, PinnedRollResult, RegistrationBody, RegistrationResult, RollPage, SpoilShareIndex, SpoilShareList, SpoilSharePosted, VoterStatus,
+  Instance, InviteList, InviteResult, OrganizationElections, OrganizationView, PinnedRollResult, RegistrationBody, RegistrationResult, RollPage, SpoilShareIndex, SpoilShareList, SpoilSharePosted, VoterStatus,
 } from './types.ts';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -128,7 +128,7 @@ export class ApiClient {
     let treeSize = 0;
     for (let i = 0; next !== null && i < maxPages; i++) {
       const page: EntryPage = await this.entries(id, { from: next });
-      out.push(...page.entries);
+      for (const e of page.entries) out.push(e);
       treeSize = page.tree_size;
       if (page.next_from !== null && page.next_from <= next) throw new ApiError({ status: 200, code: BAD_RESPONSE, message: 'pagination did not advance' });
       next = page.next_from;
@@ -268,6 +268,20 @@ export class ApiClient {
   /** Returns codes once. An idempotent replay answers `code_withheld: true` and no `code`; the first response must be kept. */
   async createInvites(id: string, count: number, idempotencyKey: string): Promise<InviteResult> {
     return this.json(await this.req('POST', `${API}/elections/${enc(id)}/invites`, { body: { count }, signed: true, headers: { 'Idempotency-Key': idempotencyKey } }));
+  }
+  /** Signed reads for the organizer console. Labels and contacts are never requested. */
+  async listInvites(id: string, cursor?: string): Promise<InviteList> {
+    return this.json(await this.req('GET', `${API}/elections/${enc(id)}/invites`, { query: { cursor, limit: 500 }, signed: true }));
+  }
+  /** Idempotent; only unused invitations change state. */
+  async revokeInvite(id: string, inviteId: string): Promise<void> {
+    await this.req('DELETE', `${API}/elections/${enc(id)}/invites/${enc(inviteId)}`, { signed: true });
+  }
+  async organization(orgId: string): Promise<OrganizationView> {
+    return this.json(await this.req('GET', `${API}/orgs/${enc(orgId)}`, { signed: true }));
+  }
+  async organizationElections(orgId: string, cursor?: string): Promise<OrganizationElections> {
+    return this.json(await this.req('GET', `${API}/orgs/${enc(orgId)}/elections`, { query: { cursor, limit: 100 }, signed: true }));
   }
 }
 

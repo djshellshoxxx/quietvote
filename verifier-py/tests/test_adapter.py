@@ -6,6 +6,7 @@ import json
 import os
 import queue
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +28,35 @@ def line(value):
 
 def request(ident='hash', op='hash.sha256', inp=None):
     return {'id': ident, 'op': op, 'input': {'msg_hex': '616263'} if inp is None else inp}
+
+
+class ClaimedProfileTests(unittest.TestCase):
+    """The handshake may claim exactly the profiles the QV-34 runner passes."""
+
+    @unittest.skipUnless(shutil.which('node'), 'the QV-34 runner needs node')
+    def test_claimed_profiles_equal_the_profiles_the_runner_passes(self):
+        for options in (['--content-only'], []):
+            command = [sys.executable, '-I', '-B', str(CLI), 'adapter', '--tree', str(TREE), *options]
+            hello = subprocess.run(command, input=line(HELLO), capture_output=True, timeout=40)
+            claimed = json.loads(hello.stdout.splitlines()[0])['profiles']
+            with tempfile.TemporaryDirectory() as directory:
+                def report(profile):
+                    out = Path(directory) / f'{profile}.json'
+                    run = subprocess.run(
+                        ['node', str(ROOT / 'scripts/conformance/run.mjs'), '--tree', str(TREE), '--profile', profile,
+                         '--out', str(out), '--', *command], capture_output=True, timeout=600)
+                    self.assertIn(run.returncode, (0, 1), run.stderr)
+                    return json.loads(out.read_text())
+
+                first = report('P2')
+                results = first['results']
+                if results['failed']:  # A failure anywhere fails every profile.
+                    passed = []
+                elif not results['not_implemented']:
+                    passed = ['P0', 'P1', 'P2', 'P3']
+                else:
+                    passed = [p for p in ('P0', 'P1', 'P2', 'P3') if report(p)['profile_passed']]
+            self.assertEqual(claimed, passed, options)
 
 
 class AdapterTests(unittest.TestCase):
@@ -177,6 +207,39 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(responses[1]['output'], valid['expect']['output'])
         self.assertFalse(responses[2]['ok'])
         self.assertEqual(responses[2]['details']['verdict'], 'FAIL')
+
+    def test_notice_vectors_are_accepted_despite_ignored_log_noise(self):
+        vectors = json.loads((TREE / 'elections/log-layer-4v/vectors.json').read_text())['vectors']
+        chosen = [v for v in vectors if v['id'] in ('notice-waiver-reported', 'notice-extension-reported')]
+        self.assertEqual(len(chosen), 2)
+        result, responses = self.execute([line(HELLO), *[
+            line(request(v['id'], 'log.verify_election', v['input'])) for v in chosen]], content_only=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for vector, got in zip(chosen, responses[1:]):
+            self.assertTrue(got['ok'], got)
+            self.assertEqual(got['output'], vector['expect']['output'])
+            self.assertIn('E_VERSION', got['details']['codes'])  # still reported
+
+    def test_nonfatal_receipt_findings_still_reject_the_log_operation(self):
+        vectors = json.loads((TREE / 'elections/log-layer-4v/vectors.json').read_text())['vectors']
+        vector = next(v for v in vectors if v['id'] == 'receipt-malformed')
+        _, responses = self.execute([line(HELLO), line(request('r', 'log.verify_election', vector['input']))],
+                                    content_only=True)
+        self.assertEqual((responses[1]['ok'], responses[1]['error']), (False, 'E_LOG_RECEIPT'))
+        self.assertEqual(responses[1]['details']['verdict'], 'PASS')
+
+    def test_mutation_files_are_verified_through_their_bundle(self):
+        path = 'mutations/aggregate-altered.json'
+        expect = json.loads((TREE / path).read_text())['expect']
+        _, responses = self.execute([line(HELLO), line(request('m', 'verify.mutation', {'path': path})),
+                                     line(request('extra', 'verify.mutation', {'path': path, 'replace': {}})),
+                                     line(request('escape', 'verify.mutation', {'path': '../v1/' + path})),
+                                     line(request('nobundle', 'verify.mutation',
+                                                  {'path': 'elections/tiny-yesno-3v/expected-report.json'}))],
+                                    content_only=True)
+        self.assertEqual((responses[1]['ok'], responses[1]['error']), (False, expect['codes'][0]))
+        self.assertEqual(responses[1]['failed_checks'], expect['failed_checks'])
+        self.assertEqual([r['error'] for r in responses[2:]], ['E_SCHEMA'] * 3)
 
     @unittest.skipUnless(os.open in os.supports_dir_fd and hasattr(os, 'O_NOFOLLOW'), 'safe POSIX file reader')
     def test_file_references_reject_escape_symlinks_and_special_files(self):

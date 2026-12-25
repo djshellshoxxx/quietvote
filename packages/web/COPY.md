@@ -9,7 +9,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.shell.skip`: Skip to main content
 - `qv.shell.nav`: Main
 - `qv.shell.language`: Language
-- `qv.shell.privacyLink`: Privacy and limits
 - `qv.shell.helpLink`: Help and accessibility
 - `qv.shell.electionId`: Election ID
 - `qv.shell.copy`: Copy
@@ -74,7 +73,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.election.rulesAck`: I have read these rules and privacy limits
 - `qv.election.rulesAckHint`: Optional. This note stays on this device.
 - `qv.election.notFound`: We could not find this election on this server.
-- `qv.election.langNotice`: This election is written in {languages}.
 - `qv.election.warning.title`: Election warnings
 - `qv.election.warning.noThreshold`: The trustee threshold is 1, so there is no threshold protection.
 - `qv.election.warning.secrecy`: The trustee threshold is below a majority of trustees.
@@ -101,6 +99,8 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.privacy.review` **[normative]**: This system has {status, select, reviewed {been independently reviewed by {reviewer} on {date}} other {not yet been independently reviewed}}.
 - `qv.privacy.why` **[normative]**: Why can't I just trust this?
 - `qv.privacy.whyBody` **[normative]**: This page is delivered by a server. A dishonest server could send you software that behaves differently. That is why the count can be checked by free software you run yourself, why you can test your ballot before casting it, and why you can compare this page with the official release.
+- `qv.privacy.claimed.head` **[normative]**: What this protects
+- `qv.privacy.g4.one` **[normative]**: This election allows one ballot. Once it is recorded, you cannot change your vote.
 
 ## Voting key (step 2)
 
@@ -115,19 +115,16 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.chooseFile`: Key file
 - `qv.key.passphrase`: Passphrase
 - `qv.key.passphraseHint`: At least 12 characters, or 6 words from the word list. Pasting and password managers work.
-- `qv.key.passphraseNew`: Choose a passphrase
 - `qv.key.show`: Show passphrase
 - `qv.key.generate`: Generate 7 words for me
 - `qv.key.generated`: Write these words down. They are your passphrase: {words}
 - `qv.key.pp.tooShort`: Use at least 12 characters, or 6 words from the word list.
 - `qv.key.pp.commonPattern`: That is easy to guess. Add more characters or use generated words.
 - `qv.key.pp.repetitive`: That repeats too much. Use more different characters or words.
-- `qv.key.pp.strength`: Estimated strength: about {bits} bits.
 - `qv.key.create`: Create key
 - `qv.key.unlock`: Unlock key
 - `qv.key.working`: Working. Your passphrase is being turned into a lock. This can take a few seconds.
 - `qv.key.fingerprint`: Key fingerprint: {words}
-- `qv.key.fingerprintHelp`: Compare these words with the voter list after it is published.
 - `qv.key.download`: Download key file
 - `qv.key.backupCheckTitle`: Confirm your key backup
 - `qv.key.backupCheckHint`: Open the key file you saved. Enter its passphrase to check that it restores this voting key.
@@ -144,14 +141,11 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.key.recoveryHead`: Recovery code
 - `qv.key.recoveryHelp`: Write this code on paper. It is shown once. Anyone who has it can vote as you.
 - `qv.key.recoveryHide`: I have written it down
-- `qv.key.saved`: Backup saved
-- `qv.key.mustBackup`: Save a key file or write down the recovery code before you vote.
 - `qv.key.persistDenied`: This browser may delete your key without warning. Download the key file and keep it safe.
 - `qv.key.floorWarn`: This device is short on memory, so the key lock is weaker than usual. Use a longer passphrase.
 - `qv.key.locked`: Your key is locked.
 - `qv.key.lockWarn`: Your key will lock in {seconds, plural, one {# second} other {# seconds}} because of inactivity.
 - `qv.key.stayUnlocked`: Stay unlocked
-- `qv.key.lockNow`: Lock key now
 - `qv.key.enrollmentUnavailable`: This election needs an updated invitation. Contact its organizer.
 - `qv.key.registered`: Your key is registered. The organizer will add it to the voter list.
 - `qv.key.onRoll`: You are on the voter list.
@@ -175,12 +169,9 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.chooseOne`: Choose one
 - `qv.ballot.chooseUpTo`: Choose up to {k, plural, one {# option} other {# options}}
 - `qv.ballot.chooseAny`: Choose any number of options
-- `qv.ballot.blank`: Abstain / blank
-- `qv.ballot.blankRule`: A blank ballot counts toward quorum only if the rules say so.
 - `qv.ballot.counter`: {selected} of {max} selected
 - `qv.ballot.undervote`: You've selected fewer than the maximum. That is allowed.
 - `qv.ballot.review`: Review my choices
-- `qv.ballot.backRules`: Back to rules
 - `qv.ballot.reviewTitle`: Review your choices
 - `qv.ballot.reviewPrivate`: Your choices (only you can see this screen) are not kept in your receipt. They are held only while this page is open.
 - `qv.ballot.change`: Change choice for {contest}
@@ -204,8 +195,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.ballot.casting`: Sending your ballot…
 - `qv.ballot.newSeal`: Seal a new ballot
 - `qv.ballot.newCodeDifferent`: The new code is different. That's expected.
-- `qv.ballot.firstTimeAudit`: Your device cannot prove it sealed the right choices unless you test a ballot. Testing is optional and takes a minute.
-- `qv.ballot.nothingYet`: Nothing has been sent to the server.
 - `qv.ballot.readSlowly`: Read the code aloud slowly
 - `qv.ballot.revoteNote`: You can vote again before the vote closes. Only your newest ballot counts.
 - `qv.ballot.oneBallot`: This election allows one ballot per person.
@@ -228,7 +217,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.audit.publishReveal` **[normative]**: Also publish what this test ballot contained. Everyone will then see these choices.
 - `qv.audit.ok` **[normative]**: This test ballot matched what you picked. That is good, but it only tells you about this one test. Testing more than once makes tampering less likely to go unnoticed.
 - `qv.audit.mismatch` **[normative]**: Something does not match. Do not cast. Save the evidence below and tell your organizer and an independent observer. Use a different device if you can.
-- `qv.audit.sealedAs`: What your device sealed
 - `qv.audit.contest`: Contest
 - `qv.audit.choice`: Chosen
 - `qv.audit.autoChecks`: Automatic checks on this page
@@ -242,11 +230,9 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.audit.secondDevice`: Check on a second device
 - `qv.audit.secondDeviceHelp`: Open the checker on another device. Load this file or link. It rebuilds your vote and compares it.
 - `qv.audit.download`: Download audit file
-- `qv.audit.link`: Audit link
 - `qv.audit.posted`: The test ballot was posted to the public record.
 - `qv.audit.notPosted`: The test ballot was not posted.
 - `qv.audit.postOpt`: Post the test ballot to the public record
-- `qv.audit.evidence`: Save evidence
 
 ## Receipt
 
@@ -256,7 +242,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.shared` **[normative]**: Anyone who sees this receipt can tell that you voted.
 - `qv.receipt.logged`: Logged {time}, entry #{seq}
 - `qv.receipt.save`: Save receipt file
-- `qv.receipt.print`: Print
 - `qv.receipt.checkNow`: Check inclusion now
 - `qv.receipt.clearDevice`: Clear this device
 - `qv.receipt.pendingTitle`: Waiting for confirmation
@@ -275,11 +260,10 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.receipt.check`: Check
 - `qv.receipt.included`: Included in the public record at entry #{seq} (record size {size}).
 - `qv.receipt.consistent`: The record is consistent with the version you saw before.
-- `qv.receipt.notFound`: Not found (yet). A new ballot can take up to a minute to appear. Try again shortly.
+- `qv.receipt.notFound`: Not found (yet). A new ballot can take up to a minute to appear. Try again shortly. This does not prove it was left out.
 - `qv.receipt.stored`: Receipts saved on this device
 - `qv.receipt.none`: No receipts are saved on this device.
 - `qv.receipt.remember`: Remember receipts on this device
-- `qv.receipt.qrMissing`: A QR code is not available in this version. Use the Save button.
 - `qv.receipt.standing.title`: Ballot status
 - `qv.receipt.standing.counted`: This ballot is included in the checked tally in this snapshot.
 - `qv.receipt.standing.superseded`: Replaced by a newer ballot from the same voter at entry #{seq} in this checked snapshot.
@@ -418,7 +402,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 ## Step indicator
 
-- `qv.step.of`: Step {current} of {total}: {name}
 - `qv.step.check`: Check the election
 - `qv.step.key`: Get your voting key
 - `qv.step.choose`: Make your choices
@@ -470,7 +453,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.verify.status.pass`: passed
 - `qv.verify.status.fail`: failed
 - `qv.verify.status.not_run`: not run
-- `qv.verify.checks`: Checks
 - `qv.verify.findings`: Details
 - `qv.verify.jumpFail`: Jump to first failure
 - `qv.verify.download`: Download report (JSON)
@@ -548,8 +530,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.announce`: Election ID {id}. Send it to voters through a different channel from the invitation link.
 - `qv.org.open`: Open voting
 - `qv.org.close`: Close voting
-- `qv.org.opened`: Voting is open.
-- `qv.org.closed`: Voting is closed.
 - `qv.org.invites`: Create invitation links
 - `qv.org.inviteCount`: How many invitations
 - `qv.org.inviteCopy`: Copy invitation link {n}
@@ -557,8 +537,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.dashboard`: Dashboard
 - `qv.org.ballotsReceived`: Valid ballots received: {count}
 - `qv.org.boardAge`: Last signed record update: {when}
-- `qv.org.noPeekButton`: There is no way to view ballots here.
-- `qv.org.draftSaved`: Draft saved on this device only.
 - `qv.org.dstGap`: That local time does not exist in {zone}. Try {suggestion}.
 - `qv.org.dstFold`: That local time happens twice in {zone}. Choose the offset: {offsets, list}.
 - `qv.org.instant`: This is {utc} in UTC.
@@ -574,7 +552,6 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.published`: Election published. Its ID is {id}.
 - `qv.org.publishInvites`: Invitation links are shown once. Save them before you leave this page.
 - `qv.org.trusteeFormat`: name, signing key hex
-- `qv.org.logPublicKeyLabel`: Log public key (hex)
 - `qv.org.invalidDate`: invalid date
 - `qv.org.organizationName`: Organization name
 - `qv.org.keyFile`: Organizer key file
@@ -589,6 +566,60 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.org.enrollHelp`: Use an existing organization ID, or create an organization with this key and the passphrase below. The server may require a registration token or refuse new organizations.
 - `qv.org.registrationToken`: Organization registration token (if required)
 - `qv.org.enrollRetry`: The request may have reached the server. Re-enter your passphrase and retry with the same organization details. Keep this page open.
+
+## Organizer console
+
+- `qv.console.phase`: Stage
+- `qv.console.ballots`: Ballot records (unverified, incl. replaced)
+- `qv.console.pending`: Pending. No partial total exists.
+- `qv.console.unverified`: Posted but unverified. Do not announce it.
+- `qv.console.verified`: Record contents verified. Ballots counted: {count}
+- `qv.console.scope`: From the server’s copy; not proof it is complete, current or witnessed.
+- `qv.console.done`: done
+- `qv.console.ready`: can be done now
+- `qv.console.wait.previous`: waits for the earlier steps
+- `qv.console.wait.stopped`: not possible because the election was stopped
+- `qv.console.wait.time`: waits for the scheduled time
+- `qv.console.wait.trustees`: waits for trustee records
+- `qv.console.stage.keyed`: Ceremony finished, voter list not committed
+- `qv.console.stage.aborted`: Ceremony abandoned
+- `qv.console.stage.invalidated`: Invalidated
+- `qv.console.controls`: Election controls
+- `qv.console.reason`: Public reason code
+- `qv.console.noReason`: No reason code
+- `qv.console.reviewControl`: Review control
+- `qv.console.notSent`: Nothing was sent.
+- `qv.console.retrySame`: Retry the same packet
+- `qv.console.rejected`: The server refused this packet. Refresh and check the election.
+- `qv.console.publicRecord`: Published permanently with your signature.
+- `qv.console.pause`: Pause voting
+- `qv.console.pauseEffect`: No ballots are accepted. The closing time does not move.
+- `qv.console.resume`: Resume voting
+- `qv.console.resumeEffect`: Voting ends at the original time. None is added.
+- `qv.console.cancelElection`: Cancel the election
+- `qv.console.cancelEffect`: Ends now with no result. Cannot be undone.
+- `qv.console.abort`: Abandon the trustee ceremony
+- `qv.console.abortEffect`: Ends before voting; you must create a new one. Cannot be undone.
+- `qv.console.invalidate`: Invalidate the election
+- `qv.console.invalidateEffect`: Election and result are declared invalid. Cannot be undone.
+- `qv.console.control.reason`: Choose a public reason code first.
+- `qv.console.control.quorum`: Needs several signatures: use the command-line tool.
+- `qv.console.relay.from`: Signature checked: {name}, trustee {index}, record {type}.
+- `qv.console.relay.private`: Looks like a private key or bundle. Not sent. Never load secret files here.
+- `qv.console.relay.format`: Not a valid public trustee packet. Not sent.
+- `qv.console.relay.signer`: No trustee of this election matches. Not sent.
+- `qv.console.invite.title`: Invitations
+- `qv.console.invite.show`: Show invitation status
+- `qv.console.invite.summary`: Total {total}. Unused {unused}, registered {registered}, revoked {revoked}, expired {expired}.
+- `qv.console.invite.revoke`: Revoke unused invitations
+- `qv.console.invite.revokeEffect`: {count} unused links stop working. Anyone who has not registered needs a new one.
+- `qv.console.invite.revoked`: Invitations revoked: {count}
+- `qv.console.invite.withheld`: {count} invitations exist; links cannot be shown again. Revoke unused ones and create new.
+- `qv.console.invite.closed`: Invitations are closed for this election.
+- `qv.console.invite.count`: Enter a whole number from 1 to 1000.
+- `qv.console.org.check`: List elections
+- `qv.console.org.more`: Only the first elections are listed.
+- `qv.console.org.id`: Organization ID to look up
 
 ## Help
 
@@ -607,12 +638,12 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.help.howVerifierBody`: Use at least two independent verifiers, download them from a source other than the election server, and compare their hashes with the signed release manifest.
 - `qv.help.about`: About this client
 - `qv.help.aboutBody` **[normative]**: The checks that protect this page (integrity hashes and a strict content policy) defend against partial compromise such as a damaged cache or mirror. They do not protect against a server that sends both the page and its hashes. Hosting the page on a different server from the election, and checking releases yourself, are the real defences.
-- `qv.help.versionSkew`: This election uses protocol {protocol}, which this client does not support.
 - `qv.help.translating`: Your browser appears to be translating this page. Translation tools may send what you see here to another company. Turn translation off for this page or use {language} in the language menu.
 - `qv.help.clockOff`: Your device clock is {delta, plural, one {# second} other {# seconds}} off.
 
 ## Navigation
 
+- `qv.nav.privacy`: Privacy and limits
 - `qv.nav.home`: Home
 - `qv.nav.rules`: Rules and privacy
 - `qv.nav.vote`: Vote
@@ -624,8 +655,45 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 
 ## Accessibility names
 
-- `qv.a11y.checkPassed`: {name}: passed
-- `qv.a11y.checkFailed`: {name}: failed
-- `qv.a11y.checkNotRun`: {name}: not run
-- `qv.a11y.table`: Showing {from}–{to} of {total}
 - `qv.a11y.working`: Working
+
+## Who can see what
+
+- `qv.vis.title` **[normative]**: Who can see what
+- `qv.vis.public` **[normative]**: Everyone with the public record
+- `qv.vis.org` **[normative]**: Organizers
+- `qv.vis.trustees` **[normative]**: Trustees (acting together)
+- `qv.vis.server` **[normative]**: Server operator
+- `qv.vis.publicBody` **[normative]**: They see your voting key, your locked ballot, its code and when it was recorded.
+- `qv.vis.orgBody` **[normative]**: They run the election. They may know which voting key is yours.
+- `qv.vis.trusteesBody` **[normative]**: Enough of them together could open one ballot. By design they open only the total.
+- `qv.vis.serverBody` **[normative]**: Sees the public record and your connection. It can link that connection to your voting key.
+- `qv.vis.who` **[normative]**: Who can see it once recorded: {who, list}.
+- `qv.vis.choice` **[normative]**: Your device locks your choice. After sending, only trustees acting together could open it.
+
+## Rules at a glance
+
+- `qv.rules.title`: Rules at a glance
+- `qv.rules.eligibility`: Who can vote: keys on the voter list. One ballot counts for each key.
+- `qv.rules.ballots`: Ballots each voter may send: {max}.
+- `qv.rules.threshold`: {contest}: passes with {strict, select, yes {more than} other {at least}} {num}/{den} of {basis, select, counted {counted ballots} other {yes and no votes}}.
+- `qv.rules.quorum`: Quorum: {kind, select, count {ballots needed: {value}} fraction {at least {num}/{den} of the voter list} other {none}}.
+
+## Trust declaration
+
+- `qv.trust.title`: Trust declaration _(awaiting approval)_
+- `qv.trust.notStated`: not stated _(awaiting approval)_
+- `qv.trust.overlap`: Overlap between operator, stewards and trustees: {value}. _(awaiting approval)_
+- `qv.trust.witnesses`: Witnesses needed to sign the record: {k} of {w}. _(awaiting approval)_
+- `qv.trust.tier`: Witness tier: {value}. _(awaiting approval)_
+- `qv.trust.single`: Single point of failure
+- `qv.trust.soloTrustee`: Organizer can read individual ballots
+
+## Residual risks
+
+- `qv.risk.twoKeys` **[normative]**: Nothing in the protocol can prove that two keys do not belong to the same person.
+
+## Diagnostics
+
+- `qv.diag.copy`: Copy diagnostic info
+- `qv.diag.help`: Nothing is sent. It has no votes, keys, codes or election IDs.

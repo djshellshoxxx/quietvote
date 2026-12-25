@@ -85,6 +85,13 @@ try {
   page.on('request', (r) => { if (!r.url().startsWith(origin) && !r.url().startsWith(address.url) && !/^(?:data:|blob:)/.test(r.url())) thirdParty.push(r.url()); });
   const offline = async (base: string) => {
     await page.goto(`${base}/verifier.html`);
+    // QV-10-REQ-014: the self-test names its sample and the expected failures, and states no verdict of its own.
+    await page.getByRole('button', { name: 'Run verifier self-test', exact: true }).click();
+    const selfTest = page.locator('#self-test-out');
+    await selfTest.getByText('Self-test passed: the known-bad sample was rejected as expected.', { exact: true }).waitFor({ timeout: 30000 });
+    assert.deepEqual(await selfTest.getByRole('listitem').allTextContents(), ['Every ballot: voter on the list, signature and proofs valid: failed', 'Locked ballots add up to the published total: failed']);
+    assert.equal(await selfTest.getByRole('heading').count(), 0, 'a self-test must not look like an election result');
+    assert.equal(await page.locator('#out').textContent(), ''); assert.equal(await page.getByRole('status').textContent(), 'Self-test passed: the known-bad sample was rejected as expected.'); checks++;
     await page.getByLabel('Election bundle file (JSON)').setInputFiles(bareFile);
     await page.getByRole('button', { name: 'Run checks' }).click();
     await page.getByRole('heading', { name: 'Incomplete: more evidence is needed', exact: true }).waitFor({ timeout: 30000 });

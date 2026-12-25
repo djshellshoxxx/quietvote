@@ -156,7 +156,22 @@ def _election_records(raw: bytes, election: dict, tree_size: int) -> tuple[list,
 
 
 def load_archive(path: Path) -> dict:
-    """Return the full JSON-equivalent verifier input, retaining every board row."""
+    """Return the full JSON-equivalent verifier input, retaining every board row.
+
+    Every refusal of the container's content is ``E_ARCHIVE``; the underlying
+    decoder's code stays in the detail. Unreadable files raise ``OSError``.
+    """
+    try:
+        return _load(path)
+    except QVError as exc:
+        if exc.code == 'E_ARCHIVE':
+            raise
+        raise _invalid(f'{exc.code}: {exc.detail}') from exc
+    except (KeyError, TypeError, ValueError, RecursionError) as exc:
+        raise _invalid('malformed archive content') from exc
+
+
+def _load(path: Path) -> dict:
     flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_BINARY', 0)
     with os.fdopen(os.open(path, flags), 'rb') as stream:
         info = os.fstat(stream.fileno())

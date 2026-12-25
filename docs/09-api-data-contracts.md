@@ -33,31 +33,22 @@ Crypto encodings (QV-16); UI (QV-10); identity proofing beyond invite codes (QV-
 | Voter | invite code once (registration); thereafter **entry signature** by voter key | `POST registrations`, `POST log/entries (ballot)`, proofs |
 | Trustee | invite code once (redeem); thereafter **entry signature** | `POST …/redeem`, `POST log/entries (dkg_*, decryption_share…)` |
 | Organizer | **session bearer** (Ed25519 challenge–response) for management; **entry signature** for log entries | org/election CRUD, invites, exports |
-| Instance admin | session bearer, `instance_admin` role | `/admin/*` |
+| Instance admin | signed request (`QV-Sig`, §3.2), `instance_admin` role | `/admin/*` |
 | Witness | none for `add-checkpoint` (it is the *server* calling witness); `POST log/cosignatures` is signature-verified | cosignature push |
 
 ## 3. Authentication and authorization
 
 ### 3.1 Principles
-- **No cookies, no ambient credentials.** All credentials travel in `Authorization: Bearer …` or inside signed objects. CORS: public `GET`s allow `Access-Control-Allow-Origin: *` without credentials; authenticated endpoints allow only configured origins (the instance's own client origin).
+- **No cookies, no ambient credentials.** Credentials travel in the `Authorization` header (`QV-Sig` for organizers and admins, §3.2) or inside signed objects. CORS: public `GET`s allow `Access-Control-Allow-Origin: *` without credentials; authenticated endpoints allow only configured origins (the instance's own client origin).
 - **Key-based identity.** Organizer, admin, voter and trustee identities are public keys (QV-16 signature suites, Ed25519 default). Key identifier `key_id = KeyId(pk)`.
 - **No mandatory identity.** Account creation needs a key and (depending on instance policy) a registration token; no email, phone or name.
 
-### 3.2 Organizer / admin session (challenge–response)
+### 3.2 Organizer / admin authentication (signed requests)
 
-```mermaid
-sequenceDiagram
-  participant C as Client (holds sk)
-  participant S as Server
-  C->>S: POST /api/v1/auth/challenge {key_id}
-  S-->>C: {challenge_id, nonce, audience, expires_at}
-  C->>C: sig = Sign(sk, AUTH-domain || audience || nonce || key_id || scope)   (QV-16)
-  C->>S: POST /api/v1/auth/session {challenge_id, key_id, signature}
-  S-->>C: {token: "qvs_…", expires_at, role, org_id}
-  C->>S: Authorization: Bearer qvs_…
-```
-- `audience` = instance id + origin (prevents relay between instances). Challenge TTL 120 s, single use. Token: 256-bit random, TTL 12 h, stored only as SHA-256 (QV-28). `DELETE /auth/session` revokes. Failed attempts rate-limited per `key_id` and bucket.
-- Registration of a new organization key uses the same flow with `purpose: "register"` and the public key supplied inline (proof of possession).
+Signed requests (`Authorization: QV-Sig keyid=…,ts=…,nonce=…,sig=…`, QV-08 §7) are the only organizer and admin authentication (D-84, N-20; approved by QV-ADR-027). There is no challenge, session or bearer token for these roles.
+
+- Each request is signed with the account's Ed25519 key. The instance audience is part of the signed message, so a signature for one instance is refused by another.
+- The timestamp window is ±120 s, and a nonce cannot be replayed inside it (QV-08 §7).
 
 ### 3.3 Voter
 - **Registration** (`POST /elections/{id}/registrations`, QV-ADR-028): fresh elections advertise `registration_scheme: "hashed-pop-v1"`. The organizer issues a canonical unpadded base64url code for 16 random bytes `T`; redemption sends `invite_code = b64u(SHA-256(T))` (43 characters), `pk = b64u(P)` (32-byte strict Ed25519 key), `alg: "ed25519"`, and the 64-byte Ed25519 `pop`. Exact signed bytes are `UTF8("QV-REG-v1") || 0x00 || UTF8(api_election_id) || 0x00 || SHA-256(T) || P`: 107 bytes for the 32-character lowercase-hex API ID. The raw token is omitted from redemption; its hash is still a usable bearer. The server stores a separately domain-separated digest, detailed in the [implementation addendum](reports/registration-implementation-20261116.md). Schema upgrades retain old elections as `legacy-raw-v1`; a request is checked against exactly its persisted scheme, without signature fallback. Modern web/CLI enrollment refuses absent, unknown and legacy schemes before transmitting the bearer. New invites default to 14 days; explicit stored expiries remain authoritative. Unknown, revoked and used-with-new-key invitations return `409 INVITE_USED`; expired invitations return `422 INVITE_EXPIRED`.
@@ -74,7 +65,7 @@ sequenceDiagram
 
 ### 3.6 Authorization matrix
 
-| Endpoint class | anon | read key | voter (entry sig) | trustee (entry sig) | organizer (bearer) | org owner | admin |
+| Endpoint class | anon | read key | voter (entry sig) | trustee (entry sig) | organizer (`QV-Sig`) | org owner | admin |
 |---|---|---|---|---|---|---|---|
 | Instance info, release manifest | ✔ | | | | | | |
 | Election public reads (`GET /elections/{id}/…`) | public: ✔ | link: ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
@@ -84,7 +75,7 @@ sequenceDiagram
 | Delete election, manage org keys | | | | | | ✔ | ✔ |
 | `/admin/*` | | | | | | | ✔ |
 
-Cross-org access is impossible: the session’s `org_id` must equal the election’s `org_id` (QV-28 registry).
+Cross-org access is impossible: the signing key’s `org_id` must equal the election’s `org_id` (QV-28 registry).
 
 ## 4. Conventions
 
@@ -191,7 +182,7 @@ Responses carry `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and 
 | QV-09-REQ-003 | All errors shall be RFC 9457 `application/problem+json` with stable `code`, `retryable`, `request_id`; no stack traces. | Must | Fuzz: every error path returns the shape. | T |
 | QV-09-REQ-004 | No endpoint shall set cookies, require third-party resources, or log client IP/User-Agent by default. | Must | Header scan; log scan with canary headers. | T |
 | QV-09-REQ-005 | Log appends shall be self-authenticating; the server shall verify entry signatures and authorization (QV-18 §5.3) independent of any bearer token, and shall ignore bearer tokens on `POST log/entries`. | Must | Test: valid bearer + invalid entry sig → rejected; no bearer + valid sig → accepted. | T |
-| QV-09-REQ-006 | Organizer/admin sessions shall use the challenge–response flow with audience binding, single-use 120 s challenges, 12 h tokens stored hashed. | Must | Replay and cross-instance tests fail. | T |
+| QV-09-REQ-006 | Organizer and admin requests shall be authenticated only by signed requests (`Authorization: QV-Sig`, §3.2, QV-08 §7) with audience binding, a ±120 s window and single-use nonces; there shall be no challenge or session route and no bearer token for these roles (D-84, N-20, QV-ADR-027). | Must | Replay and cross-instance tests fail. | T |
 | QV-09-REQ-007 | Invite codes, session tokens and read keys shall be ≥ 128-bit random, compared in constant time, and never logged. | Must | Code review; log scan. | T/R |
 | QV-09-REQ-008 | Idempotency semantics of §4.4 shall hold, including crash-retry of the same entry bytes returning the original receipt. | Must | Chaos test. | T |
 | QV-09-REQ-009 | Public read endpoints shall be CORS-enabled (`*`, no credentials) so third-party verifiers and mirrors can fetch from browsers. | Must | Browser fetch test from foreign origin. | T |
@@ -209,7 +200,7 @@ Responses carry `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` and 
 
 ## 6. Instance, auth, organization, election management
 
-Endpoint notation: Auth = `anon` / `read` (public or read key) / `org` (organizer bearer, same org) / `owner` / `admin` / `sig` (self-authenticating). Class = rate class §4.7. Idem = `Idempotency-Key` required (R) / honored (h) / n.a.
+Endpoint notation: Auth = `anon` / `read` (public or read key) / `org` (organizer signed request, same org) / `owner` / `admin` / `sig` (self-authenticating). Class = rate class §4.7. Idem = `Idempotency-Key` required (R) / honored (h) / n.a.
 
 ### 6.1 Instance and health
 
@@ -223,11 +214,13 @@ Endpoint notation: Auth = `anon` / `read` (public or read key) / `org` (organize
 
 ### 6.2 Auth
 
+The three routes below are retired and are not served (D-84, N-20; §3.2). They stay listed as a record. The `Challenge` and `Session` schemas in §11 and the challenge fields and calls in later examples belong to the retired flow and have not been rewritten.
+
 | Method & path | Auth | Class | Request | Response | Errors |
 |---|---|---|---|---|---|
-| `POST /api/v1/auth/challenge` | anon | A | `{key_id}` or `{pk, alg, purpose:"register"}` | `201 Challenge` | 404 unknown key (uniform delay to avoid key enumeration—see note) |
-| `POST /api/v1/auth/session` | anon | A | `{challenge_id, key_id, signature}` | `201 Session` | 401 `BAD_SIGNATURE`, `CHALLENGE_EXPIRED` |
-| `DELETE /api/v1/auth/session` | org/admin | M | — | `204` | |
+| `POST /api/v1/auth/challenge` (retired) | anon | A | `{key_id}` or `{pk, alg, purpose:"register"}` | `201 Challenge` | 404 unknown key (uniform delay to avoid key enumeration—see note) |
+| `POST /api/v1/auth/session` (retired) | anon | A | `{challenge_id, key_id, signature}` | `201 Session` | 401 `BAD_SIGNATURE`, `CHALLENGE_EXPIRED` |
+| `DELETE /api/v1/auth/session` (retired) | org/admin | M | — | `204` | |
 
 Note: unknown `key_id` returns a normal-looking challenge (the failure appears at `session`), preventing account enumeration.
 
@@ -350,6 +343,23 @@ for exact source, tests, compatibility limits, and remaining review gates.
 
 Trustee ceremony messages and tally shares are log entries (§8). `GET /elections/{id}/log/entries?type=dkg_round2&from=…` is how a trustee fetches messages addressed to them (recipient identifiers are in the clear in the entry header refs; payloads are encrypted per QV-16).
 
+### 7.3 Further routes of the reference server
+
+**Outbound witness submission (QV-18-REQ-021).** For each witness of the election's policy whose key has a `url` in the server configuration, the reference server sends `POST <url>/add-checkpoint` (tlog-witness) with `old <N>`, the consistency proof from its own log, an empty line and the latest checkpoint with the log signature only. A returned cosignature line is stored only if it verifies under that witness's pinned key over exactly the checkpoint sent. `409` with a size not above the checkpoint: the proof is recomputed and sent once more; with a larger size: not believed on its own, the monitoring checkpoint is asked (a signed, cosigned larger checkpoint quarantines). `422` quarantines the election (`WITNESS_INCONSISTENT`, QV-18 §9.2); clearing it follows §10. `403` and `404` raise a `witness` alert. Submission never delays an append; retries back off from 1 s to 60 s. A `link` election is submitted only to witnesses its manifest lists. The manifest does not yet carry the submission URL of QV-18-REQ-020.
+
+
+This subsection describes what `packages/server` does. "Read key" means that for a `link` election the route needs `QV-Read-Key` (`403 READ_KEY_REQUIRED` without it). An unknown election is `404`, and rate limits of §4.7 apply (`429`).
+
+**`GET /elections/{id}/ceremony/inbox/{j}`** (unsigned, read key, class R). Caller: anyone who may read the election; in practice trustee `j`. Input: the trustee index `j` in the path. Output: `200 {trustee, dealings:[{seq, i}], shares:[{seq, from, share}], complaints:[{seq, accuser, accused}]}`. `dealings` and `complaints` cover all trustees; `shares` holds only the entries addressed to `j`, as posted (encrypted per QV-16). `j` is not validated: a value that is no trustee index gets an empty `shares` list.
+
+**`POST /elections/{id}/spoil-shares`** (unsigned request, class W; no read key is asked). Caller: a trustee who completed key confirmation; the record carries its own signature. Input: a signed record `{body:{proto, type:"spoil-share", ctx, j, code, spoil_seq, shares:[{contest, opt, M, c, s}]}, sig}`, at most 1 MiB; it is stored beside the log, not appended to it. Output: `201 {status:"accepted", j, code}`; a byte-identical repeat is `200 {status:"duplicate", …}`. Errors: `400 BAD_REQUEST` (not strict JSON); `422 ENTRY_INVALID` with `reason` `E_SCHEMA`, `E_TRUSTEE_REFUSE` (manifest does not enable trustee decryption of spoils), `E_CTX`, `E_SIG`, `E_SPOIL_MISMATCH` or `E_DEC_PROOF`; `403 AUTHOR_NOT_AUTHORIZED`; `404 NOT_FOUND` (no spoiled ballot with this code); `409 WRONG_PHASE` (before close or after the tally is posted); `409 STATE_CONFLICT` (imported mirror, or this trustee already posted different shares for the code); `503` (`QUARANTINED`, `BUSY`, `LOG_UNAVAILABLE`).
+
+**`GET /elections/{id}/spoil-shares`** (unsigned, read key, class R). Input: nothing, or `?code=` (64 lowercase hex). Output without `code`: `200 {items:[{code, trustees:[j]}]}`. With `code`: `200 {code, items:[{j, spoil_seq, record}]}`; a code with no shares gives an empty list. Another query parameter or a malformed code is `400 BAD_REQUEST`.
+
+**`GET /elections/{id}/tally/draft`** (unsigned, read key, class R). Caller: normally the coordinator, who signs the returned record as the `tally` entry; appending it is what needs authority. Input: optional `?decrypters=` (comma-separated trustee indices) to restrict which received share sets are used. Output: `200 {body}`, the tally record the server computes from the posted aggregate and received shares. Errors: `400 BAD_REQUEST` (malformed `decrypters`); `409 WRONG_PHASE` (no tally aggregate posted); `409 STATE_CONFLICT` (no election key, fewer than `t` usable share sets, or imported mirror).
+
+**`GET /elections/{id}/registration-migration`** (signed, class M). Caller: a key of the election's organization or an instance administrator; others get `404`. Input: none. Output: `200 {election_id, registration_scheme, target_scheme:"hashed-pop-v1", outstanding_invites, registered_voters, automatic_conversion:false, disposition:"already_current"|"legacy_preserved", next_steps:[string]}`. It only reports; it changes nothing.
+
 ## 8. The log (QV-18 on the wire)
 
 All under `/api/v1/elections/{election_id}/log`.
@@ -469,17 +479,17 @@ The reference server implements the accepted N-32(b) slice with signed organizat
 | `GET /elections/{id}/exports/{export_id}` | M | — | Recorded tree, artifact digest, expiry, acknowledgement and deletion-notice times |
 | `GET /elections/{id}/exports/{export_id}/download` | M | — | Exact stored QVB bytes; single byte ranges; SHA-256 ETag; `no-store`; `410 EXPORT_EXPIRED` at the seven-day boundary |
 | `POST /elections/{id}/exports/{export_id}/acknowledge` | M | `{tree_size,root_hash,sha256}` | Explicit acknowledgement of the exact downloaded snapshot; required `Idempotency-Key` |
-| `POST /elections/{id}/exports/{export_id}/deletion-notice` | M | `{tree_size,root_hash,sha256}` | Explicit notice to permit deletion after 30 days; required `Idempotency-Key`; requires the final ARCHIVED tree |
+| `POST /elections/{id}/exports/{export_id}/deletion-notice` | M | `{tree_size,root_hash,sha256}` | Explicit notice to permit deletion after 30 days; required `Idempotency-Key`; requires the final tree of an ARCHIVED, CANCELLED, ABORTED or IMPORTED election |
 
 `root_hash` and `sha256` are 64 lowercase hexadecimal characters. A binding mismatch returns `422 EXPORT_BINDING_MISMATCH`. Acknowledgement is the authorized caller's statement that it retained and checked those exact bytes; it is not independent proof of an off-site copy. Full downloads, partial downloads, cancelled downloads and metadata reads never write `acknowledged_at`. Repeated acknowledgements and notices preserve their first server-clock timestamp.
 
-An `ExportRecord` contains `export_id`, `kind`, `tree_size`, `root_hash`, `sha256`, `byte_length`, `created_at`, `download_expires_at`, `acknowledged_at`, `deletion_notice_at`, `deletion_eligible_at`, `download_url`, `acknowledgement_url` and `deletion_notice_url`. All routes require an organization key or instance administrator; they do not expose a link election's snapshots to an anonymous reader. Generation uses class X; retrieval and acknowledgement use class M, so obtaining a completed export does not consume a second generation allowance.
+An `ExportRecord` contains `export_id`, `kind`, `tree_size`, `root_hash`, `sha256`, `byte_length`, `created_at`, `download_expires_at`, `acknowledged_at`, `deletion_notice_at`, `deletion_eligible_at`, `download_url`, `acknowledgement_url` and `deletion_notice_url`. All routes require a signed request. The three routes that read (list, record, download) accept a key of the election's organization or an instance administrator. The server is stricter for the three that write (create, `acknowledge`, `deletion-notice`): only a key of the election's organization is accepted, and an instance administrator gets `404`. Another organization's key gets `404` on all six. They do not expose a link election's snapshots to an anonymous reader. Generation uses class X; retrieval and acknowledgement use class M, so obtaining a completed export does not consume a second generation allowance.
 
 Snapshots are persisted with their job ID in the election database, atomically with the exact bytes and tree binding. A lost control-job completion is recovered from that durable snapshot on startup or a signed job read. A job interrupted before its snapshot commits remains failed; retrying the original idempotency key returns the original job, not a duplicate generation. Acknowledgement and notice use the existing election-owned response journal, including crash recovery of their audit and cached response.
 
 The reference implementation permits at most 32 recorded snapshots and 128 MiB of recorded bytes per election, with a 32 MiB source preflight bound before archive construction. Exceeding those bounds returns `EXPORT_CAPACITY` or `EXPORT_TOO_LARGE` without pruning committed records on a failed transaction. A new generation reclaims expired snapshots, retaining one current-tree acknowledged artifact, or the earliest current-tree deletion notice when no acknowledgement exists. A retained artifact may remain after its download URL expires; its immutable bytes continue to support exact deletion verification. These bounds apply to recorded snapshots; the existing public export route has its existing behavior.
 
-Both organizer and administrator deletion preflight the election's replayed state. The authoritative pool removal repeats that check under the election mutex before the tombstone or DEK erasure. For ARCHIVED, a valid recorded artifact must match the current tree size and root, and either have an explicit acknowledgement or a signed notice at least 30 days old. A pre-archive snapshot, wrong digest, damaged bytes, or the mere age of an unnotified export cannot satisfy the condition. The grace boundary is inclusive at exactly 30 days. DRAFT/CANCELLED/ABORTED/IMPORTED deletion retains the existing behavior; the broader terminal-state wording in QV-28 §11.2 remains a separate reconciliation item.
+Both organizer and administrator deletion preflight the election's replayed state. The authoritative pool removal repeats that check under the election mutex before the tombstone or DEK erasure. For ARCHIVED, CANCELLED, ABORTED and IMPORTED (QV-28 §11.2), a valid recorded artifact must match the current tree size and root, and either have an explicit acknowledgement or a signed notice at least 30 days old. A pre-archive snapshot, wrong digest, damaged bytes, or the mere age of an unnotified export cannot satisfy the condition. The grace boundary is inclusive at exactly 30 days. A refusal is `409 STATE_CONFLICT` whose detail names the unmet condition. A DRAFT has no log entry and nothing to export, so it is deleted as before. INVALIDATED is not in the QV-28 §11.2 list and cannot be deleted. QV-28 §11.2 and QV-18-REQ-031 do not say what the audit window means for a cancelled, aborted or imported election, so no audit-window condition is applied to them. No retention job deletes elections; the retention sweep removes only personal data and receipts.
 
 ## 11. Schemas (JSON Schema 2020-12 snippets)
 

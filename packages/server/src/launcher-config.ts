@@ -3,13 +3,14 @@ import { constants, closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { ed25519IsStrictPoint, hexToBytes, parseQvJson } from '@quietvote/crypto';
 import { resolveConfig, type ServerOptions } from './config.ts';
+import { resolveMetricsBind, type MetricsOptions } from './metrics-server.ts';
 
-const STRINGS = ['dataDir', 'publicUrl', 'host', 'registrationMode', 'staticDir'] as const;
+const STRINGS = ['dataDir', 'publicUrl', 'host', 'registrationMode', 'staticDir', 'sourceUrl'] as const;
 const ARRAYS = ['registrationTokens', 'adminKeys', 'allowedOrigins', 'gossipPeers'] as const;
 const NUMBERS = [
   'port', 'maxBallotBytes', 'maxControlEntryBytes', 'maxRequestBytes', 'maxJsonBytes', 'maxHeaderBytes',
   'headersTimeoutMs', 'requestTimeoutMs', 'keepAliveTimeoutMs', 'maxConnections', 'maxRequestsPerSocket',
-  'maxVerifyQueue', 'minBallotIntervalSec', 'maxBallotAttemptsPerHour', 'maxLogBytes', 'maxPageBytes',
+  'maxVerifyQueue', 'verifyWorkers', 'verifyTimeoutMs', 'minBallotIntervalSec', 'maxBallotAttemptsPerHour', 'maxLogBytes', 'maxPageBytes',
   'minFreeBytes', 'maxOpenElections', 'maxElectionsPerOrg', 'maxVotersPerElection', 'maxHalts', 'stalledMaxSec',
   'auditWindowSec', 'maxSseStreams', 'maxSseTotal', 'sseHeartbeatMs', 'sseIdleCloseMs', 'sseSlowClientMs',
   'sseMaxBufferBytes', 'sseBatch', 'maxWebhooksPerOrg', 'webhookTimeoutMs', 'webhookMaxAttempts',
@@ -18,7 +19,7 @@ const NUMBERS = [
   'maxImportUploads', 'importQueueMax', 'inviteRetentionMs', 'retentionSweepMs', 'importVerifyTimeoutMs',
   'jobRetentionMs', 'gossipIntervalMs', 'gossipTimeoutMs', 'gossipSeenMax',
 ] as const;
-const ALLOWED = new Set<string>([...STRINGS, ...ARRAYS, ...NUMBERS, 'witnesses', 'rate']);
+const ALLOWED = new Set<string>([...STRINGS, ...ARRAYS, ...NUMBERS, 'witnesses', 'rate', 'metrics', 'loadShedding', 'onion']);
 function invalid(field: string): never { throw new Error(`invalid configuration field: ${field}`); }
 function object(value: unknown, field: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) invalid(field);
@@ -83,9 +84,10 @@ export function readLauncherConfig(path: string): ServerOptions {
     const keys = new Set<string>();
     for (const value of cfg['witnesses']) {
       const w = object(value, 'witnesses');
-      if (Object.keys(w).some((k) => k !== 'name' && k !== 'publicKey') || typeof w['name'] !== 'string' ||
+      if (Object.keys(w).some((k) => k !== 'name' && k !== 'publicKey' && k !== 'url') || typeof w['name'] !== 'string' ||
           !/^[A-Za-z0-9._-]{1,128}$/.test(w['name'])) invalid('witnesses');
       publicKey(w['publicKey'], 'witnesses.publicKey');
+      if (w['url'] !== undefined && (typeof w['url'] !== 'string' || w['url'].length > 2048)) invalid('witnesses.url');
       if (names.has(w['name']) || keys.has(w['publicKey'] as string)) invalid('witnesses');
       names.add(w['name']); keys.add(w['publicKey'] as string);
     }
@@ -101,6 +103,19 @@ export function readLauncherConfig(path: string): ServerOptions {
           (r['burst'] !== undefined && !Number.isSafeInteger(r['burst']))) invalid('rate');
     }
   }
+  if (cfg['metrics'] !== undefined) {
+    const m = object(cfg['metrics'], 'metrics');
+    if (Object.keys(m).some((k) => !['port', 'host', 'socketPath'].includes(k)) ||
+        (m['port'] !== undefined && !Number.isSafeInteger(m['port'])) ||
+        ['host', 'socketPath'].some((k) => m[k] !== undefined && (typeof m[k] !== 'string' || (m[k] as string).includes('\0')))) invalid('metrics');
+    // Which combinations and addresses are allowed (loopback or, on POSIX, a socket) is decided in one place.
+    try { resolveMetricsBind(m as MetricsOptions); } catch { invalid('metrics'); }
+  }
+  if (cfg['onion'] !== undefined) object(cfg['onion'], 'onion'); // fields and combinations are checked by resolveConfig below
+  if (cfg['retentionSweepMs'] === 0) invalid('retentionSweepMs'); // retention cannot be switched off (QV-06-REQ-004/005)
+  // QV-28-REQ-016: an operator may raise the free-space floor, never lower it (embedding and tests still can).
+  if (cfg['minFreeBytes'] !== undefined && (cfg['minFreeBytes'] as number) < 500 * 1024 * 1024) invalid('minFreeBytes');
+  if (cfg['loadShedding'] !== undefined && typeof cfg['loadShedding'] !== 'boolean') invalid('loadShedding');
   // All accepted JSON fields have been checked; run the service's existing hard-bound checks too.
   const options = cfg as unknown as ServerOptions;
   try { resolveConfig(options); } catch { throw new Error('configuration exceeds server bounds or has an invalid target'); }

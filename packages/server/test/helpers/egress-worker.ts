@@ -1,9 +1,11 @@
 // Test-only process boundary: install guards before importing any server module.
 import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import dgram from 'node:dgram';
 import dns from 'node:dns';
 import dnsPromises from 'node:dns/promises';
 import http from 'node:http';
+import http2 from 'node:http2';
 import https from 'node:https';
 import { syncBuiltinESMExports } from 'node:module';
 import net from 'node:net';
@@ -11,7 +13,7 @@ import tls from 'node:tls';
 import { parentPort, workerData } from 'node:worker_threads';
 import type { ServerOptions } from '../../src/config.ts';
 
-interface Boot { dir: string; clock: SharedArrayBuffer; witness: string; localTls?: { port: number; ca: string } }
+interface Boot { dir: string; clock: SharedArrayBuffer; witness: string; defaults?: boolean; localTls?: { port: number; ca: string } }
 interface Attempt { api: string; allowed: boolean; target: string; pinned?: string }
 const boot = workerData as Boot, port = parentPort;
 assert.ok(port);
@@ -105,6 +107,11 @@ for (const [mod, name] of [[dns, 'dns'], [dnsPromises, 'dns/promises']] as const
     });
   }
 }
+// UDP, HTTP/2 and WebSocket are never legitimate here.
+for (const [object, name, api] of [[dgram.Socket.prototype, 'send', 'dgram.send'], [dgram.Socket.prototype, 'connect', 'dgram.connect'], [http2, 'connect', 'http2.connect']] as const) {
+  patch(object, name, () => (): never => { note(api, false, 'refused'); throw new Error('unreachable'); });
+}
+globalThis.WebSocket = function (url: unknown): never { note('WebSocket', false, String(url)); throw new Error('unreachable'); } as unknown as typeof WebSocket;
 globalThis.fetch = (() => { note('fetch', false, 'probe-or-server-request'); throw new Error('unreachable'); }) as typeof fetch;
 syncBuiltinESMExports();
 
@@ -119,6 +126,12 @@ guards.set('net.createConnection', () => esmNet.createConnection({ host: '127.0.
 guards.set('net.Socket.connect', () => { const socket = new esmNet.Socket(); try { socket.connect({ host: '127.0.0.1', port: 1 }); } finally { socket.destroy(); } });
 guards.set('tls.connect', () => esmTls.connect({ host: '127.0.0.1', port: 1 }));
 guards.set('fetch', () => fetch('http://127.0.0.1:1/'));
+const esmDgram = await import('node:dgram'), esmHttp2 = await import('node:http2');
+for (const method of ['send', 'connect'] as const) {
+  guards.set(`dgram.${method}`, () => { const socket = esmDgram.createSocket('udp4'); try { (socket[method] as (...a: unknown[]) => void)(1, '127.0.0.1'); } finally { socket.close(); } });
+}
+guards.set('http2.connect', () => esmHttp2.connect('http://127.0.0.1:1'));
+guards.set('WebSocket', () => new WebSocket('ws://127.0.0.1:1/'));
 for (const [mod, name] of [[await import('node:dns'), 'dns'], [await import('node:dns/promises'), 'dns/promises']] as const) {
   for (const method of dnsMethods) {
     const fn = (mod as unknown as Record<string, unknown>)[method];
@@ -136,7 +149,8 @@ for (const [mod, name] of [[await import('node:dns'), 'dns'], [await import('nod
 
 const { buildServer } = await import('../../src/index.ts');
 const rate = { limit: 100_000, windowSec: 60 };
-const cfg: ServerOptions = {
+// `defaults`: the shipped configuration. Only the data directory, loopback bind and injected clock are set.
+const cfg: ServerOptions = boot.defaults === true ? { dataDir: boot.dir, host: '127.0.0.1', port: 0, now: () => Number(Atomics.load(clock, 0)), logSink: () => undefined } : {
   dataDir: boot.dir, host: '127.0.0.1', port: 0, now: () => Number(Atomics.load(clock, 0)), logSink: () => undefined,
   minFreeBytes: 0, minBallotIntervalSec: 2, auditWindowSec: 0, witnesses: [{ name: 'w1', publicKey: boot.witness }],
   rate: { read: rate, proof: rate, writeKey: rate, writePre: rate, auth: rate, manage: rate, export: rate, gossip: rate, inviteFail: rate },
@@ -146,15 +160,26 @@ const server = buildServer(cfg);
 binding = true;
 const address = await server.start();
 binding = false;
+// The distributed offline tools, under the same guards: CLI self-test, vector check and bundle verification.
+async function offline(argv: string[]): Promise<void> {
+  const { run } = await import('../../../cli/src/main.ts');
+  const { systemRng } = await import('@quietvote/crypto');
+  let out = '';
+  const io = { out: (s: string) => { out += s; }, err: (s: string) => { out += s; }, stdin: async () => new Uint8Array(0), rng: systemRng, prompt: async () => undefined };
+  const code = await run(argv, io);
+  // 3 is the CLI's INCOMPLETE verdict (no external witnesses in this election).
+  assert.ok(code === 0 || (argv[0] === 'verify' && /INCOMPLETE/.test(out)), `qv ${argv[0]} exited ${code}: ${out.slice(0, 600)}`);
+}
 const state = () => ({ calls: [...calls], bindLookups, stats: { ...server.webhooks.stats }, outbox: stopped ? null : server.env.control.outboxCount() });
 port.postMessage({ id: 0, ok: true, value: { ...address, ...state() } });
-port.on('message', async ({ id, op }: { id: number; op: string }) => {
+port.on('message', async ({ id, op, arg }: { id: number; op: string; arg?: string }) => {
   try {
     if (op === 'probe') {
       for (const [api, probe] of guards) await assert.rejects(async () => { await probe(); }, new RegExp(`egress guard refused ${api.replaceAll('.', '\\.')}`));
     } else if (op === 'clear') calls.length = 0;
     else if (op === 'rebind') rebind = true;
     else if (op === 'idle') { await server.webhooks.idle(); await server.gossip.runOnce(); }
+    else if (op === 'offline') await offline(JSON.parse(arg!) as string[]);
     else if (op === 'stop') { await server.stop(); stopped = true; }
     else throw new Error(`unknown test command ${op}`);
     port.postMessage({ id, ok: true, value: { ...state(), ...(op === 'probe' ? { guards: [...guards.keys()] } : {}) } });
