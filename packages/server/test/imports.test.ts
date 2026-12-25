@@ -174,8 +174,24 @@ test('happy path: verified, then exposed as a read-only IMPORTED mirror identica
   const list = await B.signed('GET', '/api/v1/admin/elections?state=IMPORTED', undefined, admin);
   assert.equal(list.status, 200);
   assert.deepEqual(list.json.items.map((x: any) => [x.election_id, x.imported]), [[id, true]]);
-  const del = await B.signed('DELETE', `/api/v1/elections/${id}`, { confirm: 'Annual meeting' }, B.owner);
-  assert.equal(del.status, 202);
+  // QV-28 §11.2: a mirror, too, goes only after a public export of it has been made and acknowledged (or 30 days' notice).
+  const remove = () => B.signed('DELETE', `/api/v1/elections/${id}`, { confirm: 'Annual meeting' }, B.owner);
+  const early = await remove();
+  assert.equal(early.status, 409, early.text);
+  assert.match(early.json.detail, /unmet condition: no recorded public export/);
+  const made = await B.signed('POST', `/api/v1/elections/${id}/exports`, { kind: 'public' }, B.owner, B.idemKey());
+  assert.equal(made.status, 202, made.text);
+  const exported = await waitJob(B, made.json.job_id);
+  assert.equal(exported.state, 'done', JSON.stringify(exported));
+  const record = (await B.signed('GET', exported.result_ref, undefined, B.owner)).json;
+  const binding = { tree_size: record.tree_size, root_hash: record.root_hash, sha256: record.sha256 };
+  assert.match((await remove()).json.detail, /neither an explicit acknowledgement/);
+  const notice = await B.signed('POST', record.deletion_notice_url, binding, B.owner, B.idemKey());
+  assert.equal(notice.status, 200, notice.text);
+  const ack = await B.signed('POST', record.acknowledgement_url, binding, B.owner, B.idemKey());
+  assert.equal(ack.status, 200, ack.text);
+  const del = await remove();
+  assert.equal(del.status, 202, del.text);
   assert.equal((await B.get(`/api/v1/elections/${id}`)).status, 404);
   assert.deepEqual(dbFiles(B).filter((f) => f.includes(id)), []);
 });

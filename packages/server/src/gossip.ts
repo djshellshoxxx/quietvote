@@ -15,7 +15,9 @@ import {
 } from '@quietvote/board';
 import { parseQvJson, sha256, utf8 } from '@quietvote/crypto';
 import { gossipPeerId } from './gossip-health.ts';
-import { askWitnesses, guardConfigured, guardedWitnesses, noteConfirmation, GUARD_HEALTH_ID, type Judge } from './witness-watch.ts';
+import { askWitnesses, guardConfigured, guardedWitnesses, noteConfirmation, subjectOf, GUARD_HEALTH_ID, SWEEP_BOUND_ROUNDS, SWEEP_HEALTH_ID,
+  SWEEP_OVERDUE, sweepOverdue, type Judge, type Subject } from './witness-watch.ts';
+import type { RegistryRow } from './controldb.ts';
 import type { Env } from './env.ts';
 import type { ElectionRuntime } from './election.ts';
 import type { ElectionPool } from './pool.ts';
@@ -56,7 +58,7 @@ export function checkNoteText(note: string): void {
 }
 
 /** Parses a note and requires the origin and the log signature of `rt`. Returns undefined when it is not ours. */
-export function ownSignedNote(rt: ElectionRuntime, note: string): Checkpoint | undefined {
+export function ownSignedNote(rt: { origin: string; logPk: Uint8Array }, note: string): Checkpoint | undefined {
   if (note.length > MAX_NOTE_CHARS || !NOTE_CHARS.test(note)) return undefined;
   const p = parseCheckpoint(note);
   if (!p.ok || p.value.origin !== rt.origin || p.value.lines.length > 20) return undefined;
@@ -160,7 +162,7 @@ export function gossipAnswer(rt: ElectionRuntime, a: Assessment, theirSize: numb
 export async function acquireStartupAnchors(env: Env, rt: ElectionRuntime, freshlyCreated = false): Promise<boolean> {
   if (rt.imported || !guardConfigured(env.cfg) || (rt.log.size === 0 && freshlyCreated)) return true;
   // Witnesses first. No answer does not block signing (REQ-051); a counting answer that is ahead or different quarantines.
-  const witnessed = await askWitnesses(env, rt, ownSignedNote, witnessJudge(env));
+  const witnessed = await askWitnesses(env, subjectOf(rt, witnessJudge(env)), ownSignedNote);
   if (rt.quarantineReason() !== undefined) return false;
   if (rt.registry.access !== 'public' || env.cfg.gossipPeers.length === 0) {
     if (rt.log.size > 0) noteConfirmation(env, rt.id, witnessed);
@@ -205,7 +207,10 @@ export async function acquireStartupAnchors(env: Env, rt: ElectionRuntime, fresh
   return complete;
 }
 
-export const witnessJudge = (env: Env): Judge => (rt, cp, note) => ({ evidence: judge(env, rt, cp, note, 'outbound').assessment.evidence !== undefined });
+export const witnessJudge = (env: Env): Judge => (rt, cp, note) => {
+  const j = judge(env, rt, cp, note, 'outbound');
+  return { evidence: j.assessment.evidence !== undefined, recorded: j.recorded };
+};
 
 // ---------------------------------------------------------------------------------------------------- outbound
 
@@ -220,7 +225,12 @@ export interface GossipStats {
 }
 
 /** Pushes our latest note of every public election to the configured peers. Bounded, SSRF-checked, never follows redirects. */
+/** At least this many elections get a turn per round; a large instance takes more, to stay within the bound. */
+const ROUND_MINIMUM = 256;
+
 export class GossipService {
+  private cursor = '';
+  private turns = new Map<string, number>();
   readonly stats: GossipStats = { runs: 0, sent: 0, ok: 0, failed: 0, blocked: 0, badResponses: 0, evidence: 0 };
   private readonly env: Env;
   private readonly pool: ElectionPool;
@@ -245,7 +255,7 @@ export class GossipService {
       }
     }
     this.peers = [...new Set(peers.map((p) => p.replace(/\/+$/, '')))];
-    env.control.configureGossipHealth([...this.peers.map(gossipPeerId), ...(guardConfigured(env.cfg) ? [GUARD_HEALTH_ID] : [])]);
+    env.control.configureGossipHealth([...this.peers.map(gossipPeerId), ...(guardConfigured(env.cfg) ? [GUARD_HEALTH_ID, SWEEP_HEALTH_ID] : [])]);
     this.resolver = env.cfg.gossipResolver ?? systemResolver;
     this.transport = env.cfg.gossipTransport ?? httpsTransport();
     if (guardConfigured(env.cfg) && env.cfg.gossipIntervalMs > 0) {
@@ -287,37 +297,27 @@ export class GossipService {
     this.running = true;
     this.stats.runs++;
     try {
-      let after: string | undefined;
-      let budget = 256; // elections per round
-      const slow = new Set<string>(); // witnesses that timed out in this round
       const witnesses = guardedWitnesses(this.env.cfg).length > 0;
-      for (;;) {
-        const rows = this.env.control.listAllElections(undefined, after, 50);
-        if (rows.length === 0) break;
-        for (const r of rows) {
-          after = r.election_id;
-          if (this.stopped) return this.stats;
-          if (budget-- <= 0) {
-            this.health('scheduler', null); // a bounded round completed successfully
-            return this.stats;
-          }
-          const mirrored = this.peers.length > 0 && r.access === 'public' && r.state !== 'DRAFT';
-          // An archived election holds no signing key, so witnesses have nothing to protect there; imports never sign.
-          const guarded = witnesses && r.state !== 'ARCHIVED';
-          if (r.imported === 1 || (!mirrored && !guarded)) continue;
-          const rt = await this.pool.get(r.election_id);
-          if (!rt || rt.imported) continue;
-          let confirmed = guarded && await askWitnesses(this.env, rt, ownSignedNote, witnessJudge(this.env), slow);
-          const note = mirrored ? rt.edb.store.latestCheckpoint()?.note : undefined;
-          if (note !== undefined) {
-            for (const peer of this.peers) {
-              if (this.stopped) return this.stats;
-              if (await this.exchangeOne(rt, peer, note)) confirmed = true;
-            }
-          }
-          if (rt.log.size > 0 && (guarded || note !== undefined)) noteConfirmation(this.env, rt.id, confirmed && rt.quarantineReason() === undefined);
-        }
+      const live = this.liveElections(witnesses);
+      const bound = SWEEP_BOUND_ROUNDS * (this.env.cfg.gossipIntervalMs || 60_000);
+      const seen = this.env.nowMs();
+      const turns = new Map(live.map((r) => [r.election_id, this.turns.get(r.election_id) ?? seen]));
+      this.turns = turns;
+      // Resume after the last election served, so that every one of them gets a turn.
+      const from = live.findIndex((r) => r.election_id > this.cursor);
+      const order = from <= 0 ? live : [...live.slice(from), ...live.slice(0, from)];
+      const slow = new Set<string>(); // witnesses that timed out in this round
+      let late = false;
+      for (const r of order.slice(0, Math.max(ROUND_MINIMUM, Math.ceil(live.length / SWEEP_BOUND_ROUNDS)))) {
+        if (this.stopped) return this.stats;
+        this.cursor = r.election_id;
+        const now = this.env.nowMs();
+        if (now - turns.get(r.election_id)! > bound && !late) this.sweepHealth((late = true));
+        turns.set(r.election_id, now);
+        await this.visit(r, witnesses, slow);
       }
+      const end = this.env.nowMs();
+      this.sweepHealth(late || [...turns.values()].some((at) => end - at > bound));
       this.health('scheduler', null);
     } catch (error) {
       this.health('scheduler', 'GOSSIP_SWEEP_FAILED');
@@ -326,6 +326,68 @@ export class GossipService {
       this.running = false;
     }
     return this.stats;
+  }
+
+  private mirrored(r: RegistryRow): boolean {
+    return this.peers.length > 0 && r.access === 'public' && r.state !== 'DRAFT';
+  }
+
+  /** Elections a witness or mirror has something to say about, in id order. */
+  private liveElections(witnesses: boolean): RegistryRow[] {
+    const out: RegistryRow[] = [];
+    for (let after: string | undefined; ;) {
+      const rows = this.env.control.listAllElections(undefined, after, 100);
+      // An archived election holds no signing key, so witnesses have nothing to protect there; imports never sign.
+      out.push(...rows.filter((r) => r.imported !== 1 && ((witnesses && r.state !== 'ARCHIVED') || this.mirrored(r))));
+      if (rows.length < 100) return out;
+      after = rows.at(-1)!.election_id;
+    }
+  }
+
+  private sweepHealth(overdue: boolean): void {
+    if (overdue !== sweepOverdue(this.env.control.gossipHealth())) {
+      this.env.logger.event('gossip_sweep', overdue ? { outcome: 'error', error_code: SWEEP_OVERDUE } : { outcome: 'ok' });
+    }
+    this.env.control.recordGossipHealth(SWEEP_HEALTH_ID, overdue ? SWEEP_OVERDUE : null);
+  }
+
+  /**
+   * One election's turn. An open runtime is used as it is; otherwise the stored checkpoint is enough, and the runtime is
+   * opened only when an answer does not match what is stored, so a sweep never evicts a live election for nothing.
+   */
+  private async visit(r: RegistryRow, witnesses: boolean, slow: Set<string>): Promise<void> {
+    const id = r.election_id;
+    if (this.env.control.election(id) === undefined) return;
+    const open = this.pool.peek(id);
+    const stored = open === undefined ? this.pool.storedHead(r) : undefined;
+    if (open === undefined && stored === undefined) return noteConfirmation(this.env, id, false);
+    const head = open === undefined ? stored! : { ...subjectOf(open, witnessJudge(this.env)), size: open.log.size, note: open.edb.store.latestCheckpoint()?.note };
+    if (head.imported) return;
+    const subject: Subject = {
+      id, origin: head.origin, logPk: head.logPk, imported: false, access: r.access, witnessKeys: head.witnessKeys,
+      judge: async (cp, note) => {
+        let rt = this.pool.peek(id);
+        if (rt === undefined) {
+          const root = this.pool.storedRootAt(r, cp.size);
+          if (root !== undefined && Buffer.from(root).equals(cp.root)) return { evidence: false };
+          rt = await this.pool.get(id);
+          if (rt === undefined) return { evidence: false };
+        }
+        return witnessJudge(this.env)(rt, cp, note);
+      },
+    };
+    const guarded = witnesses && r.state !== 'ARCHIVED';
+    let confirmed = guarded && await askWitnesses(this.env, subject, ownSignedNote, slow);
+    const note = this.mirrored(r) ? head.note : undefined;
+    if (note !== undefined) {
+      for (const peer of this.peers) {
+        if (this.stopped) return;
+        if (await this.exchangeOne(subject, peer, note)) confirmed = true;
+      }
+    }
+    const current = this.env.control.election(id);
+    if (current === undefined || head.size === 0 || (!guarded && note === undefined)) return;
+    noteConfirmation(this.env, id, confirmed && current.quarantine === null && this.pool.peek(id)?.quarantineReason() === undefined);
   }
 
   private health(id: string, error: string | null): void {
@@ -338,7 +400,7 @@ export class GossipService {
   }
 
   /** True when the peer answered with only notes our key signed. */
-  private async exchangeOne(rt: ElectionRuntime, peer: string, note: string): Promise<boolean> {
+  private async exchangeOne(of: Subject, peer: string, note: string): Promise<boolean> {
     const url = `${peer}/api/v1/gossip/checkpoints`;
     const health = (error: string | null): void => this.health(gossipPeerId(peer), error);
     this.stats.sent++;
@@ -387,14 +449,13 @@ export class GossipService {
     if (status === 200 && notes.length === 0) this.stats.badResponses++;
     let valid = 0;
     for (const n of notes) {
-      const cp = ownSignedNote(rt, n); // a peer's claims are checked, never trusted
+      const cp = ownSignedNote(of, n); // a peer's claims are checked, never trusted
       if (cp === undefined) {
         if (status === 200) this.stats.badResponses++;
         continue;
       }
       valid++;
-      const j = judge(this.env, rt, cp, n, 'outbound');
-      if (j.recorded) this.stats.evidence++;
+      if ((await of.judge(cp, n)).recorded) this.stats.evidence++;
     }
     const ok = notes.length > 0 && valid === notes.length;
     health(ok ? null : 'GOSSIP_INVALID_NOTE');

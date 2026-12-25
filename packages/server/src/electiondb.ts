@@ -512,6 +512,13 @@ export class ElectionDb {
     if (!r) throw new Error('election row missing');
     return r;
   }
+  /** Witness keys the logged manifest lists; none before there is a manifest. */
+  manifestWitnessKeys(): string[] {
+    const body = get<{ body: Uint8Array | null }>(this.db, "SELECT body FROM log_entry WHERE type='manifest' ORDER BY seq LIMIT 1")?.body;
+    if (!body) return [];
+    const record = JSON.parse(Buffer.from(body).toString('utf8')) as { body?: { bb?: { witnesses?: { pk?: unknown }[] } } };
+    return (record.body?.bb?.witnesses ?? []).flatMap((w) => (typeof w.pk === 'string' ? [w.pk] : []));
+  }
   setDraft(json: string): void {
     run(this.db, 'UPDATE election SET draft=?', json);
   }

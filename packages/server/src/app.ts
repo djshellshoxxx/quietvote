@@ -591,6 +591,7 @@ function assembleServer(cfg: ServerConfig, control: ControlDb, releaseLock: () =
       if (b.confirm !== (rt.st.manifest?.title ?? rt.edb.row().title)) throw new ApiError(422, 'VALIDATION_FAILED', 'confirm must equal the election title');
       await pool.assertDeletable(rt.id);
       await pool.remove(rt.id);
+      env.control.audit(c.auth!.keyId, 'election.delete', rt.id);
       return { status: 202, json: { state: 'done' } };
     },
   });

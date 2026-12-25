@@ -13,7 +13,7 @@ import { sha256 } from '@quietvote/crypto';
 import { ApiError, conflict, notFound } from './problem.ts';
 import type { RegistryRow } from './controldb.ts';
 import { bridgeOperationReceipt } from './operation-receipts.ts';
-import { assertArchiveExportReady, recoverPublicExportJobs } from './public-exports.ts';
+import { assertExportBeforeDelete, recoverPublicExportJobs } from './public-exports.ts';
 import { Secret } from './secret.ts';
 
 export interface CreatedElection { id: string; origin: string; logPk: Uint8Array; readKey?: string }
@@ -217,6 +217,30 @@ export class ElectionPool {
     } finally { db?.close(); }
   }
 
+  /** The runtime only if it is already open: no load, no eviction, no change to the eviction order. */
+  peek(id: string): ElectionRuntime | undefined {
+    const hit = this.open.get(id);
+    return hit === undefined || hit.poisoned || this.evicting.has(id) ? undefined : hit;
+  }
+
+  /** What a rollback check needs to know about an election, read without a runtime; undefined when it cannot be read. */
+  storedHead(reg: RegistryRow): { origin: string; logPk: Uint8Array; imported: boolean; size: number; note: string | undefined; witnessKeys: string[] } | undefined {
+    let head: ReturnType<ElectionPool['storedHead']>;
+    this.stored(reg, (db) => {
+      const row = db.row();
+      head = { origin: row.origin, logPk: new Uint8Array(row.log_pk), imported: row.imported === 1, size: db.store.size(),
+        note: db.store.latestCheckpoint()?.note, witnessKeys: db.manifestWitnessKeys() };
+    });
+    return head;
+  }
+
+  /** The root of the stored checkpoint at `size`, if there is one. */
+  storedRootAt(reg: RegistryRow, size: number): Uint8Array | undefined {
+    let root: Uint8Array | undefined;
+    this.stored(reg, (db) => { root = db.store.getCheckpoint(size)?.root; });
+    return root;
+  }
+
   /** The latest stored checkpoint note, read without opening a runtime; undefined when there is none or it cannot be read. */
   storedCheckpoint(reg: RegistryRow): string | undefined {
     let note: string | undefined;
@@ -275,7 +299,7 @@ export class ElectionPool {
     for (const state of [reg.state, rt.logState]) {
       if (!deletable(state)) throw conflict(`election in state ${state} cannot be deleted; unmet condition: state must be DRAFT, ARCHIVED, CANCELLED, ABORTED or IMPORTED`);
     }
-    assertArchiveExportReady(rt);
+    assertExportBeforeDelete(rt);
   }
 
   /** Both HTTP deletion paths preflight the authoritative state before accepting destructive work. */

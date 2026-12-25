@@ -90,7 +90,7 @@ load static assets, test DNS, probe a port, verify a backup, or replace the
 readable by its own user only (POSIX). Files that already exist keep their mode, and `doctor` checks the data and key
 directories and the key file, not every file. After running an earlier version without the systemd unit or the container
 image, run `chmod -R go-rwx` on the data directory once with the server stopped. `qv-backup` and `qv-migrate-archive`
-take the umask of the shell that runs them.
+set the same umask.
 
 ## Operator checks
 

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { bytesToHex } from '@quietvote/crypto';
-import { assertArchiveExportReady } from '../src/public-exports.ts';
+import { assertExportBeforeDelete } from '../src/public-exports.ts';
 import { fullElection, waitJob } from './helpers/full.ts';
 import { kp } from './helpers/world.ts';
 
@@ -31,7 +31,7 @@ test('a matching acknowledged ARCHIVED export cannot authorize deletion behind a
     const restored = (await w.server.pool.get(w.electionId))!;
     assert.equal(restored.logState, 'ARCHIVED');
     assert.ok(restored.quarantineReason());
-    assert.doesNotThrow(() => assertArchiveExportReady(restored), 'archive and acknowledgement still match the older tree');
+    assert.doesNotThrow(() => assertExportBeforeDelete(restored), 'archive and acknowledgement still match the older tree');
     await assert.rejects(w.server.pool.assertDeletable(w.electionId), /quarantined/);
     for (const [target, signer] of [[path, w.owner], [`/api/v1/admin/elections/${w.electionId}`, admin]] as const) {
       const refusal = await w.signed('DELETE', target, { confirm: reg.title }, signer, w.idemKey());

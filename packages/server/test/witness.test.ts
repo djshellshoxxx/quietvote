@@ -11,7 +11,7 @@ import { ed25519Keypair, sha256, utf8 } from '@quietvote/crypto';
 import { ownSignedNote, witnessJudge } from '../src/gossip.ts';
 import type { WebhookRequest, WebhookResponse } from '../src/ssrf.ts';
 import { openWitness, serveWitness, type Witness } from '../src/witness.ts';
-import { askWitnesses } from '../src/witness-watch.ts';
+import { askWitnesses, subjectOf } from '../src/witness-watch.ts';
 import { World } from './helpers/world.ts';
 
 const posix = process.platform !== 'win32';
@@ -278,7 +278,7 @@ test('the real server gets its quorum from `qv witness serve`, and its rollback 
     await stop();
     await serve(); // after a restart the monitoring answer is still there
     const reopened = (await w.server.pool.get(w.electionId))!;
-    assert.equal(await askWitnesses(w.server.env, reopened, ownSignedNote, witnessJudge(w.server.env)), true);
+    assert.equal(await askWitnesses(w.server.env, subjectOf(reopened, witnessJudge(w.server.env)), ownSignedNote), true);
     assert.equal(reopened.quarantineReason(), undefined);
   } finally {
     await stop();

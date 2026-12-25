@@ -2,7 +2,7 @@
 // The real server process, started from a shell with the usual umask 022, creates owner-only files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -57,3 +57,21 @@ test('every file the server creates is owner-only, also -wal, -shm and backups',
   child.send('qv-server:shutdown');
   assert.deepEqual(await exited, [0, null]);
 });
+
+/** Runs a bin from a shell with umask 022 and reports the umask it ends with. */
+function underUsualUmask(name: string, args: string[]): { status: number | null; stderr: string } {
+  const report = "data:text/javascript,process.on('exit',()=>process.stderr.write('umask='+process.umask().toString(8)))";
+  const usual = process.umask(0o022);
+  try {
+    const r = spawnSync(process.execPath, ['--import', report, fileURLToPath(new URL(`../bin/${name}`, import.meta.url)), ...args], { encoding: 'utf8', timeout: 30_000 });
+    return { status: r.status, stderr: r.stderr };
+  } finally { process.umask(usual); }
+}
+
+for (const name of ['qv-backup.ts', 'qv-migrate-archive.ts']) {
+  test(`${name} takes the same umask as the server`, { skip: process.platform === 'win32' && 'no POSIX modes' }, () => {
+    const r = underUsualUmask(name, ['--help']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /umask=77$/);
+  });
+}

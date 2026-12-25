@@ -112,7 +112,8 @@ export const SEC_HEADERS: Record<string, string> = {
   'QV-API-Version': '1.0',
 };
 const API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
-export const STATIC_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+/** QV-07-REQ-052. The directives of the web build's <meta> policy (packages/web/src/build/site.ts), sent as a header too. */
+export const STATIC_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types qv-default";
 
 export interface StaticHandler {
   serve(path: string, method: string): Reply | undefined;

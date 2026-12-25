@@ -542,7 +542,8 @@ test('outbound: durable health survives restart and reports outage, malformed re
     finally { w.server.env.control.listAllElections = list; }
     assert.equal((await status()).sweep.last_error, 'GOSSIP_SWEEP_FAILED');
     const row = w.server.env.control.election(w.electionId)!;
-    w.server.env.control.listAllElections = () => Array.from({ length: 257 }, (_, index) => ({ ...row, election_id: String(index), state: 'DRAFT' as const }));
+    // one oversized page, then the end: the double honours `after` as the real query does
+    w.server.env.control.listAllElections = (_state, after) => (after !== undefined ? [] : Array.from({ length: 257 }, (_, index) => ({ ...row, election_id: String(index), state: 'DRAFT' as const })));
     try { await w.server.gossip.runOnce(); }
     finally { w.server.env.control.listAllElections = list; }
     assert.equal((await status()).sweep.last_error, null, 'a completed bounded round recovers scheduler health');

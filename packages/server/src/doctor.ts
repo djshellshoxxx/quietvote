@@ -8,7 +8,7 @@ import type { ServerOptions } from './config.ts';
 import { resolveConfig } from './config.ts';
 import { MIGRATIONS as CONTROL_MIGRATIONS, type GossipHealthRow } from './controldb.ts';
 import { all, closeDb, get, openDb, type Migration } from './db.ts';
-import { guardStateFrom } from './witness-watch.ts';
+import { guardStateFrom, sweepOverdue, SWEEP_OVERDUE } from './witness-watch.ts';
 import { MIGRATIONS as ELECTION_MIGRATIONS } from './electiondb.ts';
 import { SERVER_VERSION } from './election.ts';
 import { readLauncherConfig } from './launcher-config.ts';
@@ -107,7 +107,8 @@ function backup(dataDir: string, nowMs: number, open: boolean): DoctorCheck {
 }
 
 /** QV-18-REQ-053. `not_run` when nothing confirmed the log: the server keeps serving, so it is not a failure. */
-function rollbackGuard(state: ReturnType<typeof guardStateFrom>): DoctorCheck {
+function rollbackGuard(state: ReturnType<typeof guardStateFrom>, overdue: boolean): DoctorCheck {
+  if (state !== 'not_configured' && overdue) return notRun('rollback_guard', SWEEP_OVERDUE);
   return state === 'confirmed' ? pass('rollback_guard', 'ROLLBACK_GUARD_CONFIRMED')
     : notRun('rollback_guard', state === 'not_configured' ? 'ROLLBACK_GUARD_NOT_CONFIGURED' : 'ROLLBACK_GUARD_NOT_CONFIRMED');
 }
@@ -134,7 +135,7 @@ export function runDoctor(options: ServerOptions): DoctorReport {
     !readable ? notRun('clock_local', 'DATABASE_UNAVAILABLE')
       : evidence.newestMs - nowMs > MAX_CLOCK_BACKSTEP_SEC * 1000 ? fail('clock_local', 'CLOCK_BEHIND_RECORDS') : pass('clock_local', 'CLOCK_NOT_BEHIND_RECORDS'),
     notRun('clock_offset', 'TIME_SOURCE_NOT_CHECKED'),
-    !readable ? notRun('rollback_guard', 'DATABASE_UNAVAILABLE') : rollbackGuard(guardStateFrom(cfg, evidence.gossip, nowMs)),
+    !readable ? notRun('rollback_guard', 'DATABASE_UNAVAILABLE') : rollbackGuard(guardStateFrom(cfg, evidence.gossip, nowMs), sweepOverdue(evidence.gossip)),
   ];
   return { ok: checks.every((c) => c.status !== 'fail'), checks };
 }

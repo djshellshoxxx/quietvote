@@ -4,7 +4,7 @@ import type { ElectionRuntime } from './election.ts';
 import type { ExtDeps } from './ext-routes.ts';
 import { jobView } from './jobs.ts';
 import { ApiError, conflict, notFound } from './problem.ts';
-import { checkedPublicExport, createPublicExport, publicExportOf, publicExportView, recoverPublicExportJobs, requireExportBinding } from './public-exports.ts';
+import { EXPORT_BEFORE_DELETE, checkedPublicExport, createPublicExport, publicExportOf, publicExportView, recoverPublicExportJobs, requireExportBinding } from './public-exports.ts';
 import { fBool, fEnum, fInt, fObj, fStr, opt, req } from './util.ts';
 
 export function registerPublicExportRoutes(d: ExtDeps): void {
@@ -82,8 +82,8 @@ export function registerPublicExportRoutes(d: ExtDeps): void {
           if (env.nowMs() < row.created_at) throw conflict('the server clock is before this export; retry when its creation time has elapsed');
           if (action === 'acknowledge') db.acknowledgePublicExport(row.export_id, env.nowMs());
           else {
-            if (rt.logState !== 'ARCHIVED' || rt.log.size !== row.tree_size || toHex(rt.log.root()) !== toHex(row.root_hash)) {
-              throw conflict('a deletion notice must identify an ARCHIVED election\'s final public export');
+            if (!EXPORT_BEFORE_DELETE.has(rt.logState) || rt.log.size !== row.tree_size || toHex(rt.log.root()) !== toHex(row.root_hash)) {
+              throw conflict('a deletion notice must identify the final public export of an archived, cancelled, aborted or imported election');
             }
             db.noticePublicExport(row.export_id, env.nowMs());
           }
