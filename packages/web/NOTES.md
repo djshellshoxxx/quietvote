@@ -620,3 +620,19 @@ every election page header and in the organizer preview. New wording is marked i
 The key and vote pages show, outside any disclosure: two keys may be one person (QV-04 §3.4),
 the delivered software or device may be hostile (`qv.key.residual`), and coercion is not
 prevented (`qv.privacy.nc3`). The vote page drops the block once a ballot is cast or tested.
+
+## The sealing worker has no integrity check (QV-19-REQ-020, open)
+
+Measured in Chromium 159 with a server that swaps the bytes: the worker still ran tampered code
+with a wrong `WorkerOptions.integrity`, a `modulepreload` (`as=worker` or plain) carrying the
+right hash, an import map `integrity` entry, and `require-sri-for`. A preload is a separate
+request (`Sec-Fetch-Dest: script`, the worker's is `worker`), so gating on it would not bind the
+bytes that run. A hash source in `worker-src` blocks the untouched worker too, and `blob:` is
+refused under `worker-src 'self'`. Nothing was changed; the choice is the owner's:
+
+- A: allow `blob:` in `worker-src` and the Trusted Types policy, fetch a self-contained worker,
+  check its SHA-384, start it from the blob. Holds; widens the CSP, and the self-contained worker
+  is 20 kB gzipped (the split entry is 135 B), far over the script budget's remaining 2 kB.
+- B: seal on the main thread from the pinned modules. Holds; the page freezes while sealing.
+- C: keep the gap, with hashed same-origin names, the release manifest and split origin
+  (a hostile operator is outside what SRI can stop either way).
