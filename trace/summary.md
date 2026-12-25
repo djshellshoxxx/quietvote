@@ -12,17 +12,17 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 
 | Spec | File | Reqs | Must | Must in scope | Must covered | Covered / in scope | Out of scope | Unassessed |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 2 | 33% | 0 | 0 |
+| QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 3 | 50% | 0 | 0 |
 | QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 22 | 44% | 0 | 0 |
 | QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 4 | 30% | 0 | 0 |
 | QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 7 | 46% | 0 | 0 |
 | QV-05 | `docs/05-ballot-protocol.md` | 16 | 15 | 13 | 6 | 46% | 2 | 0 |
 | QV-06 | `docs/06-privacy-data-lifecycle.md` | 17 | 13 | 12 | 5 | 41% | 1 | 0 |
-| QV-07 | `docs/07-threat-model-security.md` | 76 | 63 | 51 | 23 | 45% | 12 | 0 |
+| QV-07 | `docs/07-threat-model-security.md` | 76 | 63 | 51 | 24 | 47% | 12 | 0 |
 | QV-08 | `docs/08-architecture-deployment.md` | 35 | 26 | 25 | 11 | 44% | 1 | 0 |
 | QV-09 | `docs/09-api-data-contracts.md` | 20 | 17 | 17 | 11 | 64% | 0 | 0 |
 | QV-10 | `docs/10-user-experience.md` | 27 | 23 | 21 | 6 | 28% | 2 | 0 |
-| QV-11 | `docs/11-testing-assurance.md` | 17 | 16 | 14 | 0 | 0% | 2 | 0 |
+| QV-11 | `docs/11-testing-assurance.md` | 17 | 16 | 14 | 1 | 7% | 2 | 0 |
 | QV-12 | `docs/12-operations-administration.md` | 12 | 9 | 9 | 2 | 22% | 0 | 0 |
 | QV-13 | `docs/13-accessibility-localization.md` | 61 | 51 | 44 | 12 | 27% | 7 | 0 |
 | QV-14 | `docs/14-business-sustainability.md` | 9 | 5 | 2 | 0 | 0% | 3 | 0 |
@@ -33,7 +33,7 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-20 | `docs/20-voting-methods.md` | 17 | 12 | 10 | 9 | 90% | 2 | 0 |
 | QV-24 | `docs/24-traceability-matrix.md` | 12 | 10 | 10 | 1 | 10% | 0 | 0 |
 | QV-25 | `docs/25-legal-compliance-licensing.md` | 9 | 6 | 5 | 0 | 0% | 1 | 0 |
-| QV-26 | `docs/26-network-metadata-privacy.md` | 15 | 10 | 9 | 1 | 11% | 1 | 0 |
+| QV-26 | `docs/26-network-metadata-privacy.md` | 15 | 10 | 9 | 2 | 22% | 1 | 0 |
 | QV-27 | `docs/27-project-governance-release.md` | 27 | 20 | 11 | 0 | 0% | 9 | 0 |
 | QV-28 | `docs/28-data-model-storage.md` | 21 | 18 | 18 | 5 | 27% | 0 | 0 |
 | QV-29 | `docs/29-abuse-dos-prevention.md` | 25 | 20 | 19 | 4 | 21% | 1 | 0 |
@@ -43,14 +43,14 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 3 | 33% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 200 | 37% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 204 | 38% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 317 |
-| `implemented_tested` | 216 |
+| `partial` | 313 |
+| `implemented_tested` | 220 |
 | `not_implemented` | 82 |
 | `process` | 36 |
 | `external` | 34 |

@@ -8,12 +8,12 @@
     "total": 7,
     "must": 6,
     "must_in_scope": 6,
-    "must_covered": 2,
+    "must_covered": 3,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 4,
-     "implemented_tested": 2,
+     "partial": 3,
+     "implemented_tested": 3,
      "process": 1
     }
    },
@@ -104,13 +104,13 @@
     "total": 76,
     "must": 63,
     "must_in_scope": 51,
-    "must_covered": 23,
+    "must_covered": 24,
     "must_out_of_scope": 12,
     "must_unassessed": 0,
     "statuses": {
      "process": 9,
-     "partial": 34,
-     "implemented_tested": 25,
+     "partial": 33,
+     "implemented_tested": 26,
      "external": 4,
      "blocked_decision": 1,
      "not_implemented": 3
@@ -172,12 +172,13 @@
     "total": 17,
     "must": 16,
     "must_in_scope": 14,
-    "must_covered": 0,
+    "must_covered": 1,
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 12,
+     "partial": 11,
      "not_implemented": 2,
+     "implemented_tested": 1,
      "external": 1,
      "process": 2
     }
@@ -352,13 +353,13 @@
     "total": 15,
     "must": 10,
     "must_in_scope": 9,
-    "must_covered": 1,
+    "must_covered": 2,
     "must_out_of_scope": 1,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 7,
+     "partial": 6,
      "process": 1,
-     "implemented_tested": 1,
+     "implemented_tested": 2,
      "not_implemented": 6
     }
    },
@@ -512,12 +513,12 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 200,
+   "must_covered": 204,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 317,
-    "implemented_tested": 216,
+    "partial": 313,
+    "implemented_tested": 220,
     "process": 36,
     "not_implemented": 82,
     "blocked_decision": 15,
@@ -594,17 +595,19 @@
    "file": "docs/01-capability-map.md",
    "line": 134,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/NOTES.md",
     "packages/server/src/http.ts"
    ],
    "tests": [
-    "packages/server/test/b2-fixes.test.ts"
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/req-canary-scan.test.ts",
+    "packages/server/test/startup-columns.test.ts"
    ],
-   "note": "Missing: no test dumps the database and searches for marker plaintext, share bytes and IP addresses. Buildable now."
+   "note": "Column names are checked, and one whole election is searched (databases with WAL, backup) for plaintext choices, shares, keys and addresses."
   },
   {
    "id": "QV-01-REQ-005",
@@ -4058,15 +4061,16 @@
    "file": "docs/07-threat-model-security.md",
    "line": 623,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [],
    "tests": [
     "packages/cli/test/audit.test.ts",
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: no single canary suite run per release that covers logs, database, exports, error pages, headers and board entries together. Buildable now."
+   "note": "One canary scan of logs, databases, exports, refusals, response headers and board entries; it runs with the server tests in CI. Literal and common encodings only."
   },
   {
    "id": "QV-08-REQ-001",
@@ -5742,14 +5746,15 @@
    "file": "docs/11-testing-assurance.md",
    "line": 46,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [],
    "tests": [
-    "packages/server/test/b2-fixes.test.ts"
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: no systematic canary scan of logs, metrics and backups. Buildable now."
+   "note": "Canary strings are absent from logs, refusals, metrics and backups apart from what the backup must hold (public record, published test ballot). Literal and common encodings only."
   },
   {
    "id": "QV-11-REQ-012",
@@ -8510,9 +8515,10 @@
    ],
    "tests": [
     "packages/server/test/events.test.ts",
+    "packages/server/test/req-canary-scan.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "Missing: no load test and no database and log scan for IP addresses. Buildable now."
+   "note": "Missing: no load test shows the limits holding; the database and log search for addresses is in the canary scan. Needs hardware or a measurement."
   },
   {
    "id": "QV-18-REQ-031",
@@ -8619,8 +8625,10 @@
     "packages/board/src/log.ts",
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Missing: no fault-injection test that a signing failure stops appends with LOG_UNAVAILABLE. Buildable now."
+   "tests": [
+    "packages/server/test/req-log-unavailable.test.ts"
+   ],
+   "note": "Missing: when signing throws during an append the server answers 500 INTERNAL, not 503 LOG_UNAVAILABLE (election.ts processLocked). A missing log key is tested. Buildable now."
   },
   {
    "id": "QV-18-REQ-051",
@@ -8637,9 +8645,10 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
+    "packages/server/test/req-witness-outage.test.ts",
     "packages/server/test/witness-submit.test.ts"
    ],
-   "note": "Missing: the server does not gate close and tally appends on witness quorum and there is no outage test. Buildable now."
+   "note": "Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver)."
   },
   {
    "id": "QV-18-REQ-052",
@@ -10055,9 +10064,10 @@
     "packages/server/src/logger.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: reverse-proxy and OS log layers are not tested. Buildable now."
+   "note": "Missing: the reverse-proxy and OS log layers are not exercised; the application layer is searched over a whole election. Needs hardware or a measurement."
   },
   {
    "id": "QV-26-REQ-030",
@@ -10150,16 +10160,18 @@
    "file": "docs/26-network-metadata-privacy.md",
    "line": 115,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/flow/ballot-controller.ts"
    ],
    "tests": [
+    "packages/server/test/req-append-crash-steps.test.ts",
+    "packages/server/test/startup-kill.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Missing: no crash-recovery test showing no accepted but unlogged ballot. Buildable now."
+   "note": "Receipts follow the append and carry an inclusion proof; a process death at each step of an append leaves no receipt without a logged entry."
   },
   {
    "id": "QV-26-REQ-044",
@@ -10694,9 +10706,11 @@
    ],
    "tests": [
     "packages/server/test/append-outbox-atomicity.test.ts",
-    "packages/server/test/audit.test.ts"
+    "packages/server/test/audit.test.ts",
+    "packages/server/test/req-append-crash-steps.test.ts",
+    "packages/server/test/req-append-faults.test.ts"
    ],
-   "note": "Missing: phase and alert rows are written in a later transaction and there is no crash-injection test. Buildable now."
+   "note": "Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording)."
   },
   {
    "id": "QV-28-REQ-006",

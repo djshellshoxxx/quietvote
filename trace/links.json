@@ -45,15 +45,17 @@
    "reviewedHash": "c8cf4b7b2d7db6b4"
   },
   "QV-01-REQ-004": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/server/NOTES.md",
     "packages/server/src/http.ts"
    ],
    "tests": [
-    "packages/server/test/b2-fixes.test.ts"
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/req-canary-scan.test.ts",
+    "packages/server/test/startup-columns.test.ts"
    ],
-   "note": "Missing: no test dumps the database and searches for marker plaintext, share bytes and IP addresses. Buildable now.",
+   "note": "Column names are checked, and one whole election is searched (databases with WAL, backup) for plaintext choices, shares, keys and addresses.",
    "reviewedHash": "2e2af3ece635c71c"
   },
   "QV-01-REQ-005": {
@@ -2296,13 +2298,14 @@
    "reviewedHash": "d8f36217a4880fd8"
   },
   "QV-07-REQ-094": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [],
    "tests": [
     "packages/cli/test/audit.test.ts",
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: no single canary suite run per release that covers logs, database, exports, error pages, headers and board entries together. Buildable now.",
+   "note": "One canary scan of logs, databases, exports, refusals, response headers and board entries; it runs with the server tests in CI. Literal and common encodings only.",
    "reviewedHash": "72686e475fe68ce1"
   },
   "QV-08-REQ-001": {
@@ -3383,12 +3386,13 @@
    "reviewedHash": "22c9d6c5530be6bd"
   },
   "QV-11-REQ-011": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [],
    "tests": [
-    "packages/server/test/b2-fixes.test.ts"
+    "packages/server/test/b2-fixes.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: no systematic canary scan of logs, metrics and backups. Buildable now.",
+   "note": "Canary strings are absent from logs, refusals, metrics and backups apart from what the backup must hold (public record, published test ballot). Literal and common encodings only.",
    "reviewedHash": "fe80c6ff7b10fa1f"
   },
   "QV-11-REQ-012": {
@@ -5150,9 +5154,10 @@
    ],
    "tests": [
     "packages/server/test/events.test.ts",
-    "packages/server/test/unit.test.ts"
+    "packages/server/test/unit.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: no load test and no database and log scan for IP addresses. Buildable now.",
+   "note": "Missing: no load test shows the limits holding; the database and log search for addresses is in the canary scan. Needs hardware or a measurement.",
    "reviewedHash": "a4edae3474b605ba"
   },
   "QV-18-REQ-031": {
@@ -5217,8 +5222,10 @@
     "packages/board/src/log.ts",
     "packages/server/src/election.ts"
    ],
-   "tests": [],
-   "note": "Missing: no fault-injection test that a signing failure stops appends with LOG_UNAVAILABLE. Buildable now.",
+   "tests": [
+    "packages/server/test/req-log-unavailable.test.ts"
+   ],
+   "note": "Missing: when signing throws during an append the server answers 500 INTERNAL, not 503 LOG_UNAVAILABLE (election.ts processLocked). A missing log key is tested. Buildable now.",
    "reviewedHash": "3698897093e1b99b"
   },
   "QV-18-REQ-051": {
@@ -5228,9 +5235,11 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/req-witness-outage.test.ts",
+    "packages/server/test/witness-submit.test.ts"
    ],
-   "note": "Missing: the server does not gate close and tally appends on witness quorum and there is no outage test. Buildable now.",
+   "note": "Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver).",
    "reviewedHash": "d99361df5c938daa"
   },
   "QV-18-REQ-052": {
@@ -6128,9 +6137,10 @@
     "packages/server/src/logger.ts"
    ],
    "tests": [
-    "packages/server/test/negative.test.ts"
+    "packages/server/test/negative.test.ts",
+    "packages/server/test/req-canary-scan.test.ts"
    ],
-   "note": "Missing: reverse-proxy and OS log layers are not tested. Buildable now.",
+   "note": "Missing: the reverse-proxy and OS log layers are not exercised; the application layer is searched over a whole election. Needs hardware or a measurement.",
    "reviewedHash": "155bacff3dbb5d64"
   },
   "QV-26-REQ-030": {
@@ -6183,14 +6193,16 @@
    "reviewedHash": "432948c788683c88"
   },
   "QV-26-REQ-043": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/src/flow/ballot-controller.ts"
    ],
    "tests": [
-    "packages/web/test/flow.test.ts"
+    "packages/web/test/flow.test.ts",
+    "packages/server/test/req-append-crash-steps.test.ts",
+    "packages/server/test/startup-kill.test.ts"
    ],
-   "note": "Missing: no crash-recovery test showing no accepted but unlogged ballot. Buildable now.",
+   "note": "Receipts follow the append and carry an inclusion proof; a process death at each step of an append leaves no receipt without a logged entry.",
    "reviewedHash": "9d4b0dd9fa14c3dc"
   },
   "QV-26-REQ-044": {
@@ -6513,9 +6525,12 @@
     "packages/server/src/election.ts"
    ],
    "tests": [
-    "packages/server/test/audit.test.ts"
+    "packages/server/test/audit.test.ts",
+    "packages/server/test/req-append-crash-steps.test.ts",
+    "packages/server/test/req-append-faults.test.ts",
+    "packages/server/test/append-outbox-atomicity.test.ts"
    ],
-   "note": "Missing: phase and alert rows are written in a later transaction and there is no crash-injection test. Buildable now.",
+   "note": "Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording).",
    "reviewedHash": "b10bd1826ef9af3b"
   },
   "QV-28-REQ-006": {
