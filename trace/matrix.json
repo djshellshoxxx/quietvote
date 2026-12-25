@@ -23,13 +23,13 @@
     "total": 53,
     "must": 49,
     "must_in_scope": 49,
-    "must_covered": 20,
+    "must_covered": 22,
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 22,
+     "partial": 20,
      "not_implemented": 10,
-     "implemented_tested": 20,
+     "implemented_tested": 22,
      "blocked_decision": 1
     }
    },
@@ -509,12 +509,12 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 195,
+   "must_covered": 197,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 325,
-    "implemented_tested": 211,
+    "partial": 323,
+    "implemented_tested": 213,
     "process": 36,
     "not_implemented": 80,
     "blocked_decision": 15,
@@ -544,7 +544,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "Eight packages; check-deps enforces the QV-08 layer edges in CI (approved cli->verifier edge, two D-97 deviations). QV-01 module edges M1-M11 are not checked separately."
+   "note": "Missing: nothing checks the QV-01 module edges M1-M11; check-deps enforces the QV-08 package layers only, with two D-97 deviations. Buildable now."
   },
   {
    "id": "QV-01-REQ-002",
@@ -562,7 +562,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps enforces crypto-only @noble imports for src, bin and bench in CI; one listed deviation (protocol tally-bench reference measurement)."
+   "note": "Missing: one listed deviation (protocol bench imports @noble outside crypto), so \"only importer\" does not hold. Buildable now."
   },
   {
    "id": "QV-01-REQ-003",
@@ -601,7 +601,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "No DB-dump scan test with marker plaintext, share bytes and IPs found; rate-limit buckets use IP in memory."
+   "note": "Missing: no test dumps the database and searches for marker plaintext, share bytes and IP addresses. Buildable now."
   },
   {
    "id": "QV-01-REQ-005",
@@ -619,7 +619,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Server boundary tested; no evidence of E_PROTO rejection at every cross-module boundary."
+   "note": "Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy)."
   },
   {
    "id": "QV-01-REQ-006",
@@ -670,7 +670,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [],
-   "note": "No group object; orgs register an organizer public key with proof of possession. No marker test asserting DB/logs hold no secret key bytes."
+   "note": "Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1)."
   },
   {
    "id": "QV-02-REQ-002",
@@ -691,7 +691,7 @@
     "packages/protocol/test/governance.test.ts",
     "packages/protocol/test/group-policy-draft.test.ts"
    ],
-   "note": "Offline only: qv governance validates a policy (JSON pointers, first 10 errors), signs rules and computes rules_hash. No board log entry, and the codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID."
+   "note": "Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1)."
   },
   {
    "id": "QV-02-REQ-003",
@@ -723,7 +723,7 @@
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [],
-   "note": "Manifest coordinator m-of-k keys (max 8) exist; no single-steward warning in manifest warnings[] or any UI."
+   "note": "Missing: no single-steward (single coordinator key) warning on the organizer or election pages. Buildable now."
   },
   {
    "id": "QV-02-REQ-005",
@@ -744,8 +744,8 @@
    "file": "docs/02-product-requirements.md",
    "line": 99,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/app.ts"
@@ -754,7 +754,7 @@
     "packages/server/test/invite-expiry-cap.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "16-byte codes stored hashed, single-use. No 14-day default (expires_at null unless given); used vs unknown give different codes (B2-10 pending)."
+   "note": "Single-use codes of 16 random bytes, INVITE_USED on reuse, INVITE_EXPIRED after expiry, 14-day default, no personal data asked; each is exercised by the named tests."
   },
   {
    "id": "QV-02-REQ-011",
@@ -762,17 +762,20 @@
    "file": "docs/02-product-requirements.md",
    "line": 100,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/web/src/flow/onboarding.ts",
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
+    "packages/web/e2e/registration.ts",
+    "packages/web/test/key-backup.test.ts",
+    "packages/web/test/key-single-flight-ui.test.ts",
     "packages/web/test/key.test.ts"
    ],
-   "note": "Keypair client-side, only pk+PoP sent. Backup offered but not enforced (qv.key.mustBackup string unused); no label sent. Web/server wire mismatch HELD B3-01."
+   "note": "Key made in the browser; enrollment waits for a checked backup or an explicit unchecked-by-default waiver; only alg, invite code, public key and proof are sent (no label is sent)."
   },
   {
    "id": "QV-02-REQ-012",
@@ -789,7 +792,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Auto-approve only (no approval policy in manifest); registrations are not log entries; only roll_commit root/size is logged."
+   "note": "Missing: no steward-approval setting (auto only) and registrations are not log entries, so enrollment state changes are not logged with actor and time. Needs a protocol change."
   },
   {
    "id": "QV-02-REQ-013",
@@ -808,7 +811,7 @@
     "packages/protocol/test/loglayer.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Authority derives from manifest keys (coordinator m-of-k, trustees, roll keys). No Proposer role, no rules-defined roles."
+   "note": "Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1)."
   },
   {
    "id": "QV-02-REQ-014",
@@ -838,7 +841,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [],
-   "note": "Roll holds keys only. Invite label is optional, up to 120 chars, sealed, purged after 7 days; uniqueness not enforced. No name or email required."
+   "note": "Missing: invite labels are optional, up to 120 characters (not 1-64) and uniqueness is not enforced. Buildable now."
   },
   {
    "id": "QV-02-REQ-016",
@@ -937,7 +940,7 @@
     "packages/protocol/test/manifest-rules.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "Has contests, method params, times, roll root, trustees n/t, m-of-k signatures. Lacks rules hash and proposal hashes; joint key is a separate log entry."
+   "note": "Missing: the manifest has no rules hash and no proposal hashes, and the joint key is a separate log entry. Needs a protocol change."
   },
   {
    "id": "QV-02-REQ-031",
@@ -976,7 +979,7 @@
     "packages/web/e2e/manifest-warnings.ts",
     "packages/web/test/manifest-warnings.test.ts"
    ],
-   "note": "Schema allows n<=32 and t=1; low t only yields W-* warnings, never rejects. No overlap declaration. Warnings are never rendered in the web UI."
+   "note": "Missing: the schema accepts t=1 and n up to 32 (low t only warns) and there is no operator/steward trustee overlap warning. Warnings are now rendered in the web UI. Needs an owner decision (tightening which manifests are accepted)."
   },
   {
    "id": "QV-02-REQ-033",
@@ -994,7 +997,7 @@
    "tests": [
     "packages/web/test/rules-glance.test.ts"
    ],
-   "note": "rules-glance renders every listed item from the manifest argument only; snapshot test runs with TZ=UTC, the signed UTC instant is printed beside the local reading (display zone B3-27 is owner-gated). The plain-language review (QV-10) has not been done."
+   "note": "Missing: the plain-language review (QV-10) has not been done; rendering from the manifest and the snapshot are tested. Needs an external party (plain-language reviewer)."
   },
   {
    "id": "QV-02-REQ-034",
@@ -1373,7 +1376,7 @@
     "packages/server/test/pause-resume.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "Coordinator m-of-k pause with maxHalts cap only; no trustee-initiated halt, no close-time extension (max_total_hours, RESUME-with-new-close not implemented; N-32)."
+   "note": "Missing: trustees cannot halt and a halt does not extend the close time. Needs a protocol change."
   },
   {
    "id": "QV-02-REQ-063",
@@ -1404,7 +1407,7 @@
    "tests": [
     "packages/server/test/imports.test.ts"
    ],
-   "note": "Election-level .qvb/export.json import as read-only mirror; no group-level export. Operator restore (.qvx) not implemented."
+   "note": "Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1)."
   },
   {
    "id": "QV-02-REQ-071",
@@ -1421,7 +1424,7 @@
    "tests": [
     "packages/web/test/audit3.test.ts"
    ],
-   "note": "Receipts downloadable in web; no schema-validated member record export covering enrollment/settings."
+   "note": "Missing: no schema-validated member export of enrollment, receipts and settings (rotation certificates do not exist). Buildable now."
   },
   {
    "id": "QV-02-REQ-072",
@@ -1439,7 +1442,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Hourly sweep purges invite label/contact only; no content-free deletion log entry, other QV-06 section 5 classes not covered."
+   "note": "Missing: the sweep purges invite label and contact only, and writes no deletion log entry. Buildable now."
   },
   {
    "id": "QV-02-REQ-073",
@@ -1528,7 +1531,7 @@
    "tests": [
     "packages/protocol/test/bench-smoke.test.ts"
    ],
-   "note": "Server cap 10,000 voters; e2e tests use 22-50 voters; no 2,000-voter benchmark report."
+   "note": "Missing: no 2,000-voter, 10-contest benchmark report. Needs hardware or a measurement."
   },
   {
    "id": "QV-02-REQ-081",
@@ -1545,7 +1548,7 @@
    "tests": [
     "packages/web/test/audit3-ui.test.ts"
    ],
-   "note": "Web NOTES state automated checks are not WCAG conformance; no manual AT audit."
+   "note": "Missing: no audit with zero blockers; automated checks only. Needs an external party (manual assistive-technology audit)."
   },
   {
    "id": "QV-02-REQ-082",
@@ -1563,7 +1566,7 @@
    "tests": [
     "packages/web/test/copy.test.ts"
    ],
-   "note": "Non-claims shipped. Claims lint scans README/docs only, non-blocking in CI, not UI catalogs."
+   "note": "Missing: no blocking lint for \"anonymous\"/\"untraceable\" over UI catalogs; claims lint reads documents and does not block. Buildable now."
   },
   {
    "id": "QV-02-REQ-083",
@@ -1581,7 +1584,7 @@
    "tests": [
     "packages/web/test/build.test.ts"
    ],
-   "note": "Web bundle build checked for reproducibility only; no signed multi-artifact release manifest or two-builder CI job."
+   "note": "Missing: no signed release manifest and no two-builder reproduction; only the web bundle is rebuilt and compared. Needs an external party (release signing keys)."
   },
   {
    "id": "QV-03-REQ-001",
@@ -1600,7 +1603,7 @@
     "packages/protocol/test/governance.test.ts",
     "packages/protocol/test/group-policy-draft.test.ts"
    ],
-   "note": "Policy validator rejects 40+ invalid documents with code and path. Signed-rule verification reports the code without the path; shape errors are E_RULES_SCHEMA; the GroupRules profile is experimental and not wired to elections."
+   "note": "Missing: signed-rule verification reports the code without the path (the policy validator reports both); the profile is not wired to elections. Buildable now."
   },
   {
    "id": "QV-03-REQ-002",
@@ -1636,7 +1639,7 @@
     "packages/protocol/test/manifest-rules.test.ts",
     "packages/server/test/e2e.test.ts"
    ],
-   "note": "Manifest is m-of-k coordinator-signed and hash-pinned; not built from rules. Draft is mutable via PUT /elections/:id/draft until posted."
+   "note": "Missing: the manifest is not built from signed rules; the draft stays mutable until posted. Needs a protocol change."
   },
   {
    "id": "QV-03-REQ-004",
@@ -1657,7 +1660,7 @@
     "packages/server/test/lifecycle-model.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "State machine differs from QV-03 section 5 (no CHALLENGED producer, TALLIED folded into AUDIT); no random-sequence model test."
+   "note": "Missing: CHALLENGED has no producer and TALLIED is folded into AUDIT, so the implemented graph is not the section 5 graph. A seeded event walk against the implemented graph exists. Needs a protocol change."
   },
   {
    "id": "QV-03-REQ-005",
@@ -1744,7 +1747,7 @@
    "tests": [
     "packages/protocol/test/loglayer.test.ts"
    ],
-   "note": "maxHalts cap enforced; no halt-duration cap, close not extended, verifier does not apply pause (V13 not_run, N-13/D-87)."
+   "note": "Missing: no halt-duration cap, the close time is not extended and the verifier does not recompute an effective close. Needs a protocol change."
   },
   {
    "id": "QV-03-REQ-010",
@@ -1774,7 +1777,7 @@
    "tests": [
     "packages/protocol/test/governance.test.ts"
    ],
-   "note": "A protected change filed as a rules amendment is refused (vector protected-change-ordinary-vote), with E_RULES_BOUND rather than E_ENTRENCHED; offline module only."
+   "note": "Missing: the refusal is E_RULES_BOUND, not E_ENTRENCHED, and only the offline rules module enforces it. Buildable now."
   },
   {
    "id": "QV-03-REQ-012",
@@ -1795,7 +1798,7 @@
     "packages/web/e2e/manifest-warnings.ts",
     "packages/web/test/manifest-warnings.test.ts"
    ],
-   "note": "Warnings computed and shown by CLI election inspect only. Web stores them (flow/election.ts:157) but never renders them; verifier report does not carry manifest warnings."
+   "note": "Missing: warnings are not shown on the ballot screen itself (election, rules and organizer pages show them; the verifier report carries them without a test asserting each trigger there). Buildable now."
   },
   {
    "id": "QV-03-REQ-013",

@@ -6,48 +6,46 @@
 
 | ID | Status | Note |
 |---|---|---|
-| QV-01-REQ-001 | `partial` | Eight packages; check-deps enforces the QV-08 layer edges in CI (approved cli->verifier edge, two D-97 deviations). QV-01 module edges M1-M11 are not checked separately. |
-| QV-01-REQ-002 | `partial` | check-deps enforces crypto-only @noble imports for src, bin and bench in CI; one listed deviation (protocol tally-bench reference measurement). |
-| QV-01-REQ-004 | `partial` | No DB-dump scan test with marker plaintext, share bytes and IPs found; rate-limit buckets use IP in memory. |
-| QV-01-REQ-005 | `partial` | Server boundary tested; no evidence of E_PROTO rejection at every cross-module boundary. |
-| QV-02-REQ-001 | `partial` | No group object; orgs register an organizer public key with proof of possession. No marker test asserting DB/logs hold no secret key bytes. |
-| QV-02-REQ-002 | `partial` | Offline only: qv governance validates a policy (JSON pointers, first 10 errors), signs rules and computes rules_hash. No board log entry, and the codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. |
-| QV-02-REQ-004 | `partial` | Manifest coordinator m-of-k keys (max 8) exist; no single-steward warning in manifest warnings[] or any UI. |
+| QV-01-REQ-001 | `partial` | Missing: nothing checks the QV-01 module edges M1-M11; check-deps enforces the QV-08 package layers only, with two D-97 deviations. Buildable now. |
+| QV-01-REQ-002 | `partial` | Missing: one listed deviation (protocol bench imports @noble outside crypto), so "only importer" does not hold. Buildable now. |
+| QV-01-REQ-004 | `partial` | Missing: no test dumps the database and searches for marker plaintext, share bytes and IP addresses. Buildable now. |
+| QV-01-REQ-005 | `partial` | Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy). |
+| QV-02-REQ-001 | `partial` | Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1). |
+| QV-02-REQ-002 | `partial` | Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1). |
+| QV-02-REQ-004 | `partial` | Missing: no single-steward (single coordinator key) warning on the organizer or election pages. Buildable now. |
 | QV-02-REQ-005 | `not_implemented` | Signed rule versions exist offline, but no election manifest is bound to them. Needs an owner decision (Governance v1). |
-| QV-02-REQ-010 | `partial` | 16-byte codes stored hashed, single-use. No 14-day default (expires_at null unless given); used vs unknown give different codes (B2-10 pending). |
-| QV-02-REQ-011 | `partial` | Keypair client-side, only pk+PoP sent. Backup offered but not enforced (qv.key.mustBackup string unused); no label sent. Web/server wire mismatch HELD B3-01. |
-| QV-02-REQ-012 | `partial` | Auto-approve only (no approval policy in manifest); registrations are not log entries; only roll_commit root/size is logged. |
-| QV-02-REQ-013 | `partial` | Authority derives from manifest keys (coordinator m-of-k, trustees, roll keys). No Proposer role, no rules-defined roles. |
+| QV-02-REQ-012 | `partial` | Missing: no steward-approval setting (auto only) and registrations are not log entries, so enrollment state changes are not logged with actor and time. Needs a protocol change. |
+| QV-02-REQ-013 | `partial` | Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1). |
 | QV-02-REQ-014 | `not_implemented` | Roll is frozen at roll_commit; only unused invites can be revoked. No suspend or roll amendment record. Needs a protocol change. |
-| QV-02-REQ-015 | `partial` | Roll holds keys only. Invite label is optional, up to 120 chars, sealed, purged after 7 days; uniqueness not enforced. No name or email required. |
+| QV-02-REQ-015 | `partial` | Missing: invite labels are optional, up to 120 characters (not 1-64) and uniqueness is not enforced. Buildable now. |
 | QV-02-REQ-016 | `not_implemented` | No rotation certificate or E_KEY_ROTATED; keys are per election. Needs a protocol change. |
 | QV-02-REQ-020 | `not_implemented` | No proposal object in any package (policy draft holds only limits). Needs an owner decision (Governance v1). |
 | QV-02-REQ-021 | `not_implemented` | No proposal object, so no proposal versions. Needs an owner decision (Governance v1). |
 | QV-02-REQ-022 | `not_implemented` | No proposal state machine or review period. Needs an owner decision (Governance v1). |
 | QV-02-REQ-023 | `not_implemented` | Manifest has no proposal_hash field. Needs a protocol change. |
-| QV-02-REQ-030 | `partial` | Has contests, method params, times, roll root, trustees n/t, m-of-k signatures. Lacks rules hash and proposal hashes; joint key is a separate log entry. |
-| QV-02-REQ-032 | `partial` | Schema allows n<=32 and t=1; low t only yields W-* warnings, never rejects. No overlap declaration. Warnings are never rendered in the web UI. |
-| QV-02-REQ-033 | `partial` | rules-glance renders every listed item from the manifest argument only; snapshot test runs with TZ=UTC, the signed UTC instant is printed beside the local reading (display zone B3-27 is owner-gated). The plain-language review (QV-10) has not been done. |
+| QV-02-REQ-030 | `partial` | Missing: the manifest has no rules hash and no proposal hashes, and the joint key is a separate log entry. Needs a protocol change. |
+| QV-02-REQ-032 | `partial` | Missing: the schema accepts t=1 and n up to 32 (low t only warns) and there is no operator/steward trustee overlap warning. Warnings are now rendered in the web UI. Needs an owner decision (tightening which manifests are accepted). |
+| QV-02-REQ-033 | `partial` | Missing: the plain-language review (QV-10) has not been done; rendering from the manifest and the snapshot are tested. Needs an external party (plain-language reviewer). |
 | QV-02-REQ-034 | `blocked_decision` | Ballots are gated by manifest times, but election_open/close entries are posted manually; automatic scheduler is owner decision D-91 (not in MVP). |
 | QV-02-REQ-060 | `not_implemented` | No challenge object, endpoint or log entry type. Needs a protocol change. |
-| QV-02-REQ-062 | `partial` | Coordinator m-of-k pause with maxHalts cap only; no trustee-initiated halt, no close-time extension (max_total_hours, RESUME-with-new-close not implemented; N-32). |
+| QV-02-REQ-062 | `partial` | Missing: trustees cannot halt and a halt does not extend the close time. Needs a protocol change. |
 | QV-02-REQ-063 | `not_implemented` | No arbiter outcome record or FINAL gate. Needs a protocol change. |
-| QV-02-REQ-070 | `partial` | Election-level .qvb/export.json import as read-only mirror; no group-level export. Operator restore (.qvx) not implemented. |
-| QV-02-REQ-071 | `partial` | Receipts downloadable in web; no schema-validated member record export covering enrollment/settings. |
-| QV-02-REQ-072 | `partial` | Hourly sweep purges invite label/contact only; no content-free deletion log entry, other QV-06 section 5 classes not covered. |
-| QV-02-REQ-080 | `partial` | Server cap 10,000 voters; e2e tests use 22-50 voters; no 2,000-voter benchmark report. |
-| QV-02-REQ-081 | `partial` | Web NOTES state automated checks are not WCAG conformance; no manual AT audit. |
-| QV-02-REQ-082 | `partial` | Non-claims shipped. Claims lint scans README/docs only, non-blocking in CI, not UI catalogs. |
-| QV-02-REQ-083 | `partial` | Web bundle build checked for reproducibility only; no signed multi-artifact release manifest or two-builder CI job. |
-| QV-03-REQ-001 | `partial` | Policy validator rejects 40+ invalid documents with code and path. Signed-rule verification reports the code without the path; shape errors are E_RULES_SCHEMA; the GroupRules profile is experimental and not wired to elections. |
-| QV-03-REQ-003 | `partial` | Manifest is m-of-k coordinator-signed and hash-pinned; not built from rules. Draft is mutable via PUT /elections/:id/draft until posted. |
-| QV-03-REQ-004 | `partial` | State machine differs from QV-03 section 5 (no CHALLENGED producer, TALLIED folded into AUDIT); no random-sequence model test. |
+| QV-02-REQ-070 | `partial` | Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1). |
+| QV-02-REQ-071 | `partial` | Missing: no schema-validated member export of enrollment, receipts and settings (rotation certificates do not exist). Buildable now. |
+| QV-02-REQ-072 | `partial` | Missing: the sweep purges invite label and contact only, and writes no deletion log entry. Buildable now. |
+| QV-02-REQ-080 | `partial` | Missing: no 2,000-voter, 10-contest benchmark report. Needs hardware or a measurement. |
+| QV-02-REQ-081 | `partial` | Missing: no audit with zero blockers; automated checks only. Needs an external party (manual assistive-technology audit). |
+| QV-02-REQ-082 | `partial` | Missing: no blocking lint for "anonymous"/"untraceable" over UI catalogs; claims lint reads documents and does not block. Buildable now. |
+| QV-02-REQ-083 | `partial` | Missing: no signed release manifest and no two-builder reproduction; only the web bundle is rebuilt and compared. Needs an external party (release signing keys). |
+| QV-03-REQ-001 | `partial` | Missing: signed-rule verification reports the code without the path (the policy validator reports both); the profile is not wired to elections. Buildable now. |
+| QV-03-REQ-003 | `partial` | Missing: the manifest is not built from signed rules; the draft stays mutable until posted. Needs a protocol change. |
+| QV-03-REQ-004 | `partial` | Missing: CHALLENGED has no producer and TALLIED is folded into AUDIT, so the implemented graph is not the section 5 graph. A seeded event walk against the implemented graph exists. Needs a protocol change. |
 | QV-03-REQ-005 | `not_implemented` | Manifest checks only created <= open < close; minimum notice and duration live in rules that are not bound to elections. Needs an owner decision (Governance v1). |
 | QV-03-REQ-008 | `blocked_decision` | Suite v1 defines no extension record; verifier surfaces extension notices as caveat only. Record shape/scope is owner decision D-87. |
-| QV-03-REQ-009 | `partial` | maxHalts cap enforced; no halt-duration cap, close not extended, verifier does not apply pause (V13 not_run, N-13/D-87). |
+| QV-03-REQ-009 | `partial` | Missing: no halt-duration cap, the close time is not extended and the verifier does not recompute an effective close. Needs a protocol change. |
 | QV-03-REQ-010 | `not_implemented` | No dispute or sortition code; the D-33 fallback is open. Needs an owner decision (D-33 and Governance v1). |
-| QV-03-REQ-011 | `partial` | A protected change filed as a rules amendment is refused (vector protected-change-ordinary-vote), with E_RULES_BOUND rather than E_ENTRENCHED; offline module only. |
-| QV-03-REQ-012 | `partial` | Warnings computed and shown by CLI election inspect only. Web stores them (flow/election.ts:157) but never renders them; verifier report does not carry manifest warnings. |
+| QV-03-REQ-011 | `partial` | Missing: the refusal is E_RULES_BOUND, not E_ENTRENCHED, and only the offline rules module enforces it. Buildable now. |
+| QV-03-REQ-012 | `partial` | Missing: warnings are not shown on the ballot screen itself (election, rules and organizer pages show them; the verifier report carries them without a test asserting each trigger there). Buildable now. |
 | QV-04-REQ-002 | `blocked_decision` | Keys are per-election, one seed per slot, no HKDF master derivation (D-22 per-election default, QV-ADR-P19-5 vs QV-ADR-P04-2 unresolved). |
 | QV-04-REQ-004 | `partial` | Hashed and single-use. No timing test; INVITE_USED vs INVITE_EXPIRED distinguishable and no default expiry (B2-10 pending). |
 | QV-04-REQ-006 | `partial` | Download and recovery code offered after key creation; qv.key.mustBackup (EN:138) defined but referenced nowhere, nothing blocks voting or enrollment. |
