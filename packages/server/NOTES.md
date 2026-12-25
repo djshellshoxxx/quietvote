@@ -1099,3 +1099,10 @@ Limits:
   when not configured. No default is invented.
 - QV-17-REQ-003: the server refuses a new manifest with more than 15 trustees. The manifest schema, verifiers, imports
   and existing elections keep the limit of 32.
+
+## Uniform failures (QV-26-REQ-032)
+
+Unknown, revoked and known keys with a bad signature or nonce answer alike. Unknown, revoked and used invitations answer
+alike. Distinct codes that docs/09 promises stay. Known gap on `POST /imports`: an unknown key is refused before the
+header checks and before the body is read, so a length or content-type error, and the response time, tell whether a key
+is registered. Test: `test/req-auth-uniformity.test.ts`; its timing bound is wide and does not demonstrate the 20 % class.
