@@ -217,6 +217,7 @@ test('organizer admin view shows status and pauses voting only after confirmatio
     await assertNoMapping('open election');
 
     const controls = page.locator('section').filter({ has: page.getByRole('heading', { name: say('qv.console.controls'), exact: true }) });
+    await controls.getByLabel(say('qv.console.controls'), { exact: true }).selectOption('pause');
     await controls.getByLabel(say('qv.console.reason'), { exact: true }).selectOption('AVAILABILITY');
     const review = controls.getByRole('button', { name: say('qv.console.reviewControl'), exact: true });
     const dialog = page.getByRole('dialog', { name: say('qv.console.pause'), exact: true });
