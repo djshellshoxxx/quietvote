@@ -165,8 +165,12 @@ Set container `host` to `0.0.0.0` while retaining the host-side loopback port bi
 set `dataDir` to `/var/lib/quietvote`. Make data writable by the image's `node`
 user (UID 1000) and config readable by that user. Place a separately configured
 TLS reverse proxy in front only when that deployment is authorized. Config and
-static assets should not be writable by the application user. No Docker build or
-Compose deployment is implied by the presence of these examples.
+static assets should not be writable by the application user. No Compose
+deployment is implied by the presence of these examples.
+
+`sh deploy/smoke.sh` builds the image and starts it with a read-only root and no
+capabilities, then checks the user, confinement, data-file modes, `/readyz` and a
+clean stop. CI runs it. The base image has a shell and no image scanner runs.
 
 For systemd, provision a dedicated `quietvote` account, place the checkout and its
 installed dependencies at `/opt/quietvote`, create `/etc/quietvote/server.json`,
@@ -176,6 +180,37 @@ data directory. The unit's config check intentionally has no filesystem side
 effects. Do not run two instances against the same data directory. See
 `packages/server/DATA-LOCK.md` for lock ownership and crash recovery; never
 remove a lock while another process may still use that data volume.
+
+## Limits and confinement
+
+Both examples cap memory at 768 MiB without swap and tasks at 256. The unit caps
+CPU at two cores. Compose defaults to one CPU because Docker refuses a value above
+the host's count; on two or more cores set `QV_CPUS=2`, and `QV_MEMORY` to change
+the memory cap.
+
+The memory figure comes from one scratch run, not a benchmark: the image under
+this cap with four verification workers, the test client in the same process,
+peaked at 404 MiB of resident memory with 1000 voters casting 50 at a time, and
+475 MiB with 500 voters while importing that 5 MB bundle into a second election.
+Imports up to the 64 MiB default `maxImportBytes`, or a larger `maxImportBytes`,
+were not measured and may need more. A 512 MiB host is below this cap.
+
+`server.json` should not set `verifyWorkers` higher without raising the cap. In that run Node
+counted the host's cores, not the CPU quota, when it picked the default.
+
+The unit allows loopback traffic only. A configured witness, gossip peer or
+webhook is unreachable until its address has an `IPAddressAllow=` line. Compose
+does **not** restrict outbound traffic (a published port needs a bridge network);
+restrict it at the host if it matters.
+
+CI scores the unit with `systemd-analyze security --offline=true` and fails
+above 2.5. The score is a count of sandbox settings, not a finding about the
+server. The CI step reads the file; it does not start the unit. The onion profile
+also needs the unit to have a writable socket directory (for example
+`RuntimeDirectory=quietvote`), which it does not set.
+
+The image and the unit create files readable by the server user only. Files that
+an earlier image created keep their old mode.
 
 ## Backup, recovery and upgrades
 

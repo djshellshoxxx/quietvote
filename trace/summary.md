@@ -49,9 +49,9 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 
 | Status | Count |
 |---|---:|
-| `partial` | 323 |
-| `implemented_tested` | 209 |
-| `not_implemented` | 84 |
+| `partial` | 325 |
+| `implemented_tested` | 211 |
+| `not_implemented` | 80 |
 | `process` | 36 |
 | `external` | 34 |
 | `deferred_out_of_v1` | 24 |

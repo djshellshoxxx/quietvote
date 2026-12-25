@@ -51,6 +51,13 @@ test('verbatim tarballs, SRI and all 132 file hashes agree; explicit setup insta
   assert.equal(cli(root, 'check').status, 0);
 });
 
+test('installed package directories are readable by a user other than the installer', { skip: process.platform === 'win32' ? 'POSIX modes' : false }, (t) => {
+  const root = fixture(t);
+  installVendor(root);
+  // deploy/Dockerfile installs as root and runs as `node`: the temporary directory's 0700 must not survive the rename.
+  for (const pkg of verifyVendor(root).packages) assert.equal(lstatSync(pkg.installed).mode & 0o055, 0o055);
+});
+
 test('tarball tampering and coordinated expanded-file/hash changes cannot evade the upstream integrity binding', (t) => {
   const root = fixture(t), lock = json(root, 'VENDOR.lock'), record = lock.packages[0];
   const archive = readFileSync(join(root, record.archive)), changed = Buffer.from(archive);

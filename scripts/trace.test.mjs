@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// @verifies QV-30-REQ-027 QV-24-REQ-012
+// @verifies QV-30-REQ-027 QV-24-REQ-012 QV-24-REQ-008
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,6 +32,9 @@ const SPEC_05 = [
   'Prose citing QV-16-REQ-020 and QV-05-REQ-001 is not a definition.',
   '| QV-16-REQ-020 | A row for another spec number is not a definition here. | Must | x | T |',
 ].join('\n');
+
+/** The hash a reviewer would have recorded for the fixture text. */
+const hashOf = (spec, id, file = '05-ballot-protocol.md') => parseSpec(spec, file).find((r) => r.id === id).hash;
 
 const SPEC_13 = [
   '| ID | Requirement | Pri | Acceptance criteria | Ver |',
@@ -83,8 +86,8 @@ test('coverage needs status implemented_tested AND an existing test; scope exclu
       schema: 'qv-trace-links/1',
       method: 'fixture',
       requirements: {
-        'QV-05-REQ-001': { status: 'implemented_tested', impl: ['packages/p/src/a.ts:1'], tests: ['packages/p/test/a.test.ts#name'], note: '' },
-        'QV-05-REQ-002': { status: 'partial', impl: [], tests: [], note: 'chain rule untested' },
+        'QV-05-REQ-001': { status: 'implemented_tested', impl: ['packages/p/src/a.ts:1'], tests: ['packages/p/test/a.test.ts#name'], note: '', reviewedHash: hashOf(SPEC_05, 'QV-05-REQ-001') },
+        'QV-05-REQ-002': { status: 'partial', impl: [], tests: [], note: 'chain rule untested', reviewedHash: hashOf(SPEC_05, 'QV-05-REQ-002') },
         'QV-05-REQ-004': { status: 'external', impl: [], tests: [], note: 'needs reviewers' },
         'QV-13-REQ-001': { status: 'implemented_untested', impl: ['packages/p/src/a.ts'], tests: [], note: '' },
       },
@@ -179,4 +182,50 @@ test('usage errors and unreadable input exit 2, never 0', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('a changed requirement marks its tests review-needed until --reviewed records the new text', () => {
+  const links = { schema: 'qv-trace-links/1', method: 'fixture', requirements: {
+    'QV-05-REQ-001': { status: 'implemented_tested', impl: [], tests: ['packages/p/test/a.test.ts'], note: '' },
+    'QV-05-REQ-003': { status: 'not_implemented', impl: [], tests: [], note: '' },
+  } };
+  const root = fixture({ 'docs/05-ballot-protocol.md': SPEC_05, 'packages/p/test/a.test.ts': '\n', 'trace/links.json': JSON.stringify(links) });
+  const spec = join(root, 'docs/05-ballot-protocol.md');
+  const check = () => runCli(['--root', root, '--check']);
+  try {
+    assert.match(check().stderr, /QV-05-REQ-001: review-needed: no reviewedHash is recorded; re-read packages\/p\/test\/a\.test\.ts/);
+    assert.equal(runCli(['--root', root, '--reviewed', 'QV-05-REQ-001']).exitCode, 0);
+    assert.equal(check().exitCode, 0, 'a requirement without tests needs no hash');
+    // Text, priority and acceptance criteria each count; spacing and lint comments do not.
+    for (const [from, to, exit] of [
+      ['Ballots are encrypted.', 'Ballots are not encrypted.', 1],
+      ['| Must | a | T |', '| Should | a | T |', 1],
+      ['| Must | a | T |', '| Must | z | T |', 1],
+      ['| Ballots are encrypted. |', '|   Ballots   are encrypted.  |', 0],
+      ['| Must | a | T |', '| Must | a | T | <!-- claims-lint-ignore -->', 0],
+    ]) {
+      writeFileSync(spec, SPEC_05.replace(from, to));
+      assert.equal(check().exitCode, exit, to);
+    }
+    writeFileSync(spec, SPEC_05.replace('Ballots are encrypted.', 'Ballots are sealed.'));
+    assert.match(check().stderr, /QV-05-REQ-001: review-needed: the requirement changed \(docs\/05-ballot-protocol\.md:5\)/);
+    assert.equal(JSON.parse(runCli(['--root', root, '--json']).stdout).requirements.find((r) => r.id === 'QV-05-REQ-001').review_needed, true);
+    assert.equal(runCli(['--root', root, '--reviewed', 'QV-05-REQ-001']).exitCode, 0);
+    assert.equal(check().exitCode, 0);
+    // Nothing is recorded when any ID is unknown, unlinked or missing, and --reviewed is never combined with a report.
+    const before = readFileSync(join(root, 'trace/links.json'), 'utf8');
+    for (const args of [[], ['QV-05-REQ-002'], ['QV-05-REQ-001', 'QV-99-REQ-001'], ['QV-05-REQ-001', '--check']]) {
+      assert.equal(runCli(['--root', root, '--reviewed', ...args]).exitCode, 2, args.join(' '));
+    }
+    assert.equal(readFileSync(join(root, 'trace/links.json'), 'utf8'), before);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a list definition is hashed with its continuation lines', () => {
+  const hash = (text) => parseSpec(text, '13-a11y.md')[0].hash;
+  const item = '- QV-13-REQ-020 (M): Focus is visible\n  on every control.\n\nProse.';
+  assert.notEqual(hash(item), hash(item.replace('every', 'some')));
+  assert.equal(hash(item), hash(item.replace('Prose.', 'Other prose.')));
 });

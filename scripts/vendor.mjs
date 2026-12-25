@@ -3,7 +3,7 @@
 // QV-ADR-024: verify published bytes before installing the two production dependencies from vendor/.
 // Registry metadata stays in package-lock.json for npm ci, source lint and advisory auditing.
 import { createHash } from 'node:crypto';
-import { existsSync, cpSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, cpSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -168,6 +168,7 @@ export function installVendor(root = ROOT) {
   for (const pkg of state.packages) {
     const temporary = mkdtempSync(join(dirname(pkg.installed), '.qv-vendor-'));
     try {
+      chmodSync(temporary, 0o755); // mkdtemp makes 0700, and the service user may not be the installer
       cpSync(pkg.directory, temporary, { recursive: true });
       checkTree(temporary, pkg.files);
       rmSync(pkg.installed, { recursive: true, force: true });
