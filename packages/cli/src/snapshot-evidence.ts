@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Shared evidence gates for claims about one complete, independently pinned snapshot.
-import { witnessStatus } from '@quietvote/board';
 import { bytesToHex } from '@quietvote/crypto';
-import { witnessAnchors, type CheckId, type CheckStatus, type ElectionBundle, type LogStructure, type NoticeRef } from '@quietvote/protocol';
+import { witnessAnchors, witnessedHeads, type CheckId, type CheckStatus, type ElectionBundle, type LogStructure, type NoticeRef } from '@quietvote/protocol';
 
 // A protocol PASS can coexist with local ballot failures. Require the actual checks too.
 // No sampled receipt is supplied: the entire unredacted board is bound to this snapshot.
@@ -35,8 +34,8 @@ export function hasSnapshotWitness({ content, checkpoints, snapshot }: SnapshotE
   const policy = { witnesses: witnessAnchors(content.manifest.body).anchors,
     quorum: content.manifest.body.bb.witness_quorum, noneAcknowledged: false };
   // The protocol's phase witness gate alone can pass without a quorum on this final tally snapshot.
-  return checkpoints.some((cp) => cp.origin === snapshot.origin && cp.size === snapshot.tree_size &&
-    bytesToHex(cp.root) === snapshot.root_hash && witnessStatus(cp, policy).witnessed);
+  return [...witnessedHeads({ checkpoints }, policy).heads.keys()].some((cp) => cp.origin === snapshot.origin && cp.size === snapshot.tree_size &&
+    bytesToHex(cp.root) === snapshot.root_hash);
 }
 
 export function uninterpretedSnapshotControls(notices: readonly NoticeRef[]): NoticeRef[] {

@@ -211,7 +211,7 @@ cast and close, early-close refusal, tally publication, no-overwrite export, and
 checks the existing board receipt signature and inclusion algorithm offline.
 All three anchors are required and must come from the caller's verified election
 and saved submission. A signed promise without inclusion exits 3 (INCOMPLETE),
-a verified inclusion exits 0, mismatches or invalid proofs exit 1, malformed
+a verified inclusion exits 0, mismatches or invalid proofs exit 1, a malformed promise or
 input exits 4 and malformed options exit 2. `--json` reports the limited scope.
 This proves inclusion of the expected leaf in the signed checkpoint; it does
 not establish witness quorum, checkpoint freshness, election integrity or that
@@ -313,6 +313,10 @@ tree head must be reproduced by the export's entries. `verify` checks a report
 offline. Exit 0: broken promise proven; 3: not yet due or insufficient evidence;
 1: invalid, or the entry is included (no report written); 4: unreadable input.
 The clock (local or `--at`) only separates "not yet due" from "insufficient".
+A report with unchecked data exits 1 with `packet: invalid`, and still says
+`promise_broken` when its signed parts prove that. `saved_inclusion` tells what
+became of the unsigned proof in the saved receipt; a failed one is left out.
+`verify-receipt` prints promise, inclusion and deadline separately (2026-12-24).
 
 ## Offline equivocation evidence (QV-18-REQ-027)
 

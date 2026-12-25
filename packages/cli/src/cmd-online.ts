@@ -387,6 +387,7 @@ export async function cmdOnlineReceiptCheck(argv: string[], io: Io): Promise<num
     report = consistency.value;
   }
   printJson(io, report);
+  if (report.status === 'promise_broken') return EXIT.fail;
   return report.verification.inclusion === 'VERIFIED' ? EXIT.ok : EXIT.incomplete;
 }
 export async function cmdOnlineElectionExport(argv: string[], io: Io): Promise<number> {

@@ -365,7 +365,7 @@ test('a proof of another entry at the promised index is reported as a broken pro
       { ...f.promise, inclusion: { ...inclusion, path: [f.promise.leaf_hash] } }, lateDeadline(f.origin, Buffer.from(f.leaf, 'hex'))];
     for (const value of saved) for (const response of [answer, { ...answer, note: 'x' }]) {
       const r = await check(response, value);
-      assert.notEqual(r.code, 0);
+      assert.equal(r.code, 1);
       const report = JSON.parse(r.out) as ReceiptProofReport;
       assert.deepEqual([report.status, report.verification.promise, report.verification.inclusion], ['promise_broken', 'VERIFIED', 'FAILED']);
       const file = writeJson(dir, 'evidence.json', report.missing_ballot_report);
