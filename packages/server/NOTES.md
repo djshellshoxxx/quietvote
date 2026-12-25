@@ -1097,3 +1097,5 @@ Limits:
   only this process; a proxy or host in front may log more, and says so. Retention is `null`: the server does not set it.
 - QV-25-REQ-004: config `sourceUrl` (https, no credentials) is published as `source_url` in `/api/v1/instance`; `null`
   when not configured. No default is invented.
+- QV-17-REQ-003: the server refuses a new manifest with more than 15 trustees. The manifest schema, verifiers, imports
+  and existing elections keep the limit of 32.

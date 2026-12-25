@@ -1284,6 +1284,8 @@ export class ElectionRuntime {
     if (!v.ok) throw invalid(v.error, `manifest: ${v.detail ?? ''}`);
     const m = v.value.manifest;
     if (m.election_id !== this.id) throw invalid('E_MANIFEST', 'manifest election_id differs from this election');
+    // QV-17-REQ-003: this server creates elections with at most 15; verification and existing logs keep the schema's 32.
+    if (m.trustees.length > 15) throw invalid('E_MANIFEST', 'this server accepts at most 15 trustees');
     if (m.bb.log_pk !== bytesToHex(this.logPk)) throw invalid('E_MANIFEST', 'manifest bb.log_pk is not this election\'s log key');
     if (m.ballots.max_per_voter > 20) throw invalid('E_MANIFEST', 'ballots.max_per_voter exceeds the hard bound 20');
     if (m.bb.witness_quorum > (m.bb.witnesses?.length ?? this.env.cfg.witnesses.length)) throw invalid('E_MANIFEST', 'witness_quorum exceeds the number of election witnesses');
