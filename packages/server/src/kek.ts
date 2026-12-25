@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
+import { Secret } from './secret.ts';
 
 /**
  * True when control.sqlite already holds data wrapped under the KEK: election DEK envelopes or webhook URL/secret blobs.
@@ -55,4 +56,9 @@ export function open(key: Uint8Array, sealed: Uint8Array, aad: string): Uint8Arr
   d.setAAD(Buffer.from(aad));
   d.setAuthTag(b.subarray(b.length - 16));
   return new Uint8Array(Buffer.concat([d.update(b.subarray(12, b.length - 16)), d.final()]));
+}
+
+/** `open` for key material: the plaintext is held as a secret. */
+export function openSecret(key: Uint8Array, sealed: Uint8Array, aad: string): Secret<Uint8Array> {
+  return new Secret(open(key, sealed, aad));
 }

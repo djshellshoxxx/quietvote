@@ -11,6 +11,7 @@ import { createHttpApp, type Route } from '../src/http.ts';
 import { Logger } from '../src/logger.ts';
 import { FailureCounter, RateLimiter } from '../src/ratelimit.ts';
 import { World } from './helpers/world.ts';
+import { Secret } from '../src/secret.ts';
 
 function rawHttp(base: string, path: string, headers: [string, string][], method = 'GET'): Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: Buffer }> {
   return new Promise((resolve, reject) => {
@@ -117,7 +118,7 @@ test('HTTP empty representation and weak server ETag range edge cases via create
   const env = {
     cfg,
     control,
-    kek: Buffer.alloc(32),
+    kek: new Secret(Buffer.alloc(32)),
     limiter: new RateLimiter(() => 1000),
     exportLimiter: new RateLimiter(() => 1000),
     failures: new FailureCounter(() => 1000),

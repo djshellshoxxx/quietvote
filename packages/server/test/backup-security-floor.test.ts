@@ -22,15 +22,15 @@ before(async () => {
   w = new World({ seed: 'private-backup-floor', n: 3, t: 2, voters: 2, witnessQuorum: 0, pinnedRoll: true });
   await w.start(); await w.setupOrgAndElection(); await w.publishManifest();
   const rt = (await w.server.pool.get(w.electionId))!;
-  const dek = unseal(w.server.env.kek, w.server.env.control.election(w.electionId)!.dek_wrapped!, `dek:${w.electionId}`);
+  const dek = unseal(w.server.env.kek.unsafeExport(), w.server.env.control.election(w.electionId)!.dek_wrapped!, `dek:${w.electionId}`);
   rt.edb.addInvites([{ invite_id: 'invite-private-canary', code_hash: sha256(utf8('invite-code-canary')), state: 'issued',
     label_enc: seal(dek, utf8('private-label-canary'), 'label'), contact_enc: seal(dek, utf8('private-contact-canary'), 'contact'),
     created_at: w.clock, expires_at: null }]);
   dek.fill(0);
   const control = w.server.env.control;
   control.insertWebhook({ webhook_id: 'hook-canary', org_id: w.orgId, election_id: w.electionId, events: '["entry"]',
-    url_enc: seal(w.server.env.kek, utf8('https://example.invalid/private-webhook'), 'webhook:hook-canary:url'),
-    secret_enc: seal(w.server.env.kek, utf8('private-hook-secret-canary'), 'webhook:hook-canary:secret') });
+    url_enc: seal(w.server.env.kek.unsafeExport(), utf8('https://example.invalid/private-webhook'), 'webhook:hook-canary:url'),
+    secret_enc: seal(w.server.env.kek.unsafeExport(), utf8('private-hook-secret-canary'), 'webhook:hook-canary:secret') });
   copyFileSync(join(w.dir, 'kek', 'kek.bin'), key); chmodSync(key, 0o600);
   const result = await backupWork(w.server.env, w.server.pool, 'security-floor', 'all', undefined,
     { jobId: 'security-floor', signal: new AbortController().signal, progress: () => {}, tick: async () => {} });

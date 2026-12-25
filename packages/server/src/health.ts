@@ -33,7 +33,7 @@ export function readyFailure(env: Env): ReadyReason | undefined {
       return 'disk';
     }
   }
-  return env.kek.length === 32 ? undefined : 'key';
+  return env.kek.unsafeExport().length === 32 ? undefined : 'key';
 }
 
 const unready = (reason: ReadyReason): Reply => ({ status: 503, json: { status: 'unready', reason }, cache: 'no-store' });

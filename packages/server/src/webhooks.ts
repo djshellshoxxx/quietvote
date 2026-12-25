@@ -26,6 +26,7 @@ import type { Env } from './env.ts';
 import { TargetRejected, httpsTransport, systemResolver, validateTarget, type WebhookResolver, type WebhookTransport } from './ssrf.ts';
 import { randomId, toIso } from './util.ts';
 import { openField, openLegacy, sealField, withWebhookKey } from './webhook-seal.ts';
+import { Secret } from './secret.ts';
 
 export const WEBHOOK_EVENTS = ['entry', 'checkpoint', 'phase', 'witness', 'alert'] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number];
@@ -110,7 +111,7 @@ export class WebhookService {
   }
 
   private withKey<T>(electionId: string | null, use: (key: Uint8Array) => T): T {
-    if (electionId === null) return use(this.env.kek);
+    if (electionId === null) return use(this.env.kek.unsafeExport());
     const reg = this.env.control.election(electionId);
     if (!reg) throw new Error('webhook election is gone');
     return withWebhookKey(this.env.kek, electionId, reg.dek_wrapped, use);
@@ -120,15 +121,15 @@ export class WebhookService {
 
   /** Validates the target (throws TargetRejected) and stores the sealed URL and a fresh secret. The secret is returned once. */
   async create(orgId: string, url: string, events: readonly string[], electionId: string | undefined,
-    committed?: (created: { row: WebhookRow; secret: string }) => void): Promise<{ row: WebhookRow; secret: string }> {
+    committed?: (created: { row: WebhookRow; secret: Secret<string> }) => void): Promise<{ row: WebhookRow; secret: Secret<string> }> {
     const t = await validateTarget(url, this.resolve);
     const id = randomId();
-    const secret = 'whsec_' + randomBytes(32).toString('base64url');
+    const secret = new Secret('whsec_' + randomBytes(32).toString('base64url'));
     return this.env.control.tx(() => {
       // Sealed inside the transaction: the election may have been deleted while the target was being resolved.
       const row = this.withKey(electionId ?? null, (key) => ({
         webhook_id: id, org_id: orgId, election_id: electionId ?? null,
-        url_enc: sealField(key, id, 'url', t.url.href), secret_enc: sealField(key, id, 'secret', secret),
+        url_enc: sealField(key, id, 'url', t.url.href), secret_enc: sealField(key, id, 'secret', secret.unsafeExport()),
         events: JSON.stringify([...new Set(events)].sort()),
       }));
       this.env.control.insertWebhook(row);
@@ -148,8 +149,8 @@ export class WebhookService {
   private urlOf(r: WebhookRow): string {
     return this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'url')));
   }
-  private secretOf(r: WebhookRow): string {
-    return this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'secret')));
+  private secretOf(r: WebhookRow): Secret<string> {
+    return new Secret(this.withKey(r.election_id, (key) => new TextDecoder().decode(openField(key, r, 'secret'))));
   }
 
   // ------------------------------------------------------------------ fan-out
@@ -351,7 +352,7 @@ export class WebhookService {
         url: target.url, ip: target.ip, family: target.family, body, timeoutMs: cfg.webhookTimeoutMs, maxResponseBytes: cfg.webhookMaxResponseBytes,
         headers: {
           'Content-Type': 'application/json', 'User-Agent': 'QuietVote-Webhook/1', 'QV-Webhook-Id': j.deliveryId, 'QV-Webhook-Event': j.eventType,
-          'QV-Webhook-Timestamp': String(ts), 'QV-Webhook-Signature': signDelivery(this.secretOf(hook), ts, j.deliveryId, j.body),
+          'QV-Webhook-Timestamp': String(ts), 'QV-Webhook-Signature': signDelivery(this.secretOf(hook).unsafeExport(), ts, j.deliveryId, j.body),
         },
       });
       if (res.status >= 200 && res.status < 300) [outcome, note] = ['ok', 'delivered'];
