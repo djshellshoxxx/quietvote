@@ -131,27 +131,27 @@
 | QV-10-REQ-021 | `partial` | Missing: the passphrase warning copy of section 7.3 is only partly present. Buildable now. |
 | QV-10-REQ-024 | `partial` | Missing: no design review record, and the "post the test record" checkbox is pre-checked. Buildable now. |
 | QV-10-REQ-026 | `not_implemented` | No display-name policy; the manifest has no field for it. Needs a protocol change. |
-| QV-11-REQ-001 | `partial` | CI has typecheck, tests, vectors, browser jobs; no lint, SAST, fuzz or mutation layer; branch protection not evidenced. |
-| QV-11-REQ-002 | `partial` | Traceability generator reports REQ-to-test links; many Must requirements still have no test and the gate is report-only. |
-| QV-11-REQ-003 | `partial` | Report-only line/branch coverage collection exists (manual dispatch); no threshold and no mutation testing. |
-| QV-11-REQ-004 | `partial` | Attack tests exist; no attack-matrix tracking of implemented/exempted rows or exemption records. |
-| QV-11-REQ-005 | `partial` | Vectors and Python sweep run in CI; strict comparator intentionally fails (held D-92..D-96); manifest unsigned. |
-| QV-11-REQ-006 | `partial` | Some property tests exist; no case-count tiers, nightly 100k run or logged replayable seeds verified. |
-| QV-11-REQ-007 | `partial` | Seeded smoke fuzzers run with the unit tests (crypto/protocol fuzz-*.test.ts); no coverage guidance, no 10-minute PR or weekly run, not all parsers. |
-| QV-11-REQ-008 | `partial` | CI installs Chromium only; Firefox and WebKit absent. |
+| QV-11-REQ-001 | `partial` | Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now. |
+| QV-11-REQ-002 | `partial` | Missing: many Must requirements still have no test and the traceability gate does not require zero. Buildable now. |
+| QV-11-REQ-003 | `partial` | Missing: coverage is report-only with no threshold, and there is no mutation testing. Buildable now. |
+| QV-11-REQ-004 | `partial` | Missing: no attack matrix marking each section 6 attack implemented or exempted. Buildable now. |
+| QV-11-REQ-005 | `partial` | Missing: the strict comparator fails on held differences and the vector manifest is unsigned. Needs an owner decision (D-92..D-96). |
+| QV-11-REQ-006 | `partial` | Missing: no 1,000-case PR tier, no 100,000-case nightly run, no logged replayable seeds for all invariants. Buildable now. |
+| QV-11-REQ-007 | `partial` | Missing: no coverage-guided harness, no 10-minute PR or weekly run, not every parser. Needs hardware or a measurement. |
+| QV-11-REQ-008 | `partial` | Missing: Firefox and WebKit are not run; not every journey or no-JS path is covered. Buildable now. |
 | QV-11-REQ-009 | `not_implemented` | No CH-01..CH-31 suite or recorded results. Buildable now. |
-| QV-11-REQ-010 | `partial` | Benchmarks and a baseline report exist; no load test, targets gate or reference-hardware run. |
-| QV-11-REQ-011 | `partial` | Partial canary coverage in server tests; no systematic log/metrics/backup scan with canary strings. |
+| QV-11-REQ-010 | `partial` | Missing: no load test or target gate on reference hardware. Needs hardware or a measurement. |
+| QV-11-REQ-011 | `partial` | Missing: no systematic canary scan of logs, metrics and backups. Buildable now. |
 | QV-11-REQ-012 | `not_implemented` | No two-environment repro check; artifact signing needs release keys and a ceremony. Needs an external party (release signing keys). |
-| QV-11-REQ-013 | `partial` | Release-notes lint runs blocking in CI; claims lint is non-blocking; no banner-required check; no release exists. |
-| QV-11-REQ-016 | `partial` | Test-hook ratchet: the web build carries none, but crypto entry points still export deterministic RNGs and a weak-KDF option (listed gaps). Release builds are NOT free of hooks. |
-| QV-12-REQ-001 | `partial` | qv-server doctor (read-only) checks log allowlist, permissions, disk, database, backup age and clock against records. Clock offset not run; election opening is not refused on failure (owner decision). |
-| QV-12-REQ-002 | `partial` | Org export (qv online org-export) imports with identical verdicts; no org-level purge command. |
-| QV-12-REQ-003 | `partial` | Test shows an instance admin cannot alter a signed manifest, add voters or mint invites; "invalidate an election" is not tested. |
-| QV-12-REQ-004 | `partial` | Appends refused when the clock is >1 s behind the log; restore refuses older history; no external skew check, and a rolled-back log without peers or anchors is not detected in every case. |
-| QV-12-REQ-005 | `partial` | Offline verify/restore commands and restore-drill tests exist; backups are not encrypted to an operator-held offline key. |
-| QV-12-REQ-006 | `partial` | Appends are refused when the manifest names another protocol id. A validation change under the same id is not detected (version policy is owner-gated). |
-| QV-12-REQ-011 | `partial` | Disk, stale-checkpoint and backup-age alerts are shipped and tested on synthetic samples; ballot-reject spike, certificate expiry and clock offset lack metrics. |
+| QV-11-REQ-013 | `partial` | Missing: no assurance-banner check for release notes; the claims lint does not block. Buildable now. |
+| QV-11-REQ-016 | `partial` | Missing: crypto entry points still export deterministic generators and a weak-KDF option, so release builds are not free of hooks. Buildable now. |
+| QV-12-REQ-001 | `partial` | Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure). |
+| QV-12-REQ-002 | `partial` | Missing: no org-level purge command. Buildable now. |
+| QV-12-REQ-003 | `partial` | Missing: no test that the operator cannot invalidate an election. Buildable now. |
+| QV-12-REQ-004 | `partial` | Missing: no external skew check, and a rolled-back log without peers or anchors is not always detected. Needs an external party (external time source or witness). |
+| QV-12-REQ-005 | `partial` | Missing: backups are not encrypted to an operator-held offline key. Buildable now. |
+| QV-12-REQ-006 | `partial` | Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy). |
+| QV-12-REQ-011 | `partial` | Missing: no ballot-reject spike, certificate expiry or clock offset metric or alert. Buildable now. |
 | QV-13-REQ-002 | `partial` | Landmarks/heading checks on 3 pages only; SPA needs JS for every page; only a noscript notice exists. |
 | QV-13-REQ-004 | `partial` | Chart verified; status/pass-fail/error icons+text not audited across election views; no browser check. |
 | QV-13-REQ-006 | `partial` | Dark/forced-colors/high-contrast checked on ordinary pages; reduced-motion and prefers-contrast not asserted; no visual regression. |

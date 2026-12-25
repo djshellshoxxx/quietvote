@@ -3280,7 +3280,7 @@
    "tests": [
     ".github/scripts/check-workflow-coverage.test.mjs"
    ],
-   "note": "CI has typecheck, tests, vectors, browser jobs; no lint, SAST, fuzz or mutation layer; branch protection not evidenced.",
+   "note": "Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now.",
    "reviewedHash": "d04252eaa9f4bf67"
   },
   "QV-11-REQ-002": {
@@ -3291,7 +3291,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "Traceability generator reports REQ-to-test links; many Must requirements still have no test and the gate is report-only.",
+   "note": "Missing: many Must requirements still have no test and the traceability gate does not require zero. Buildable now.",
    "reviewedHash": "91fbe12a1ebe892b"
   },
   "QV-11-REQ-003": {
@@ -3303,7 +3303,7 @@
    "tests": [
     "scripts/coverage-report.test.mjs"
    ],
-   "note": "Report-only line/branch coverage collection exists (manual dispatch); no threshold and no mutation testing.",
+   "note": "Missing: coverage is report-only with no threshold, and there is no mutation testing. Buildable now.",
    "reviewedHash": "9e4916235fb255f7"
   },
   "QV-11-REQ-004": {
@@ -3313,7 +3313,7 @@
     "packages/protocol/test/attacks.test.ts",
     "packages/protocol/test/security-review.test.ts"
    ],
-   "note": "Attack tests exist; no attack-matrix tracking of implemented/exempted rows or exemption records.",
+   "note": "Missing: no attack matrix marking each section 6 attack implemented or exempted. Buildable now.",
    "reviewedHash": "a32f0386eebf3c3d"
   },
   "QV-11-REQ-005": {
@@ -3327,7 +3327,7 @@
     "packages/protocol/test/vectors.test.ts",
     "verifier-py/tests"
    ],
-   "note": "Vectors and Python sweep run in CI; strict comparator intentionally fails (held D-92..D-96); manifest unsigned.",
+   "note": "Missing: the strict comparator fails on held differences and the vector manifest is unsigned. Needs an owner decision (D-92..D-96).",
    "reviewedHash": "b85ab4023b802ac2"
   },
   "QV-11-REQ-006": {
@@ -3336,7 +3336,7 @@
    "tests": [
     "packages/protocol/test/property.test.ts"
    ],
-   "note": "Some property tests exist; no case-count tiers, nightly 100k run or logged replayable seeds verified.",
+   "note": "Missing: no 1,000-case PR tier, no 100,000-case nightly run, no logged replayable seeds for all invariants. Buildable now.",
    "reviewedHash": "93f310292864fcf1"
   },
   "QV-11-REQ-007": {
@@ -3346,7 +3346,7 @@
     "packages/protocol/test/fuzz-manifest.test.ts",
     "packages/crypto/test/fuzz-json.test.ts"
    ],
-   "note": "Seeded smoke fuzzers run with the unit tests (crypto/protocol fuzz-*.test.ts); no coverage guidance, no 10-minute PR or weekly run, not all parsers.",
+   "note": "Missing: no coverage-guided harness, no 10-minute PR or weekly run, not every parser. Needs hardware or a measurement.",
    "reviewedHash": "055723f2979b6a93"
   },
   "QV-11-REQ-008": {
@@ -3358,7 +3358,7 @@
    "tests": [
     ".github/scripts/run-browser-journeys.test.mjs"
    ],
-   "note": "CI installs Chromium only; Firefox and WebKit absent.",
+   "note": "Missing: Firefox and WebKit are not run; not every journey or no-JS path is covered. Buildable now.",
    "reviewedHash": "3972b0e36248f112"
   },
   "QV-11-REQ-009": {
@@ -3378,7 +3378,7 @@
    "tests": [
     "packages/protocol/test/bench-smoke.test.ts"
    ],
-   "note": "Benchmarks and a baseline report exist; no load test, targets gate or reference-hardware run.",
+   "note": "Missing: no load test or target gate on reference hardware. Needs hardware or a measurement.",
    "reviewedHash": "22c9d6c5530be6bd"
   },
   "QV-11-REQ-011": {
@@ -3387,7 +3387,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Partial canary coverage in server tests; no systematic log/metrics/backup scan with canary strings.",
+   "note": "Missing: no systematic canary scan of logs, metrics and backups. Buildable now.",
    "reviewedHash": "fe80c6ff7b10fa1f"
   },
   "QV-11-REQ-012": {
@@ -3408,7 +3408,7 @@
    "tests": [
     "scripts/lint-release-notes.test.mjs"
    ],
-   "note": "Release-notes lint runs blocking in CI; claims lint is non-blocking; no banner-required check; no release exists.",
+   "note": "Missing: no assurance-banner check for release notes; the claims lint does not block. Buildable now.",
    "reviewedHash": "f892ef69ecfb6a0e"
   },
   "QV-11-REQ-014": {
@@ -3438,7 +3438,7 @@
    "tests": [
     "scripts/check-test-hooks.test.mjs"
    ],
-   "note": "Test-hook ratchet: the web build carries none, but crypto entry points still export deterministic RNGs and a weak-KDF option (listed gaps). Release builds are NOT free of hooks.",
+   "note": "Missing: crypto entry points still export deterministic generators and a weak-KDF option, so release builds are not free of hooks. Buildable now.",
    "reviewedHash": "4f87b39af09e9f04"
   },
   "QV-11-REQ-017": {
@@ -3456,7 +3456,7 @@
    "tests": [
     "packages/server/test/doctor.test.ts"
    ],
-   "note": "qv-server doctor (read-only) checks log allowlist, permissions, disk, database, backup age and clock against records. Clock offset not run; election opening is not refused on failure (owner decision).",
+   "note": "Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure).",
    "reviewedHash": "abb412be9cd805da"
   },
   "QV-12-REQ-002": {
@@ -3468,7 +3468,7 @@
    "tests": [
     "packages/server/test/imports.test.ts"
    ],
-   "note": "Org export (qv online org-export) imports with identical verdicts; no org-level purge command.",
+   "note": "Missing: no org-level purge command. Buildable now.",
    "reviewedHash": "7709a61d8a9d6945"
   },
   "QV-12-REQ-003": {
@@ -3481,7 +3481,7 @@
     "packages/server/test/audit.test.ts",
     "packages/server/test/startup-signed-manifest.test.ts"
    ],
-   "note": "Test shows an instance admin cannot alter a signed manifest, add voters or mint invites; \"invalidate an election\" is not tested.",
+   "note": "Missing: no test that the operator cannot invalidate an election. Buildable now.",
    "reviewedHash": "b2edf2b9eef18bba"
   },
   "QV-12-REQ-004": {
@@ -3495,7 +3495,7 @@
     "packages/server/test/offline-backup.test.ts",
     "packages/server/test/startup-guards.test.ts"
    ],
-   "note": "Appends refused when the clock is >1 s behind the log; restore refuses older history; no external skew check, and a rolled-back log without peers or anchors is not detected in every case.",
+   "note": "Missing: no external skew check, and a rolled-back log without peers or anchors is not always detected. Needs an external party (external time source or witness).",
    "reviewedHash": "5de3899434cd60f0"
   },
   "QV-12-REQ-005": {
@@ -3506,7 +3506,7 @@
    "tests": [
     "packages/server/test/offline-backup.test.ts"
    ],
-   "note": "Offline verify/restore commands and restore-drill tests exist; backups are not encrypted to an operator-held offline key.",
+   "note": "Missing: backups are not encrypted to an operator-held offline key. Buildable now.",
    "reviewedHash": "a285ee967889e2e2"
   },
   "QV-12-REQ-006": {
@@ -3517,7 +3517,7 @@
    "tests": [
     "packages/server/test/startup-guards.test.ts"
    ],
-   "note": "Appends are refused when the manifest names another protocol id. A validation change under the same id is not detected (version policy is owner-gated).",
+   "note": "Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy).",
    "reviewedHash": "9f9bc4140a69014e"
   },
   "QV-12-REQ-010": {
@@ -3540,7 +3540,7 @@
    "tests": [
     "packages/server/test/alert-rules.test.ts"
    ],
-   "note": "Disk, stale-checkpoint and backup-age alerts are shipped and tested on synthetic samples; ballot-reject spike, certificate expiry and clock offset lack metrics.",
+   "note": "Missing: no ballot-reject spike, certificate expiry or clock offset metric or alert. Buildable now.",
    "reviewedHash": "6feb5d95ed710b6b"
   },
   "QV-12-REQ-012": {
