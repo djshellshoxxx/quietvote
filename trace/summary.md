@@ -42,18 +42,18 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-32 | `docs/32-federation-decentralization.md` | 8 | 3 | 1 | 0 | 0% | 2 | 0 |
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
-| QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 3 | 33% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 205 | 38% | 62 | 0 |
+| QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 6 | 66% | 2 | 0 |
+| **All** | | 730 | 592 | 530 | 208 | 39% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 316 |
-| `implemented_tested` | 225 |
-| `not_implemented` | 74 |
+| `partial` | 321 |
+| `implemented_tested` | 229 |
+| `not_implemented` | 76 |
 | `process` | 36 |
 | `external` | 34 |
 | `deferred_out_of_v1` | 24 |
-| `blocked_decision` | 15 |
 | `implemented_untested` | 6 |
+| `blocked_decision` | 4 |

@@ -261,7 +261,7 @@ Checkboxes in BACKLOG are updated to match. Priority and owner role are as in BA
 | T-131 Share backup, key destruction after audit window (default 30 d) | trustee | P1 | Partial | QV-17 Q7, ADR-013 (owner role: T-127). Evidence (2026-10-21): destroy implemented; Shamir passphrase backup not (trustee NOTES). |
 | T-132 Organization-trustee (HSM/service) disclosure support | trustee | P3 | Open | QV-17 Q6 (owner role: T-129). |
 | T-133 Trustee recruitment & training guide; dry-run ceremony script | trustee | P1 | Open | QV-17, QV-12 (owner role: T-127). |
-| T-134 Ceremony chaos tests (trustee dropout, malicious dealer, replay) | trustee | P0 | Partial | QV-11 §6.3, §8.6 (owner role: T-127). Evidence (2026-10-21): scripted malicious-trustee harness; chaos suite not built. |
+| T-134 Ceremony chaos tests (trustee dropout, malicious dealer, replay) | trustee | P0 | Partial | QV-11 §6.3, §8.6 (owner role: T-127). Evidence (2026-12-25): simulated persistence-interruption tests (trustee `chaos.test.ts`, `chaos-branches.test.ts`), false-accuser and replay-guard tests; QV-11 §8.6 process-kill and fault-injection harness for trustees not built. |
 | T-135 Browser trustee UI (deferred Phase 2) | trustee | P3 | Open | QV-01 OQ (owner role: T-127). |
 
 ### E07 — `packages/verifier` (P4; reference verifier P3)

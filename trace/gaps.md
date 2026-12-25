@@ -8,13 +8,13 @@
 |---|---|---|
 | QV-01-REQ-001 | `partial` | Missing: nothing checks the QV-01 module edges M1-M11; check-deps enforces the QV-08 package layers only, with two D-97 deviations. Buildable now. |
 | QV-01-REQ-002 | `partial` | Missing: one listed deviation (protocol bench imports @noble outside crypto), so "only importer" does not hold. Buildable now. |
-| QV-01-REQ-005 | `partial` | Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy). |
-| QV-02-REQ-001 | `partial` | Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1). |
-| QV-02-REQ-002 | `partial` | Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1). |
+| QV-01-REQ-005 | `partial` | Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy). Owner item 19. |
+| QV-02-REQ-001 | `partial` | Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1). Owner item 20. |
+| QV-02-REQ-002 | `partial` | Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1). Owner item 20. |
 | QV-02-REQ-004 | `partial` | Missing: no persistent warning on steward or election pages; only the offline group-policy draft validator warns (W-SINGLE-STEWARD). Buildable now. |
 | QV-02-REQ-005 | `not_implemented` | Signed rule versions exist offline, but no election manifest is bound to them. Needs an owner decision (Governance v1). |
 | QV-02-REQ-012 | `partial` | Missing: no steward-approval setting (auto only) and registrations are not log entries, so enrollment state changes are not logged with actor and time. Needs a protocol change. |
-| QV-02-REQ-013 | `partial` | Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1). |
+| QV-02-REQ-013 | `partial` | Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1). Owner item 20. |
 | QV-02-REQ-014 | `not_implemented` | Roll is frozen at roll_commit; only unused invites can be revoked. No suspend or roll amendment record. Needs a protocol change. |
 | QV-02-REQ-015 | `partial` | Missing: invite labels are optional, up to 120 characters (not 1-64) and uniqueness is not enforced. Buildable now. |
 | QV-02-REQ-016 | `not_implemented` | No rotation certificate or E_KEY_ROTATED; keys are per election. Needs a protocol change. |
@@ -23,13 +23,13 @@
 | QV-02-REQ-022 | `not_implemented` | No proposal state machine or review period. Needs an owner decision (Governance v1). |
 | QV-02-REQ-023 | `not_implemented` | Manifest has no proposal_hash field. Needs a protocol change. |
 | QV-02-REQ-030 | `partial` | Missing: the manifest has no rules hash and no proposal hashes, and the joint key is a separate log entry. Needs a protocol change. |
-| QV-02-REQ-032 | `partial` | Missing: the schema accepts t=1 and n up to 32 (low t only warns) and there is no operator/steward trustee overlap warning. Warnings are now rendered in the web UI. Needs an owner decision (tightening which manifests are accepted). |
+| QV-02-REQ-032 | `partial` | Missing: the schema accepts t=1 and n up to 32 (low t only warns) and there is no operator/steward trustee overlap warning. Warnings are now rendered in the web UI. Needs an owner decision (tightening which manifests are accepted). Owner item 6. |
 | QV-02-REQ-033 | `partial` | Missing: the plain-language review (QV-10) has not been done; rendering from the manifest and the snapshot are tested. Needs an external party (plain-language reviewer). |
-| QV-02-REQ-034 | `blocked_decision` | Ballots are gated by manifest times, but election_open/close entries are posted manually; automatic scheduler is owner decision D-91 (not in MVP). |
+| QV-02-REQ-034 | `partial` | Missing: election_open/close entries are posted manually. QV-ADR-027 (N-21, D-91) keeps the scheduler out of the MVP; this Must text is unamended (no owner item). |
 | QV-02-REQ-060 | `not_implemented` | No challenge object, endpoint or log entry type. Needs a protocol change. |
 | QV-02-REQ-062 | `partial` | Missing: trustees cannot halt and a halt does not extend the close time. Needs a protocol change. |
 | QV-02-REQ-063 | `not_implemented` | No arbiter outcome record or FINAL gate. Needs a protocol change. |
-| QV-02-REQ-070 | `partial` | Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1). |
+| QV-02-REQ-070 | `partial` | Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1). Owner item 20. |
 | QV-02-REQ-071 | `partial` | Missing: no schema-validated member export of enrollment, receipts and settings (rotation certificates do not exist). Buildable now. |
 | QV-02-REQ-072 | `partial` | Missing: the sweep covers invite data, operation receipts and deleted-election backups, not every QV-06 section 5 class; only invite purges are recorded in the operator audit. Buildable now. |
 | QV-02-REQ-080 | `partial` | Missing: no 2,000-voter, 10-contest benchmark report. Needs hardware or a measurement. |
@@ -40,12 +40,12 @@
 | QV-03-REQ-003 | `partial` | Missing: the manifest is not built from signed rules; the draft stays mutable until posted. Needs a protocol change. |
 | QV-03-REQ-004 | `partial` | Missing: CHALLENGED has no producer and TALLIED is folded into AUDIT, so the implemented graph is not the section 5 graph. A seeded event walk against the implemented graph exists. Needs a protocol change. |
 | QV-03-REQ-005 | `not_implemented` | Manifest checks only created <= open < close; minimum notice and duration live in rules that are not bound to elections. Needs an owner decision (Governance v1). |
-| QV-03-REQ-008 | `blocked_decision` | Suite v1 defines no extension record; verifier surfaces extension notices as caveat only. Record shape/scope is owner decision D-87. |
+| QV-03-REQ-008 | `partial` | D-87 record shape approved (QV-ADR-027); verifiers report extension notices and fail a post-close one. Missing: the server accepts no extension action and no quorum evidence is recorded (no owner item). |
 | QV-03-REQ-009 | `partial` | Missing: no halt-duration cap, the close time is not extended and the verifier does not recompute an effective close. Needs a protocol change. |
 | QV-03-REQ-010 | `not_implemented` | No dispute or sortition code; the D-33 fallback is open. Needs an owner decision (D-33 and Governance v1). |
 | QV-03-REQ-011 | `partial` | Missing: the refusal is E_RULES_BOUND, not E_ENTRENCHED, and only the offline rules module enforces it. Buildable now. |
 | QV-03-REQ-012 | `partial` | Missing: warnings are not shown on the ballot screen itself (election, rules and organizer pages show them; the verifier report carries them without a test asserting each trigger there). Buildable now. |
-| QV-04-REQ-002 | `blocked_decision` | Keys are per-election, one seed per slot, no HKDF master derivation (D-22 per-election default, QV-ADR-P19-5 vs QV-ADR-P04-2 unresolved). |
+| QV-04-REQ-002 | `blocked_decision` | Keys are per-election, one seed per slot, no HKDF master derivation (D-22 per-election default, QV-ADR-P19-5 vs QV-ADR-P04-2 unresolved). Owner item 45. |
 | QV-04-REQ-004 | `partial` | Missing: no statistical timing comparison of unknown and used codes over many trials. Unknown, revoked and used codes share INVITE_USED; expired is distinct. Needs hardware or a measurement. |
 | QV-04-REQ-010 | `not_implemented` | No rotation certificate type. Needs a protocol change. |
 | QV-04-REQ-011 | `not_implemented` | No roll.amend; recovery is a re-invite before roll_commit only. Needs a protocol change. |
@@ -55,15 +55,15 @@
 | QV-04-REQ-017 | `partial` | Missing: no identity_mode field; an unknown roll.scheme is refused with E_SCHEMA, not E_PROTO. Needs a protocol change. |
 | QV-05-REQ-001 | `partial` | Missing: no tally_aggregate record (NOTES X-40) and no visibility lint on API responses. Needs a protocol change. |
 | QV-05-REQ-004 | `partial` | Missing: no latency test against the 30 s mmd. Needs hardware or a measurement. |
-| QV-05-REQ-006 | `partial` | Missing: the independent verifier reproduces client-side spoil reveals and rejects tampered ones, but refuses trustee-decryption spoils as unsupported. Needs an owner decision (D-92..D-96). |
-| QV-05-REQ-008 | `partial` | Missing: two independent recomputations (TypeScript, Python), not three. Needs an owner decision (Rust dependency ADR). |
+| QV-05-REQ-006 | `partial` | Missing: a ballot-level spoil with no opening is not alarmed when trustee spoil is not enabled (owner item 4, D-95). Client-side reveals are reproduced and tampered ones rejected; trustee spoil is refused by approval (QV-ADR-027 D-88). |
+| QV-05-REQ-008 | `partial` | Missing: two independent recomputations (TypeScript, Python), not three. Needs an owner decision (Rust dependency ADR). Owner item 40. |
 | QV-05-REQ-010 | `partial` | Missing: V13 (control entries) is not applied, and mutants derive from a small election only. Needs a protocol change. |
-| QV-05-REQ-012 | `partial` | Missing: the section 9 names are not emitted (QV-16 codes are) and there is no contract test against section 9. Needs an owner decision (which error names are authoritative). |
-| QV-05-REQ-016 | `partial` | Missing: only qv1-r255-sha2 exists, so no verifier path for an older recorded proto. Needs an owner decision (protocol-version policy). |
+| QV-05-REQ-012 | `partial` | Missing: the section 9 names are not emitted (QV-16 codes are) and there is no contract test against section 9. Needs an owner decision (which error names are authoritative). Owner item 38. |
+| QV-05-REQ-016 | `partial` | Missing: only qv1-r255-sha2 exists, so no verifier path for an older recorded proto. Needs an owner decision (protocol-version policy). Owner item 19. |
 | QV-06-REQ-004 | `partial` | Missing: the hourly sweep does not cover archive, backup and receipt schedule rows; invite purges are logged without content. Buildable now. |
 | QV-06-REQ-005 | `partial` | Missing: startup retention is tested on an aged database with invite data, not on a restored backup or every class. Buildable now. |
 | QV-06-REQ-006 | `partial` | Missing: destruction is a local signed file, not a log entry, and nothing flags a missing attestation. Needs a protocol change. |
-| QV-06-REQ-007 | `blocked_decision` | Control record reason is free text up to 256 chars (B2-16 owner decision); manifest titles are free text; no enumerated reason codes. |
+| QV-06-REQ-007 | `partial` | New control reasons are catalog codes (QV-ADR-027 B2-16, control-reasons.test.ts). Missing: legacy signed controls keep free text and manifest titles are free text (no owner item). |
 | QV-06-REQ-012 | `not_implemented` | No member self-service flows; the roll holds keys only. Needs an owner decision (membership model, Governance v1). |
 | QV-06-REQ-013 | `partial` | Missing: the shown notice has no recorded version and is not generated from rules (retention, contact); only "rules seen" per manifest is stored. Buildable now. |
 | QV-06-REQ-017 | `partial` | Missing: the configurable exclusion of C1 items does not exist; C3 absence is tested. Buildable now. |
@@ -76,25 +76,25 @@
 | QV-07-REQ-018 | `partial` | Missing: nothing lints node:crypto or entropy failure in server and CLI; web getRandomValues uses are listed deviations. Buildable now. |
 | QV-07-REQ-024 | `partial` | Missing: replay protection is a supersedes hash chain, not a numeric per-voter sequence number. Needs a protocol change. |
 | QV-07-REQ-028 | `partial` | Missing: no release-hash check; V13 control entries are always not_run; per-ballot roll proofs are a roll-set check. Needs a protocol change. |
-| QV-07-REQ-030 | `partial` | Missing: close is posted by a steward, not automatic at the deadline, and late entries are not flagged against witness time. Needs an owner decision (D-91). |
+| QV-07-REQ-030 | `partial` | Missing: late entries are not flagged against witness time; close is posted by a steward, with no automatic close (QV-ADR-027 D-91: not in MVP). |
 | QV-07-REQ-032 | `partial` | Missing: the roll-check screen itself is not exercised by a test. Buildable now. |
 | QV-07-REQ-033 | `partial` | Missing: the report omits roll size and superseded count and has no explicit counted-exceeds-roll flag. Buildable now. |
 | QV-07-REQ-041 | `partial` | Missing: no periodic heads while idle, no 5-minute tally cadence and no time simulation. Buildable now. |
 | QV-07-REQ-045 | `partial` | Missing: restoring a lone older database is undetected without a supplied minimum backup, witness or mirror (B2-07). Needs an external party (witness or mirror service). |
 | QV-07-REQ-050 | `partial` | Missing: only the web bundle is rebuilt; no server, CLI or verifier reproduction, CI two-builder job or published hashes. Needs an external party (second builder and external rebuild). |
-| QV-07-REQ-051 | `blocked_decision` | Only a single configured release key signs /instance/release; maintainer quorum is open decision D-56. |
+| QV-07-REQ-051 | `blocked_decision` | Only a single configured release key signs /instance/release; maintainer quorum is open decision D-56. Owner item 22. |
 | QV-07-REQ-052 | `partial` | Missing: the server static CSP is default-src 'self' without require-trusted-types-for. Buildable now. |
 | QV-07-REQ-057 | `partial` | Missing: SBOM only; no provenance attestation or release manifest. Needs an external party (release signing keys). |
-| QV-07-REQ-060 | `partial` | Missing: nothing in the tree shows that a finding blocks merge; the scan is pattern-based. Needs an owner decision (QV-30 repo controls). |
+| QV-07-REQ-060 | `partial` | Missing: nothing in the tree shows that a finding blocks merge; the scan is pattern-based. Needs an owner decision (QV-30 repo controls). Owner item 7. |
 | QV-07-REQ-061 | `partial` | Missing: the REQ-013-style encryption of steward and trustee key wrappers is not tested with this requirement. Buildable now. |
 | QV-07-REQ-064 | `partial` | Missing: no TLS termination or scan of its own (reverse proxy) and no onion-service test. Buildable now. |
 | QV-07-REQ-067 | `partial` | Missing: proof-of-work and the L0-L3 load levels are not implemented. Buildable now. |
-| QV-07-REQ-070 | `partial` | Missing: web default is 8 ballots not 5, the note lacks the pressured-vote wording and there is no warning when revoting is disabled. Needs an owner decision (B3-14). |
+| QV-07-REQ-070 | `partial` | Missing: web default is 8 ballots not 5, the note lacks the pressured-vote wording and there is no warning when revoting is disabled. Needs an owner decision (B3-14). Owner item 31. |
 | QV-07-REQ-081 | `partial` | Missing: the verifier does not apply control entries to state history (V13 not_run, D-87/N-13); no SECURITY_NOTICE entry. Needs a protocol change. |
 | QV-07-REQ-082 | `partial` | Missing: trustee-initiated pause and the operator hold are not implemented. Needs a protocol change. |
 | QV-07-REQ-083 | `partial` | Missing: reason is free text with no evidence link or trustee delegation, and the verifier does not render INVALIDATED. Needs a protocol change. |
 | QV-07-REQ-093 | `partial` | Missing: no nightly long run and no coverage or mutation-score measurement. Needs hardware or a measurement. |
-| QV-08-REQ-001 | `partial` | Missing: the eight packages exist, but check-deps passes only with pinned deviations, so the section 5 layering does not fully hold. Needs an owner decision (D-97). |
+| QV-08-REQ-001 | `partial` | Missing: the eight packages exist, but check-deps passes only with pinned deviations, so the section 5 layering does not fully hold. Needs an owner decision (D-97). Owner item 39. |
 | QV-08-REQ-002 | `partial` | Missing: rule D8 (secret types) is not checked and D1-D7 carry listed deviations. Buildable now. |
 | QV-08-REQ-003 | `partial` | Missing: only what the vector corpus exercises is run in a headless browser, not the whole crypto test suite. Buildable now. |
 | QV-08-REQ-004 | `partial` | Missing: no property test that the same inputs and injected randomness give byte-identical outputs; the lint half is enforced. Buildable now. |
@@ -104,17 +104,17 @@
 | QV-08-REQ-017 | `partial` | Missing: no external time source or skew report; the verifier does not list time claims as a separate class. Buildable now. |
 | QV-08-REQ-018 | `partial` | Missing: organizations share control.sqlite and there is no path-traversal or ID-guessing test beyond cross-org 404. Needs a protocol change. |
 | QV-08-REQ-020 | `not_implemented` | Only an import-verification bench exists; no bench/reference-10k, no CI gate. |
-| QV-08-REQ-021 | `partial` | Missing: the default ballot cap is 128 KiB not 64 KiB and there is no load test; verification now runs in bounded workers. Needs an owner decision (ballot size cap). |
-| QV-08-REQ-023 | `partial` | Missing: the server quarantines (reads continue, appends refused) instead of refusing with E_BOARD_INTEGRITY. Needs an owner decision (serve reads or refuse on integrity failure). |
-| QV-08-REQ-026 | `partial` | Missing: the CLI does not persist the latest tree head per election; the browser does. Needs an owner decision (DR-REQ-026-custody). |
+| QV-08-REQ-021 | `partial` | Missing: the default ballot cap is 128 KiB not 64 KiB and there is no load test; verification now runs in bounded workers. Needs an owner decision (ballot size cap). Owner item 37. |
+| QV-08-REQ-023 | `partial` | Missing: the server quarantines (reads continue, appends refused) instead of refusing with E_BOARD_INTEGRITY. Needs an owner decision (serve reads or refuse on integrity failure). Owner item 18. |
+| QV-08-REQ-026 | `partial` | Missing: the CLI does not persist the latest tree head per election; the browser does. Needs an owner decision (DR-REQ-026-custody). Owner item 9. |
 | QV-08-REQ-030 | `partial` | Missing: restore takes a minimum backup, not an expected tree head, and has no --accept-rollback or rollback notice. Buildable now. |
 | QV-09-REQ-001 | `partial` | Missing: request and response bodies are not validated against section 11 schemas, there are no schema-generated contract tests and routes beyond sections 6-10 exist. Buildable now. |
 | QV-09-REQ-002 | `partial` | Missing: OpenAPI is generated from the route table, not from schemas in packages/protocol/schemas (none exist), and bodies are not described. Buildable now. |
-| QV-09-REQ-006 | `blocked_decision` | D-84/N-20: QV-Sig implemented instead, no /auth/*; owner default QV-08; spec text unamended, web still calls /auth. |
-| QV-09-REQ-012 | `partial` | Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket). |
+| QV-09-REQ-006 | `not_implemented` | Superseded by approval: QV-ADR-027 (D-84, N-20) makes QV-Sig the sole organizer/admin auth; no /auth/* routes. The QV-09 text amendment is not written. |
+| QV-09-REQ-012 | `partial` | Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket). Owner item 27. |
 | QV-09-REQ-015 | `partial` | Missing: the approved export-acknowledged and 30-day grace preconditions are not enforced (N-32b). Buildable now. |
-| QV-09-REQ-017 | `partial` | Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay). |
-| QV-10-REQ-001 | `partial` | Missing: no single screen lists all fields with a test-id assertion, and the election zone cannot be shown (no manifest field). Needs an owner decision (B3-27 display zone). |
+| QV-09-REQ-017 | `partial` | Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay). Owner item 44. |
+| QV-10-REQ-001 | `partial` | Missing: no single screen lists all fields with a test-id assertion, and the election zone cannot be shown (no manifest field). Needs an owner decision (B3-27 display zone). Owner item 34. |
 | QV-10-REQ-002 | `partial` | Missing: no test drives first entry or one-action reach from every voter screen. Buildable now. |
 | QV-10-REQ-003 | `partial` | Missing: no test that every shown data item says who can see it; comprehension study needs people. Buildable now. |
 | QV-10-REQ-004 | `partial` | Missing: no corrected-copy action and no e2e asserting edit controls are absent after the ceremony. Buildable now. |
@@ -125,15 +125,15 @@
 | QV-10-REQ-011 | `partial` | Missing: no persistent shared-device toggle; clear-device is tested. Buildable now. |
 | QV-10-REQ-017 | `partial` | Missing: invitation and list views and the after-tally state are not checked for ballot-to-voter mapping. Buildable now. |
 | QV-10-REQ-018 | `partial` | Missing: no test that the no-partial-tally statement is shown or that the trustee tool shows the freeze entry as prerequisite. Buildable now. |
-| QV-10-REQ-019 | `partial` | Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone). |
+| QV-10-REQ-019 | `partial` | Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone). Owner item 34. |
 | QV-10-REQ-021 | `partial` | Missing: the passphrase warning copy of section 7.3 is only partly present. Buildable now. |
-| QV-10-REQ-024 | `partial` | The "post the test ballot" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other). |
+| QV-10-REQ-024 | `partial` | The "post the test ballot" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other). Owner item 46. |
 | QV-10-REQ-026 | `not_implemented` | No display-name policy; the manifest has no field for it. Needs a protocol change. |
-| QV-11-REQ-001 | `partial` | Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now. |
+| QV-11-REQ-001 | `partial` | Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now. Owner item 7. |
 | QV-11-REQ-002 | `partial` | Missing: many Must requirements still have no test and the traceability gate does not require zero. Buildable now. |
 | QV-11-REQ-003 | `partial` | Missing: coverage is report-only with no threshold, and there is no mutation testing. Buildable now. |
 | QV-11-REQ-004 | `partial` | Missing: no attack matrix marking each section 6 attack implemented or exempted. Buildable now. |
-| QV-11-REQ-005 | `partial` | Missing: the strict comparator fails on held differences and the vector manifest is unsigned. Needs an owner decision (D-92..D-96). |
+| QV-11-REQ-005 | `partial` | The D-92..D-96 comparator differences are resolved (QV-ADR-027). Missing: the vector manifest is unsigned and no independent P1-verifier conformance report is recorded (no owner item). |
 | QV-11-REQ-006 | `partial` | Missing: no 1,000-case PR tier, no 100,000-case nightly run, no logged replayable seeds for all invariants. Buildable now. |
 | QV-11-REQ-007 | `partial` | Missing: no coverage-guided harness, no 10-minute PR or weekly run, not every parser. Needs hardware or a measurement. |
 | QV-11-REQ-008 | `partial` | Missing: Firefox and WebKit are not run; not every journey or no-JS path is covered. Buildable now. |
@@ -142,12 +142,12 @@
 | QV-11-REQ-012 | `not_implemented` | No two-environment repro check; artifact signing needs release keys and a ceremony. Needs an external party (release signing keys). |
 | QV-11-REQ-013 | `partial` | Missing: no assurance-banner check for release notes; the claims lint does not block. Buildable now. |
 | QV-11-REQ-016 | `partial` | Missing: crypto entry points still export deterministic generators and a weak-KDF option, so release builds are not free of hooks. Buildable now. |
-| QV-12-REQ-001 | `partial` | Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure). |
+| QV-12-REQ-001 | `partial` | Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure). Owner item 10. |
 | QV-12-REQ-002 | `partial` | Missing: no org-level purge command. Buildable now. |
 | QV-12-REQ-003 | `partial` | Missing: no test that the operator cannot invalidate an election. Buildable now. |
 | QV-12-REQ-004 | `partial` | Missing: no external skew check, and a rolled-back log without peers or anchors is not always detected. Needs an external party (external time source or witness). |
 | QV-12-REQ-005 | `partial` | Missing: backups are not encrypted to an operator-held offline key. Buildable now. |
-| QV-12-REQ-006 | `partial` | Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy). |
+| QV-12-REQ-006 | `partial` | Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy). Owner item 19. |
 | QV-12-REQ-011 | `partial` | Missing: no ballot-reject spike, certificate expiry or clock offset metric or alert. Buildable now. |
 | QV-13-REQ-002 | `partial` | Missing: read-only pages need JavaScript and accessibility-tree checks cover three pages only. Buildable now. |
 | QV-13-REQ-004 | `partial` | Missing: no audit that every state, pass/fail and error carries text and an icon, not colour alone. Buildable now. |
@@ -176,22 +176,22 @@
 | QV-13-REQ-073 | `not_implemented` | Roll import is hex keys only; there are no name fields to normalize. Needs an owner decision (whether names or labels are added). |
 | QV-13-REQ-081 | `partial` | Missing: no visual test and directional icons beyond the chart are unverified. Buildable now. |
 | QV-13-REQ-082 | `partial` | Missing: no mixed-direction corpus across all screens. Buildable now. |
-| QV-13-REQ-090 | `partial` | Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone). |
-| QV-13-REQ-091 | `partial` | Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone). |
-| QV-13-REQ-093 | `partial` | The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so "tree head timestamp" needs an owner decision (wording). |
+| QV-13-REQ-090 | `partial` | Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone). Owner item 34. |
+| QV-13-REQ-091 | `partial` | Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone). Owner item 34. |
+| QV-13-REQ-093 | `partial` | The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so "tree head timestamp" needs an owner decision (wording). Owner item 17. |
 | QV-13-REQ-094 | `partial` | Missing: no final-minute polite and 10-second assertive announcement. Buildable now. |
 | QV-13-REQ-097 | `partial` | Missing: the ISO date is not always shown as secondary text and there is no snapshot test. Buildable now. |
 | QV-14-REQ-007 | `not_implemented` | The PR template has no telemetry or data-collection item and nothing checks for an ADR or privacy review. Buildable now. |
 | QV-14-REQ-009 | `partial` | Missing: funding terms cannot be shown by a test; code and contracts are scanned. Needs an external party (maintainer review of funding terms). |
-| QV-16-REQ-020 | `partial` | Missing: not every Appendix C check has a failing artifact with its code, V13 is absent and Python parity is open. Needs an owner decision (D-92..D-96). |
+| QV-16-REQ-020 | `partial` | Missing: not every Appendix C check has a failing artifact with its code, and V13 effects are not implemented (approved, QV-ADR-027). The D-95 ballot-level alarm is owner item 4. |
 | QV-16-REQ-021 | `partial` | Missing: no lint forbids other crypto imports across all packages (server uses node:crypto). Buildable now. |
 | QV-16-REQ-022 | `partial` | Missing: no log-scrub test for DKG secrets. Buildable now. |
 | QV-17-REQ-001 | `partial` | Missing: no ceremony_mode or audit_window_days fields and no ceremony_start field gate. Needs a protocol change. |
-| QV-17-REQ-002 | `partial` | Missing: weak thresholds only warn, nothing is rejected and there is no risk-acknowledgement flag. Needs an owner decision (tightening which manifests are accepted). |
+| QV-17-REQ-002 | `partial` | Missing: weak thresholds only warn, nothing is rejected and there is no risk-acknowledgement flag. Needs an owner decision (tightening which manifests are accepted). Owner item 6. |
 | QV-17-REQ-012 | `partial` | Missing: no dice-entropy mixing and no test that extra input only adds. Buildable now. |
 | QV-17-REQ-015 | `partial` | Missing: the server needs only t key confirmations, not all qualified trustees, and the word comparison is optional. Buildable now. |
 | QV-17-REQ-016 | `partial` | Missing: keycheck is trustee-local, not a log entry, so neither server nor verifier enforces t valid keychecks. Needs a protocol change. |
-| QV-17-REQ-021 | `partial` | Missing: age-style format only, no age interoperability, X25519 or hardware recipients. Needs an owner decision (N-28 spec amendment). |
+| QV-17-REQ-021 | `partial` | Missing: age-style format only, no age interoperability, X25519 or hardware recipients. QV-ADR-027 N-28 option C keeps it and defers real age; the REQ-021 wording amendment is not written (no owner item). |
 | QV-17-REQ-051 | `partial` | Missing: the server rejects trustee_compromise_report entries, the verifier ignores them and nothing displays them. Needs a protocol change. |
 | QV-17-REQ-052 | `partial` | Missing: ceremony_abort is terminal on the server, so no restart under a new ceremony_id. Needs a protocol change. |
 | QV-17-REQ-060 | `partial` | Missing: no human-readable summary and no scribe or witness signing command. Buildable now. |
@@ -203,17 +203,17 @@
 | QV-18-REQ-020 | `partial` | Missing: the manifest carries only a quorum, so the verifier takes witness keys from the bundle. Needs a protocol change. |
 | QV-18-REQ-021 | `partial` | Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12). |
 | QV-18-REQ-023 | `partial` | Missing: no none_acknowledged flag and only the open gate is enforced. Needs a protocol change. |
-| QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03). |
+| QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03). Owner item 9. |
 | QV-18-REQ-027 | `partial` | Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now. |
 | QV-18-REQ-030 | `partial` | Missing: no load test shows the limits holding; the database and log search for addresses is in the canary scan. Needs hardware or a measurement. |
 | QV-18-REQ-031 | `partial` | Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now. |
 | QV-18-REQ-032 | `partial` | Missing: qv-verify on a .qvb is tested with an in-process network guard, not in an air-gapped container. Buildable now. |
-| QV-18-REQ-051 | `partial` | Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver). |
+| QV-18-REQ-051 | `partial` | Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver). No owner item. |
 | QV-18-REQ-053 | `partial` | Gossip interval default 0 (off), no start-up query, no 60 s default. |
 | QV-19-REQ-008 | `partial` | Missing: no test of checksum validation and restore round trip in a browser before first ballot; enrollment now waits for a restore check or waiver. Buildable now. |
 | QV-19-REQ-009 | `partial` | Missing: no runtime canary search of the DOM and all storage in a browser; lint and storage canary exist. Buildable now. |
 | QV-19-REQ-013 | `partial` | Missing: no verifier-page input for an audit package and the CLI also needs the election export. Buildable now. |
-| QV-19-REQ-017 | `blocked_decision` | Held D-92..D-96: strict comparator scripts/compare-verifiers.ts intentionally exits 1. |
+| QV-19-REQ-017 | `partial` | Missing: the CI comparator covers qv-verify, the libraries and Python on the corpus, not the verifier web page against the CLI. Buildable now. |
 | QV-19-REQ-020 | `partial` | Missing: the sealing worker is loaded without an integrity check; entry, chart and catalog chunks are pinned. Buildable now. |
 | QV-19-REQ-021 | `implemented_untested` | The statement and the split-origin and release-check mitigations are in docs/19 and in the Help "About this client" text; no test asserts either. |
 | QV-19-REQ-023 | `partial` | Missing: no two independent builders and no server, CLI or verifier artifacts. Needs an external party (second independent builder). |
@@ -221,22 +221,22 @@
 | QV-19-REQ-025 | `partial` | Missing: no release manifest is produced or signed; verify-release ends INCOMPLETE. Needs an external party (release signing keys). |
 | QV-19-REQ-028 | `partial` | Missing: the SBOM is not published per release, signed or listed in a manifest. Needs an external party (release signing keys). |
 | QV-19-REQ-029 | `partial` | Missing: not every P1-P11 rule (for example exact pins) has a check and negative test. Buildable now. |
-| QV-19-REQ-033 | `partial` | Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys). |
+| QV-19-REQ-033 | `partial` | Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys). Owner item 22. |
 | QV-19-REQ-034 | `partial` | Missing: the trustee CLI is not run under the egress-deny test. Buildable now. |
-| QV-19-REQ-035 | `partial` | Missing: no message naming a compatible release and no version-skew matrix. Needs an owner decision (protocol-version policy). |
+| QV-19-REQ-035 | `partial` | Missing: no message naming a compatible release and no version-skew matrix. Needs an owner decision (protocol-version policy). Owner item 19. |
 | QV-19-REQ-038 | `partial` | Missing: residual risks sit inside collapsed details, not plainly in onboarding. Buildable now. |
 | QV-20-REQ-007 | `partial` | Missing: the verifier solves a discrete log table instead of checking M times G, and there is no 2^40 performance test. Buildable now. |
 | QV-24-REQ-001 | `partial` | Missing: ID format is not linted beyond parsing and some specifications define requirements in lists, not tables. Buildable now. |
 | QV-24-REQ-002 | `partial` | Missing: not the section 6 tool with a fixture for every 5.4 rule and exit code. Buildable now. |
 | QV-24-REQ-003 | `partial` | Missing: no nightly strict run on the default branch. Buildable now. |
-| QV-24-REQ-004 | `partial` | Missing: no check rejects a new test without a requirement reference. Needs an owner decision (annotation form @verifies or @covers). |
-| QV-24-REQ-005 | `blocked_decision` | No release script; N-23c (report-only vs blocking Must gate) undecided or unrecorded as approved. |
+| QV-24-REQ-004 | `partial` | Missing: no check rejects a new test without a requirement reference. Needs an owner decision (annotation form @verifies or @covers). No owner item. |
+| QV-24-REQ-005 | `not_implemented` | No release script. N-23c (QV-ADR-027) covers only the report-only traceability matrix; release signing is owner item 22. |
 | QV-24-REQ-006 | `partial` | Missing: approver authenticity is not checked and no release evidence or release-note listing exists. Buildable now. |
 | QV-24-REQ-007 | `not_implemented` | No property status is computed and the claims lint takes none; the existing phrase lint is a different rule and does not block. Buildable now. |
 | QV-24-REQ-009 | `partial` | Missing: docs/24 has no generated regions; trace output and matrix are deterministic. Buildable now. |
 | QV-24-REQ-010 | `partial` | Missing: no bundle is produced or pinned. Needs an external party (a release candidate and release manifest). |
 | QV-25-REQ-001 | `not_implemented` | Most files under packages/*/src lack SPDX headers and there is no REUSE lint. Needs an owner decision (licensing). |
-| QV-25-REQ-002 | `partial` | Missing: the licence scan only reports and never fails the build. Needs an owner decision (licensing). |
+| QV-25-REQ-002 | `partial` | Missing: the licence scan only reports and never fails the build. Needs an owner decision (licensing). Owner item 41. |
 | QV-25-REQ-003 | `partial` | Missing: branch history carries no Signed-off-by; the CI check itself exists and is tested. Needs an external party (commit authors must sign off). |
 | QV-25-REQ-005 | `partial` | Missing: CLI and server surfaces and the full section 4 disclaimers are not verified. Buildable now. |
 | QV-25-REQ-007 | `partial` | Missing: the trustee CLI is not run under the no-outbound test. Buildable now. |
@@ -246,7 +246,7 @@
 | QV-26-REQ-020 | `partial` | Missing: the reverse-proxy and OS log layers are not exercised; the application layer is searched over a whole election. Needs hardware or a measurement. |
 | QV-26-REQ-030 | `partial` | Missing: no denylist of fingerprinting APIs in the static check. Buildable now. |
 | QV-26-REQ-040 | `not_implemented` | The manifest has no submission_privacy field. Needs a protocol change. |
-| QV-26-REQ-060 | `partial` | Missing: rolls below 3 are not rejected and the result page shows no small-group notice. Needs an owner decision (tightening which manifests are accepted). |
+| QV-26-REQ-060 | `partial` | Missing: rolls below 3 are not rejected and the result page shows no small-group notice. Needs an owner decision (tightening which manifests are accepted). Owner item 6. |
 | QV-27-REQ-001 | `partial` | Missing: no check that the required files are present and cross-linked (the files now exist, DEPRECATIONS.md included). Buildable now. |
 | QV-27-REQ-004 | `partial` | Missing: no CI block on protocol or dependency changes without an ADR reference. Buildable now. |
 | QV-27-REQ-006 | `partial` | Missing: no server banner and release channels are not enforced. Buildable now. |
@@ -255,26 +255,26 @@
 | QV-27-REQ-012 | `partial` | Missing: contact, private reporting and keys are placeholders and there is no timeline report. Needs an external party (real contact, private reporting and keys). |
 | QV-27-REQ-013 | `partial` | Missing: no advisory or post-mortem exists; the template fields are checked. Needs an external party (an actual advisory or incident). |
 | QV-27-REQ-015 | `partial` | Missing: announcement, warnings, migration path and notice period are not checked. Buildable now. |
-| QV-27-REQ-016 | `blocked_decision` | D-77 trademark/fork policy open; legal review is external. |
+| QV-27-REQ-016 | `blocked_decision` | D-77 trademark/fork policy open; legal review is external. Owner item 43. |
 | QV-27-REQ-019 | `partial` | Missing: no neutrality clause, panel, graduated enforcement or roster. Needs an external party (people for the three-person panel). |
 | QV-27-REQ-023 | `partial` | Missing: the trustee CLI is not run under the egress test and no site audit exists. Buildable now. |
 | QV-28-REQ-001 | `partial` | Missing: no check that schema SQL lives only in migrations and every query is a prepared statement. Buildable now. |
 | QV-28-REQ-003 | `partial` | Missing: auxiliary DatabaseSync handles are outside the pragma gate, and native durability is unqualified. Buildable now. |
-| QV-28-REQ-005 | `partial` | Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording). |
+| QV-28-REQ-005 | `partial` | Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording). No owner item. |
 | QV-28-REQ-006 | `partial` | audit-schema checks column names and classes, not contents. Missing: one content scan over every forbidden class, trustee secrets included. Buildable now. |
-| QV-28-REQ-009 | `partial` | Missing: webhook secrets use the instance key and the key file sits beside the databases. Needs an owner decision (per-election DEK wrapping design). |
+| QV-28-REQ-009 | `partial` | Per-election wrapped DEKs exist and deletion is tested. Missing: webhook secrets use the instance key (no owner item); the key file sits beside the databases (owner item 24). |
 | QV-28-REQ-010 | `partial` | Missing: fixtures rebuild historical prefixes rather than run released binaries, and power-loss durability is unqualified. Needs hardware or a measurement. |
 | QV-28-REQ-011 | `partial` | Missing: no RPO/RTO drill, independent mirrors or verify gate before serving. Needs hardware or a measurement. |
 | QV-28-REQ-012 | `not_implemented` | NOTES: backups not encrypted at rest beyond sealed fields; no remote target. |
 | QV-28-REQ-013 | `partial` | Missing: export-acknowledgement and 30-day grace, 12-month backup retention and an event-prune test. Buildable now. |
 | QV-28-REQ-014 | `partial` | Missing: no organizer operator bundle and no p99 append latency test during export. Buildable now. |
-| QV-28-REQ-017 | `partial` | Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour). |
-| QV-28-REQ-019 | `partial` | Missing: webhook outbox and idempotency cache keep election content in the control DB. Needs an owner decision (webhook payload and idempotency storage in the control DB). |
-| QV-28-REQ-021 | `partial` | Missing: engines is >=22.18, not >=22.16, and refusal of an old Node.js is not tested. Needs an owner decision (D-86 spec amendment). |
+| QV-28-REQ-017 | `partial` | Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour). Owner item 26. |
+| QV-28-REQ-019 | `partial` | Missing: webhook outbox and idempotency cache keep election content in the control DB. Needs an owner decision (webhook payload and idempotency storage in the control DB). Owner item 25. |
+| QV-28-REQ-021 | `partial` | Missing: engines is >=22.18, not >=22.16, and refusal of an old Node.js is not tested. Needs an owner decision (D-86 spec amendment). Owner item 44. |
 | QV-29-REQ-004 | `partial` | Missing: no proof-of-work challenges and the bucket defaults differ. Buildable now. |
 | QV-29-REQ-005 | `not_implemented` | No proof of work or solver. Needs an owner decision (proof of work). |
-| QV-29-REQ-006 | `partial` | Missing: the refusal is 429 RATE_LIMITED or REVOTE_LIMIT, not E_QUOTA, and the REVOTE_LIMIT overrun is untested. Needs an owner decision (error-code names). |
-| QV-29-REQ-008 | `partial` | Missing: codes are 128-bit not 160-bit and there is no 100-parallel redemption test. Needs an owner decision (invite-token width). |
+| QV-29-REQ-006 | `partial` | Missing: the refusal is 429 RATE_LIMITED or REVOTE_LIMIT, not E_QUOTA, and the REVOTE_LIMIT overrun is untested. Needs an owner decision (error-code names). Owner item 38. |
+| QV-29-REQ-008 | `partial` | Missing: codes are 128-bit not 160-bit and there is no 100-parallel redemption test. Needs an owner decision (invite-token width). Owner item 28. |
 | QV-29-REQ-011 | `not_implemented` | No proposals to apply quotas to. Needs an owner decision (Governance v1). |
 | QV-29-REQ-012 | `not_implemented` | No proposal text to render. Needs an owner decision (Governance v1). |
 | QV-29-REQ-013 | `partial` | Missing: no notifications, and contact is kept sealed up to 7 days rather than a 24-hour hash. Buildable now. |
@@ -301,8 +301,8 @@
 | QV-30-REQ-019 | `partial` | Missing: current history carries no Signed-off-by on every commit; the check runs and is tested. Needs an external party (commit authors must sign off). |
 | QV-30-REQ-020 | `not_implemented` | No release workflow; signed tags and tag protection are maintainer actions. Needs an external party (maintainer keys and repository settings). |
 | QV-30-REQ-021 | `partial` | Missing: the ADR reference for a new dependency is not checked. Buildable now. |
-| QV-30-REQ-022 | `partial` | Missing: nothing in the tree shows that a detection blocks merge. Needs an owner decision (QV-30 repo controls). |
-| QV-30-REQ-024 | `partial` | Missing: only qv1 exists, so no multi-version fixtures. Needs an owner decision (protocol-version policy). |
+| QV-30-REQ-022 | `partial` | Missing: nothing in the tree shows that a detection blocks merge. Needs an owner decision (QV-30 repo controls). Owner item 7. |
+| QV-30-REQ-024 | `partial` | Missing: only qv1 exists, so no multi-version fixtures. Needs an owner decision (protocol-version policy). Owner item 19. |
 | QV-30-REQ-026 | `partial` | Missing: no check that index status matches each document header. Buildable now. |
 | QV-30-REQ-027 | `partial` | Missing: the matrix is not produced per release and nothing fails on unmapped Must rows. Buildable now. |
 | QV-30-REQ-029 | `implemented_untested` | Template present; no enforcement or quarterly sample audit. |
@@ -326,10 +326,7 @@
 | QV-34-REQ-012 | `partial` | Missing: no lowercase-hex, timestamp or float lint. Buildable now. |
 | QV-34-REQ-013 | `partial` | Missing: release builds do not reject injected entropy everywhere. Buildable now. |
 | QV-35-REQ-001 | `partial` | Missing: that the verifier was written only from specifications cannot be machine-checked; the import scan is tested. Needs an external party (independent reviewer). |
-| QV-35-REQ-003 | `blocked_decision` | Strict comparator: 24 of 27 cases agree; 3 differ pending D-92, D-93, D-94 (held). |
-| QV-35-REQ-005 | `blocked_decision` | Stop after manifest-signature failure is D-92; rules after published T mismatch is D-93; both held. |
 | QV-35-REQ-007 | `partial` | Missing: the R rejection policy is pinned by no vector (QV-ERR-PY-011). Needs a protocol change. |
-| QV-35-REQ-008 | `blocked_decision` | QV-ERR-PY-001 and -002 await owner decision. |
 | QV-35-REQ-015 | `partial` | Missing: no test that the election report output states unaudited and not for real elections. Buildable now. |
 
 ## Must requirements outside engineering scope

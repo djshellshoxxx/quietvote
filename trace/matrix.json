@@ -27,10 +27,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 20,
+     "partial": 21,
      "not_implemented": 10,
-     "implemented_tested": 22,
-     "blocked_decision": 1
+     "implemented_tested": 22
     }
    },
    {
@@ -43,10 +42,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "partial": 8,
+     "partial": 9,
      "implemented_tested": 4,
-     "not_implemented": 2,
-     "blocked_decision": 1
+     "not_implemented": 2
     }
    },
    {
@@ -92,8 +90,7 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 5,
-     "partial": 5,
-     "blocked_decision": 1,
+     "partial": 6,
      "not_implemented": 5,
      "process": 1
     }
@@ -145,8 +142,7 @@
     "statuses": {
      "partial": 6,
      "implemented_tested": 12,
-     "blocked_decision": 1,
-     "not_implemented": 1
+     "not_implemented": 2
     }
    },
    {
@@ -276,9 +272,8 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 12,
-     "partial": 16,
-     "not_implemented": 1,
-     "blocked_decision": 1
+     "partial": 17,
+     "not_implemented": 1
     }
    },
    {
@@ -292,8 +287,7 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 15,
-     "partial": 15,
-     "blocked_decision": 1,
+     "partial": 16,
      "implemented_untested": 1,
      "process": 3,
      "not_implemented": 3
@@ -325,8 +319,7 @@
     "must_unassessed": 0,
     "statuses": {
      "partial": 7,
-     "blocked_decision": 1,
-     "not_implemented": 1,
+     "not_implemented": 2,
      "implemented_tested": 2,
      "process": 1
     }
@@ -496,13 +489,12 @@
     "total": 15,
     "must": 11,
     "must_in_scope": 9,
-    "must_covered": 3,
+    "must_covered": 6,
     "must_out_of_scope": 2,
     "must_unassessed": 0,
     "statuses": {
      "partial": 3,
-     "implemented_tested": 5,
-     "blocked_decision": 4,
+     "implemented_tested": 9,
      "process": 1,
      "implemented_untested": 1,
      "external": 1
@@ -513,15 +505,15 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 205,
+   "must_covered": 208,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 316,
-    "implemented_tested": 225,
+    "partial": 321,
+    "implemented_tested": 229,
     "process": 36,
-    "not_implemented": 74,
-    "blocked_decision": 15,
+    "not_implemented": 76,
+    "blocked_decision": 4,
     "deferred_out_of_v1": 24,
     "external": 34,
     "implemented_untested": 6
@@ -625,7 +617,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy)."
+   "note": "Missing: no E_PROTO code anywhere and no proof that every cross-module payload carries proto and is checked. Needs an owner decision (protocol-version policy). Owner item 19."
   },
   {
    "id": "QV-01-REQ-006",
@@ -676,7 +668,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [],
-   "note": "Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1)."
+   "note": "Missing: there is no group object or group signing key, so no log entry for it; no marker test on DB and logs for secret keys. Needs an owner decision (Governance v1). Owner item 20."
   },
   {
    "id": "QV-02-REQ-002",
@@ -697,7 +689,7 @@
     "packages/protocol/test/governance.test.ts",
     "packages/protocol/test/group-policy-draft.test.ts"
    ],
-   "note": "Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1)."
+   "note": "Missing: no board log entry with rules_hash, and codes are E_RULES_SCHEMA/E_RULES_BOUND, not E_RULES_INVALID. Needs an owner decision (Governance v1). Owner item 20."
   },
   {
    "id": "QV-02-REQ-003",
@@ -818,7 +810,7 @@
     "packages/protocol/test/loglayer.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1)."
+   "note": "Missing: no Proposer role and no roles defined by signed rules; authority from manifest keys only is shown. Needs an owner decision (Governance v1). Owner item 20."
   },
   {
    "id": "QV-02-REQ-014",
@@ -986,7 +978,7 @@
     "packages/web/e2e/manifest-warnings.ts",
     "packages/web/test/manifest-warnings.test.ts"
    ],
-   "note": "Missing: the schema accepts t=1 and n up to 32 (low t only warns) and there is no operator/steward trustee overlap warning. Warnings are now rendered in the web UI. Needs an owner decision (tightening which manifests are accepted)."
+   "note": "Missing: the schema accepts t=1 and n up to 32 (low t only warns) and there is no operator/steward trustee overlap warning. Warnings are now rendered in the web UI. Needs an owner decision (tightening which manifests are accepted). Owner item 6."
   },
   {
    "id": "QV-02-REQ-033",
@@ -1012,7 +1004,7 @@
    "file": "docs/02-product-requirements.md",
    "line": 125,
    "priority": "Must",
-   "status": "blocked_decision",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -1021,7 +1013,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Ballots are gated by manifest times, but election_open/close entries are posted manually; automatic scheduler is owner decision D-91 (not in MVP)."
+   "note": "Missing: election_open/close entries are posted manually. QV-ADR-027 (N-21, D-91) keeps the scheduler out of the MVP; this Must text is unamended (no owner item)."
   },
   {
    "id": "QV-02-REQ-035",
@@ -1414,7 +1406,7 @@
    "tests": [
     "packages/server/test/imports.test.ts"
    ],
-   "note": "Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1)."
+   "note": "Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1). Owner item 20."
   },
   {
    "id": "QV-02-REQ-071",
@@ -1728,7 +1720,7 @@
    "file": "docs/03-governance-and-policy.md",
    "line": 371,
    "priority": "Must",
-   "status": "blocked_decision",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -1737,7 +1729,7 @@
    "tests": [
     "packages/protocol/test/loglayer.test.ts"
    ],
-   "note": "Suite v1 defines no extension record; verifier surfaces extension notices as caveat only. Record shape/scope is owner decision D-87."
+   "note": "D-87 record shape approved (QV-ADR-027); verifiers report extension notices and fail a post-close one. Missing: the server accepts no extension action and no quorum evidence is recorded (no owner item)."
   },
   {
    "id": "QV-03-REQ-009",
@@ -1892,7 +1884,7 @@
     "packages/web/src/key/keystore.ts"
    ],
    "tests": [],
-   "note": "Keys are per-election, one seed per slot, no HKDF master derivation (D-22 per-election default, QV-ADR-P19-5 vs QV-ADR-P04-2 unresolved)."
+   "note": "Keys are per-election, one seed per slot, no HKDF master derivation (D-22 per-election default, QV-ADR-P19-5 vs QV-ADR-P04-2 unresolved). Owner item 45."
   },
   {
    "id": "QV-04-REQ-003",
@@ -2286,7 +2278,7 @@
     "packages/protocol/test/vectors.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Missing: the independent verifier reproduces client-side spoil reveals and rejects tampered ones, but refuses trustee-decryption spoils as unsupported. Needs an owner decision (D-92..D-96)."
+   "note": "Missing: a ballot-level spoil with no opening is not alarmed when trustee spoil is not enabled (owner item 4, D-95). Client-side reveals are reproduced and tampered ones rejected; trustee spoil is refused by approval (QV-ADR-027 D-88)."
   },
   {
    "id": "QV-05-REQ-007",
@@ -2322,7 +2314,7 @@
     "packages/protocol/test/property.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "Missing: two independent recomputations (TypeScript, Python), not three. Needs an owner decision (Rust dependency ADR)."
+   "note": "Missing: two independent recomputations (TypeScript, Python), not three. Needs an owner decision (Rust dependency ADR). Owner item 40."
   },
   {
    "id": "QV-05-REQ-009",
@@ -2394,7 +2386,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Missing: the section 9 names are not emitted (QV-16 codes are) and there is no contract test against section 9. Needs an owner decision (which error names are authoritative)."
+   "note": "Missing: the section 9 names are not emitted (QV-16 codes are) and there is no contract test against section 9. Needs an owner decision (which error names are authoritative). Owner item 38."
   },
   {
    "id": "QV-05-REQ-013",
@@ -2456,7 +2448,7 @@
    "tests": [
     "packages/protocol/test/manifest-rules.test.ts"
    ],
-   "note": "Missing: only qv1-r255-sha2 exists, so no verifier path for an older recorded proto. Needs an owner decision (protocol-version policy)."
+   "note": "Missing: only qv1-r255-sha2 exists, so no verifier path for an older recorded proto. Needs an owner decision (protocol-version policy). Owner item 19."
   },
   {
    "id": "QV-06-REQ-001",
@@ -2572,14 +2564,16 @@
    "file": "docs/06-privacy-data-lifecycle.md",
    "line": 229,
    "priority": "Must",
-   "status": "blocked_decision",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/records.ts"
    ],
-   "tests": [],
-   "note": "Control record reason is free text up to 256 chars (B2-16 owner decision); manifest titles are free text; no enumerated reason codes."
+   "tests": [
+    "packages/server/test/control-reasons.test.ts"
+   ],
+   "note": "New control reasons are catalog codes (QV-ADR-027 B2-16, control-reasons.test.ts). Missing: legacy signed controls keep free text and manifest titles are free text (no owner item)."
   },
   {
    "id": "QV-06-REQ-008",
@@ -3252,7 +3246,7 @@
     "verifier-py/tests/test_protocol.py",
     "verifier-py/tests/test_report_semantics.py"
    ],
-   "note": "Python verifier exists; strict comparator exits 1 on 3 held differences (D-92..D-96); no generated-election differential run; log layer is TS only."
+   "note": "Python verifier and TS agree on the committed corpus (comparator in CI). Missing: no differential run over at least 1,000 generated elections."
   },
   {
    "id": "QV-07-REQ-030",
@@ -3271,7 +3265,7 @@
     "packages/protocol/test/verify.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: close is posted by a steward, not automatic at the deadline, and late entries are not flagged against witness time. Needs an owner decision (D-91)."
+   "note": "Missing: late entries are not flagged against witness time; close is posted by a steward, with no automatic close (QV-ADR-027 D-91: not in MVP)."
   },
   {
    "id": "QV-07-REQ-031",
@@ -3549,7 +3543,7 @@
     "packages/server/src/app.ts"
    ],
    "tests": [],
-   "note": "Only a single configured release key signs /instance/release; maintainer quorum is open decision D-56."
+   "note": "Only a single configured release key signs /instance/release; maintainer quorum is open decision D-56. Owner item 22."
   },
   {
    "id": "QV-07-REQ-052",
@@ -3696,7 +3690,7 @@
    "tests": [
     "scripts/secret-scan.test.mjs"
    ],
-   "note": "Missing: nothing in the tree shows that a finding blocks merge; the scan is pattern-based. Needs an owner decision (QV-30 repo controls)."
+   "note": "Missing: nothing in the tree shows that a finding blocks merge; the scan is pattern-based. Needs an owner decision (QV-30 repo controls). Owner item 7."
   },
   {
    "id": "QV-07-REQ-061",
@@ -3834,7 +3828,7 @@
    "tests": [
     "packages/web/test/audit3.test.ts"
    ],
-   "note": "Missing: web default is 8 ballots not 5, the note lacks the pressured-vote wording and there is no warning when revoting is disabled. Needs an owner decision (B3-14)."
+   "note": "Missing: web default is 8 ballots not 5, the note lacks the pressured-vote wording and there is no warning when revoting is disabled. Needs an owner decision (B3-14). Owner item 31."
   },
   {
    "id": "QV-07-REQ-071",
@@ -4090,7 +4084,7 @@
     "scripts/check-deps.test.mjs",
     "scripts/package-layout.test.mjs"
    ],
-   "note": "Missing: the eight packages exist, but check-deps passes only with pinned deviations, so the section 5 layering does not fully hold. Needs an owner decision (D-97)."
+   "note": "Missing: the eight packages exist, but check-deps passes only with pinned deviations, so the section 5 layering does not fully hold. Needs an owner decision (D-97). Owner item 39."
   },
   {
    "id": "QV-08-REQ-002",
@@ -4460,7 +4454,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: the default ballot cap is 128 KiB not 64 KiB and there is no load test; verification now runs in bounded workers. Needs an owner decision (ballot size cap)."
+   "note": "Missing: the default ballot cap is 128 KiB not 64 KiB and there is no load test; verification now runs in bounded workers. Needs an owner decision (ballot size cap). Owner item 37."
   },
   {
    "id": "QV-08-REQ-022",
@@ -4495,7 +4489,7 @@
    "tests": [
     "packages/server/test/admin.test.ts"
    ],
-   "note": "Missing: the server quarantines (reads continue, appends refused) instead of refusing with E_BOARD_INTEGRITY. Needs an owner decision (serve reads or refuse on integrity failure)."
+   "note": "Missing: the server quarantines (reads continue, appends refused) instead of refusing with E_BOARD_INTEGRITY. Needs an owner decision (serve reads or refuse on integrity failure). Owner item 18."
   },
   {
    "id": "QV-08-REQ-024",
@@ -4548,7 +4542,7 @@
    "tests": [
     "packages/cli/test/verify-pin.test.ts"
    ],
-   "note": "Missing: the CLI does not persist the latest tree head per election; the browser does. Needs an owner decision (DR-REQ-026-custody)."
+   "note": "Missing: the CLI does not persist the latest tree head per election; the browser does. Needs an owner decision (DR-REQ-026-custody). Owner item 9."
   },
   {
    "id": "QV-08-REQ-027",
@@ -4810,14 +4804,14 @@
    "file": "docs/09-api-data-contracts.md",
    "line": 194,
    "priority": "Must",
-   "status": "blocked_decision",
+   "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/auth.ts"
    ],
    "tests": [],
-   "note": "D-84/N-20: QV-Sig implemented instead, no /auth/*; owner default QV-08; spec text unamended, web still calls /auth."
+   "note": "Superseded by approval: QV-ADR-027 (D-84, N-20) makes QV-Sig the sole organizer/admin auth; no /auth/* routes. The QV-09 text amendment is not written."
   },
   {
    "id": "QV-09-REQ-007",
@@ -4941,7 +4935,7 @@
     "packages/server/test/ratelimit-ipv6.test.ts",
     "packages/server/test/unit.test.ts"
    ],
-   "note": "Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket)."
+   "note": "Missing: export limits are per network bucket, not per election, and logging.ip=off does not force one unauthenticated bucket. Canonical prefixes, memory-only HMAC buckets, headers and 429 are tested. Needs an owner decision (anonymous bucket). Owner item 27."
   },
   {
    "id": "QV-09-REQ-013",
@@ -5036,7 +5030,7 @@
    "tests": [
     "packages/server/test/req-roll-check-and-client-clock.test.ts"
    ],
-   "note": "Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay)."
+   "note": "Missing: two specified bounds still depend on client time. Needs an owner decision (whether the two client-time bounds stay). Owner item 44."
   },
   {
    "id": "QV-09-REQ-018",
@@ -5107,7 +5101,7 @@
    "tests": [
     "packages/web/e2e/run.ts"
    ],
-   "note": "Missing: no single screen lists all fields with a test-id assertion, and the election zone cannot be shown (no manifest field). Needs an owner decision (B3-27 display zone)."
+   "note": "Missing: no single screen lists all fields with a test-id assertion, and the election zone cannot be shown (no manifest field). Needs an owner decision (B3-27 display zone). Owner item 34."
   },
   {
    "id": "QV-10-REQ-002",
@@ -5447,7 +5441,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone)."
+   "note": "Missing: dual zone needs an election zone the manifest does not carry, and there is no closing-race announcement. Needs an owner decision (B3-27 display zone). Owner item 34."
   },
   {
    "id": "QV-10-REQ-020",
@@ -5527,7 +5521,7 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [],
-   "note": "The \"post the test ballot\" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other)."
+   "note": "The \"post the test ballot\" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other). Owner item 46."
   },
   {
    "id": "QV-10-REQ-025",
@@ -5589,7 +5583,7 @@
    "tests": [
     ".github/scripts/check-workflow-coverage.test.mjs"
    ],
-   "note": "Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now."
+   "note": "Missing: no lint, SAST, fuzz or mutation layer in CI, and branch protection is not evidenced in the tree (owner). Buildable now. Owner item 7."
   },
   {
    "id": "QV-11-REQ-002",
@@ -5660,7 +5654,7 @@
     "packages/protocol/test/vectors.test.ts",
     "verifier-py/tests"
    ],
-   "note": "Missing: the strict comparator fails on held differences and the vector manifest is unsigned. Needs an owner decision (D-92..D-96)."
+   "note": "The D-92..D-96 comparator differences are resolved (QV-ADR-027). Missing: the vector manifest is unsigned and no independent P1-verifier conformance report is recorded (no owner item)."
   },
   {
    "id": "QV-11-REQ-006",
@@ -5868,7 +5862,7 @@
    "tests": [
     "packages/server/test/doctor.test.ts"
    ],
-   "note": "Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure)."
+   "note": "Missing: clock offset is not checked and opening is not refused. Needs an owner decision (refuse election opening on doctor failure). Owner item 10."
   },
   {
    "id": "QV-12-REQ-002",
@@ -5964,7 +5958,7 @@
    "tests": [
     "packages/server/test/startup-guards.test.ts"
    ],
-   "note": "Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy)."
+   "note": "Missing: a validation change under the same protocol id is not detected. Needs an owner decision (protocol-version policy). Owner item 19."
   },
   {
    "id": "QV-12-REQ-010",
@@ -6972,7 +6966,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone)."
+   "note": "Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone). Owner item 34."
   },
   {
    "id": "QV-13-REQ-091",
@@ -6992,7 +6986,7 @@
     "packages/web/test/display-time.test.ts",
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone)."
+   "note": "Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone). Owner item 34."
   },
   {
    "id": "QV-13-REQ-092",
@@ -7033,7 +7027,7 @@
     "packages/web/test/clock-skew.test.ts",
     "packages/web/test/closing-lifecycle-a8.test.ts"
    ],
-   "note": "The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so \"tree head timestamp\" needs an owner decision (wording)."
+   "note": "The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so \"tree head timestamp\" needs an owner decision (wording). Owner item 17."
   },
   {
    "id": "QV-13-REQ-094",
@@ -7451,9 +7445,10 @@
     "packages/protocol/src/ballot.ts"
    ],
    "tests": [
+    "packages/crypto/test/conformance-nonce-hedge.test.ts",
     "packages/protocol/test/ballot.test.ts"
    ],
-   "note": "PoK/DLEQ nonces are plain CSPRNG (X-20, OQ-7); cp-dec nonce hedge omits (A,B) (audit CP-02 open, spec-owner decision)."
+   "note": "PoK, share-key and DH-reveal nonces are hedged and cp-dec-nonce binds (A,B) (QV-ADR-027 CP-02/C3; QV-16 registry revision 2026-11-04)."
   },
   {
    "id": "QV-16-REQ-014",
@@ -7588,7 +7583,7 @@
     "packages/protocol/test/vectors.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "Missing: not every Appendix C check has a failing artifact with its code, V13 is absent and Python parity is open. Needs an owner decision (D-92..D-96)."
+   "note": "Missing: not every Appendix C check has a failing artifact with its code, and V13 effects are not implemented (approved, QV-ADR-027). The D-95 ballot-level alarm is owner item 4."
   },
   {
    "id": "QV-16-REQ-021",
@@ -7708,7 +7703,7 @@
    "tests": [
     "packages/protocol/test/manifest-rules.test.ts"
    ],
-   "note": "Missing: weak thresholds only warn, nothing is rejected and there is no risk-acknowledgement flag. Needs an owner decision (tightening which manifests are accepted)."
+   "note": "Missing: weak thresholds only warn, nothing is rejected and there is no risk-acknowledgement flag. Needs an owner decision (tightening which manifests are accepted). Owner item 6."
   },
   {
    "id": "QV-17-REQ-003",
@@ -7886,7 +7881,7 @@
     "packages/trustee/test/audit.test.ts",
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Missing: age-style format only, no age interoperability, X25519 or hardware recipients. Needs an owner decision (N-28 spec amendment)."
+   "note": "Missing: age-style format only, no age interoperability, X25519 or hardware recipients. QV-ADR-027 N-28 option C keeps it and defers real age; the REQ-021 wording amendment is not written (no owner item)."
   },
   {
    "id": "QV-17-REQ-022",
@@ -8496,7 +8491,7 @@
     "packages/web/test/audit2.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03)."
+   "note": "Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03). Owner item 9."
   },
   {
    "id": "QV-18-REQ-027",
@@ -8668,7 +8663,7 @@
     "packages/server/test/req-witness-outage.test.ts",
     "packages/server/test/witness-submit.test.ts"
    ],
-   "note": "Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver)."
+   "note": "Missing: election_close is accepted and only the aggregate waits (as section 9.4 reads), no waiver entry exists, and no lag figure is given during an outage. Needs an owner decision (close gating wording and waiver). No owner item."
   },
   {
    "id": "QV-18-REQ-052",
@@ -8676,7 +8671,7 @@
    "file": "docs/18-bulletin-board-transparency.md",
    "line": 111,
    "priority": "Should",
-   "status": "blocked_decision",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
@@ -8687,7 +8682,7 @@
     "packages/board/test/bundle.test.ts",
     "packages/protocol/test/loglayer.test.ts"
    ],
-   "note": "D-87 control-entry shape open; board treats waiver as unblocking, protocol (X-32) never does."
+   "note": "D-87 approved (QV-ADR-027): verifiers surface a witness_waiver notice and never relax gates on it. Missing: the server accepts no witness_waiver action, so none can be logged through it."
   },
   {
    "id": "QV-18-REQ-053",
@@ -9045,12 +9040,12 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 290,
    "priority": "Must",
-   "status": "blocked_decision",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
    "tests": [],
-   "note": "Held D-92..D-96: strict comparator scripts/compare-verifiers.ts intentionally exits 1."
+   "note": "Missing: the CI comparator covers qv-verify, the libraries and Python on the corpus, not the verifier web page against the CLI. Buildable now."
   },
   {
    "id": "QV-19-REQ-018",
@@ -9313,7 +9308,7 @@
    "tests": [
     "packages/cli/test/verify-client.test.ts"
    ],
-   "note": "Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys)."
+   "note": "Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys). Owner item 22."
   },
   {
    "id": "QV-19-REQ-034",
@@ -9346,7 +9341,7 @@
     "packages/web/src/flow/election.ts"
    ],
    "tests": [],
-   "note": "Missing: no message naming a compatible release and no version-skew matrix. Needs an owner decision (protocol-version policy)."
+   "note": "Missing: no message naming a compatible release and no version-skew matrix. Needs an owner decision (protocol-version policy). Owner item 19."
   },
   {
    "id": "QV-19-REQ-036",
@@ -9744,7 +9739,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "Missing: no check rejects a new test without a requirement reference. Needs an owner decision (annotation form @verifies or @covers)."
+   "note": "Missing: no check rejects a new test without a requirement reference. Needs an owner decision (annotation form @verifies or @covers). No owner item."
   },
   {
    "id": "QV-24-REQ-005",
@@ -9752,12 +9747,12 @@
    "file": "docs/24-traceability-matrix.md",
    "line": 453,
    "priority": "Must",
-   "status": "blocked_decision",
+   "status": "not_implemented",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
    "tests": [],
-   "note": "No release script; N-23c (report-only vs blocking Must gate) undecided or unrecorded as approved."
+   "note": "No release script. N-23c (QV-ADR-027) covers only the report-only traceability matrix; release signing is owner item 22."
   },
   {
    "id": "QV-24-REQ-006",
@@ -9901,7 +9896,7 @@
     "scripts/licence-snapshot.mjs"
    ],
    "tests": [],
-   "note": "Missing: the licence scan only reports and never fails the build. Needs an owner decision (licensing)."
+   "note": "Missing: the licence scan only reports and never fails the build. Needs an owner decision (licensing). Owner item 41."
   },
   {
    "id": "QV-25-REQ-003",
@@ -10000,7 +9995,7 @@
    "in_engineering_scope": true,
    "impl": [],
    "tests": [],
-   "note": "D-75 (BIS notification, only if counsel advises) is an open owner decision."
+   "note": "D-75 (BIS notification, only if counsel advises) is an open owner decision. Owner item 43."
   },
   {
    "id": "QV-25-REQ-009",
@@ -10146,7 +10141,7 @@
    "tests": [
     "packages/server/test/req-auth-uniformity.test.ts"
    ],
-   "note": "Missing: the 20 % latency class is not demonstrated; POST /imports and ballot entry still tell a registered key from an unknown one. Needs an owner decision (response codes promised by docs/09)."
+   "note": "Missing: the 20 % latency class is not demonstrated; POST /imports and ballot entry still tell a registered key from an unknown one. Needs an owner decision (response codes promised by docs/09). Owner item 11."
   },
   {
    "id": "QV-26-REQ-040",
@@ -10249,7 +10244,7 @@
     "packages/protocol/src/manifest.ts"
    ],
    "tests": [],
-   "note": "Missing: rolls below 3 are not rejected and the result page shows no small-group notice. Needs an owner decision (tightening which manifests are accepted)."
+   "note": "Missing: rolls below 3 are not rejected and the result page shows no small-group notice. Needs an owner decision (tightening which manifests are accepted). Owner item 6."
   },
   {
    "id": "QV-27-REQ-001",
@@ -10499,7 +10494,7 @@
    "in_engineering_scope": true,
    "impl": [],
    "tests": [],
-   "note": "D-77 trademark/fork policy open; legal review is external."
+   "note": "D-77 trademark/fork policy open; legal review is external. Owner item 43."
   },
   {
    "id": "QV-27-REQ-017",
@@ -10747,7 +10742,7 @@
     "packages/server/test/req-append-crash-steps.test.ts",
     "packages/server/test/req-append-faults.test.ts"
    ],
-   "note": "Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording)."
+   "note": "Missing: the text names a Merkle node update but no merkle_node table exists (nodes are derived from stored leaves). Commit failure and process death at each step are tested. Needs an owner decision (spec wording). No owner item."
   },
   {
    "id": "QV-28-REQ-006",
@@ -10829,7 +10824,7 @@
     "packages/server/test/req-crypto-erase.test.ts",
     "packages/server/test/req-webhook-sealing.test.ts"
    ],
-   "note": "Missing: webhook secrets use the instance key and the key file sits beside the databases. Needs an owner decision (per-election DEK wrapping design)."
+   "note": "Per-election wrapped DEKs exist and deletion is tested. Missing: webhook secrets use the instance key (no owner item); the key file sits beside the databases (owner item 24)."
   },
   {
    "id": "QV-28-REQ-010",
@@ -11004,7 +10999,7 @@
    "tests": [
     "packages/server/test/rebuild.test.ts"
    ],
-   "note": "Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour)."
+   "note": "Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour). Owner item 26."
   },
   {
    "id": "QV-28-REQ-018",
@@ -11039,7 +11034,7 @@
    "tests": [
     "packages/server/test/webhooks-persist.test.ts"
    ],
-   "note": "Missing: webhook outbox and idempotency cache keep election content in the control DB. Needs an owner decision (webhook payload and idempotency storage in the control DB)."
+   "note": "Missing: webhook outbox and idempotency cache keep election content in the control DB. Needs an owner decision (webhook payload and idempotency storage in the control DB). Owner item 25."
   },
   {
    "id": "QV-28-REQ-020",
@@ -11079,7 +11074,7 @@
    "tests": [
     "packages/server/test/req-runtime.test.ts"
    ],
-   "note": "Missing: engines is >=22.18, not >=22.16, and refusal of an old Node.js is not tested. Needs an owner decision (D-86 spec amendment)."
+   "note": "Missing: engines is >=22.18, not >=22.16, and refusal of an old Node.js is not tested. Needs an owner decision (D-86 spec amendment). Owner item 44."
   },
   {
    "id": "QV-29-REQ-001",
@@ -11182,7 +11177,7 @@
     "packages/server/test/ballot-limits.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: the refusal is 429 RATE_LIMITED or REVOTE_LIMIT, not E_QUOTA, and the REVOTE_LIMIT overrun is untested. Needs an owner decision (error-code names)."
+   "note": "Missing: the refusal is 429 RATE_LIMITED or REVOTE_LIMIT, not E_QUOTA, and the REVOTE_LIMIT overrun is untested. Needs an owner decision (error-code names). Owner item 38."
   },
   {
    "id": "QV-29-REQ-007",
@@ -11214,7 +11209,7 @@
     "packages/server/test/invite-expiry-cap.test.ts",
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Missing: codes are 128-bit not 160-bit and there is no 100-parallel redemption test. Needs an owner decision (invite-token width)."
+   "note": "Missing: codes are 128-bit not 160-bit and there is no 100-parallel redemption test. Needs an owner decision (invite-token width). Owner item 28."
   },
   {
    "id": "QV-29-REQ-009",
@@ -11848,7 +11843,7 @@
    "tests": [
     "scripts/secret-scan.test.mjs"
    ],
-   "note": "Missing: nothing in the tree shows that a detection blocks merge. Needs an owner decision (QV-30 repo controls)."
+   "note": "Missing: nothing in the tree shows that a detection blocks merge. Needs an owner decision (QV-30 repo controls). Owner item 7."
   },
   {
    "id": "QV-30-REQ-023",
@@ -11879,7 +11874,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Missing: only qv1 exists, so no multi-version fixtures. Needs an owner decision (protocol-version policy)."
+   "note": "Missing: only qv1 exists, so no multi-version fixtures. Needs an owner decision (protocol-version policy). Owner item 19."
   },
   {
    "id": "QV-30-REQ-025",
@@ -12900,16 +12895,17 @@
    "file": "docs/35-second-verifier.md",
    "line": 47,
    "priority": "Must",
-   "status": "blocked_decision",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/qv_verifier/election.py"
    ],
    "tests": [
+    "verifier-py/tests/test_approved_report_parity.py",
     "verifier-py/tests/test_vectors_cli.py"
    ],
-   "note": "Strict comparator: 24 of 27 cases agree; 3 differ pending D-92, D-93, D-94 (held)."
+   "note": "D-92..D-94 approved (QV-ADR-027) and implemented: the vector runner compares each bundle with expected-report.json and the TS/Python comparator agrees; both run in CI."
   },
   {
    "id": "QV-35-REQ-004",
@@ -12934,16 +12930,17 @@
    "file": "docs/35-second-verifier.md",
    "line": 49,
    "priority": "Must",
-   "status": "blocked_decision",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/qv_verifier/election.py"
    ],
    "tests": [
+    "verifier-py/tests/test_approved_report_parity.py",
     "verifier-py/tests/test_report_semantics.py"
    ],
-   "note": "Stop after manifest-signature failure is D-92; rules after published T mismatch is D-93; both held."
+   "note": "D-92/D-93 approved (QV-ADR-027) and implemented: manifest-signature, decryption and anchor stops are tested."
   },
   {
    "id": "QV-35-REQ-006",
@@ -12983,8 +12980,8 @@
    "file": "docs/35-second-verifier.md",
    "line": 52,
    "priority": "Must",
-   "status": "blocked_decision",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/qv_verifier/errors.py"
@@ -12992,7 +12989,7 @@
    "tests": [
     "verifier-py/tests/test_vectors_cli.py"
    ],
-   "note": "QV-ERR-PY-001 and -002 await owner decision."
+   "note": "QV-ERR-PY-001/002 ruled by QV-ADR-027 (N-17 option A, vector behaviour); the QV-16 text amendment and errata closure are not written."
   },
   {
    "id": "QV-35-REQ-009",
@@ -13055,14 +13052,16 @@
    "file": "docs/35-second-verifier.md",
    "line": 56,
    "priority": "unknown",
-   "status": "blocked_decision",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "verifier-py/qv_verifier/election.py"
    ],
-   "tests": [],
-   "note": "Manifests with spoil_trustee_decrypt rejected with generic E_SCHEMA; named error and class await D-95 and D-88."
+   "tests": [
+    "verifier-py/tests/test_api.py"
+   ],
+   "note": "Out of suite v1 (QV-ADR-027 PY-01/D-88): spoil_trustee_decrypt=true is refused with E_UNSUPPORTED. The ballot-level zero-digest case is owner item 4."
   },
   {
    "id": "QV-35-REQ-013",
