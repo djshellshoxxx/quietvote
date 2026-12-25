@@ -225,7 +225,7 @@
 | QV-19-REQ-025 | `partial` | Missing: no release manifest is produced or signed; verify-release ends INCOMPLETE. Needs an external party (release signing keys). |
 | QV-19-REQ-028 | `partial` | Missing: the SBOM is not published per release, signed or listed in a manifest. Needs an external party (release signing keys). |
 | QV-19-REQ-029 | `partial` | Missing: not every P1-P11 rule (for example exact pins) has a check and negative test. Buildable now. |
-| QV-19-REQ-033 | `not_implemented` | Not done (NOTES: /verify-client not done); asset-manifest.json exists as input. |
+| QV-19-REQ-033 | `partial` | Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys). |
 | QV-19-REQ-034 | `partial` | Missing: the trustee CLI is not run under the egress-deny test. Buildable now. |
 | QV-19-REQ-035 | `partial` | Missing: no message naming a compatible release and no version-skew matrix. Needs an owner decision (protocol-version policy). |
 | QV-19-REQ-038 | `partial` | Missing: residual risks sit inside collapsed details, not plainly in onboarding. Buildable now. |
@@ -266,14 +266,14 @@
 | QV-28-REQ-001 | `partial` | Missing: no check that schema SQL lives only in migrations and every query is a prepared statement. Buildable now. |
 | QV-28-REQ-003 | `partial` | Missing: auxiliary DatabaseSync handles are outside the pragma gate, and native durability is unqualified. Buildable now. |
 | QV-28-REQ-005 | `partial` | Missing: phase and alert rows are written in a later transaction and there is no crash-injection test. Buildable now. |
-| QV-28-REQ-006 | `partial` | Missing: no audit-schema command. Buildable now. |
+| QV-28-REQ-006 | `partial` | audit-schema checks column names and classes, not contents. Missing: one content scan over every forbidden class, trustee secrets included. Buildable now. |
 | QV-28-REQ-009 | `partial` | Missing: webhook secrets use the instance key and the key file sits beside the databases. Needs an owner decision (per-election DEK wrapping design). |
 | QV-28-REQ-010 | `partial` | Missing: fixtures rebuild historical prefixes rather than run released binaries, and power-loss durability is unqualified. Needs hardware or a measurement. |
 | QV-28-REQ-011 | `partial` | Missing: no RPO/RTO drill, independent mirrors or verify gate before serving. Needs hardware or a measurement. |
 | QV-28-REQ-012 | `not_implemented` | NOTES: backups not encrypted at rest beyond sealed fields; no remote target. |
 | QV-28-REQ-013 | `partial` | Missing: export-acknowledgement and 30-day grace, 12-month backup retention and an event-prune test. Buildable now. |
 | QV-28-REQ-014 | `partial` | Missing: no organizer operator bundle and no p99 append latency test during export. Buildable now. |
-| QV-28-REQ-017 | `partial` | Missing: the command is qv-server rebuild-projections and only compares, it does not repair. Needs an owner decision (command name and repair behaviour). |
+| QV-28-REQ-017 | `partial` | Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour). |
 | QV-28-REQ-019 | `partial` | Missing: webhook outbox and idempotency cache keep election content in the control DB. Needs an owner decision (webhook payload and idempotency storage in the control DB). |
 | QV-28-REQ-021 | `partial` | Missing: engines is >=22.18, not >=22.16, and refusal of an old Node.js is not tested. Needs an owner decision (D-86 spec amendment). |
 | QV-29-REQ-004 | `partial` | Missing: no proof-of-work challenges and the bucket defaults differ. Buildable now. |

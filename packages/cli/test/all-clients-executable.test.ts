@@ -134,7 +134,9 @@ test('all shipped executables complete one real-clock election with exact totals
     w.manifest.created = ts(started - 86_400_000);
     w.manifest.voting_open = ts(started - 60_000);
     // The executable intentionally has no test clock. Wait for the actual deadline; never weaken close admission.
-    w.manifest.voting_close = ts(started + 600_000);
+    // Every ballot must be cast before the close. Linux: three times the 190 s measured to the last ballot on a loaded
+    // 4-core machine; Windows and macOS are slower and were not measured.
+    w.manifest.voting_close = ts(started + (process.platform === 'linux' ? 570_000 : 600_000));
     w.manifest.bb.log_id = expectedLogId(w.origin);
     w.mh = manifestHash(w.manifest);
     const pin = bytesToHex(w.mh);

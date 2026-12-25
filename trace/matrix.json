@@ -274,9 +274,9 @@
     "must_out_of_scope": 0,
     "must_unassessed": 0,
     "statuses": {
-     "implemented_tested": 10,
+     "implemented_tested": 11,
      "partial": 17,
-     "not_implemented": 2,
+     "not_implemented": 1,
      "blocked_decision": 1
     }
    },
@@ -291,11 +291,11 @@
     "must_unassessed": 0,
     "statuses": {
      "implemented_tested": 15,
-     "partial": 14,
+     "partial": 15,
      "blocked_decision": 1,
      "implemented_untested": 1,
      "process": 3,
-     "not_implemented": 4
+     "not_implemented": 3
     }
    },
    {
@@ -516,10 +516,10 @@
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 317,
-    "implemented_tested": 216,
+    "partial": 318,
+    "implemented_tested": 217,
     "process": 36,
-    "not_implemented": 82,
+    "not_implemented": 80,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -8428,12 +8428,17 @@
    "file": "docs/18-bulletin-board-transparency.md",
    "line": 89,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "No witness server command in packages/cli or elsewhere."
+   "impl": [
+    "packages/cli/src/cmd-witness.ts",
+    "packages/server/src/witness.ts"
+   ],
+   "tests": [
+    "packages/server/test/witness.test.ts"
+   ],
+   "note": "POSIX only; plain HTTP behind a TLS proxy; no auto-enrolment; a rolled-back state directory is not detectable."
   },
   {
    "id": "QV-18-REQ-025",
@@ -9275,12 +9280,16 @@
    "file": "docs/19-client-supply-chain.md",
    "line": 306,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "Not done (NOTES: /verify-client not done); asset-manifest.json exists as input."
+   "impl": [
+    "packages/cli/src/cmd-verify-client.ts"
+   ],
+   "tests": [
+    "packages/cli/test/verify-client.test.ts"
+   ],
+   "note": "Compares every served asset with a manifest given locally and always reports INCOMPLETE. Missing: the manifest signature. Needs an owner decision (release signature format and keys)."
   },
   {
    "id": "QV-19-REQ-034",
@@ -10709,14 +10718,16 @@
    "in_engineering_scope": true,
    "impl": [
     "packages/server/src/app.ts",
+    "packages/server/src/audit-schema.ts",
     "packages/server/src/electiondb.ts"
    ],
    "tests": [
+    "packages/server/test/audit-schema.test.ts",
     "packages/server/test/negative.test.ts",
     "packages/server/test/privacy-markers.test.ts",
     "packages/server/test/req-never-stored.test.ts"
    ],
-   "note": "Missing: no audit-schema command. Buildable now."
+   "note": "audit-schema checks column names and classes, not contents. Missing: one content scan over every forbidden class, trustee secrets included. Buildable now."
   },
   {
    "id": "QV-28-REQ-007",
@@ -10951,7 +10962,7 @@
    "tests": [
     "packages/server/test/rebuild.test.ts"
    ],
-   "note": "Missing: the command is qv-server rebuild-projections and only compares, it does not repair. Needs an owner decision (command name and repair behaviour)."
+   "note": "Missing: the command only compares, it does not reconstruct the live tables. Needs an owner decision (repair behaviour)."
   },
   {
    "id": "QV-28-REQ-018",
