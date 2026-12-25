@@ -22,6 +22,7 @@ means the code is not raised with a literal there (it is passed on from another 
 | `AUTHOR_NOT_AUTHORIZED` | Author not authorized | 403 | no |
 | `READ_KEY_REQUIRED` | Read key required | 403 | no |
 | `REGISTRATION_CLOSED` | Registration closed | 403 | no |
+| `REGISTRATION_UNAVAILABLE` | Registration unavailable | 503 | no |
 | `NOT_FOUND` | Not found | 404 | no |
 | `METHOD_NOT_ALLOWED` | Method not allowed | 405 | no |
 | `WRONG_PHASE` | Wrong phase | 409 | no |
@@ -64,7 +65,6 @@ means the code is not raised with a literal there (it is passed on from another 
 | `EXPORT_TOO_LARGE` | Recorded export too large | 413 | no |
 | `EXPORT_EXPIRED` | Export download expired | 410 | no |
 | `EXPORT_BINDING_MISMATCH` | Export snapshot mismatch | 422 | no |
-| `REGISTRATION_UNAVAILABLE` | Error | 503 | no |
 
 ## Protocol verification (also the `reason` of `ENTRY_INVALID`)
 
