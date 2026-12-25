@@ -209,9 +209,9 @@
     "must_unassessed": 0,
     "statuses": {
      "external": 7,
-     "partial": 31,
-     "implemented_tested": 14,
-     "not_implemented": 8,
+     "partial": 32,
+     "implemented_tested": 15,
+     "not_implemented": 6,
      "implemented_untested": 1
     }
    },
@@ -516,10 +516,10 @@
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 318,
-    "implemented_tested": 217,
+    "partial": 319,
+    "implemented_tested": 218,
     "process": 36,
-    "not_implemented": 80,
+    "not_implemented": 78,
     "blocked_decision": 15,
     "deferred_out_of_v1": 24,
     "external": 34,
@@ -3779,6 +3779,7 @@
     "deploy/umask.mjs"
    ],
    "tests": [
+    "packages/server/test/req-file-modes.test.ts",
     "scripts/deploy.test.mjs"
    ],
    "note": "Compose and unit set non-root, read-only root, dropped capabilities, default or filtered seccomp, private temp, memory/CPU/task limits and 0600 files. No container scan (third-party tool); compose does not restrict egress."
@@ -5342,13 +5343,15 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/verifier/src/canary.ts"
+    "packages/verifier/src/canary.ts",
+    "packages/web/src/verifier/page.ts"
    ],
    "tests": [
     "packages/verifier/test/board-canaries.test.ts",
-    "packages/verifier/test/verifier.test.ts"
+    "packages/verifier/test/verifier.test.ts",
+    "packages/web/test/offline-verifier.test.ts"
    ],
-   "note": "Verifier package and qv verify run a built-in canary corpus and fail closed. The web verifier offers no \"Run the self-test\" control; its catalog strings are unused."
+   "note": "The offline verifier page offers the self-test. Missing: the same control in the app's verify screen (bundle budget) and verifier help text. Buildable now."
   },
   {
    "id": "QV-10-REQ-015",
@@ -6838,12 +6841,16 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 238,
    "priority": "Should",
-   "status": "not_implemented",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
-   "impl": [],
-   "tests": [],
-   "note": "Web sources do not use Intl.Collator. Buildable now."
+   "impl": [
+    "packages/web/src/ui/display-order.ts"
+   ],
+   "tests": [
+    "packages/web/test/display-order.test.ts"
+   ],
+   "note": "Only lists without an authored order: organization elections, winners, languages."
   },
   {
    "id": "QV-13-REQ-073",
@@ -7009,14 +7016,19 @@
    "file": "docs/13-accessibility-localization.md",
    "line": 274,
    "priority": "Must",
-   "status": "not_implemented",
+   "status": "partial",
    "covered": false,
    "in_engineering_scope": true,
    "impl": [
-    "packages/web/src/i18n/en.ts"
+    "packages/web/src/flow/receipt.ts",
+    "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now."
+   "tests": [
+    "packages/web/e2e/run.ts",
+    "packages/web/test/clock-skew.test.ts",
+    "packages/web/test/closing-lifecycle-a8.test.ts"
+   ],
+   "note": "The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so \"tree head timestamp\" needs an owner decision (wording)."
   },
   {
    "id": "QV-13-REQ-094",
@@ -11969,7 +11981,9 @@
    "covered": false,
    "in_engineering_scope": true,
    "impl": [],
-   "tests": [],
+   "tests": [
+    "packages/server/test/req-fatal-handlers.test.ts"
+   ],
    "note": "No unhandledRejection or uncaughtException handler in package sources or bins. Buildable now."
   },
   {

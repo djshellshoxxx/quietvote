@@ -3128,13 +3128,15 @@
   "QV-10-REQ-014": {
    "status": "partial",
    "impl": [
-    "packages/verifier/src/canary.ts"
+    "packages/verifier/src/canary.ts",
+    "packages/web/src/verifier/page.ts"
    ],
    "tests": [
+    "packages/verifier/test/board-canaries.test.ts",
     "packages/verifier/test/verifier.test.ts",
-    "packages/verifier/test/board-canaries.test.ts"
+    "packages/web/test/offline-verifier.test.ts"
    ],
-   "note": "Verifier package and qv verify run a built-in canary corpus and fail closed. The web verifier offers no \"Run the self-test\" control; its catalog strings are unused.",
+   "note": "The offline verifier page offers the self-test. Missing: the same control in the app's verify screen (bundle budget) and verifier help text. Buildable now.",
    "reviewedHash": "520b12bbe12d3aad"
   },
   "QV-10-REQ-015": {
@@ -4079,10 +4081,14 @@
    "reviewedHash": "69ad8d2585246a21"
   },
   "QV-13-REQ-072": {
-   "status": "not_implemented",
-   "impl": [],
-   "tests": [],
-   "note": "Web sources do not use Intl.Collator. Buildable now.",
+   "status": "implemented_tested",
+   "impl": [
+    "packages/web/src/ui/display-order.ts"
+   ],
+   "tests": [
+    "packages/web/test/display-order.test.ts"
+   ],
+   "note": "Only lists without an authored order: organization elections, winners, languages.",
    "reviewedHash": "010657682e1bd172"
   },
   "QV-13-REQ-073": {
@@ -4187,12 +4193,16 @@
    "reviewedHash": "44ede63a574200e0"
   },
   "QV-13-REQ-093": {
-   "status": "not_implemented",
+   "status": "partial",
    "impl": [
-    "packages/web/src/i18n/en.ts"
+    "packages/web/src/flow/receipt.ts",
+    "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now.",
+   "tests": [
+    "packages/web/test/clock-skew.test.ts",
+    "packages/web/test/closing-lifecycle-a8.test.ts"
+   ],
+   "note": "The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so \"tree head timestamp\" needs an owner decision (wording).",
    "reviewedHash": "1f6903e4fa720571"
   },
   "QV-13-REQ-094": {

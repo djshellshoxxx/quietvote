@@ -181,7 +181,7 @@
 | QV-13-REQ-082 | `partial` | Missing: no mixed-direction corpus across all screens. Buildable now. |
 | QV-13-REQ-090 | `partial` | Missing: the manifest has no display_time_zone field. Needs an owner decision (B3-27 display zone). |
 | QV-13-REQ-091 | `partial` | Missing: the election zone cannot be shown because the manifest carries none; the formatter itself is tested. Needs an owner decision (B3-27 display zone). |
-| QV-13-REQ-093 | `not_implemented` | Closing notices use the client clock (advisory, stated in app.ts); qv.help.clockOff is never shown and no offset is computed. Buildable now. |
+| QV-13-REQ-093 | `partial` | The offset comes from a verified receipt. Missing: a notice before this device has cast, and a countdown. Checkpoints carry no time, so "tree head timestamp" needs an owner decision (wording). |
 | QV-13-REQ-094 | `partial` | Missing: no final-minute polite and 10-second assertive announcement. Buildable now. |
 | QV-13-REQ-097 | `partial` | Missing: the ISO date is not always shown as secondary text and there is no snapshot test. Buildable now. |
 | QV-14-REQ-007 | `not_implemented` | The PR template has no telemetry or data-collection item and nothing checks for an ADR or privacy review. Buildable now. |
