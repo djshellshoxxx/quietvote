@@ -220,8 +220,10 @@ test('the real server gets its quorum from `qv witness serve`, and its rollback 
   const s = setup();
   const base = 'https://witness.example.org';
   let local = '';
+  const posts: number[] = [];
   const transport = async (r: WebhookRequest): Promise<WebhookResponse> => {
     const reply = await fetch(local + r.url.pathname, { method: r.method ?? 'POST', ...(r.method === 'POST' ? { body: new Uint8Array(r.body) } : {}) });
+    if (r.method === 'POST') posts.push(reply.status);
     return { status: reply.status, truncated: false, body: Buffer.from(await reply.arrayBuffer()) };
   };
   const w = new World({ seed: 'witness-e2e', n: 3, t: 2, voters: 4, witnessQuorum: 1, freshConnections: true, server: {
@@ -263,10 +265,21 @@ test('the real server gets its quorum from `qv witness serve`, and its rollback 
     await w.server.witnessSubmit.idle();
     assert.deepEqual((await w.get(`${root}/witnesses`)).json.cosigners, ['w.test']);
 
+    // A restarted server no longer knows what the witness holds: it meets 409 and resends with a proof from that size.
+    await w.server.stop();
+    await w.start();
+    await w.server.witnessSubmit.idle();
+    posts.length = 0;
+    w.tick(10);
+    assert.equal((await w.cast(1, { budget: ['no'], chair: ['bob'] })).status, 201);
+    await witnessed();
+    assert.deepEqual(posts, [409, 200]);
+
     await stop();
     await serve(); // after a restart the monitoring answer is still there
-    assert.equal(await askWitnesses(w.server.env, rt, ownSignedNote, witnessJudge(w.server.env)), true);
-    assert.equal(rt.quarantineReason(), undefined);
+    const reopened = (await w.server.pool.get(w.electionId))!;
+    assert.equal(await askWitnesses(w.server.env, reopened, ownSignedNote, witnessJudge(w.server.env)), true);
+    assert.equal(reopened.quarantineReason(), undefined);
   } finally {
     await stop();
     await w.stop();
