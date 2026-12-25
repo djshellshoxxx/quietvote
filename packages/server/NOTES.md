@@ -230,7 +230,7 @@ not add control sequencing or authenticated freshness.
 * IPv6 network buckets use /56 (QV-29 §6.1; approved QV-ADR-027 N-32(a)), so all 256 constituent /64s share one allowance.
   Address expansion preserves compressed spellings and zone handling; IPv4 and IPv4-mapped addresses retain /24 grouping.
   This selective recovery of PR #27's `07fd61c` is covered by the SRV-002 and `ratelimit-ipv6.test.ts` regressions.
-  ARCHIVED deletion additionally requires a recorded PUBLIC export of the final tree and an explicit signed acknowledgement,
+  Deletion of an ARCHIVED, CANCELLED, ABORTED or IMPORTED election additionally requires a recorded PUBLIC export of the final tree and an explicit signed acknowledgement,
   or 30 days after an explicit signed deletion notice for that snapshot. Merely downloading bytes never acknowledges delivery.
   Election migration 11 stores immutable bounded snapshot bytes, so later checkpoint cosignatures cannot change a recorded download.
   See [the implementation note](../../docs/reports/recorded-public-exports-20261118.md) for expiry, job recovery and remaining terminal-state policy.
@@ -385,7 +385,7 @@ an upload; raise it (hard max 120 s) for large bundles. (g) Unlike QV-28 §11.4,
 in the six-hour periodic sweep described below), `POST .../quarantine/clear` (needs `ack` = incident id, `verified_against` = `witness:<election-policy name>` entries, a fresh replay + full
 audit, log size >= the largest size our key signed for, a stored checkpoint of at least that size cosigned by each named witness; `fork`/`inconsistent`
 evidence is permanent -> 409 `COMPROMISED`; this uses stored cosignatures, it does not query witnesses live), `DELETE /admin/elections/{id}` (`confirm` = title; same state
-preconditions as the org delete: DRAFT, ARCHIVED, CANCELLED, ABORTED, IMPORTED; ARCHIVED additionally requires the recorded final PUBLIC export and explicit acknowledgement or 30 days after its signed deletion notice).
+preconditions as the org delete: DRAFT, ARCHIVED, CANCELLED, ABORTED, IMPORTED; ARCHIVED, CANCELLED, ABORTED and IMPORTED additionally require the recorded final PUBLIC export and explicit acknowledgement or 30 days after its signed deletion notice).
 Idempotency lookup precedes precondition checks on the admin POST/DELETE routes, so a replay after completion returns the stored job.
 
 **Range.** `export.qvb` / `export.json` set `Accept-Ranges: bytes`; exactly one range -> 206 + `Content-Range`; multi-range, malformed, `a>b`, `-0`, start >= length,
@@ -592,7 +592,7 @@ and restart. The tombstone stays inaccessible and its wrapped DEK stays absent.
 Tests: `test/delete-recovery.test.ts` injects an unlink failure after main-file
 removal, exercises failed and successful restart, verifies audit idempotence and
 qualifies migration of a historical tombstone. The later [recorded export slice](../../docs/reports/recorded-public-exports-20261118.md)
-adds the ARCHIVED export condition before tombstoning. Backup-purge policy,
+adds the export condition (ARCHIVED, CANCELLED, ABORTED, IMPORTED) before tombstoning. Backup-purge policy,
 overwrite guarantees on SSDs and recall of exported copies remain outside these changes.
 
 ## Interrupted management request outcomes

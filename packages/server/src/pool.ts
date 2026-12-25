@@ -13,7 +13,7 @@ import { sha256 } from '@quietvote/crypto';
 import { ApiError, conflict, notFound } from './problem.ts';
 import type { RegistryRow } from './controldb.ts';
 import { bridgeOperationReceipt } from './operation-receipts.ts';
-import { assertArchiveExportReady, recoverPublicExportJobs } from './public-exports.ts';
+import { assertExportBeforeDelete, recoverPublicExportJobs } from './public-exports.ts';
 import { Secret } from './secret.ts';
 
 export interface CreatedElection { id: string; origin: string; logPk: Uint8Array; readKey?: string }
@@ -299,7 +299,7 @@ export class ElectionPool {
     for (const state of [reg.state, rt.logState]) {
       if (!deletable(state)) throw conflict(`election in state ${state} cannot be deleted; unmet condition: state must be DRAFT, ARCHIVED, CANCELLED, ABORTED or IMPORTED`);
     }
-    assertArchiveExportReady(rt);
+    assertExportBeforeDelete(rt);
   }
 
   /** Both HTTP deletion paths preflight the authoritative state before accepting destructive work. */

@@ -104,19 +104,28 @@ export function requireExportBinding(row: PublicExportRow, request: { tree_size:
   }
 }
 
-/** This condition is deliberately limited to ARCHIVED; other terminal-state policy remains unchanged. */
-export function assertArchiveExportReady(rt: ElectionRuntime): void {
-  if (rt.logState !== 'ARCHIVED') return;
+/** QV-28 §11.2: these states are deleted only once a public export of the final tree has left the server. */
+export const EXPORT_BEFORE_DELETE: ReadonlySet<string> = new Set(['ARCHIVED', 'CANCELLED', 'ABORTED', 'IMPORTED']);
+
+export function assertExportBeforeDelete(rt: ElectionRuntime): void {
+  if (!EXPORT_BEFORE_DELETE.has(rt.logState)) return;
   const now = rt.env.nowMs(), size = rt.log.size, root = rt.log.root();
+  let exported = false;
   for (const row of rt.edb.publicExports()) {
     if (row.tree_size !== size || !ctEq(new Uint8Array(row.root_hash), root)) continue;
+    try { checkedPublicExport(rt.edb, row); }
+    catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'STATE_CONFLICT') throw error;
+      continue;
+    }
+    exported = true;
     const acknowledged = row.acknowledged_at !== null && row.acknowledged_at <= now;
     const grace = row.notice_at !== null && row.notice_at + EXPORT_DELETE_GRACE_MS <= now;
-    if (!acknowledged && !grace) continue;
-    try { checkedPublicExport(rt.edb, row); return; }
-    catch (error) { if (!(error instanceof ApiError) || error.code !== 'STATE_CONFLICT') throw error; }
+    if (acknowledged || grace) return;
   }
-  throw conflict('ARCHIVED deletion requires a recorded public export of the final tree and explicit acknowledgement, or 30 days after its signed deletion notice');
+  throw conflict(exported
+    ? 'unmet condition: the recorded public export of the final tree has neither an explicit acknowledgement nor a signed deletion notice 30 days old'
+    : 'unmet condition: no recorded public export of the final tree; create one, then acknowledge it or give notice');
 }
 
 export function publicExportOf(db: ElectionDb, id: string): PublicExportRow {
