@@ -6979,7 +6979,7 @@
     "test-vectors"
    ],
    "tests": [],
-   "note": "policy/ directory absent and no layout check; docs-lint does not exist.",
+   "note": "Missing: no policy/ directory and no layout check. Buildable now.",
    "reviewedHash": "778044e92db65228"
   },
   "QV-30-REQ-002": {
@@ -6989,7 +6989,7 @@
     "tsconfig.json"
    ],
    "tests": [],
-   "note": "Strict flags set and typecheck runs in CI; one explicit any in packages/verifier/src/canary.ts; no grep gate.",
+   "note": "Missing: one explicit any in verifier/src/canary.ts and no gate rejecting any or ts-ignore in src. Buildable now.",
    "reviewedHash": "9c4ff924ca6d786d"
   },
   "QV-30-REQ-003": {
@@ -7008,7 +7008,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps enforces the @noble boundary; web uses getRandomValues and a protocol bench imports @noble (bench not scanned); WebCrypto use is not linted.",
+   "note": "Missing: WebCrypto use is not linted and the protocol bench imports @noble. Buildable now.",
    "reviewedHash": "3f906c45376ec534"
   },
   "QV-30-REQ-005": {
@@ -7026,7 +7026,7 @@
     "packages/crypto/src/bytes.ts"
    ],
    "tests": [],
-   "note": "ctEqual exists and is used; no lint rule or fixtures banning direct equality.",
+   "note": "Missing: no lint or fixtures banning direct equality on secret types. Buildable now.",
    "reviewedHash": "1d1a0aa8bb4fe176"
   },
   "QV-30-REQ-007": {
@@ -7038,7 +7038,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps rejects Math.random and getRandomValues in every package src outside crypto/src/rng.ts; three web getRandomValues uses are listed deviations. getRandomBytes-style Node calls are not checked.",
+   "note": "Missing: Node random calls are not checked and three web getRandomValues uses are listed deviations. Buildable now.",
    "reviewedHash": "58472f13d9de9ca4"
   },
   "QV-30-REQ-008": {
@@ -7050,7 +7050,7 @@
    "tests": [
     "packages/crypto/test/transcript.test.ts"
    ],
-   "note": "Registry test of labels exists; concatenation-collision fuzz test not found.",
+   "note": "Missing: no concatenation-collision fuzz test. Buildable now.",
    "reviewedHash": "a47d9ed1a57b98a5"
   },
   "QV-30-REQ-009": {
@@ -7087,7 +7087,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Error registry and server negative tests exist; no contract test over every route.",
+   "note": "Missing: no contract test over every route. Buildable now.",
    "reviewedHash": "2e532091998aff70"
   },
   "QV-30-REQ-012": {
@@ -7098,7 +7098,7 @@
    "tests": [
     "packages/protocol/test/property.test.ts"
    ],
-   "note": "No 10^7-input nightly fuzz or time bounds; only property and canary tests.",
+   "note": "Missing: no 10^7-input nightly fuzz and no time bounds. Needs hardware or a measurement.",
    "reviewedHash": "fe0bf3191f6c94ce"
   },
   "QV-30-REQ-013": {
@@ -7110,7 +7110,7 @@
    "tests": [
     "scripts/coverage-report.test.mjs"
    ],
-   "note": "Coverage can be measured report-only per workspace; no threshold is enforced.",
+   "note": "Missing: coverage is report-only with no threshold. Buildable now.",
    "reviewedHash": "ea1d0eab88ced28e"
   },
   "QV-30-REQ-014": {
@@ -7119,7 +7119,7 @@
     ".github/workflows/ci.yml"
    ],
    "tests": [],
-   "note": "Unit, integration, vector, browser layers run; no quarantine list or age report.",
+   "note": "Missing: no quarantine list or age report. Buildable now.",
    "reviewedHash": "aefa95d534681f09"
   },
   "QV-30-REQ-015": {
@@ -7169,7 +7169,7 @@
    "tests": [
     "scripts/check-dco.test.mjs"
    ],
-   "note": "DCO and Conventional Commit checker runs on every PR; current candidate commits are not all signed off, so compliance is not evidenced.",
+   "note": "Missing: current history carries no Signed-off-by on every commit; the check runs and is tested. Needs an external party (commit authors must sign off).",
    "reviewedHash": "d11a3545914f9a89"
   },
   "QV-30-REQ-020": {
@@ -7189,7 +7189,7 @@
    "tests": [
     "scripts/check-deps.test.mjs"
    ],
-   "note": "check-deps fails CI on a production dependency outside the allowlist; ADR requirement is review practice, not checked.",
+   "note": "Missing: the ADR reference for a new dependency is not checked. Buildable now.",
    "reviewedHash": "333111ba7d120e33"
   },
   "QV-30-REQ-022": {
@@ -7201,7 +7201,7 @@
    "tests": [
     "scripts/secret-scan.test.mjs"
    ],
-   "note": "Secret scan runs on PRs and nightly over history. Merge blocking depends on branch protection, not evidenced in the tree.",
+   "note": "Missing: nothing in the tree shows that a detection blocks merge. Needs an owner decision (QV-30 repo controls).",
    "reviewedHash": "7505a9c0af18e2e9"
   },
   "QV-30-REQ-023": {
@@ -7220,7 +7220,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Only qv1 exists; no multi-version fixture check; no stable release yet.",
+   "note": "Missing: only qv1 exists, so no multi-version fixtures. Needs an owner decision (protocol-version policy).",
    "reviewedHash": "205bd462e0ce3e50"
   },
   "QV-30-REQ-025": {
@@ -7242,7 +7242,7 @@
     "scripts/trace.test.mjs",
     "scripts/check-links.test.mjs"
    ],
-   "note": "check-links and trace.mjs --check run in CI (links, duplicate IDs); no index-status-versus-header check.",
+   "note": "Missing: no check that index status matches each document header. Buildable now.",
    "reviewedHash": "684399ba525ff893"
   },
   "QV-30-REQ-027": {
@@ -7253,7 +7253,7 @@
    "tests": [
     "scripts/trace.test.mjs"
    ],
-   "note": "trace/matrix.json is generated on demand, not per release, and many Must rows have no test.",
+   "note": "Missing: the matrix is not produced per release and nothing fails on unmapped Must rows. Buildable now.",
    "reviewedHash": "03ede00d8f743867"
   },
   "QV-30-REQ-028": {
@@ -7287,7 +7287,7 @@
    "tests": [
     "packages/protocol/test/bench-smoke.test.ts"
    ],
-   "note": "Benchmarks exist; no regression comparison or client bundle size gate.",
+   "note": "Missing: no bench regression comparison and no 120 KB voting-path budget (a larger JS budget is enforced). Buildable now.",
    "reviewedHash": "fa9540c9afd4cbf4"
   },
   "QV-30-REQ-031": {
@@ -7384,7 +7384,7 @@
    "tests": [
     "packages/server/test/health.test.ts"
    ],
-   "note": "live, ready and integrity exist with contract and failure tests; ready has no clock check and integrity omits tree_size and sth_age_s.",
+   "note": "Missing: ready has no clock check and integrity omits tree_size and sth_age_s. Buildable now.",
    "reviewedHash": "152074ede9431567"
   },
   "QV-31-REQ-006": {
@@ -7418,7 +7418,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Minute rounding tested; logs go to stderr/sink with no rotation or retention config.",
+   "note": "Missing: no rotation or 7-day retention configuration or test. Buildable now.",
    "reviewedHash": "b2d6e4bd77c1254d"
   },
   "QV-31-REQ-009": {
@@ -7519,7 +7519,7 @@
     "scripts/lint-claims.mjs"
    ],
    "tests": [],
-   "note": "Lint bans \"decentralised security/trust\" phrasing only and is non-blocking; no federated mode documented.",
+   "note": "Missing: no blocking check for residual central roles when a mode is called decentralised. Buildable now.",
    "reviewedHash": "bff83b3449829f15"
   },
   "QV-33-REQ-001": {
@@ -7528,7 +7528,7 @@
     "SECURITY.md"
    ],
    "tests": [],
-   "note": "File exists but contact, PGP, age, security.txt and staging entries are placeholders; no CI link-check.",
+   "note": "Missing: contact, PGP, age, security.txt and staging entries are placeholders. Needs an external party (real contact and keys).",
    "reviewedHash": "827522aa02d0c1d3"
   },
   "QV-33-REQ-002": {
@@ -7550,7 +7550,7 @@
    "tests": [
     "scripts/check-security-txt.test.mjs"
    ],
-   "note": "security.txt template with owner placeholders is validated in CI (syntax, expiry); release mode is not run, contact is an owner choice, and nothing serves it.",
+   "note": "Missing: the template is validated but nothing serves it and release mode is not run. Needs an external party (real contact and hosting).",
    "reviewedHash": "2fcec65b2c681f0f"
   },
   "QV-33-REQ-004": {
@@ -7586,7 +7586,7 @@
    "tests": [
     "scripts/check-advisories.test.mjs"
    ],
-   "note": "Format and signature-file presence are validated; signatures are not verified (no key).",
+   "note": "Missing: advisory signatures are not verified. Needs an external party (signing key).",
    "reviewedHash": "05d3587756f4eb2e"
   },
   "QV-33-REQ-008": {
@@ -7598,7 +7598,7 @@
    "tests": [
     "scripts/check-advisories.test.mjs"
    ],
-   "note": "CI checks that a fixed advisory id appears in a test name and some trace row; it cannot check that the affected rows were updated. No advisories yet.",
+   "note": "Missing: CI cannot check that the affected matrix rows were updated. Buildable now.",
    "reviewedHash": "3ac774a2880962f6"
   },
   "QV-33-REQ-009": {
@@ -7647,7 +7647,7 @@
     "docs/claims/banned-phrases.txt"
    ],
    "tests": [],
-   "note": "SECURITY.md says no bounty; banned-phrases has no bounty rule and lint is non-blocking.",
+   "note": "Missing: no claims-lint rule for bounty mentions. Buildable now.",
    "reviewedHash": "8eca826f1406e157"
   },
   "QV-33-REQ-015": {
@@ -7665,7 +7665,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "No coverage script mapping QV-16 step IDs to vector sets.",
+   "note": "Missing: no script mapping QV-16 step IDs to vector sets. Buildable now.",
    "reviewedHash": "e118867102e0559e"
   },
   "QV-34-REQ-002": {
@@ -7676,7 +7676,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Only envelope, unique-id, size and CR checks; no published container JSON Schema validated.",
+   "note": "Missing: no published container JSON Schema is validated. Buildable now.",
    "reviewedHash": "55f1a3e44fe30b95"
   },
   "QV-34-REQ-003": {
@@ -7687,7 +7687,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "README says external sets not imported verbatim; source URL, date and source hash incomplete; no import script.",
+   "note": "Missing: external vector sets are not imported verbatim with URL, date and hash, and there is no import script. Buildable now.",
    "reviewedHash": "2ad5c9743b1e94a0"
   },
   "QV-34-REQ-004": {
@@ -7718,7 +7718,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Signature is the string 'unsigned'; no generator commit; Merkle root rule unreproducible (QV-ERR-PY-013).",
+   "note": "Missing: MANIFEST.json is unsigned, has no generator commit and its root rule is unreproducible. Needs an external party (release signing keys).",
    "reviewedHash": "3f196ca385b22e59"
   },
   "QV-34-REQ-007": {
@@ -7729,7 +7729,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Failed-check sets compared exactly; error codes not a fixed registry (QV-ERR-PY-001, -002, -004).",
+   "note": "Missing: error codes are not a fixed registry (QV-ERR-PY-001, -002, -004). Needs a protocol change.",
    "reviewedHash": "397e824f8aed147c"
   },
   "QV-34-REQ-008": {
@@ -7756,7 +7756,7 @@
     "packages/protocol/test/vectors.test.ts",
     "packages/verifier/test/verifier.test.ts"
    ],
-   "note": "23 mutants cover about half of the 21 table classes; trustee key, entry drop/reorder, weak-FS, bidi, quorum, anchor missing.",
+   "note": "Missing: mutants cover about half the table classes. Buildable now.",
    "reviewedHash": "4e9d543f1920658d"
   },
   "QV-34-REQ-010": {
@@ -7769,7 +7769,7 @@
    "tests": [
     "scripts/secret-scan.test.mjs"
    ],
-   "note": "Secret scan covers tracked vector files with exact reviewed exceptions; no test specific to test-vectors/** provenance (public-seed derivation).",
+   "note": "Missing: no test that vector keys derive from public seeds. Buildable now.",
    "reviewedHash": "a65de8b222817b75"
   },
   "QV-34-REQ-011": {
@@ -7780,7 +7780,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Only v1 exists; no directory immutability policy check.",
+   "note": "Missing: no immutability check on old vector trees. Buildable now.",
    "reviewedHash": "56a06a20ff80cac8"
   },
   "QV-34-REQ-012": {
@@ -7791,7 +7791,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Test checks CR and size only despite its title; no lowercase-hex, timestamp or float lint.",
+   "note": "Missing: no lowercase-hex, timestamp or float lint. Buildable now.",
    "reviewedHash": "fd8a0c5e463d545f"
   },
   "QV-34-REQ-013": {
@@ -7803,7 +7803,7 @@
     "packages/crypto/test",
     "scripts/check-test-hooks.test.mjs"
    ],
-   "note": "Injectable RNG exists and check-test-hooks records that deterministic RNG exports remain in package entry points; release builds do not reject injected entropy everywhere.",
+   "note": "Missing: release builds do not reject injected entropy everywhere. Buildable now.",
    "reviewedHash": "89920e7367a108b5"
   },
   "QV-34-REQ-014": {
@@ -7840,7 +7840,7 @@
    "tests": [
     "verifier-py/tests/test_import_boundary.py"
    ],
-   "note": "CI scans verifier-py imports (check_imports.py, tested). That it was written from specifications alone is not machine-checkable.",
+   "note": "Missing: that the verifier was written only from specifications cannot be machine-checked; the import scan is tested. Needs an external party (independent reviewer).",
    "reviewedHash": "448821a96aa10dba"
   },
   "QV-35-REQ-002": {
@@ -7904,7 +7904,7 @@
     "verifier-py/tests/test_audit_regressions.py",
     "verifier-py/tests/test_primitives.py"
    ],
-   "note": "Python rejects non-canonical/small-order A and R; R policy still unpinned by any vector (QV-ERR-PY-011, Q-34-1).",
+   "note": "Missing: the R rejection policy is pinned by no vector (QV-ERR-PY-011). Needs a protocol change.",
    "reviewedHash": "4711ab03db770c30"
   },
   "QV-35-REQ-008": {
@@ -7986,7 +7986,7 @@
     "verifier-py/qv_verifier/cli.py"
    ],
    "tests": [],
-   "note": "README and vectors CLI banner present; election report output banner not verified.",
+   "note": "Missing: no test that the election report output states unaudited and not for real elections. Buildable now.",
    "reviewedHash": "928f045fb7671504"
   }
  }

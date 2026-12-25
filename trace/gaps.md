@@ -291,51 +291,51 @@
 | QV-29-REQ-021 | `not_implemented` | No extension policy in the manifest; RESUME with a new close time is not implemented. Needs a protocol change. |
 | QV-29-REQ-022 | `partial` | Missing: no aggregate counter sink; sampled limit log lines exist. Buildable now. |
 | QV-29-REQ-025 | `not_implemented` | Individual abuse tests run with the normal suite; there is no nightly job, load generator or published thresholds. Buildable now. |
-| QV-30-REQ-001 | `partial` | policy/ directory absent and no layout check; docs-lint does not exist. |
-| QV-30-REQ-002 | `partial` | Strict flags set and typecheck runs in CI; one explicit any in packages/verifier/src/canary.ts; no grep gate. |
+| QV-30-REQ-001 | `partial` | Missing: no policy/ directory and no layout check. Buildable now. |
+| QV-30-REQ-002 | `partial` | Missing: one explicit any in verifier/src/canary.ts and no gate rejecting any or ts-ignore in src. Buildable now. |
 | QV-30-REQ-003 | `not_implemented` | No ESLint configuration or lint job; it needs a new development dependency. Needs an owner decision (new dependency). |
-| QV-30-REQ-004 | `partial` | check-deps enforces the @noble boundary; web uses getRandomValues and a protocol bench imports @noble (bench not scanned); WebCrypto use is not linted. |
+| QV-30-REQ-004 | `partial` | Missing: WebCrypto use is not linted and the protocol bench imports @noble. Buildable now. |
 | QV-30-REQ-005 | `not_implemented` | No branded secret type or inspect/JSON redaction test found. |
-| QV-30-REQ-006 | `partial` | ctEqual exists and is used; no lint rule or fixtures banning direct equality. |
-| QV-30-REQ-007 | `partial` | check-deps rejects Math.random and getRandomValues in every package src outside crypto/src/rng.ts; three web getRandomValues uses are listed deviations. getRandomBytes-style Node calls are not checked. |
-| QV-30-REQ-008 | `partial` | Registry test of labels exists; concatenation-collision fuzz test not found. |
-| QV-30-REQ-011 | `partial` | Error registry and server negative tests exist; no contract test over every route. |
-| QV-30-REQ-012 | `partial` | No 10^7-input nightly fuzz or time bounds; only property and canary tests. |
-| QV-30-REQ-013 | `partial` | Coverage can be measured report-only per workspace; no threshold is enforced. |
-| QV-30-REQ-014 | `partial` | Unit, integration, vector, browser layers run; no quarantine list or age report. |
-| QV-30-REQ-019 | `partial` | DCO and Conventional Commit checker runs on every PR; current candidate commits are not all signed off, so compliance is not evidenced. |
+| QV-30-REQ-006 | `partial` | Missing: no lint or fixtures banning direct equality on secret types. Buildable now. |
+| QV-30-REQ-007 | `partial` | Missing: Node random calls are not checked and three web getRandomValues uses are listed deviations. Buildable now. |
+| QV-30-REQ-008 | `partial` | Missing: no concatenation-collision fuzz test. Buildable now. |
+| QV-30-REQ-011 | `partial` | Missing: no contract test over every route. Buildable now. |
+| QV-30-REQ-012 | `partial` | Missing: no 10^7-input nightly fuzz and no time bounds. Needs hardware or a measurement. |
+| QV-30-REQ-013 | `partial` | Missing: coverage is report-only with no threshold. Buildable now. |
+| QV-30-REQ-014 | `partial` | Missing: no quarantine list or age report. Buildable now. |
+| QV-30-REQ-019 | `partial` | Missing: current history carries no Signed-off-by on every commit; the check runs and is tested. Needs an external party (commit authors must sign off). |
 | QV-30-REQ-020 | `not_implemented` | No release workflow; signed tags and tag protection are maintainer actions. Needs an external party (maintainer keys and repository settings). |
-| QV-30-REQ-021 | `partial` | check-deps fails CI on a production dependency outside the allowlist; ADR requirement is review practice, not checked. |
-| QV-30-REQ-022 | `partial` | Secret scan runs on PRs and nightly over history. Merge blocking depends on branch protection, not evidenced in the tree. |
-| QV-30-REQ-024 | `partial` | Only qv1 exists; no multi-version fixture check; no stable release yet. |
-| QV-30-REQ-026 | `partial` | check-links and trace.mjs --check run in CI (links, duplicate IDs); no index-status-versus-header check. |
-| QV-30-REQ-027 | `partial` | trace/matrix.json is generated on demand, not per release, and many Must rows have no test. |
+| QV-30-REQ-021 | `partial` | Missing: the ADR reference for a new dependency is not checked. Buildable now. |
+| QV-30-REQ-022 | `partial` | Missing: nothing in the tree shows that a detection blocks merge. Needs an owner decision (QV-30 repo controls). |
+| QV-30-REQ-024 | `partial` | Missing: only qv1 exists, so no multi-version fixtures. Needs an owner decision (protocol-version policy). |
+| QV-30-REQ-026 | `partial` | Missing: no check that index status matches each document header. Buildable now. |
+| QV-30-REQ-027 | `partial` | Missing: the matrix is not produced per release and nothing fails on unmapped Must rows. Buildable now. |
 | QV-30-REQ-029 | `implemented_untested` | Template present; no enforcement or quarterly sample audit. |
-| QV-30-REQ-030 | `partial` | Benchmarks exist; no regression comparison or client bundle size gate. |
-| QV-31-REQ-005 | `partial` | live, ready and integrity exist with contract and failure tests; ready has no clock check and integrity omits tree_size and sth_age_s. |
-| QV-31-REQ-008 | `partial` | Minute rounding tested; logs go to stderr/sink with no rotation or retention config. |
-| QV-32-REQ-008 | `partial` | Lint bans "decentralised security/trust" phrasing only and is non-blocking; no federated mode documented. |
-| QV-33-REQ-001 | `partial` | File exists but contact, PGP, age, security.txt and staging entries are placeholders; no CI link-check. |
-| QV-33-REQ-003 | `partial` | security.txt template with owner placeholders is validated in CI (syntax, expiry); release mode is not run, contact is an owner choice, and nothing serves it. |
-| QV-33-REQ-007 | `partial` | Format and signature-file presence are validated; signatures are not verified (no key). |
-| QV-33-REQ-008 | `partial` | CI checks that a fixed advisory id appears in a test name and some trace row; it cannot check that the affected rows were updated. No advisories yet. |
-| QV-33-REQ-014 | `partial` | SECURITY.md says no bounty; banned-phrases has no bounty rule and lint is non-blocking. |
-| QV-34-REQ-001 | `partial` | No coverage script mapping QV-16 step IDs to vector sets. |
-| QV-34-REQ-002 | `partial` | Only envelope, unique-id, size and CR checks; no published container JSON Schema validated. |
-| QV-34-REQ-003 | `partial` | README says external sets not imported verbatim; source URL, date and source hash incomplete; no import script. |
-| QV-34-REQ-006 | `partial` | Signature is the string 'unsigned'; no generator commit; Merkle root rule unreproducible (QV-ERR-PY-013). |
-| QV-34-REQ-007 | `partial` | Failed-check sets compared exactly; error codes not a fixed registry (QV-ERR-PY-001, -002, -004). |
-| QV-34-REQ-009 | `partial` | 23 mutants cover about half of the 21 table classes; trustee key, entry drop/reorder, weak-FS, bidi, quorum, anchor missing. |
-| QV-34-REQ-010 | `partial` | Secret scan covers tracked vector files with exact reviewed exceptions; no test specific to test-vectors/** provenance (public-seed derivation). |
-| QV-34-REQ-011 | `partial` | Only v1 exists; no directory immutability policy check. |
-| QV-34-REQ-012 | `partial` | Test checks CR and size only despite its title; no lowercase-hex, timestamp or float lint. |
-| QV-34-REQ-013 | `partial` | Injectable RNG exists and check-test-hooks records that deterministic RNG exports remain in package entry points; release builds do not reject injected entropy everywhere. |
-| QV-35-REQ-001 | `partial` | CI scans verifier-py imports (check_imports.py, tested). That it was written from specifications alone is not machine-checkable. |
+| QV-30-REQ-030 | `partial` | Missing: no bench regression comparison and no 120 KB voting-path budget (a larger JS budget is enforced). Buildable now. |
+| QV-31-REQ-005 | `partial` | Missing: ready has no clock check and integrity omits tree_size and sth_age_s. Buildable now. |
+| QV-31-REQ-008 | `partial` | Missing: no rotation or 7-day retention configuration or test. Buildable now. |
+| QV-32-REQ-008 | `partial` | Missing: no blocking check for residual central roles when a mode is called decentralised. Buildable now. |
+| QV-33-REQ-001 | `partial` | Missing: contact, PGP, age, security.txt and staging entries are placeholders. Needs an external party (real contact and keys). |
+| QV-33-REQ-003 | `partial` | Missing: the template is validated but nothing serves it and release mode is not run. Needs an external party (real contact and hosting). |
+| QV-33-REQ-007 | `partial` | Missing: advisory signatures are not verified. Needs an external party (signing key). |
+| QV-33-REQ-008 | `partial` | Missing: CI cannot check that the affected matrix rows were updated. Buildable now. |
+| QV-33-REQ-014 | `partial` | Missing: no claims-lint rule for bounty mentions. Buildable now. |
+| QV-34-REQ-001 | `partial` | Missing: no script mapping QV-16 step IDs to vector sets. Buildable now. |
+| QV-34-REQ-002 | `partial` | Missing: no published container JSON Schema is validated. Buildable now. |
+| QV-34-REQ-003 | `partial` | Missing: external vector sets are not imported verbatim with URL, date and hash, and there is no import script. Buildable now. |
+| QV-34-REQ-006 | `partial` | Missing: MANIFEST.json is unsigned, has no generator commit and its root rule is unreproducible. Needs an external party (release signing keys). |
+| QV-34-REQ-007 | `partial` | Missing: error codes are not a fixed registry (QV-ERR-PY-001, -002, -004). Needs a protocol change. |
+| QV-34-REQ-009 | `partial` | Missing: mutants cover about half the table classes. Buildable now. |
+| QV-34-REQ-010 | `partial` | Missing: no test that vector keys derive from public seeds. Buildable now. |
+| QV-34-REQ-011 | `partial` | Missing: no immutability check on old vector trees. Buildable now. |
+| QV-34-REQ-012 | `partial` | Missing: no lowercase-hex, timestamp or float lint. Buildable now. |
+| QV-34-REQ-013 | `partial` | Missing: release builds do not reject injected entropy everywhere. Buildable now. |
+| QV-35-REQ-001 | `partial` | Missing: that the verifier was written only from specifications cannot be machine-checked; the import scan is tested. Needs an external party (independent reviewer). |
 | QV-35-REQ-003 | `blocked_decision` | Strict comparator: 24 of 27 cases agree; 3 differ pending D-92, D-93, D-94 (held). |
 | QV-35-REQ-005 | `blocked_decision` | Stop after manifest-signature failure is D-92; rules after published T mismatch is D-93; both held. |
-| QV-35-REQ-007 | `partial` | Python rejects non-canonical/small-order A and R; R policy still unpinned by any vector (QV-ERR-PY-011, Q-34-1). |
+| QV-35-REQ-007 | `partial` | Missing: the R rejection policy is pinned by no vector (QV-ERR-PY-011). Needs a protocol change. |
 | QV-35-REQ-008 | `blocked_decision` | QV-ERR-PY-001 and -002 await owner decision. |
-| QV-35-REQ-015 | `partial` | README and vectors CLI banner present; election report output banner not verified. |
+| QV-35-REQ-015 | `partial` | Missing: no test that the election report output states unaudited and not for real elections. Buildable now. |
 
 ## Must requirements outside engineering scope
 
