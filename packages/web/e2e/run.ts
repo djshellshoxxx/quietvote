@@ -6,6 +6,7 @@
 // @verifies QV-13-REQ-035
 // @verifies QV-13-REQ-069
 // @verifies QV-13-REQ-093
+// @verifies QV-13-REQ-022
 // Browser e2e against a stub API (FakeBoard: real protocol simulation, Merkle log, signed checkpoints).
 // Uses pinned Playwright and Chromium; QV_CHROMIUM overrides the binary.
 // QV_REQUIRE_BROWSER=1 fails if browser tooling is unavailable. Run: npm run e2e -w @quietvote/web
@@ -429,7 +430,11 @@ try {
     const spoken = shown.split('-').map((group) => [...group].join(' '));
     const tree = await code.locator('..').ariaSnapshot();
     if (spoken.length < 4 || !spoken.every((group) => tree.includes(group)) || tree.includes(shown)) throw new Error(`ballot code is not spelled by group in the accessibility tree: ${tree}`);
-    await code.locator('..').getByRole('button', { name: 'Copy', exact: true }).click();
+    // QV-13-REQ-022: sealing leaves focus on the heading that carries the code; Copy is the next control.
+    if (!await code.locator('..').evaluate((e) => e.tagName === 'H2' && e === document.activeElement)) throw new Error('focus is not on the ballot code heading');
+    await page.keyboard.press('Tab');
+    if (!await page.getByRole('button', { name: 'Copy', exact: true }).last().evaluate((e) => e === document.activeElement)) throw new Error('Copy does not follow the code');
+    await page.keyboard.press('Enter');
     await page.getByRole('status').filter({ hasText: EN['qv.shell.copied'].message }).waitFor();
     if (await page.evaluate(() => navigator.clipboard.readText()) !== shown) throw new Error('Copy did not copy the shown code');
   });
