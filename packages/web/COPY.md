@@ -679,6 +679,16 @@ Voter-facing rules: sentences of at most 20 words and none of: ciphertext, ciphe
 - `qv.rules.threshold`: {contest}: passes with {strict, select, yes {more than} other {at least}} {num}/{den} of {basis, select, counted {counted ballots} other {yes and no votes}}.
 - `qv.rules.quorum`: Quorum: {kind, select, count {ballots needed: {value}} fraction {at least {num}/{den} of the voter list} other {none}}.
 
+## Trust declaration
+
+- `qv.trust.title`: Trust declaration _(awaiting approval)_
+- `qv.trust.notStated`: not stated _(awaiting approval)_
+- `qv.trust.overlap`: Overlap between operator, stewards and trustees: {value}. _(awaiting approval)_
+- `qv.trust.witnesses`: Witnesses needed to sign the record: {k} of {w}. _(awaiting approval)_
+- `qv.trust.tier`: Witness tier: {value}. _(awaiting approval)_
+- `qv.trust.single`: Single point of failure
+- `qv.trust.soloTrustee`: Organizer can read individual ballots
+
 ## Diagnostics
 
 - `qv.diag.copy`: Copy diagnostic info

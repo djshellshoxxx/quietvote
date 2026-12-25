@@ -55,6 +55,7 @@ import { manifestWarnings } from './manifest-warnings.ts';
 import { optionDisclosure, smallRollDisclosure } from './result-disclosures.ts';
 import { privacyLink, privacyPanel, whoCanSee } from './privacy-panel.ts';
 import { rulesGlance } from './rules-glance.ts';
+import { singlePoint, trustDeclaration } from './trust.ts';
 import { userList, userText } from './user-text.ts';
 import { diagnosticsSection } from './diagnostics.ts';
 import { diagnosticText, type DiagnosticScreen } from '../flow/diagnostics.ts';
@@ -638,7 +639,7 @@ export function startApp(env: AppEnv): void {
     const privacy = privacyLink(electionPath(L.apiId, 'rules') + location.hash, L.ctx?.manifest, tr);
     closePrivacy = privacy.close;
     return h('header', { class: 'election-head' }, h('p', {}, userText(L.ctx?.manifest.title ?? L.title)),
-      idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null, privacy.link);
+      idText ? h('p', {}, t('qv.shell.electionId'), ': ', codeEl(idText), ' ', copyBtn(idText)) : null, L.ctx ? singlePoint(L.ctx.manifest, tr) : null, privacy.link);
   }
 
   /** QV-10-REQ-002: the panel appears on the first screen opened for an election, until the voter has confirmed reading it. */
@@ -684,6 +685,7 @@ export function startApp(env: AppEnv): void {
     const tabs = h('ul', { class: 'tabs' }, ...([...(['overview', 'rules', 'key', 'vote', 'receipt', 'results', 'admin'] as const), ...(L.ctx?.manifest.spoil_trustee_decrypt === true ? (['spoils'] as const) : [])]).map((v) =>
       h('li', {}, link(electionPath(r.id, v === 'overview' ? '' : v) + location.hash, t(({ overview: 'qv.nav.home', rules: 'qv.nav.rules', key: 'qv.key.title', vote: 'qv.nav.vote', receipt: 'qv.nav.receipt', results: 'qv.nav.results', admin: 'qv.nav.admin', spoils: 'qv.spoil.title' } as const)[v]), '', r))));
     const head: Child[] = [electionHeader(L), tabs, liveLine];
+    const trust = (m: ElectionContext['manifest']): HTMLElement => trustDeclaration(m, tr, link(electionPath(r.id, 'rules') + location.hash, t('qv.privacy.notclaimed.head')));
     // The rules page carries the panel itself.
     if (sub === 'rules') privacyShownAt.set(L.cacheKey, epoch);
     else head.push(firstEntryPanel(L, epoch));
@@ -712,7 +714,7 @@ export function startApp(env: AppEnv): void {
       return render(t('qv.nav.home'), ...head, stepper(1), h('h1', { tabindex: -1, class: 'step-heading' }, userText(ctx.manifest.title)), h('p', {}, t('qv.election.invited')),
         h('p', {}, t('qv.election.opens', { when: fmt(ctx.manifest.voting_open) })), h('p', {}, t('qv.election.closes', { when: fmt(ctx.manifest.voting_close) })),
         h('p', {}, t('qv.election.contests', { count: ctx.manifest.contests.length }), ' · ', t('qv.election.roll', { count: ctx.rollSize })),
-        manifestWarnings(ctx.warnings, tr),
+        manifestWarnings(ctx.warnings, tr), trust(ctx.manifest),
         confirmed ? h('p', {}, t('qv.election.v1.confirmed')) : h('section', {}, h('p', {}, t('qv.election.v1.ask')),
           field(t('qv.election.v1.typeIt'), typed),
           h('div', { class: 'row' },
@@ -726,7 +728,7 @@ export function startApp(env: AppEnv): void {
             btn(t('qv.election.v1.none'), () => go(electionPath(r.id, 'rules') + location.hash))), msg),
         h('p', {}, link(electionPath(r.id, 'rules') + location.hash, t('qv.nav.rules'))));
     }
-    if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), rulesGlance(ctx.manifest, tr), privacyPanel(ctx.manifest, tr),
+    if (sub === 'rules') return render(t('qv.nav.rules'), ...head, stepper(1), heading(t('qv.nav.rules')), manifestWarnings(ctx.warnings, tr), h('p', {}, t('qv.vote.privacyNote')), rulesGlance(ctx.manifest, tr), trust(ctx.manifest), privacyPanel(ctx.manifest, tr),
       settingsChoice('qv.election.rulesAck', (s) => s.rulesSeen[ctx.manifestHashHex] === true,
         (s, checked) => ({ ...s, rulesSeen: { ...s.rulesSeen, [ctx.manifestHashHex]: checked } }), () => currentRoute(epoch)),
       h('p', { class: 'hint' }, t('qv.election.rulesAckHint')), link(electionPath(r.id, 'key') + location.hash, t('qv.shell.continue'), 'btn primary'));
@@ -1651,7 +1653,7 @@ export function startApp(env: AppEnv): void {
         if (!res.ok) return void add(out, [errorBox(res.code, { detail: res.detail })]);
         prepared = { form, rollHex: roll.keys };
         add(publishBox, [publishSection()]);
-        add(out, [manifestWarnings(res.warnings, tr), h('p', {}, t('qv.org.rollSummary', { count: roll.keys.length, root: roll.rootHex ?? '' }))]);
+        add(out, [singlePoint(res.manifest, tr), manifestWarnings(res.warnings, tr), h('p', {}, t('qv.org.rollSummary', { count: roll.keys.length, root: roll.rootHex ?? '' }))]);
       }, { primary: true, disabled: organizerBusy }) as HTMLButtonElement, out, publishBox);
   }
 

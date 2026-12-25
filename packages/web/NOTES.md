@@ -607,3 +607,10 @@ At most two announcements per election in a page session: polite in the last min
 the last 10 s. A ballot opened inside that window gets the one that then applies. The same
 sentence is shown on screen until the close. Delays past a browser's 32-bit timer are re-armed.
 Only the board decides `E-VOT-CLOSED`.
+
+## Trust declaration (QV-07-REQ-004, QV-02-REQ-004)
+
+Overview and rules pages state trustees, witness policy, revoting and eligibility from the signed
+manifest. Manifest v1 has no field for overlap or witness independence: both read "not stated".
+The coordinator keys are read as the stewards; a single key shows "Single point of failure" in
+every election page header and in the organizer preview. New wording is marked in COPY.md.
