@@ -1821,14 +1821,15 @@
    "reviewedHash": "afb3ae462345d6b0"
   },
   "QV-07-REQ-033": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/protocol/src/verify.ts"
    ],
    "tests": [
-    "packages/protocol/test/verify.test.ts"
+    "packages/protocol/test/verify.test.ts",
+    "packages/protocol/test/verify-roll-report.test.ts",
+    "verifier-py/tests/test_roll_report.py"
    ],
-   "note": "Missing: the report omits roll size and superseded count and has no explicit counted-exceeds-roll flag. Buildable now.",
    "reviewedHash": "69e6d0529f0d6167"
   },
   "QV-07-REQ-034": {
@@ -5160,14 +5161,16 @@
    "status": "partial",
    "impl": [
     "packages/board/src/equivocation.ts",
-    "packages/server/src/gossip.ts"
+    "packages/server/src/gossip.ts",
+    "packages/cli/src/cmd-online-cross-check.ts"
    ],
    "tests": [
     "packages/board/test/bundle.test.ts",
     "packages/cli/test/equivocation.test.ts",
-    "packages/server/test/gossip.test.ts"
+    "packages/server/test/gossip.test.ts",
+    "packages/cli/test/cross-check.test.ts"
    ],
-   "note": "Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now.",
+   "note": "The CLI cross-checks witnesses and mirrors that the caller names (qv online cross-check). Missing: the web client and the verifier page have no such check. Buildable now.",
    "reviewedHash": "e135d1a3f56055c8"
   },
   "QV-18-REQ-030": {

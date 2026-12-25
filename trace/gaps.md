@@ -78,7 +78,6 @@
 | QV-07-REQ-028 | `partial` | Missing: no release-hash check; V13 control entries are always not_run; per-ballot roll proofs are a roll-set check. Needs a protocol change. |
 | QV-07-REQ-030 | `partial` | Missing: late entries are not flagged against witness time; close is posted by a steward, with no automatic close (QV-ADR-027 D-91: not in MVP). |
 | QV-07-REQ-032 | `partial` | Missing: the roll-check screen itself is not exercised by a test. Buildable now. |
-| QV-07-REQ-033 | `partial` | Missing: the report omits roll size and superseded count and has no explicit counted-exceeds-roll flag. Buildable now. |
 | QV-07-REQ-041 | `partial` | Missing: no periodic heads while idle, no 5-minute tally cadence and no time simulation. Buildable now. |
 | QV-07-REQ-045 | `partial` | Missing: restoring a lone older database is undetected without a supplied minimum backup, witness or mirror (B2-07). Needs an external party (witness or mirror service). |
 | QV-07-REQ-050 | `partial` | Missing: only the web bundle is rebuilt; no server, CLI or verifier reproduction, CI two-builder job or published hashes. Needs an external party (second builder and external rebuild). |
@@ -202,7 +201,7 @@
 | QV-18-REQ-021 | `partial` | Only inbound cosignature POST exists; no outbound add-checkpoint client, no 409 resync, no interop test (board NOTES 12). |
 | QV-18-REQ-023 | `partial` | Missing: no none_acknowledged flag and only the open gate is enforced. Needs a protocol change. |
 | QV-18-REQ-026 | `partial` | Missing: the CLI does not persist checkpoints per origin and the error name is not EQUIVOCATION_SUSPECTED. Needs an owner decision (DR-REQ-026-custody, OD-03). Owner item 9. |
-| QV-18-REQ-027 | `partial` | Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now. |
+| QV-18-REQ-027 | `partial` | The CLI cross-checks witnesses and mirrors that the caller names (qv online cross-check). Missing: the web client and the verifier page have no such check. Buildable now. |
 | QV-18-REQ-030 | `partial` | Missing: no load test shows the limits holding; the database and log search for addresses is in the canary scan. Needs hardware or a measurement. |
 | QV-18-REQ-031 | `partial` | Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now. |
 | QV-18-REQ-032 | `partial` | Missing: qv-verify on a .qvb is tested with an in-process network guard, not in an air-gapped container. Buildable now. |

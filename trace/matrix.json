@@ -101,13 +101,13 @@
     "total": 76,
     "must": 63,
     "must_in_scope": 51,
-    "must_covered": 24,
+    "must_covered": 25,
     "must_out_of_scope": 12,
     "must_unassessed": 0,
     "statuses": {
      "process": 9,
-     "partial": 33,
-     "implemented_tested": 26,
+     "partial": 32,
+     "implemented_tested": 27,
      "external": 4,
      "blocked_decision": 1,
      "not_implemented": 3
@@ -505,12 +505,12 @@
    "total": 730,
    "must": 592,
    "must_in_scope": 530,
-   "must_covered": 210,
+   "must_covered": 211,
    "must_out_of_scope": 62,
    "must_unassessed": 0,
    "statuses": {
-    "partial": 320,
-    "implemented_tested": 231,
+    "partial": 319,
+    "implemented_tested": 232,
     "process": 36,
     "not_implemented": 75,
     "blocked_decision": 4,
@@ -721,7 +721,9 @@
     "packages/protocol/src/group-policy-draft.ts",
     "packages/protocol/src/manifest.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/trust-declaration.test.ts"
+   ],
    "note": "Missing: no persistent warning on steward or election pages; only the offline group-policy draft validator warns (W-SINGLE-STEWARD). Buildable now."
   },
   {
@@ -2097,7 +2099,8 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/test/i18n-catalogs.test.ts"
+    "packages/web/test/i18n-catalogs.test.ts",
+    "packages/web/test/residual-risks.test.ts"
    ],
    "note": "Missing: the steward-trust fact (nothing proves two keys are two people) is not stated before enrollment or casting. Buildable now."
   },
@@ -2808,7 +2811,9 @@
     "packages/web/src/i18n/en.ts",
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/trust-declaration.test.ts"
+   ],
    "note": "Missing: the election page does not declare operator/steward overlap, witness count and tier, revoting or eligibility phase, and no rendering test over manifest permutations. Buildable now."
   },
   {
@@ -3311,16 +3316,18 @@
    "file": "docs/07-threat-model-security.md",
    "line": 559,
    "priority": "Must",
-   "status": "partial",
-   "covered": false,
+   "status": "implemented_tested",
+   "covered": true,
    "in_engineering_scope": true,
    "impl": [
     "packages/protocol/src/verify.ts"
    ],
    "tests": [
-    "packages/protocol/test/verify.test.ts"
+    "packages/protocol/test/verify-roll-report.test.ts",
+    "packages/protocol/test/verify.test.ts",
+    "verifier-py/tests/test_roll_report.py"
    ],
-   "note": "Missing: the report omits roll size and superseded count and has no explicit counted-exceeds-roll flag. Buildable now."
+   "note": ""
   },
   {
    "id": "QV-07-REQ-034",
@@ -3560,6 +3567,7 @@
    ],
    "tests": [
     "packages/server/test/negative.test.ts",
+    "packages/server/test/req-static-csp.test.ts",
     "packages/web/test/build.test.ts"
    ],
    "note": "Missing: the server static CSP is default-src 'self' without require-trusted-types-for. Buildable now."
@@ -4996,7 +5004,8 @@
     "packages/cli/test/recorded-exports.test.ts",
     "packages/server/test/admin.test.ts",
     "packages/server/test/archive-maintenance.test.ts",
-    "packages/server/test/recorded-exports.test.ts"
+    "packages/server/test/recorded-exports.test.ts",
+    "packages/server/test/req-delete-after-export.test.ts"
    ],
    "note": "Missing: the approved export-acknowledged and 30-day grace preconditions are not enforced (N-32b). Buildable now."
   },
@@ -5524,7 +5533,9 @@
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/no-preselection.test.ts"
+   ],
    "note": "The \"post the test ballot\" box is ticked in advance, as QV-ADR-P10-3 says. Needs an owner decision (the two texts contradict each other). Owner item 46."
   },
   {
@@ -6277,7 +6288,8 @@
     "packages/web/src/ui/app.ts"
    ],
    "tests": [
-    "packages/web/e2e/run.ts"
+    "packages/web/e2e/run.ts",
+    "packages/web/test/seal-focus.test.ts"
    ],
    "note": "Missing: focus goes to the Cast button, not the code heading, after sealing. Buildable now."
   },
@@ -7046,6 +7058,7 @@
     "packages/web/src/flow/ballot-controller.ts"
    ],
    "tests": [
+    "packages/web/test/closing-lifecycle-a8.test.ts",
     "packages/web/test/flow.test.ts"
    ],
    "note": "Missing: no final-minute polite and 10-second assertive announcement. Buildable now."
@@ -8509,14 +8522,16 @@
    "in_engineering_scope": true,
    "impl": [
     "packages/board/src/equivocation.ts",
+    "packages/cli/src/cmd-online-cross-check.ts",
     "packages/server/src/gossip.ts"
    ],
    "tests": [
     "packages/board/test/bundle.test.ts",
+    "packages/cli/test/cross-check.test.ts",
     "packages/cli/test/equivocation.test.ts",
     "packages/server/test/gossip.test.ts"
    ],
-   "note": "Missing: clients do not cross-check a witness or mirror on their own; offline equivocation proof verification is tested. Buildable now."
+   "note": "The CLI cross-checks witnesses and mirrors that the caller names (qv online cross-check). Missing: the web client and the verifier page have no such check. Buildable now."
   },
   {
    "id": "QV-18-REQ-030",
@@ -8552,7 +8567,8 @@
     "packages/server/src/admin.ts"
    ],
    "tests": [
-    "packages/server/test/admin.test.ts"
+    "packages/server/test/admin.test.ts",
+    "packages/server/test/req-delete-after-export.test.ts"
    ],
    "note": "Missing: deletion does not check export acknowledgement or the 30-day grace. Buildable now."
   },
@@ -9387,7 +9403,9 @@
     "packages/web/src/i18n/en.ts",
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
+   "tests": [
+    "packages/web/test/residual-risks.test.ts"
+   ],
    "note": "Missing: residual risks sit inside collapsed details, not plainly in onboarding. Buildable now."
   },
   {
@@ -10918,7 +10936,8 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts",
     "packages/server/test/delete-runtime-lifecycle.test.ts",
-    "packages/server/test/migration-backup-retention.test.ts"
+    "packages/server/test/migration-backup-retention.test.ts",
+    "packages/server/test/req-delete-after-export.test.ts"
    ],
    "note": "Missing: export-acknowledgement and 30-day grace, 12-month backup retention and an event-prune test. Buildable now."
   },
