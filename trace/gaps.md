@@ -32,7 +32,7 @@
 | QV-02-REQ-063 | `not_implemented` | No arbiter outcome record or FINAL gate. Needs a protocol change. |
 | QV-02-REQ-070 | `partial` | Missing: no group-level export; only an election can be exported and imported as a read-only mirror. Needs an owner decision (Governance v1). |
 | QV-02-REQ-071 | `partial` | Missing: no schema-validated member export of enrollment, receipts and settings (rotation certificates do not exist). Buildable now. |
-| QV-02-REQ-072 | `partial` | Missing: the sweep purges invite label and contact only, and writes no deletion log entry. Buildable now. |
+| QV-02-REQ-072 | `partial` | Missing: the sweep covers invite data, operation receipts and deleted-election backups, not every QV-06 section 5 class; only invite purges are recorded in the operator audit. Buildable now. |
 | QV-02-REQ-080 | `partial` | Missing: no 2,000-voter, 10-contest benchmark report. Needs hardware or a measurement. |
 | QV-02-REQ-081 | `partial` | Missing: no audit with zero blockers; automated checks only. Needs an external party (manual assistive-technology audit). |
 | QV-02-REQ-082 | `partial` | Missing: no blocking lint for "anonymous"/"untraceable" over UI catalogs; claims lint reads documents and does not block. Buildable now. |
@@ -47,28 +47,27 @@
 | QV-03-REQ-011 | `partial` | Missing: the refusal is E_RULES_BOUND, not E_ENTRENCHED, and only the offline rules module enforces it. Buildable now. |
 | QV-03-REQ-012 | `partial` | Missing: warnings are not shown on the ballot screen itself (election, rules and organizer pages show them; the verifier report carries them without a test asserting each trigger there). Buildable now. |
 | QV-04-REQ-002 | `blocked_decision` | Keys are per-election, one seed per slot, no HKDF master derivation (D-22 per-election default, QV-ADR-P19-5 vs QV-ADR-P04-2 unresolved). |
-| QV-04-REQ-004 | `partial` | Hashed and single-use. No timing test; INVITE_USED vs INVITE_EXPIRED distinguishable and no default expiry (B2-10 pending). |
-| QV-04-REQ-006 | `partial` | Download and recovery code offered after key creation; qv.key.mustBackup (EN:138) defined but referenced nowhere, nothing blocks voting or enrollment. |
+| QV-04-REQ-004 | `partial` | Missing: no statistical timing comparison of unknown and used codes over many trials. Unknown, revoked and used codes share INVITE_USED; expired is distinct. Needs hardware or a measurement. |
 | QV-04-REQ-010 | `not_implemented` | No rotation certificate type. Needs a protocol change. |
 | QV-04-REQ-011 | `not_implemented` | No roll.amend; recovery is a re-invite before roll_commit only. Needs a protocol change. |
 | QV-04-REQ-012 | `not_implemented` | Log is append-only and tested as such, but there is no recovery or rotation to exercise. Needs a protocol change. |
-| QV-04-REQ-013 | `partial` | Only roll_commit (root, size) and ballots are logged; enrollment and invite events are not log entries. Roll key list available at /roll and in export. |
-| QV-04-REQ-014 | `partial` | Participation-visible strings exist (privacy.public, nc4). Steward-trust fact (one key per person) not stated; not shown on enrollment screen. |
-| QV-04-REQ-017 | `partial` | No identity_mode field; roll.scheme is the literal ed25519-roll-v1 so unknown values fail closed with E_SCHEMA, not E_PROTO. |
-| QV-05-REQ-001 | `partial` | Protocol e2e covers artifacts; API visibility lint not found; tally_aggregate record deliberately not emitted (NOTES X-40). |
-| QV-05-REQ-004 | `partial` | Receipts and inclusion proofs verified; no latency test against mmd 30 s found. |
-| QV-05-REQ-006 | `partial` | Independent verifier-py spoil parity unconfirmed; held decisions D-92..D-96 touch spoil semantics (D-95). Tampered-client test not located. |
-| QV-05-REQ-008 | `partial` | TS plus Python verifier only (two implementations); spec wants three independent recomputations. |
-| QV-05-REQ-010 | `partial` | V13 (steward/pause/invalidate control entries) not applied (NOTES Known gaps); mutants derive from 3-voter election only. |
-| QV-05-REQ-012 | `partial` | Section 9 names (E_PROTO, E_PROOF_INVALID, E_ALREADY_VOTED...) not emitted; QV-16 codes used; no contract test vs section 9. |
-| QV-05-REQ-016 | `partial` | Only qv1-r255-sha2 exists; unknown proto rejected with E_VERSION; no multi-version verifier path. |
-| QV-06-REQ-004 | `partial` | Hourly sweep covers invite label/contact only; no content-free log summary entry; other schedule items (archive, backups, receipts) not covered. |
-| QV-06-REQ-005 | `partial` | Start applies retention before accepting requests; tested with an aged database and invite data only, not an actual backup restore or every retention class. |
-| QV-06-REQ-006 | `partial` | Attestation is a local signed file; tool does not post a key_destruction entry and no verifier or manifest check flags missing attestations. |
+| QV-04-REQ-013 | `partial` | Missing: enrollment and invite events are not log entries, so an observer cannot recompute alias chains from the log. Needs a protocol change. |
+| QV-04-REQ-014 | `partial` | Missing: the steward-trust fact (nothing proves two keys are two people) is not stated before enrollment or casting. Buildable now. |
+| QV-04-REQ-017 | `partial` | Missing: no identity_mode field; an unknown roll.scheme is refused with E_SCHEMA, not E_PROTO. Needs a protocol change. |
+| QV-05-REQ-001 | `partial` | Missing: no tally_aggregate record (NOTES X-40) and no visibility lint on API responses. Needs a protocol change. |
+| QV-05-REQ-004 | `partial` | Missing: no latency test against the 30 s mmd. Needs hardware or a measurement. |
+| QV-05-REQ-006 | `partial` | Missing: the independent verifier reproduces client-side spoil reveals and rejects tampered ones, but refuses trustee-decryption spoils as unsupported. Needs an owner decision (D-92..D-96). |
+| QV-05-REQ-008 | `partial` | Missing: two independent recomputations (TypeScript, Python), not three. Needs an owner decision (Rust dependency ADR). |
+| QV-05-REQ-010 | `partial` | Missing: V13 (control entries) is not applied, and mutants derive from a small election only. Needs a protocol change. |
+| QV-05-REQ-012 | `partial` | Missing: the section 9 names are not emitted (QV-16 codes are) and there is no contract test against section 9. Needs an owner decision (which error names are authoritative). |
+| QV-05-REQ-016 | `partial` | Missing: only qv1-r255-sha2 exists, so no verifier path for an older recorded proto. Needs an owner decision (protocol-version policy). |
+| QV-06-REQ-004 | `partial` | Missing: the hourly sweep does not cover archive, backup and receipt schedule rows; invite purges are logged without content. Buildable now. |
+| QV-06-REQ-005 | `partial` | Missing: startup retention is tested on an aged database with invite data, not on a restored backup or every class. Buildable now. |
+| QV-06-REQ-006 | `partial` | Missing: destruction is a local signed file, not a log entry, and nothing flags a missing attestation. Needs a protocol change. |
 | QV-06-REQ-007 | `blocked_decision` | Control record reason is free text up to 256 chars (B2-16 owner decision); manifest titles are free text; no enumerated reason codes. |
 | QV-06-REQ-012 | `not_implemented` | No member self-service flows; the roll holds keys only. Needs an owner decision (membership model, Governance v1). |
-| QV-06-REQ-013 | `partial` | Guarantee panel shown; notice version is not recorded in client store and text is not generated from rules (retention, contact). |
-| QV-06-REQ-017 | `partial` | T7 test checks that labels, contacts, invite ids and private keys are absent from exports; the configurable C1 exclusion is not tested. |
+| QV-06-REQ-013 | `partial` | Missing: the shown notice has no recorded version and is not generated from rules (retention, contact); only "rules seen" per manifest is stored. Buildable now. |
+| QV-06-REQ-017 | `partial` | Missing: the configurable exclusion of C1 items does not exist; C3 absence is tested. Buildable now. |
 | QV-07-REQ-002 | `partial` | Claims lint (README/docs) is non-blocking; release-notes wording lint is blocking in CI; UI catalogs are not scanned. |
 | QV-07-REQ-003 | `partial` | Hard-coded Experimental banner; /instance/release exists but no label derived from evidence; privacy.review line expects release manifest data. |
 | QV-07-REQ-004 | `partial` | Guarantee panel shows t of n trustee names; operator/steward overlap, witness count and tier, revoting and eligibility phase not declared. |

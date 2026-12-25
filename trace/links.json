@@ -600,7 +600,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Missing: the sweep purges invite label and contact only, and writes no deletion log entry. Buildable now.",
+   "note": "Missing: the sweep covers invite data, operation receipts and deleted-election backups, not every QV-06 section 5 class; only invite purges are recorded in the operator audit. Buildable now.",
    "reviewedHash": "c45269a5a5719273"
   },
   "QV-02-REQ-073": {
@@ -914,7 +914,7 @@
    "tests": [
     "packages/server/test/negative.test.ts"
    ],
-   "note": "Hashed and single-use. No timing test; INVITE_USED vs INVITE_EXPIRED distinguishable and no default expiry (B2-10 pending).",
+   "note": "Missing: no statistical timing comparison of unknown and used codes over many trials. Unknown, revoked and used codes share INVITE_USED; expired is distinct. Needs hardware or a measurement.",
    "reviewedHash": "c299a9aff3eaf468"
   },
   "QV-04-REQ-005": {
@@ -932,12 +932,16 @@
    "reviewedHash": "249c3defa3f816dd"
   },
   "QV-04-REQ-006": {
-   "status": "partial",
+   "status": "implemented_tested",
    "impl": [
     "packages/web/src/ui/app.ts"
    ],
-   "tests": [],
-   "note": "Download and recovery code offered after key creation; qv.key.mustBackup (EN:138) defined but referenced nowhere, nothing blocks voting or enrollment.",
+   "tests": [
+    "packages/web/test/key-single-flight-ui.test.ts",
+    "packages/web/e2e/registration.ts",
+    "packages/web/test/key-backup.test.ts"
+   ],
+   "note": "Web enrollment waits for a restore check of the saved key or an explicit, unchecked-by-default waiver recorded on the device only; the CLI enrolls only by opening a saved key file.",
    "reviewedHash": "dc2d4930ab7a75b3"
   },
   "QV-04-REQ-007": {
@@ -1014,7 +1018,7 @@
    "tests": [
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "Only roll_commit (root, size) and ballots are logged; enrollment and invite events are not log entries. Roll key list available at /roll and in export.",
+   "note": "Missing: enrollment and invite events are not log entries, so an observer cannot recompute alias chains from the log. Needs a protocol change.",
    "reviewedHash": "a51b569d3f43ff74"
   },
   "QV-04-REQ-014": {
@@ -1026,7 +1030,7 @@
    "tests": [
     "packages/web/test/i18n-catalogs.test.ts"
    ],
-   "note": "Participation-visible strings exist (privacy.public, nc4). Steward-trust fact (one key per person) not stated; not shown on enrollment screen.",
+   "note": "Missing: the steward-trust fact (nothing proves two keys are two people) is not stated before enrollment or casting. Buildable now.",
    "reviewedHash": "610724e16d4ce48c"
   },
   "QV-04-REQ-015": {
@@ -1051,7 +1055,7 @@
    "tests": [
     "packages/protocol/test/manifest-rules.test.ts"
    ],
-   "note": "No identity_mode field; roll.scheme is the literal ed25519-roll-v1 so unknown values fail closed with E_SCHEMA, not E_PROTO.",
+   "note": "Missing: no identity_mode field; an unknown roll.scheme is refused with E_SCHEMA, not E_PROTO. Needs a protocol change.",
    "reviewedHash": "62d64e554c5a7b75"
   },
   "QV-04-REQ-018": {
@@ -1077,7 +1081,7 @@
    "tests": [
     "packages/protocol/test/e2e.test.ts"
    ],
-   "note": "Protocol e2e covers artifacts; API visibility lint not found; tally_aggregate record deliberately not emitted (NOTES X-40).",
+   "note": "Missing: no tally_aggregate record (NOTES X-40) and no visibility lint on API responses. Needs a protocol change.",
    "reviewedHash": "2bf4d67e03e9797d"
   },
   "QV-05-REQ-002": {
@@ -1114,7 +1118,7 @@
     "packages/protocol/test/loglayer.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Receipts and inclusion proofs verified; no latency test against mmd 30 s found.",
+   "note": "Missing: no latency test against the 30 s mmd. Needs hardware or a measurement.",
    "reviewedHash": "26a0e49ea5f523e9"
   },
   "QV-05-REQ-005": {
@@ -1139,7 +1143,7 @@
     "packages/protocol/test/vectors.test.ts",
     "packages/web/test/flow.test.ts"
    ],
-   "note": "Independent verifier-py spoil parity unconfirmed; held decisions D-92..D-96 touch spoil semantics (D-95). Tampered-client test not located.",
+   "note": "Missing: the independent verifier reproduces client-side spoil reveals and rejects tampered ones, but refuses trustee-decryption spoils as unsupported. Needs an owner decision (D-92..D-96).",
    "reviewedHash": "a8dce6403723c7f1"
   },
   "QV-05-REQ-007": {
@@ -1163,7 +1167,7 @@
     "packages/protocol/test/property.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "TS plus Python verifier only (two implementations); spec wants three independent recomputations.",
+   "note": "Missing: two independent recomputations (TypeScript, Python), not three. Needs an owner decision (Rust dependency ADR).",
    "reviewedHash": "fdb1af6124ec3f11"
   },
   "QV-05-REQ-009": {
@@ -1189,7 +1193,7 @@
     "packages/protocol/test/vectors.test.ts",
     "packages/protocol/test/verify.test.ts"
    ],
-   "note": "V13 (steward/pause/invalidate control entries) not applied (NOTES Known gaps); mutants derive from 3-voter election only.",
+   "note": "Missing: V13 (control entries) is not applied, and mutants derive from a small election only. Needs a protocol change.",
    "reviewedHash": "82d6e860f063c0c4"
   },
   "QV-05-REQ-011": {
@@ -1211,7 +1215,7 @@
    "tests": [
     "packages/protocol/test/vectors.test.ts"
    ],
-   "note": "Section 9 names (E_PROTO, E_PROOF_INVALID, E_ALREADY_VOTED...) not emitted; QV-16 codes used; no contract test vs section 9.",
+   "note": "Missing: the section 9 names are not emitted (QV-16 codes are) and there is no contract test against section 9. Needs an owner decision (which error names are authoritative).",
    "reviewedHash": "962dd321480b91fe"
   },
   "QV-05-REQ-013": {
@@ -1249,7 +1253,7 @@
    "tests": [
     "packages/protocol/test/manifest-rules.test.ts"
    ],
-   "note": "Only qv1-r255-sha2 exists; unknown proto rejected with E_VERSION; no multi-version verifier path.",
+   "note": "Missing: only qv1-r255-sha2 exists, so no verifier path for an older recorded proto. Needs an owner decision (protocol-version policy).",
    "reviewedHash": "6f5836fe5c5df19d"
   },
   "QV-06-REQ-001": {
@@ -1300,7 +1304,7 @@
    "tests": [
     "packages/server/test/b2-fixes.test.ts"
    ],
-   "note": "Hourly sweep covers invite label/contact only; no content-free log summary entry; other schedule items (archive, backups, receipts) not covered.",
+   "note": "Missing: the hourly sweep does not cover archive, backup and receipt schedule rows; invite purges are logged without content. Buildable now.",
    "reviewedHash": "9e39a23213ed6720"
   },
   "QV-06-REQ-005": {
@@ -1309,7 +1313,7 @@
    "tests": [
     "packages/server/test/startup-retention.test.ts"
    ],
-   "note": "Start applies retention before accepting requests; tested with an aged database and invite data only, not an actual backup restore or every retention class.",
+   "note": "Missing: startup retention is tested on an aged database with invite data, not on a restored backup or every class. Buildable now.",
    "reviewedHash": "d21cf7a253119d26"
   },
   "QV-06-REQ-006": {
@@ -1320,7 +1324,7 @@
    "tests": [
     "packages/trustee/test/lifecycle.test.ts"
    ],
-   "note": "Attestation is a local signed file; tool does not post a key_destruction entry and no verifier or manifest check flags missing attestations.",
+   "note": "Missing: destruction is a local signed file, not a log entry, and nothing flags a missing attestation. Needs a protocol change.",
    "reviewedHash": "371176c38523611f"
   },
   "QV-06-REQ-007": {
@@ -1391,7 +1395,7 @@
    "tests": [
     "packages/web/test/ui-logic.test.ts"
    ],
-   "note": "Guarantee panel shown; notice version is not recorded in client store and text is not generated from rules (retention, contact).",
+   "note": "Missing: the shown notice has no recorded version and is not generated from rules (retention, contact); only \"rules seen\" per manifest is stored. Buildable now.",
    "reviewedHash": "2a3f79bbdb449c9c"
   },
   "QV-06-REQ-014": {
@@ -1436,7 +1440,7 @@
     "packages/server/test/imports.test.ts",
     "packages/server/test/privacy-markers.test.ts"
    ],
-   "note": "T7 test checks that labels, contacts, invite ids and private keys are absent from exports; the configurable C1 exclusion is not tested.",
+   "note": "Missing: the configurable exclusion of C1 items does not exist; C3 absence is tested. Buildable now.",
    "reviewedHash": "ab289328a462567c"
   },
   "QV-07-REQ-001": {

@@ -15,7 +15,7 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-01 | `docs/01-capability-map.md` | 7 | 6 | 6 | 2 | 33% | 0 | 0 |
 | QV-02 | `docs/02-product-requirements.md` | 53 | 49 | 49 | 22 | 44% | 0 | 0 |
 | QV-03 | `docs/03-governance-and-policy.md` | 15 | 13 | 13 | 4 | 30% | 0 | 0 |
-| QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 6 | 40% | 0 | 0 |
+| QV-04 | `docs/04-identity-eligibility.md` | 19 | 15 | 15 | 7 | 46% | 0 | 0 |
 | QV-05 | `docs/05-ballot-protocol.md` | 16 | 15 | 13 | 6 | 46% | 2 | 0 |
 | QV-06 | `docs/06-privacy-data-lifecycle.md` | 17 | 13 | 12 | 5 | 41% | 1 | 0 |
 | QV-07 | `docs/07-threat-model-security.md` | 76 | 63 | 51 | 23 | 45% | 12 | 0 |
@@ -43,14 +43,14 @@ Commit: `see git history` · Method: AI-assisted sweep of specs, code and tests 
 | QV-33 | `docs/33-vulnerability-disclosure.md` | 15 | 10 | 5 | 0 | 0% | 5 | 0 |
 | QV-34 | `docs/34-test-vectors-conformance.md` | 16 | 15 | 12 | 2 | 16% | 3 | 0 |
 | QV-35 | `docs/35-second-verifier.md` | 15 | 11 | 9 | 3 | 33% | 2 | 0 |
-| **All** | | 730 | 592 | 530 | 197 | 37% | 62 | 0 |
+| **All** | | 730 | 592 | 530 | 198 | 37% | 62 | 0 |
 
 ## All requirements by status
 
 | Status | Count |
 |---|---:|
-| `partial` | 323 |
-| `implemented_tested` | 213 |
+| `partial` | 322 |
+| `implemented_tested` | 214 |
 | `not_implemented` | 80 |
 | `process` | 36 |
 | `external` | 34 |
